@@ -1,0 +1,479 @@
+# PROCESS — Cadre de travail déterministe pour projets pilotés par un agent
+
+> Document **agnostique d'un projet**. Il décrit le processus, les artefacts,
+> les protocoles et les critères d'adaptation. Les valeurs propres à un projet
+> (stack, commandes, interdits, périmètre) vivent dans ses fichiers `AGENTS.md`,
+> `CONVENTIONS.md` et `GLOSSARY.md`.
+>
+> Cible : un agent de code (LLM) et un humain capables, à partir du seul dépôt,
+> de savoir où en est le projet, ce qui est décidé, ce qui est appris, ce qui est
+> prévu, et de continuer le travail sans dépendre de l'historique de conversation.
+
+---
+
+## 0. Objectif et invariants
+
+**Déterminisme de pilotage** : à tout instant, un agent « à froid » (nouvelle
+session, aucun historique) doit pouvoir reconstituer l'état exact du projet et
+la prochaine action en lisant le dépôt, puis exécuter ou proposer la suite.
+
+Invariants (à vérifier en cas de doute) :
+
+- **I1 — Point de reprise unique et mince** : `STATUS.md` dit ce qui vient d'être
+  fait et ce qui est prévu ensuite ; il ne contient ni historique long, ni
+  journal de décisions. Un jalon n'est pas terminé tant que `STATUS.md` est périmé.
+- **I2 — Une information, un foyer** : jamais de règle dans `brain/`, de décision
+  dans une note de connaissance, de connaissance dans `CONVENTIONS.md`.
+- **I3 — Quatre natures séparées** :
+  - *fait/connaissance* → `brain/` ;
+  - *décision/arbitrage* → PRD ou étude en cours (ou résumé dans l'entrée du
+    `BACKLOG.md` avant lancement) ;
+  - *règle/leçon de code ou de process* → `CONVENTIONS.md` ;
+  - *sens des mots* → `GLOSSARY.md` ;
+  - *état courant* → `STATUS.md`.
+- **I4 — Numérotation au lancement** : les identifiants (`PRD-NNN`, `ETUDE-NNN`,
+  `TICKET-NN`) sont attribués quand l'initiative démarre, jamais à l'idéation, et
+  ne sont jamais réutilisés. Le vivier `BACKLOG.md` est anonyme.
+- **I5 — Un ticket = une action atomique = un commit** ; le commit référence
+  `[PRD-NNN/TICKET-NN]`. Un PRD est une suite de tickets ordonnés par dépendances.
+- **I6 — Gates avant mémoire** : ce qui est mécanisable est un gate exécutable
+  (lint, types, tests, vérification d'index, hook, CI) ; le reste est checklist
+  ou jugement écrit. **Une règle violée deux fois devient un gate ou une checklist.**
+- **I7 — La connaissance s'accumule** : sources brutes immuables, notes wiki
+  maintenues par l'agent, index généré, réponses substantielles re-fichées ;
+  une recherche externe est toujours ingérée avant d'être citée.
+- **I8 — Consentement et autonomie distincts** : un « feu vert » porte sur une
+  proposition précise et n'autorise rien au-delà ; le mode « autonomie » (enchaîner
+  seul les tickets d'un PRD) exige une consigne explicite ; un merge vers la
+  branche stable exige toujours un accord explicite.
+- **I9 — Reprise à froid vérifiée** : un nouveau lecteur qui suit
+  `STATUS.md` → `AGENTS.md` → `CONVENTIONS.md` → `git log` → ticket en cours
+  doit pouvoir reprendre le travail sans question de clarification.
+- **I10 — Diff maîtrisé** : sur un fork ou un code repris, les modifications
+  restent minimales et isolées (faciliter la synchronisation amont) sauf
+  décision explicite contraire.
+
+---
+
+## 1. Architecture de l'information
+
+```text
+<racine>/
+├── AGENTS.md                 # point d'entrée agent : stack, commandes, règles, pointeurs, interdits
+├── CONVENTIONS.md            # règles C-NNN (gate | checklist | jugement)
+├── GLOSSARY.md               # vocabulaire normatif (source unique du sens des mots)
+├── STATUS.md                 # point de reprise unique (état courant + prochaine action)
+├── BACKLOG.md                # vivier d'initiatives anonymes (PRD ou étude à lancer)
+├── CHANGELOG.md              # historique des versions (Keep a Changelog)
+├── brain/                    # base de connaissances (second cerveau)
+│   ├── SCHEMA.md             # conventions et workflows du wiki
+│   ├── INDEX.md              # catalogue généré (ne pas éditer à la main)
+│   ├── LOG.md                # journal chronologique append-only
+│   ├── raw/                  # sources brutes, immuables (AAAA-MM-DD-<slug>.md)
+│   └── notes/                # wiki (source | entity | concept | synthesis | experience)
+├── docs/
+│   ├── PROCESS.md            # ce document (copie projet)
+│   ├── README.md             # carte de docs/ (docs projet vs docs du produit)
+│   ├── templates/            # PRD.md, TICKET.md
+│   ├── etudes/               # ETUDE-NNN-<slug>/ETUDE.md + templates/ETUDE.md + README
+│   ├── prds/                 # PRD-NNN-<slug>/ (produit, tech, docs) + tickets/
+│   └── process/              # PRD-NNN-<slug>/ (process : méthode, outillage, harness, skills…)
+├── .agents/skills/
+│   ├── documentaliste/       # SKILL.md + scripts/{index,search,lint}.py + references/
+│   └── relecteur/            # SKILL.md (grille de relecture, ne réécrit jamais)
+├── scripts/git-hooks/        # pre-commit (gate mécanique)
+└── <code source>, <tests>    # selon le projet
+```
+
+### 1.1 Rôle exact de chaque fichier
+
+| Fichier | Contient | Ne contient jamais |
+|---|---|---|
+| `AGENTS.md` | identité du projet, stack, commandes de validation, règles agent, protocole de travail, interdits, carte des ressources | l'historique, le détail des règles de code (→ `CONVENTIONS.md`) |
+| `CONVENTIONS.md` | règles numérotées `C-NNN` avec date/origine/pourquoi/application/statut | connaissance, vocabulaire, décisions d'initiative |
+| `GLOSSARY.md` | termes canoniques, définitions, variantes à éviter, rangés par catégorie | règles, connaissance |
+| `STATUS.md` | état courant (ce qui vient d'être fait), prochaine action, tableau synthétique des chantiers, « comment reprendre » | journal détaillé, historique PRD, décisions |
+| `BACKLOG.md` | vivier d'idées **anonymes** + procédure de lancement + journal compact des lancements | numéros réservés, décisions détaillées |
+| `CHANGELOG.md` | changements notables par version (`Added`/`Changed`/`Fixed`/`Removed`) | journal de tickets |
+| `brain/SCHEMA.md` | conventions du wiki : couches, frontmatter, types, workflows, log, recherche | décisions d'initiatives |
+| `brain/raw/` | sources brutes horodatées, **immuables** après dépôt | notes éditées |
+| `brain/notes/` | wiki : synthèses, entités, concepts, expériences, sources résumées | décisions, règles |
+| `docs/prds/` | PRD et tickets des initiatives **produit/tech/docs** | initiatives process |
+| `docs/process/` | PRD et tickets des initiatives **process** (méthode, outillage, skills, brain) | initiatives produit |
+| `docs/etudes/` | études exploratoires (pas de tickets, livrable = synthèse) | PRD |
+| `.agents/skills/` | skills projet (SKILL.md + scripts déterministes) | code métier |
+| `scripts/git-hooks/` | gates mécaniques locaux | logique métier |
+
+---
+
+## 2. Cycle de vie d'une initiative
+
+```text
+Idée
+ └─► BACKLOG.md (anonyme, nature feat|tech|docs|process)
+        │
+        ├─► (option) ETUDE-NNN : creuser / arbitrer (exploratoire, sans tickets)
+        │      └─► décisions dans l'étude (§5) ; PRD possible ensuite
+        │
+        └─► PRD-NNN (numéro attribué au lancement)
+               ├─ dossier docs/prds/ ou docs/process/
+               ├─ PRD.md + tickets/TICKET-NN-<slug>.md (un ticket = une action atomique)
+               ├─ branche feat/<slug> (ou fix/<slug>)
+               ├─ exécution ticket par ticket (gate au vert, un commit par ticket,
+               │  STATUS.md à jour, notes de reprise dans le ticket)
+               ├─ validation finale (critères du PRD)
+               └─ merge vers la branche stable SUR ACCORD EXPLICITE, puis release éventuelle
+```
+
+### 2.1 Backlog (idéation)
+
+Format d'entrée : titre, nature, date, 2–3 lignes (quoi, pourquoi, contexte,
+suite suggérée : PRD direct ou étude préalable). Aucun numéro. Une entrée retirée
+du vivier est tracée de façon compacte (tableau des lancements ou commentaire
+court) — **pas de pavés d'historique**.
+
+### 2.2 Étude (`docs/etudes/ETUDE-NNN-<slug>/ETUDE.md`)
+
+Sert aux demandes **hors produit** ou aux sujets trop vastes/flous pour un PRD
+immédiat : exploration, faisabilité, arbitrages, état de l'art. Pas de tickets.
+Le livrable est le document (7 sections : Demande, Recherches, Analyse,
+Proposition, Décisions, Implémentation et tests, Suites). Une étude ne doit pas
+servir à *différer* une décision qu'on peut trancher maintenant. Si elle valide
+une capacité produit, un PRD est lancé ensuite.
+
+### 2.3 PRD (`docs/prds/` ou `docs/process/`)
+
+- Un dossier par PRD : `PRD.md` + `tickets/TICKET-NN-*.md`.
+- **Numérotation globale partagée** entre `docs/prds/` et `docs/process/`
+  (prochain libre = max des deux arbres + 1 ; jamais réutilisé). La nature
+  `process` va dans `docs/process/` ; `feat`/`tech`/`docs` dans `docs/prds/`.
+- Sections du PRD : Contexte et objectif ; Périmètre (inclus/exclus) ;
+  Contraintes techniques ; Backlog du PRD (propositions écartées) ; Décisions et
+  points ouverts ; Plan d'attaque (tickets, dépendances, critères) ; Validation
+  et clôture.
+- **Toute décision prise pendant l'initiative est écrite dans le PRD** (ou à
+  défaut dans l'étude en cours), pas dans une note de connaissance.
+
+### 2.4 Ticket (`TICKET-NN-<slug>.md`)
+
+Atomicité : une phrase d'objectif vérifiable, périmètre inclus/exclus, critères
+d'acceptation cochables, plan d'attaque si la tâche est non triviale, et une
+section **« Notes / décisions »** qui sert de journal de reprise à froid (choix
+techniques, arbitrages, ce qui reste à faire en cas d'interruption). Statuts :
+`à faire | en cours | validé | mergé`. Un ticket validé = un commit référencé
+`[PRD-NNN/TICKET-NN]`.
+
+### 2.5 Clôture et release
+
+- Le PRD passe `terminé` quand tous les tickets sont validés et les critères
+  généraux vérifiés ; `CHANGELOG.md` reçoit l'entrée correspondante.
+- **Merge sur la branche stable uniquement sur accord explicite** (voir §4).
+- Versionnage sémantique si le projet est versionné ; tags annotés sur la
+  branche stable ; la source de version est unique (ex. `pyproject.toml`).
+
+---
+
+## 3. Protocole de l'agent (mode opératoire)
+
+### 3.1 Reprise à froid (début de session)
+
+1. Lire `AGENTS.md` (règles agent, commandes, interdits).
+2. Lire `STATUS.md` (état courant + prochaine action) puis `BACKLOG.md` si besoin.
+3. Lire `CONVENTIONS.md` **avant toute modification de code** et `GLOSSARY.md`
+   en cas de doute de vocabulaire.
+4. Pour toute question de connaissance : consulter `brain/INDEX.md` puis les
+   notes (skill `documentaliste`) **avant** d'aller sur le web.
+5. Lire `git status` et `git log --oneline -10` (ou équivalent).
+6. Si un ticket est en cours, lire sa section « Notes / décisions ».
+7. Résumer en une phrase l'état et la prochaine action ; ne pas coder hors du
+   périmètre consenti.
+
+### 3.2 Boucle d'exécution d'un ticket
+
+1. **Comprendre** : relire le ticket, la convention applicable, les patrons
+   existants du module touché (vision globale avant fix local).
+2. **Vérifier la forme réelle** : API, sorties, logs, fichiers — ne jamais
+   supposer une forme non observée (cf. C-001).
+3. **Tâche non triviale** : reformuler problème + contraintes, collecter les
+   faits, énumérer les options, proposer un plan et le consigner dans le ticket
+   avant d'écrire du code ; concevoir la vérification dès le départ.
+4. **Implémenter** dans le périmètre du ticket (pas d'extension par inférence).
+5. **Vérifier** : gates mécaniques du projet au vert + critères d'acceptation +
+   test de non-régression ou preuve bornée. En cas d'échec : analyser la cause
+   avant d'empiler des essais.
+6. **Tracer** : mettre à jour les notes du ticket (si interruption possible),
+   la connaissance utile (`brain/` via le skill documentaire), `STATUS.md`,
+   `CHANGELOG.md` si changement notable, le PRD si décision.
+7. **Commiter** un seul changement atomique : `type(scope): résumé [PRD-NNN/TICKET-NN]`.
+8. **Clore** le ticket (statut validé) et mettre à jour `STATUS.md`.
+
+### 3.3 Feu vert, autonomie, escalation
+
+- **Feu vert** : acquiescement clair portant sur une **proposition précise** ;
+  son périmètre est exactement celui de la proposition consentie. Un « ok »,
+  « continue » ou « vas-y » orphelin n'est pas un feu vert : reconnaître, proposer
+  en décrivant le périmètre, attendre.
+- **Mode autonomie** : enchaîner seul les tickets d'un PRD sans point d'étape
+  intermédiaire. Déclenché **uniquement** par une consigne explicite le nommant
+  (« travaille en autonomie », « enchaîne les tickets et rapporte à la fin »).
+  Jamais inféré d'un feu vert générique. Dans le doute, ne pas enchaîner.
+- **Merge** vers la branche stable : **toujours** accord explicite, même PRD
+  complet et tickets validés.
+- **Conditions d'arrêt du mode autonome** (escalade événementielle, pas de
+  checkpoint comptable) : (a) changement de comportement requis ; (b) test en
+  échec pour une raison non mécanique ou oracle à reconsidérer ; (c) périmètre
+  qui déborde du PRD ; (d) jugement hors règles pré-agréées.
+- **Livraison** : l'agent écrit le code **et le valide lui-même** (lint, types,
+  tests, smoke) avant de rendre la main. L'humain garde : config moteur,
+  benchmarks de référence, décisions finales, validation réelle.
+
+### 3.4 Rédaction des artefacts
+
+- **PRD/étude/ticket** : partir des templates (`docs/templates/`), remplir toutes
+  les sections, pas de section vide sans justification.
+- **Toute idée nouvelle** hors périmètre du ticket : ne pas l'implémenter ;
+  l'inscrire dans le `BACKLOG.md` (anonyme) ou dans le « Backlog » du PRD.
+- **Toute décision** : dans le PRD/étude, numérotée et datée.
+- **Commit** : Conventional Commits (`feat`, `fix`, `docs`, `refactor`, `test`,
+  `chore`, `style`) + référence `[PRD-NNN/TICKET-NN]` quand applicable.
+- **Branches** : branche stable `main`, intégration éventuelle `dev`,
+  travail `feat/<slug>` ou `fix/<slug>` ; supprimer la branche après merge.
+
+---
+
+## 4. Base de connaissances (`brain/`)
+
+Pattern « wiki persistant » (trois couches) :
+
+| Couche | Emplacement | Propriété | Règle |
+|---|---|---|---|
+| Sources brutes | `brain/raw/` | **immuable** | jamais modifiées après dépôt ; source de vérité |
+| Wiki | `brain/notes/` | agent | l'humain lit, l'agent écrit et maintient |
+| Schéma | `brain/SCHEMA.md` | co-édité | conventions et workflows |
+
+Fichiers dérivés : `INDEX.md` (généré, ne pas éditer), `LOG.md`
+(append-only, entrées `## [AAAA-MM-JJ] <op> | <titre>`, op ∈
+{ingest, query, lint, revise, init}).
+
+Types de notes (frontmatter obligatoire : `type`, `title`, `summary`, `tags`,
+`created`, `updated`, `sources`) : `source`, `entity`, `concept`, `synthesis`,
+`experience`. Résumé ≤ 120 caractères ; tags kebab-case ; noms de fichiers
+kebab-case ; liens relatifs.
+
+Workflows :
+
+- **ingest** : archiver la source dans `raw/` (immuable) → lire → créer/mettre
+  à jour pages `source` et `entity`/`concept` (signaler les contradictions sans
+  écraser) → régénérer `INDEX.md` → entrée `LOG.md` → handoff `relecteur`
+  (auteur ≠ juge) → appliquer les corrections, entrée `revise`, relancer lint →
+  commit.
+- **query** : priorité stricte `INDEX.md` → `notes/` → `raw/` → web (en dernier
+  recours, puis ingérer toute recherche web). Réponse substantielle → page
+  `synthesis` + entrée `query`. Jamais de réponse « de mémoire » quand la base
+  contient la réponse.
+- **lint** : script mécanique (frontmatter, liens, orphelins, index, log,
+  périmées, doublons, tags, sources) + constats de jugement (contradictions,
+  concepts cités sans page). Le lint est un **gate pré-commit** quand `brain/`
+  est modifié.
+- **relecteur** : grille de 7 critères (périmètre, anti-fragmentation,
+  contradictions, intégration, utilité, fidélité du summary, traçabilité),
+  sortie binaire positif/bloquant, **ne réécrit jamais** une note. Un seul
+  passage par run ; les corrections sont tracées par `revise`.
+
+Scripts de référence (stdlib uniquement) :
+`.agents/skills/documentaliste/scripts/{index,search,lint}.py`.
+La recherche est volontairement simple (mots-clés, score, `--raw`) ; une
+vectorisation ne se justifie que si le grep montre ses limites.
+
+---
+
+## 5. Conventions (`CONVENTIONS.md`)
+
+Chaque entrée suit ce format :
+
+```text
+## C-NNN — Titre
+- Date / Origine : AAAA-MM-DD — <ticket/commit/incident d'où vient la règle>
+- Règle : <énoncé court et impératif>
+- Pourquoi : <panne ou réussite observée, factuelle>
+- Application : gate | checklist | jugement
+- Statut : active | migrée vers <gate/checklist> | dépréciée
+```
+
+- `gate` : mécanisable (lint, types, tests, hook, CI) — la mémoire devient inutile.
+- `checklist` : critère de revue ajouté aux tickets concernés.
+- `jugement` : conscience de l'agent, relue à chaque tâche de code.
+
+Règles d'hygiène :
+
+- **Peu de règles au départ** (5 à 8) ; une règle sans incident d'origine n'a pas
+  sa place. Ne pas transformer le fichier en roman.
+- **Une règle violée deux fois** devient un gate ou une checklist — ou est
+  supprimée si elle n'est pas applicable.
+- Une règle dépréciée n'est pas effacée : statut `dépréciée` + raison.
+- Ne pas dupliquer les règles dans `AGENTS.md` : y mettre un pointeur.
+- Les règles d'un autre projet (ex. règles UI d'un CLI) ne sont **jamais**
+  copiées sans vérifier leur pertinence.
+
+---
+
+## 6. Qualité et gates
+
+Hiérarchie des vérifications :
+
+1. **Gates mécaniques** (obligatoires, exécutables par l'agent et en CI) :
+   formateur/lint, typage si en place, tests unitaires, test d'import/smoke,
+   `brain` index + lint, gate pré-commit (`scripts/git-hooks/pre-commit` installé
+   via `git config core.hooksPath scripts/git-hooks`).
+2. **Checklists** (critères d'acceptation des tickets + grille de relecture).
+3. **Jugement** (conventions `jugement`, revue humaine ciblée).
+
+Principes :
+
+- **Un test qui ne peut pas échouer ne prouve rien** : vérifier que la
+  méthodologie de test est valide avant de conclure (signaux, environnement,
+  mocks, état initial).
+- **Tester sans les ressources rares** (GPU, serveur, réseau) quand c'est
+  possible ; isoler les tests lourds, les borner, et les annoncer.
+- **Un échec de gate bloque le commit** ; le contournement (`--no-verify`) est
+  un dérapage assumé, justifié dans la note de reprise.
+- **Toute correction de bug** apporte un test de non-régression ou une preuve
+  bornée reproductible.
+- **CI** (si le dépôt en dispose) : au minimum les gates mécaniques sur la
+  branche de travail ; les workflows de release sont séparés.
+
+---
+
+## 7. Hygiène, versioning, fork
+
+- `.gitignore` doit couvrir : environnements virtuels, caches, secrets (`.env`),
+  poids de modèles et données volumineuses (`models/`, `*.safetensors`, etc.),
+  artefacts de build. **Jamais de secret ni de poids dans l'historique.**
+- `CHANGELOG.md` : Keep a Changelog + SemVer (si le projet est versionné) ; une
+  entrée par release, `[Unreleased]` vidé à chaque tag.
+- **Branches** : `main` stable taguée ; `dev` optionnelle ; `feat/*`, `fix/*`
+  supprimées après merge.
+- **Fork / dépôt repris** :
+  - ajouter un remote `upstream` et documenter la procédure de synchronisation
+    (jamais de rebase destructif sur la branche stable sans accord) ;
+  - préférer des modules dédiés et des diffs minimaux sur le code amont ;
+  - identifier les mécanismes d'auto-update / manifestes / release du dépôt
+    amont et empêcher qu'ils écrasent les modifications du fork ;
+  - documenter les divergences volontaires dans un doc dédié (ex.
+    `docs/FORK.md`) et les référencer dans `AGENTS.md`.
+
+---
+
+## 8. Amorçage (bootstrap) d'un nouveau projet
+
+Procédure détaillée : [`BOOTSTRAP.md`](BOOTSTRAP.md). Résumé :
+
+1. **Décisions de départ** (humain + agent) : nom, stack, commandes de
+   validation, langue des docs, emplacement des tests, périmètre/interdits,
+   fork ou non, gates retenus, niveau de cérémonie.
+2. **Socle de pilotage** : `AGENTS.md`, `CONVENTIONS.md` (seed 5–8 règles),
+   `GLOSSARY.md`, `STATUS.md`, `BACKLOG.md`, `CHANGELOG.md`, templates PRD /
+   TICKET / ETUDE, README des arbres `docs/`.
+3. **Base de connaissances** : `brain/` (SCHEMA, INDEX, LOG, raw/, notes/),
+   skills `documentaliste` (avec scripts + références) et `relecteur`.
+4. **Gates** : hook pre-commit brain, script de validation, tests des outils
+   d'outillage (au moins un test qui vérifie que le lint échoue sur une note
+   invalide et passe sur une note valide).
+5. **Ingestion initiale** : déposer dans `brain/raw/` les faits marquants de la
+   phase d'analyse (architecture, décisions de cadrage, pièges connus) et créer
+   les 4 à 8 premières notes. Mieux vaut peu de notes justes que zéro.
+6. **Vérification de reprise à froid** : un lecteur sans contexte lit
+   `STATUS.md`, `AGENTS.md`, `CONVENTIONS.md` et le ticket en cours, et doit
+   pouvoir continuer (prompt `prompts/reprise.md`).
+7. **Premier chantier** : inscrire 3 à 10 idées au `BACKLOG.md`, choisir la
+   première action (étude ou PRD), créer le dossier depuis les templates.
+8. **Commit** de l'amorçage séparé du code métier.
+
+---
+
+## 9. Matrice d'adaptation par type de projet
+
+| Sujet | Questions à trancher | Impact |
+|---|---|---|
+| Stack & commandes | langage, gestionnaire de paquets, commande de test, de lint, de type, de lancement | `AGENTS.md` §Stack/Commandes ; gates |
+| Tests | framework, emplacement, tests lourds/GPU/réseau, données factices | `AGENTS.md`, `CONVENTIONS.md`, CI |
+| Langue | langue des docs de pilotage vs docs produit existantes | templates conservés dans la langue choisie ; ne pas traduire le code repris |
+| Cérémonie | solo / petite équipe / fork ; études nécessaires ? | nombre de règles initiales, arbres `docs/prds` et `docs/process` |
+| Dépôt repris / fork | remote `upstream`, updates intégrés, manifestes, licence | `AGENTS.md` §Fork, `docs/FORK.md`, diffs minimaux |
+| Secrets & gros fichiers | `.env`, clés, poids, données, logs | `.gitignore`, interdits `AGENTS.md` |
+| Releases | versionné ? SemVer ? tags annotés ? | `CHANGELOG.md`, `VERSION`/`pyproject.toml`, CI |
+| Outils agent | harness, découverte des skills (`.agents/skills/`), hooks disponibles | chemins des skills, scripts, hook |
+
+---
+
+## 10. Anti-patterns et défauts à corriger
+
+- **STATUS obèse** : récit détaillé des PRD fusionné dans `STATUS.md` → il cesse
+  d'être lisible à froid. Garder une synthèse en tableau ; le détail vit dans
+  les PRD et `CHANGELOG.md`.
+- **Backlog pollué** : gros commentaires d'historique des entrées lancées →
+  préférer un tableau compact des lancements.
+- **Dérive documentaire** : chemins de scripts ou de fichiers cités dans les
+  skills/docs qui ne correspondent plus à la réalité → vérifier les liens et
+  ajouter un lint si possible.
+- **Duplication de règles** entre `AGENTS.md`, `CONVENTIONS.md` et les PRD →
+  pointeurs d'un seul côté.
+- **Décisions dans le brain** : rendre le wiki décisionnel le périme à chaque
+  initiative → déplacer les arbitrages dans le PRD.
+- **Cérémonie excessive** : plus de règles à maintenir que de code → se limiter
+  aux incidents vécus ; supprimer/déprécier ce qui n'est pas appliqué.
+- **Branches zombies** : branches fusionnées conservées indéfiniment →
+  supprimer après merge.
+- **Journal de session non matérialisé** : un design discuté mais pas écrit
+  disparaît à la compaction → l'écrire immédiatement dans le ticket, le PRD ou
+  `_pending/` (tracé par le backlog).
+- **Réponse de mémoire** : l'agent répond sans consulter le brain alors que la
+  connaissance y est → priorité stricte du workflow query.
+- **Vérification non valide** : conclure « test OK » avec un test qui ne peut pas
+  échouer (mocks trop larges, mauvais environnement, signaux non isolés) →
+  concevoir la validité de la mesure avant d'exécuter.
+
+---
+
+## 11. Vérification de conformité (audit rapide)
+
+À dérouler par l'agent ou l'humain, périodiquement :
+
+- [ ] `STATUS.md` tient en ≤ ~150 lignes, est daté, liste la prochaine action et
+      reflète les commits récents.
+- [ ] `AGENTS.md` pointe vers les autres artefacts sans dupliquer les règles.
+- [ ] Chaque règle `CONVENTIONS.md` a date, origine, pourquoi, mode ; aucune
+      règle violée deux fois n'est restée au stade « jugement ».
+- [ ] `BACKLOG.md` : entrées anonymes, format respecté, aucun PRD lancé encore
+      présent.
+- [ ] Chaque PRD lancé a un dossier, ses tickets, ses décisions dans § décisions,
+      et un état à jour ; aucun ticket « en cours » oublié.
+- [ ] `brain/` : `index.py --check` vert, `lint.py` vert (0 erreur), `LOG.md`
+      parsable, aucune note orpheline, contradictions signalées.
+- [ ] Hook pré-commit installé (`git config core.hooksPath`), gates du projet au vert.
+- [ ] Aucun secret, poids ou fichier volumineux suivi par git.
+- [ ] Reprise à froid : un lecteur qui ne connaît pas le projet peut énoncer
+      l'état courant et la prochaine action à partir des seuls fichiers.
+- [ ] Branches fusionnées supprimées, `CHANGELOG.md` à jour.
+
+---
+
+## 12. Glossaire du cadre
+
+- **Feu vert** — accord explicite portant sur une proposition précise ; son
+  périmètre est exactement celui consenti.
+- **Mode autonomie** — enchaînement des tickets d'un PRD sans point d'étape,
+  déclenché uniquement par une consigne explicite le nommant.
+- **PRD** — spécification d'une initiative (périmètre, décisions, tickets).
+- **Ticket** — action atomique d'un PRD, un commit.
+- **Étude** — document d'exploration/arbitrage sans tickets.
+- **Jalon** — étape notable (ticket validé, PRD mergé, release, décision
+  codifiée, étude close) imposant la mise à jour de `STATUS.md`.
+- **Gate** — vérification mécanique bloquante.
+- **Checklist** — critère de revue humain/agent ajouté aux tickets concernés.
+- **Jugement** — règle de conscience relue à chaque tâche.
+- **Brain** — base de connaissances du projet (wiki persistant).
+- **Ingest / query / lint / revise** — opérations du brain.
+- **Relecteur** — skill de jugement qui relit sans réécrire (séparation auteur/juge).
+- **Reprise à froid** — reprendre le travail à partir du seul dépôt, sans
+  historique de conversation.

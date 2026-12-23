@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+#
+# Gate pré-commit « brain/ » : si le commit staged touche brain/, exécute le
+# lint du second cerveau et BLOQUE le commit si des erreurs sont trouvées.
+# Un commit sans brain/ staged n'est jamais bloqué.
+#
+# Installation (une fois par clone) :
+#     git config core.hooksPath scripts/git-hooks
+#
+# Contournement assumé (dérapage à justifier dans la note de reprise) :
+#     git commit --no-verify
+#
+set -euo pipefail
+
+# Git exécute les hooks depuis la racine du dépôt ; on s'y ancre (robuste aux
+# appels depuis un sous-dossier).
+cd "$(git rev-parse --show-toplevel)"
+
+# Détection : des changements staged sous brain/ ?
+if ! git diff --cached --quiet -- brain/; then
+    echo "pre-commit[brain] : brain/ modifié — lint en cours…"
+
+    # Interpréteur : le venv du projet s'il existe, sinon python3 (lint.py
+    # n'utilise que la stdlib). Évite toute dépendance à un outil absent du PATH.
+    PY=".venv/bin/python"
+    [ -x "$PY" ] || PY="python3"
+
+    LINT=".agents/skills/documentaliste/scripts/lint.py"
+    if [ ! -f "$LINT" ]; then
+        echo "pre-commit[brain] : $LINT introuvable — commit BLOQUÉ." >&2
+        exit 1
+    fi
+
+    if ! "$PY" "$LINT"; then
+        echo "" >&2
+        echo "pre-commit[brain] : ERREUR de lint brain/ — commit BLOQUÉ." >&2
+        echo "  corrige les erreurs ci-dessus, ou force avec :" >&2
+        echo "      git commit --no-verify   # dérapage à justifier" >&2
+        exit 1
+    fi
+
+    echo "pre-commit[brain] : lint brain/ OK ✓"
+fi

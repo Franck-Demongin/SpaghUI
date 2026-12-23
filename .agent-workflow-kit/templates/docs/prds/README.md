@@ -1,0 +1,22 @@
+# docs/prds/ — initiatives produit / tech / docs
+
+PRD et tickets des initiatives **produit**, **tech** ou **docs**. Les initiatives
+de nature `process` (méthode, outillage, harness, skills, brain) vivent dans
+[`../process/`](../process/README.md).
+
+- **Numérotation globale partagée** avec `docs/process/` : un seul compteur
+  `PRD-NNN` (prochain libre = max des deux arbres + 1 ; jamais réutilisé).
+  Le dossier porte la nature, pas un préfixe (cf. `CONVENTIONS.md` C-004/C-008).
+- **Template** : [`../templates/PRD.md`](../templates/PRD.md) et
+  [`../templates/TICKET.md`](../templates/TICKET.md).
+- Lancées depuis le vivier `BACKLOG.md` ; procédure de lancement en tête du
+  `BACKLOG.md`.
+
+## Initiatives
+
+| Réf | Titre | Nature | État | Dernière maj |
+|---|---|---|---|---|
+| — | (aucune initiative lancée) | — | — | — |
+
+<!-- Une ligne par PRD au lancement, état tenu à jour (brouillon / validé /
+     en cours / terminé / mergé). Le détail des tickets reste dans le dossier. -->

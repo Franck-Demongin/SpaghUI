@@ -1,0 +1,29 @@
+# Changelog
+
+Tous les changements notables de ce fork de SpaghUI sont documentés dans ce
+fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
+
+## [Unreleased]
+
+### Added
+
+- **Cadre de travail déterministe du fork** (2026-12-23) : `AGENTS.md`,
+  `CONVENTIONS.md`, `GLOSSARY.md`, `STATUS.md`, `BACKLOG.md`, `brain/` (second
+  cerveau + skills `documentaliste` et `relecteur`), `docs/` (templates PRD /
+  TICKET / ETUDE, arbres `prds/`, `process/`, `etudes/`, `PROCESS.md`), hook
+  pré-commit de lint brain, kit générique `.agent-workflow-kit/`.
+- **Workflow PR amont propre** : remote `upstream` en lecture seule, worktree
+  dédié `/home/franck/Dev/SpaghUI-upstream`, skill `upstream-pr` et outil
+  `pr_workflow.py` (`status`, `start`, `check`, `cleanup`) qui interdit les
+  fichiers d'organisation et la config locale dans une PR amont.
+- **Environnement UV/CUDA 13.2** : `pyproject.toml` + `uv.lock` avec index
+  PyTorch cu132 ; `requirements.txt` re-pinné `torch==2.16.0` /
+  `torchvision==0.29.2` (aligné sur `scripts/update_dependencies.py`).
+- **Modèles partagés ComfyUI** : racine `~/Applications/ComfyUI/models` +
+  override `BiRefNet` → `background_removal` via `data/model_paths.json`
+  (sans copie de poids), documenté dans le brain.
+
+### Changed
+
+- Fichiers d'organisation maintenus sur la branche locale `main` du fork ;
+  jamais inclus dans une branche/PR amont.

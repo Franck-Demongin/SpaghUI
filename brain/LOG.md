@@ -1,0 +1,27 @@
+# LOG — second cerveau (brain/)
+
+Journal chronologique append-only. Format : `## [AAAA-MM-JJ] <op> | <titre>`,
+op ∈ {ingest, query, lint, revise, init}.
+
+## [2026-12-23] init | Création de la base
+
+Base créée : structure `raw/` + `notes/`, `SCHEMA.md`, `INDEX.md` et `LOG.md`.
+Skills `documentaliste` (scripts + références) et `relecteur` posés dans
+`.agents/skills/`. Hook pré-commit pour le lint brain dans `scripts/git-hooks/`.
+
+## [2026-12-23] ingest | Ingestion initiale — installation, modèles partagés, quantification FIBO 2.0, fork et PR amont
+
+Quatre sources brutes déposées dans `raw/` (comptes rendus d'analyse de session) :
+`2026-12-23-installation-linux-dependances.md`,
+`2026-12-23-modeles-partages-comfyui.md`, `2026-12-23-fibo2-nvfp4.md`,
+`2026-12-23-fork-pr-amont.md`. Sept notes créées : `scripts-installation-linux`,
+`modeles-partages-comfyui`, `catalogue-modeles-model-manager`,
+`chargement-quantifie-diffusion`, `fibo2-nvfp4-limites`, `procedure-pr-amont`,
+`fork-spaghui`. Skill `upstream-pr` et `pr_workflow.py` documentés.
+
+## [2026-12-23] lint | Point de santé après ingestion initiale
+
+`lint.py` : 7 notes, 0 erreur, 0 avertissement ; `index.py` régénéré.
+Revue de relecture : périmètre et traçabilité vérifiés (chaque note lie au moins
+une source `raw/` et une autre note, aucune décision d'initiative déposée dans le
+brain).

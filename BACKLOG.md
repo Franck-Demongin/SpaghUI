@@ -1,0 +1,76 @@
+# BACKLOG — Initiatives anonymes
+
+> Vivier d'initiatives qui pourraient devenir un PRD **ou une étude**.
+> **La numérotation `PRD-NNN` est attribuée au lancement, jamais à l'idéation.**
+> `STATUS.md` reste le point de reprise unique ; ce fichier n'est pas un état.
+
+## Format d'une entrée
+
+```markdown
+### <Titre> — <nature> — <date d'ajout>
+
+2 à 3 lignes : quoi, pourquoi, contexte (décisions déjà tranchées, dépendances).
+Suite suggérée : PRD direct | étude préalable.
+```
+
+Natures : `feat` | `process` | `tech` | `docs`.
+
+## Procédure de lancement
+
+1. Nature `process` → `docs/process/PRD-NNN-<slug>/` ; `feat`/`tech`/`docs` →
+   `docs/prds/PRD-NNN-<slug>/`. Prochain `PRD-NNN` libre = max des dossiers
+   `docs/prds/` et `docs/process/` + 1, jamais réutilisé. Pour une étude :
+   `docs/etudes/README.md` (compteur `ETUDE-NNN` propre).
+2. Créer le dossier depuis `docs/templates/` (PRD + tickets atomiques).
+3. Retirer l'entrée et l'inscrire dans le journal ci-dessous.
+4. Mettre `STATUS.md` à jour.
+
+## Journal des lancements
+
+| Date | Réf | Titre | Destination |
+|---|---|---|---|
+| — | — | (aucun lancement) | — |
+
+## Entrées
+
+### Support NVFP4 pour FIBO 2.0 — feat — 2026-12-23
+
+Le backend FIBO 2.0 n'accepte que BF16 et INT8 ConvRot (`weights.py::linear`,
+`layout()` en shapes denses), alors que ComfyUI fournit
+`fibo2_dev_nvfp4.safetensors` ; le NVFP4 existe déjà pour Klein/Z-Image/MOSS
+(`nodes/image_models/quant.py`) et H3 (`minimax_h3/nvfp4.py`). Objectif : lecture
+d'un checkpoint NVFP4 à poids packés, adaptateur de projection (noyau
+comfy-kitchen + fallback), budget DynamicVRAM, catalogue à jour, tests sans GPU
++ benchmark borné, puis PR amont propre. Voir
+`brain/notes/fibo2-nvfp4-limites.md`.
+Suite suggérée : **étude préalable (ETUDE-001)** puis PRD/PR.
+
+### Correctif amont : casse `BiRefNet` dans `scripts/installer_linux.sh` — tech — 2026-12-23
+
+Le script d'installation Linux crée `models/birefnet` (minuscules) alors que le
+code attend `models/BiRefNet` sur un FS sensible à la casse. Correctif minuscule
+candidat à une PR amont séparée (pas mélangé au support NVFP4). Vérifier aussi
+les autres scripts (Windows ?). Suite suggérée : PR directe (ticket unique).
+
+### Outillage PR amont : automatiser la synchronisation et le nettoyage — process — 2026-12-23
+
+`pr_workflow.py` couvre déjà `status|start|check|cleanup` ; reste à décider si
+l'on ajoute une commande de synchronisation encadrée (`fetch upstream` + merge
+sur `main` local avec contrôle de propreté) et la suppression guidée des
+worktrees/branches fusionnées. Suite suggérée : PRD process court ou extension
+du skill `upstream-pr`.
+
+### Reconnaissance des modèles ComfyUI hors catalogue — feat — 2026-12-23
+
+Le Model Manager liste les fichiers partagés mais n'associe que les noms du
+catalogue ; plusieurs fichiers ComfyUI utiles (fibo2_dev_nvfp4, flux2_ae,
+full_encoder_small_decoder, Z-Image ControlNet dans model_patches) ne sont pas
+reconnus comme variantes. Étudier les alias/associations sûrs (bytes/sha256)
+ou laisser la sélection manuelle. Suite suggérée : étude préalable.
+
+### Tests et CI du fork — process — 2026-12-23
+
+Le fork n'a pas de CI ; les gates locales sont `unittest` (43 tests) et
+`check_install.py`. Décider d'un workflow CI minimal (CPU) sans polluer les PR
+amont, ou garder uniquement les gates locales + hook. Suite suggérée : PRD
+process court.

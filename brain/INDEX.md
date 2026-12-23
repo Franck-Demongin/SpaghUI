@@ -1,0 +1,20 @@
+# INDEX — second cerveau (brain/)
+
+> Catalogue généré par `.agents/skills/documentaliste/scripts/index.py` — ne pas éditer à la main.
+> Généré le 2026-12-23 21:02 — 7 note(s).
+
+## Entités
+
+- [Catalogue de modèles et Model Manager](notes/catalogue-modeles-model-manager.md) — Catalogue statique JSON, Model Manager et correspondance des fichiers de modèles avec les workflows. — catalogue · model-manager · modeles · workflows
+- [Fork SpaghUI — topologie et règles locales](notes/fork-spaghui.md) — Topologie du fork SpaghUI : origin, upstream, main locale d'organisation et worktree PR dédié. — fork · git · upstream · organisation · workflow
+- [Modèles partagés avec ComfyUI](notes/modeles-partages-comfyui.md) — Partage de la bibliothèque ComfyUI via Settings > Model directories : roots, overrides, pièges. — modeles · comfyui · model-paths · partage · catalogue
+- [Scripts d'installation et de lancement Linux](notes/scripts-installation-linux.md) — Scripts d'installation, dépendances (pins torch/cu132) et lancement Linux de SpaghUI. — installation · scripts · dependances · torch · linux
+
+## Concepts
+
+- [Chargement quantifié des modèles de diffusion](notes/chargement-quantifie-diffusion.md) — Formats quantifiés (BF16, INT8 ConvRot, NVFP4, W4A8, FP8) et chemins de chargement par backend. — quantification · nvfp4 · convrot · diffusion · dynamic-vram
+- [Procédure PR amont propre (worktree + garde-fou)](notes/procedure-pr-amont.md) — Procédure de PR amont propre : worktree dédié, branche depuis upstream/main, garde-fou et checklist. — git · github · pull-request · fork · workflow · worktree
+
+## Expériences
+
+- [FIBO 2.0 et NVFP4 — causes du rejet et pistes](notes/fibo2-nvfp4-limites.md) — FIBO 2.0 n'accepte que BF16/INT8 ConvRot ; causes du rejet NVFP4 et pistes de support. — fibo2 · nvfp4 · quantification · limites · backend
