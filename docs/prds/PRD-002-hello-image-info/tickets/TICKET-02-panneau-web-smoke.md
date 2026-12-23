@@ -1,7 +1,7 @@
 # TICKET-02 — Panneau web dans le nœud + copie runtime + smoke
 
 - PRD : PRD-002-hello-image-info
-- Statut : à faire
+- Statut : en cours (technique OK, validation IRL utilisateur en attente)
 - Dépend de : TICKET-01
 - Dernière maj : 2026-12-23
 
@@ -43,14 +43,25 @@ modification du code cœur, PR amont.
 
 ## Critères d'acceptation
 
-- [ ] PRD parent validé par l'utilisateur (date) avant exécution.
-- [ ] Pack copié et chargé par `CustomNodesManager` sans erreur ; nœud visible.
-- [ ] Panneau web rendu dans le nœud (état pré-run + état post-run).
-- [ ] Sortie texte JSON vérifiée sur une image avec métadonnées (`out_metadata`)
-      et une image sans métadonnées.
-- [ ] README du pack clair (sync, activation, redémarrage) ; `data/` non commité ;
-      `unittest` 43/43 OK ; commit atomique sur `main`.
+- [x] PRD parent validé par l'utilisateur le 2026-12-23 (tickets + mode autonomie).
+- [x] Pack copié et chargé par `CustomNodesManager` sans erreur ; nœud visible (`[Custom Nodes] hello_image_info ... [OK]`, 370 nœuds au total, `/api/nodes` et `/nodes/hello_image_info/web/index.js` servis).
+- [ ] Panneau web rendu dans le nœud (état pré-run + état post-run) — à confirmer IRL (JS syntaxe OK via `node --input-type=module --check`, état `ui.image_info` vérifié dans `cache/node-editors/.../state.json`).
+- [x] Sortie JSON vérifiée par évaluation serveur (image source 768×528, JSON 15 clés, `ui.image_info` sauvé) ; test avec métadonnées réelles à confirmer IRL avec `Load Image.out_metadata`.
+- [x] README du pack clair (sync, activation, redémarrage) ; `data/` non commité ;
+      `unittest` 43/43 OK + 5 tests pack OK ; commit atomique sur `main`.
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+- `web/index.js` (ESM, `replaceFields = true`) : panneau dimensions/pixels/mode/
+  alpha/ICC/métadonnées + JSON scrollable, lit `ui.image_info` via
+  `getEditorState()`, message avant run, `onDispose`.
+- `WEB_MODULES = {"hello_image_info": "index.js"}` ajouté ; README du pack
+  (sync `custom_packs/` → `data/custom_nodes/`, activation, test IRL).
+- Runtime : copie dans `data/custom_nodes/hello_image_info/` (ignoré) +
+  `data/custom_nodes_manager.json` activé. Smoke serveur port 8190 : pack chargé
+  (370 nœuds), web asset servi, puis serveur arrêté et `data/server.json` restauré
+  sur 8189.
+- Évaluation serveur en processus : `evaluate()` sur `source` demo → `hello_image_info`
+  produit le JSON attendu et écrit `cache/node-editors/.../info/state.json` avec
+  `ui.image_info`. Reste la validation visuelle/IRL utilisateur (panneau dans le
+  navigateur, image réelle avec `out_metadata`).

@@ -128,20 +128,25 @@ Faits observés (code) :
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | `tickets/TICKET-01-pack-python-json.md` | — | à faire |
-| T02 | `tickets/TICKET-02-panneau-web-smoke.md` | T01 | à faire |
+| T01 | `tickets/TICKET-01-pack-python-json.md` | — | validé (`afd8445`) |
+| T02 | `tickets/TICKET-02-panneau-web-smoke.md` | T01 | en cours (technique OK, IRL en attente) |
 
 ### Vérification finale du PRD
 
 - [x] PRD validé par l'utilisateur le 2026-12-23 (tickets + mode autonomie).
-- [ ] `custom_packs/hello_image_info/` créé (Python + web + README), copié dans
+- [x] `custom_packs/hello_image_info/` créé (Python + web + README), copié dans
       `data/custom_nodes/hello_image_info/` et activé.
-- [ ] Test unitaire du process Python au vert ; `unittest` cœur 43/43 OK.
-- [ ] Smoke serveur port 8190 : pack chargé, nœud visible/exécutable, JSON émis.
-- [ ] Vérification IRL : panneau dans le nœud + sortie texte JSON (image avec
-      métadonnées + image sans métadonnées).
-- [ ] Aucune modification du cœur ; `git status` propre ; `data/` non commité.
+- [x] Test unitaire du process Python au vert (5 tests) ; `unittest` cœur 43/43 OK.
+- [x] Smoke serveur port 8190 : pack chargé (370 nœuds), nœud visible, web asset
+      servi ; évaluation serveur : JSON émis et `ui.image_info` sauvé.
+- [ ] Vérification IRL (utilisateur, après redémarrage du serveur 8189) : panneau
+      dans le nœud + sortie texte JSON (image avec `out_metadata` + image sans
+      métadonnées).
+- [x] Aucune modification du cœur ; `data/` non commité.
 
 ## 7. Validation et clôture
 
-En attente de validation du cadrage (PRD à l'état `brouillon`).
+Implémentation technique terminée le 2026-12-23 (T01 `afd8445`, T02 ci-dessous) ;
+tests unitaires, smoke serveur et évaluation en processus OK. **Validation finale
+du PRD en attente des tests IRL utilisateur** (panneau dans le navigateur, image
+réelle avec métadonnées) — le PRD reste `en cours`.

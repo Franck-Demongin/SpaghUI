@@ -7,6 +7,12 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **Custom node local `hello_image_info` (PRD-002, en cours de validation IRL)** :
+  pack natif dans `custom_packs/hello_image_info/` (copie runtime ignorée dans
+  `data/custom_nodes/`) ; entrée image + métadonnées optionnelles, sortie texte
+  JSON (dimensions, pixels, mode/canaux, alpha, stats par canal, ICC,
+  métadonnées parsées) et panneau web dans le nœud ; 5 tests unitaires dédiés.
+
 - **Cadre de travail déterministe du fork** (2026-12-23) : `AGENTS.md`,
   `CONVENTIONS.md`, `GLOSSARY.md`, `STATUS.md`, `BACKLOG.md`, `brain/` (second
   cerveau + skills `documentaliste` et `relecteur`), `docs/` (templates PRD /

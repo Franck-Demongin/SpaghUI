@@ -19,7 +19,7 @@ de nature `process` (méthode, outillage, harness, skills, brain) vivent dans
 | Réf | Titre | Nature | État | Dernière maj |
 |---|---|---|---|---|
 | PRD-001 | Finitions UI minimales (labels de champs, hygiène des contrôles) | feat | terminé | 2026-12-23 |
-| PRD-002 | PoC custom node « Hello Image Info » | feat | brouillon | 2026-12-23 |
+| PRD-002 | PoC custom node « Hello Image Info » | feat | en cours (IRL en attente) | 2026-12-23 |
 
 <!-- Une ligne par PRD au lancement, état tenu à jour (brouillon / validé /
      en cours / terminé / mergé). Le détail des tickets reste dans le dossier. -->

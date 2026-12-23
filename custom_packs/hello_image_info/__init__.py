@@ -118,3 +118,5 @@ NODE = Node(
                 "Connect Load Image out_metadata to the optional Metadata input "
                 "to include original EXIF/ICC/PNG metadata.",
 )
+
+WEB_MODULES = {"hello_image_info": "index.js"}
