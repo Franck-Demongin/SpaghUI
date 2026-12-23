@@ -2,17 +2,17 @@
 
 - Référence : PRD-002
 - Nature : `feat` (destination : `docs/prds/`) — fonctionnalité locale du fork
-- État : brouillon
+- État : en cours
 - Date d'ouverture : 2026-12-23
-- Validé par l'utilisateur le : — (en attente de validation du cadrage)
+- Validé par l'utilisateur le : 2026-12-23 (tickets validés + mode autonomie explicitement accordé ; validation finale du PRD après tests IRL)
 - Branche : aucune branche PR ; implémentation directe sur `main` locale (pas de worktree, pas de PR amont)
 - Point de reprise global : `STATUS.md`
 
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 >
-> **Gate PRD (C-003)** : ce PRD est à l'état `brouillon` : c'est une proposition.
-> Aucune branche, aucun code, aucun commit avant validation explicite de
-> l'utilisateur (passage à `validé` + date).
+> **Gate PRD (C-003)** : validé le 2026-12-23 par l'utilisateur (tickets
+> validés, mode autonomie explicitement accordé pour ce PRD). La validation
+> finale du PRD reste à confirmer après les tests IRL.
 
 ## 1. Contexte et objectif
 
@@ -133,7 +133,7 @@ Faits observés (code) :
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
+- [x] PRD validé par l'utilisateur le 2026-12-23 (tickets + mode autonomie).
 - [ ] `custom_packs/hello_image_info/` créé (Python + web + README), copié dans
       `data/custom_nodes/hello_image_info/` et activé.
 - [ ] Test unitaire du process Python au vert ; `unittest` cœur 43/43 OK.

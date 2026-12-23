@@ -1,7 +1,7 @@
 # TICKET-01 — Pack Python Hello Image Info + JSON
 
 - PRD : PRD-002-hello-image-info
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2026-12-23
 
@@ -46,13 +46,19 @@ Hors périmètre : UI web (T02), copie runtime/activation, code cœur, route HTT
 
 ## Critères d'acceptation
 
-- [ ] PRD parent validé par l'utilisateur (date) avant exécution.
-- [ ] Nœud exporté et `NODE.describe()` valide (ports/types/fields/outputs).
-- [ ] JSON complet et sérialisable, métadonnées invalides gérées sans crash.
-- [ ] Test unitaire dédié au vert ; `unittest` cœur 43/43 inchangé.
-- [ ] Aucune modification hors `custom_packs/` (et docs de suivi) ; commit
+- [x] PRD parent validé par l'utilisateur le 2026-12-23 (tickets + mode autonomie).
+- [x] Nœud exporté et `NODE.describe()` valide (ports/types/fields/outputs).
+- [x] JSON complet et sérialisable, métadonnées invalides gérées sans crash.
+- [x] Test unitaire dédié au vert (5 tests) ; `unittest` cœur 43/43 inchangé.
+- [x] Aucune modification hors `custom_packs/` (et docs de suivi) ; commit
       atomique sur `main`.
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+- Implémenté dans `custom_packs/hello_image_info/__init__.py` + tests
+  `custom_packs/tests/test_hello_image_info.py` (5 tests). `preserve_mode` et
+  `preserve_color_model` activés pour conserver le mode/canaux réels de l'image.
+  `node_context.save({"image_info": info})` pour l'UI.
+- Test : `.venv/bin/python -m unittest discover -s custom_packs/tests` → 5 OK.
+  `unittest` cœur 43/43 OK. Un premier jet du test attendait une liste au lieu
+  d'un tuple pour `description["outputs"]` : corrigé avant commit.
