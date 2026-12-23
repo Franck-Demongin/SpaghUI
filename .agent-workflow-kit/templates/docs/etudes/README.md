@@ -34,6 +34,10 @@ produit est arbitrée en §7, et un PRD peut être lancé après validation.
 
 ## Cycle de vie
 
+> **Gate C-003** : une étude naît `brouillon` et reste une proposition ; aucune
+> implémentation (§6), branche ou commit de code avant validation explicite de
+> l'utilisateur.
+
 1. **Lancement** — créer `ETUDE-NNN-<slug>/ETUDE.md` depuis le template,
    remplir §1 (Demande) ; retirer/marquer l'entrée du `BACKLOG.md` le cas
    échéant ; mettre à jour `STATUS.md`.

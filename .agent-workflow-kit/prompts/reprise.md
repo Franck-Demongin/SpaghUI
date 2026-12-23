@@ -15,7 +15,11 @@ Puis réponds, sans coder :
 - État courant du projet (3 lignes max).
 - Prochaine action proposée et si elle nécessite un feu vert (proposition
   précise, périmètre, fichiers touchés, vérification prévue) ou si un mode
-  autonomie explicite a été accordé.
+  autonomie explicite a été accordé. Si le PRD/étude est `brouillon` ou sans date
+  de validation utilisateur : ne rien implémenter, proposer le cadrage et
+  attendre.
+- Rappeler le gate C-003 : cadrage ≠ implémentation ; aucune branche, aucun code,
+  aucun commit de ticket avant validation explicite du PRD/cadrage.
 - Règles de CONVENTIONS.md applicables à cette action.
 - Points bloquants éventuels (STATUS périmé, gate rouge, ticket incohérent,
   brain désynchronisé).

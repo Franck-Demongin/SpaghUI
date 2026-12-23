@@ -25,6 +25,14 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Changed
 
+- **Conventions et kit durcis — gate cadrage/validation (2026-12-23)** : C-003
+  réécrite (feu vert à périmètre déterminé, cadrage ≠ implémentation, PRD
+  `brouillon` → `validé` avant tout ticket/branche/code/commit, mode autonomie
+  sur consigne explicite seulement, arrêt dernier ticket + remise de la main,
+  merge/push/PR toujours sur accord explicite) ; C-002 élargie ; `AGENTS.md`
+  restreint l'autonomie à l'exécution ; templates PRD/TICKET/ETUDE, PROCESS,
+  BACKLOG, GLOSSARY, docs et `.agent-workflow-kit/` alignés.
+
 - **UI — PRD-001 (en cours, branche PR `feat/ui-minimal-polish`)** : labels des
   sélecteurs de checkpoint alignés sur les champs de nœud (padding `0 9px 0 14px`,
   reset dans les champs exposés de cluster) ; `type="button"` explicite sur les

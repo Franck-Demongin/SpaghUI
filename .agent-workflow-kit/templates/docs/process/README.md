@@ -10,7 +10,9 @@ skills, brain, outillage de l'agent — **distincts des PRD produit**
 - **Template** réutilisé : [`../templates/PRD.md`](../templates/PRD.md) +
   [`../templates/TICKET.md`](../templates/TICKET.md).
 - Lancées depuis le vivier `BACKLOG.md` (nature `process`) ; procédure de
-  lancement en tête du `BACKLOG.md`.
+  lancement en tête du `BACKLOG.md`. **Lancement sur accord explicite de
+  l'utilisateur (C-003)** ; un PRD naît `brouillon` (tickets `à faire`) et aucun
+  ticket n'est exécuté avant son passage à `validé`.
 
 ## Initiatives process
 

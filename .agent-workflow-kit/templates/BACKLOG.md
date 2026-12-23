@@ -20,6 +20,10 @@ Natures : `feat` (fonctionnalité) | `process` (méthode, outillage) |
 
 ## Procédure de lancement
 
+> **Accord explicite requis (C-003)** : une initiative (PRD ou étude) ne se lance
+> qu'avec l'accord explicite de l'utilisateur sur un cadrage proposé. L'agent
+> propose le cadrage, puis s'arrête et attend.
+
 1. Vérifier la nature et l'arbre de destination : `process` →
    `docs/process/PRD-NNN-<slug>/` ; `feat`/`tech`/`docs` →
    `docs/prds/PRD-NNN-<slug>/`. **Numérotation globale partagée** : prochain

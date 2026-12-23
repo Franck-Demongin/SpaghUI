@@ -105,6 +105,9 @@ python3 tools/verify_kit.py
 
 - **Déterminisme** : l'état du projet est dans le dépôt, pas dans une conversation.
 - **Frontières strictes** : connaissance ≠ décision ≠ règle ≠ vocabulaire ≠ état.
+- **Cadrage ≠ implémentation** : un PRD/étude naît `brouillon` (proposition) ;
+  l'agent s'arrête après le cadrage et n'écrit code/branche/commit qu'après
+  validation explicite de l'utilisateur.
 - **Traçabilité** : toute idée a un numéro attribué au lancement ; tout ticket =
   une action atomique = un commit ; toute décision vit dans un PRD ou une étude.
 - **Gates avant mémoire** : ce qui est vérifiable est automatisé (script, hook) ;

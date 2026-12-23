@@ -173,8 +173,12 @@ Si ce n'est pas le cas, corriger `STATUS.md` / `AGENTS.md` immédiatement.
    - **PRD** si le périmètre est assez clair (créer
      `docs/prds/PRD-001-<slug>/` ou `docs/process/…`, retirer/marquer l'entrée du
      backlog, créer les tickets).
+   **Gate C-003** : le PRD/l'étude naît `brouillon` (tickets `à faire`). L'agent
+   propose le cadrage et **s'arrête** ; aucune branche, aucun code, aucun commit
+   de ticket avant validation explicite de l'utilisateur (`validé` + date).
 3. Commit d'amorçage séparé du code métier, référencé dans `STATUS.md`.
-4. Lancer le premier ticket selon la boucle d'exécution (`PROCESS.md` §3.2).
+4. Après validation explicite du PRD : lancer le premier ticket selon la boucle
+   d'exécution (`PROCESS.md` §3.2).
 
 ---
 
@@ -192,6 +196,8 @@ Si ce n'est pas le cas, corriger `STATUS.md` / `AGENTS.md` immédiatement.
 - Copier les templates sans les adapter (stack fantôme, commandes inexistantes).
 - Créer 30 conventions ou 50 notes brain le premier jour.
 - Mettre des décisions d'initiative dans `brain/` ou des règles dans `STATUS.md`.
+- Passer d'un cadrage (PRD/étude) à une branche, du code ou des commits sans
+  validation explicite de l'utilisateur.
 - Laisser `STATUS.md` raconter l'historique complet des PRD.
 - Installer le hook sans tester qu'il bloque réellement.
 - Committer secrets, poids ou environnements virtuels.

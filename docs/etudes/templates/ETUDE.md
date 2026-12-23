@@ -5,11 +5,16 @@
 > l'implémentation si validée. Numérotation `ETUDE-NNN` attribuée au lancement
 > (compteur propre, distinct de `PRD-NNN`). Conduite du mécanisme et frontière
 > étude-vs-PRD : `docs/etudes/README.md`.
+>
+> **Gate (C-003)** : une étude à l'état `brouillon` est une **proposition**.
+> Aucune implémentation (§6), aucune branche et aucun code/commit avant validation
+> explicite de l'étude par l'utilisateur (accord sur §4-§5).
 
 - Référence : ETUDE-NNN
 - État : brouillon | validé | clos
 - Date : AAAA-MM-JJ
 - Demandeur : utilisateur | agent
+- Validée par l'utilisateur le : AAAA-MM-JJ (obligatoire avant §6 implémentation)
 - Branche (si implémentation) : —
 
 ## 1. Demande

@@ -65,10 +65,11 @@ Phase 5 — Vérification
     nécessaire) avec un message Conventional Commits. N'effectue AUCUN merge
     vers la branche stable sans accord explicite.
 
-Contraintes : ne modifie pas le code métier pendant l'initiation ; ne commit
-jamais de secrets ni de poids ; signale tout fichier existant que tu devrais
-écraser ; respecte la langue des docs existantes (docs de pilotage en
-français par défaut).
+Contraintes : ne modifie pas le code métier pendant l'initiation ; ne crée
+ni PRD/étude/tickets ni branche/implémentation (propose le cadrage et attends un
+accord explicite) ; ne commit jamais de secrets ni de poids ; signale tout
+fichier existant que tu devrais écraser ; respecte la langue des docs existantes
+(docs de pilotage en français par défaut).
 ```
 
 ---

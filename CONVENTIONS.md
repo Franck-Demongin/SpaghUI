@@ -39,37 +39,77 @@
 - Application : jugement
 - Statut : active
 
-## C-002 — Tâche ardue : analyse, plan validé, puis code
+## C-002 — Tâche non triviale ou initiative : analyse, plan validé, puis code
 
-- Date / Origine : 2026-12-23 — initiation du cadre.
-- Règle : face à un critère touchant une sémantique non triviale (formats
-  quantifiés, VRAM dynamique, noyaux CUDA, concurrence), enchaîner : (1)
-  reformuler problème et contraintes ; (2) collecter les faits (code, docs
-  internes, brain, web) ; (3) énumérer les options avec bénéfices/risques ; (4)
-  proposer un plan détaillé et le faire valider avant d'écrire du code ; (5)
-  concevoir la vérification dès le départ. Après un échec de vérification :
-  analyser la cause, choisir — jamais empiler des essais succédanés.
-- Pourquoi : coder d'abord puis empiler les tests invalides transforme un
-  problème en série de fausses pistes.
+- Date / Origine : 2026-12-23 — initiation du cadre ; précisé après l'incident
+  PRD-001 (implémentation lancée sans validation du cadrage).
+- Règle : face à toute tâche non triviale (sémantique système, format, UI,
+  architecture) ou à toute initiative (PRD, étude, branche, PR), enchaîner :
+  (1) reformuler problème + contraintes ; (2) collecter les faits (code, docs
+  internes, brain, web) ; (3) énumérer les options avec bénéfices/risques ;
+  (4) proposer un cadrage/plan détaillé (périmètre, fichiers, vérification) et le
+  faire valider **avant** d'écrire du code, créer une branche ou commiter ;
+  (5) concevoir la vérification dès le départ. Après un échec de vérification :
+  s'arrêter, analyser la cause, choisir — jamais empiler des essais succédanés.
+- Articulation avec le mode autonome (C-003) : en mode autonome, la validation
+  du plan est portée par le PRD et les tickets validés (section « Plan
+  d'attaque » du ticket) ; si un ticket ardu se présente sans plan validé en son
+  sein, s'arrêter et demander.
+- Pourquoi : coder d'abord ou enchaîner cadrage → code sans validation transforme
+  un problème en série de fausses pistes et prive l'utilisateur de sa revue.
 - Application : jugement
 - Statut : active
 
-## C-003 — Périmètre du feu vert, autonomie explicite, merge sur accord
+## C-003 — Une requête, une action ; feu vert à périmètre déterminé (mode autonome sur consigne explicite)
 
-- Date / Origine : 2026-12-23 — initiation du cadre.
-- Règle : distinguer trois notions :
+- Date / Origine : 2026-12-13 (principe repris de PolyStrata) — 2026-12-23
+  initiation du cadre SpaghUI ; **incident PRD-001** : l'agent a enchaîné
+  cadrage, création PRD/tickets, branche, implémentation et commits sans
+  validation du cadrage.
+- Règle : l'agent agit dans le périmètre autorisé et **ne l'étend jamais par
+  inférence**. Quatre notions distinctes, à ne pas confondre :
   1. **Feu vert** — acquiescement clair portant sur une **proposition précise** ;
-     son périmètre est exactement celui consenti. Un acquiescement générique ou
-     orphelin n'étend jamais le périmètre : proposer et attendre.
-  2. **Mode autonomie** — enchaîner seul les tickets d'un PRD, déclenché
-     **uniquement** par une consigne explicite le nommant ; jamais inféré d'un
-     feu vert. Dans le doute, ne pas enchaîner. Arrêt si : changement de
-     comportement, échec non mécanique, périmètre qui déborde, jugement hors
-     règles pré-agréées.
-  3. **Merge** vers `main` (local ou amont), **push** et **PR GitHub** —
-     toujours accord explicite, même PRD complet et tickets validés.
-- Pourquoi : un ticket non sollicité ou un push non demandé brouille la revue et
-  casse la garantie « un ticket = une action validée ».
+     son périmètre est exactement celui de la proposition consentie. Un impératif
+     **orphelin** (« continue », « ok », « bien », « vas-y » ou une demande de
+     cadrage sans proposition préalable) n'est pas un feu vert : reconnaître,
+     **proposer en décrivant le périmètre (quoi, fichiers, vérification, suite)**,
+     attendre. Si l'acquiescement **conditionne, nuance, ou ne couvre qu'une
+     partie** de la proposition, le feu vert s'arrête là où l'accord explicite
+     s'arrête.
+  2. **Cadrage ≠ implémentation** — le cadrage (étude, PRD, tickets, périmètre,
+     plan) et l'exécution (branche, code, tests, commits) sont **deux actions
+     distinctes**. L'agent propose le cadrage (dans la réponse ou un PRD à l'état
+     `brouillon`, tickets `à faire`) puis **s'arrête et attend l'accord explicite
+     de l'utilisateur**. Il ne crée **aucune** branche, n'écrit aucun code et ne
+     commite aucun ticket avant validation explicite du cadrage/PRD (passage à
+     `validé`, champ « Validé par l'utilisateur le » renseigné). Un PRD à l'état
+     `brouillon` est une proposition, pas un ordre d'exécution.
+  3. **Mode autonomie** — enchaîner seul les tickets d'un PRD **validé**, sans
+     point d'étape intermédiaire. Mode **distinct**, déclenché **uniquement** par
+     une consigne explicite nommant le mode ou l'enchaînement (« travaille en
+     autonomie », « enchaîne les tickets et rapporte à la fin », « mode autonome
+     activé ») ; il n'est **jamais inféré** d'un feu vert sur la tâche ni d'un PRD
+     validé. Un acquiescement générique (« vas-y », « ok, c'est bon pour moi »,
+     « proposition acceptée ») ne le déclenche **pas** : à défaut de consigne
+     claire, demander des précisions et attendre. **Dans le doute, ne pas
+     enchaîner.** Une fois accordé : dépendances respectées, gates au vert par
+     ticket, un commit par ticket, `STATUS.md` à jour ; arrêt à la consommation du
+     **dernier ticket**, rapport des modifications et **remise de la main** pour
+     validation finale.
+  4. **Merge / push / PR** — merge vers `main` (local ou amont), `git push` et
+     PR GitHub : **toujours** l'accord explicite de l'utilisateur, quel que soit
+     le mode, même PRD complet et tickets validés. L'agent prépare, teste,
+     vérifie et propose.
+- Conditions d'arrêt du mode autonome : l'agent s'arrête et demande si (a) un
+  changement de comportement devient nécessaire, même minime ; (b) un test échoue
+  pour une raison non mécanique ou l'oracle doit changer au-delà d'une
+  redirection mécanique de cible ; (c) le périmètre grossit hors PRD ; (d) un
+  jugement hors règles pré-agréées est requis. Escalade **événementielle**, pas
+  comptable.
+- Pourquoi : un ticket non sollicité brouille la revue et casse la garantie
+  « un ticket = un commit = une action validée » ; passer d'un cadrage à une
+  solution implémentée et commitée sans feu vert prive l'utilisateur de la
+  décision de périmètre.
 - Application : jugement
 - Statut : active
 

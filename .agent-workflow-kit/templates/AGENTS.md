@@ -99,20 +99,31 @@ Projet <...>.
 
 ## Protocole de l'agent
 
-- **Feu vert** : un acquiescement porte sur une proposition précise et rien
-  d'autre ; un « ok » / « continue » orphelin n'autorise pas une action :
-  proposer, décrire le périmètre, attendre.
-- **Mode autonomie** : enchaîner seul les tickets d'un PRD uniquement sur
-  consigne explicite le nommant ; dans le doute, ne pas enchaîner. S'arrêter et
-  demander si le comportement change, si un test échoue pour une raison non
-  mécanique, si le périmètre déborde ou si un jugement hors règles est requis.
-- **Merge vers `main`** : toujours accord explicite, même PRD complet.
-- **Livraison** : l'agent écrit le code **et le valide lui-même** (lint, types,
-  tests, smoke) avant de rendre la main. L'humain garde les décisions finales,
-  la config moteur et la validation réelle.
-- **Tâche non triviale** : analyser, consulter les faits réels (code, logs,
-  docs, brain), proposer un plan validé avant d'écrire du code ; consigner le
-  plan dans le ticket.
+- **Feu vert** : acquiescement clair portant sur une **proposition précise** ; son
+  périmètre est exactement celui consenti. Un impératif **orphelin** (« continue »,
+  « ok », « vas-y » ou une demande de cadrage sans proposition préalable) n'est
+  pas un feu vert : reconnaître, **proposer en décrivant le périmètre (quoi,
+  fichiers, vérification, suite)**, attendre. Un accord partiel ou nuancé
+  s'arrête là où l'accord explicite s'arrête.
+- **Cadrage ≠ implémentation** : l'agent propose le cadrage (étude, PRD
+  `brouillon`, tickets `à faire`) puis **s'arrête et attend**. Aucune branche,
+  aucun code, aucun commit avant validation explicite du cadrage/PRD par
+  l'utilisateur (statut `validé` + date de validation).
+- **Mode autonomie** : enchaîner seul les tickets d'un PRD **validé** uniquement
+  sur consigne explicite le nommant (« travaille en autonomie », « enchaîne les
+  tickets et rapporte à la fin », « mode autonome activé ») ; jamais inféré d'un
+  feu vert ni d'un PRD validé. Dans le doute, ne pas enchaîner. Arrêt si :
+  changement de comportement, échec non mécanique, périmètre qui déborde,
+  jugement hors règles pré-agréées ; arrêt au dernier ticket, rapport et remise
+  de la main pour validation finale.
+- **Merge / push / PR** : toujours accord explicite, même PRD complet et tickets
+  validés ; l'agent prépare, teste, vérifie et propose.
+- **Livraison** : l'agent écrit le code **et le valide lui-même** (gates, tests,
+  smoke) — après accord seulement — avant de rendre la main. L'humain garde les
+  décisions de périmètre, la config moteur et la validation réelle.
+- **Tâche non triviale ou initiative** : analyser, consulter les faits réels
+  (code, logs, docs, brain), proposer un cadrage/plan validé avant d'écrire du
+  code, créer une branche ou commiter ; consigner le plan dans le ticket.
 - **Hors périmètre** : ne pas implémenter ; inscrire l'idée dans `BACKLOG.md`
   (ou le « Backlog » du PRD).
 
@@ -120,6 +131,9 @@ Projet <...>.
 
 - Ne jamais modifier de fichiers en dehors des dépôts/périmètres autorisés :
   <!-- ADAPTER : lister les dépôts voisins en lecture seule, etc. -->
+- Ne jamais lancer un PRD/tickets/étude, créer une branche, écrire du code ou
+  commiter sans accord explicite de l'utilisateur sur un cadrage précis ; ne
+  jamais passer d'un cadrage à une implémentation commitée dans le même tour.
 - Ne jamais committer de secrets (`.env`, clés), de poids de modèles, de
   données volumineuses ni d'environnements virtuels.
 - Ne pas modifier la version sans tag correspondant.
@@ -132,12 +146,22 @@ Projet <...>.
 
 ## Mode de fonctionnement
 
-<!-- ADAPTER : préciser ce que l'agent peut exécuter librement (tests, scripts,
-     installations bornées, instances de test isolées) et ce qui exige un accord
-     (benchmarks lourds, services partagés, suppression de données, merge). -->
-- L'agent agit de manière autonome dans le périmètre autorisé : outils
-  statiques, tests, scripts du dépôt, lecture des logs.
-- Les charges lourdes ou longues (GPU, benchmarks, tests longs) : ne les lancer
-  que si utile, en les bornant, et l'annoncer dans la réponse.
+<!-- ADAPTER : préciser ce que l'agent peut exécuter librement (outils statiques,
+     tests, scripts, charges bornées) et ce qui exige un accord (lancement
+     d'initiative, branche, code/commits, merge, push, PR, benchmarks lourds,
+     suppression de données). -->
+- L'agent agit de manière autonome **pour l'exécution uniquement** : outils
+  statiques, tests, scripts du dépôt, lecture des logs, charges bornées et
+  annoncées.
+- Sont soumis à un accord explicite : lancement d'une initiative (PRD, étude,
+  tickets), création d'une branche, implémentation/commits de code, merge vers
+  la branche stable, `git push`, PR vers un dépôt distant, suppression de
+  fichiers suivis, changement lourd de dépendance.
+- **Mode PRD en autonomie totale** (C-003) : sur autorisation explicite nommant
+  le mode, l'agent enchaîne seul les tickets d'un PRD validé (dépendances
+  respectées, gates au vert, un commit par ticket, `STATUS.md` à jour). Il
+  s'arrête à la consommation du dernier ticket, rapporte les modifications et
+  attend le retour final de l'utilisateur. Aucun merge sans accord explicite,
+  même PRD complet.
 - En cas de doute sur le périmètre ou une décision : demander plutôt que
   d'inférer.

@@ -32,6 +32,14 @@
 - **Gates** : `unittest` 43/43 OK ; `check_install.py --mode cuda --require-cuda`
   OK (369 nœuds, kernel INT8 ConvRot OK, CUDA 13.2, RTX 5080 Laptop) ; lint brain
   0 erreur. `tesseract` absent du PATH (OCR indisponible, non bloquant).
+- **Conventions/kit durcis (2026-12-23, incident PRD-001)** : `CONVENTIONS.md`
+  C-003 réécrite (feu vert / cadrage ≠ implémentation / PRD `brouillon` → `validé` /
+  mode autonomie explicite / arrêt dernier ticket / merge-push-PR sur accord),
+  C-002 élargie à toute tâche non triviale ou initiative ; `AGENTS.md` (autonomie
+  restreinte à l'exécution, interdiction de lancer/implémenter sans validation) ;
+  templates PRD/TICKET/ETUDE (naissance `brouillon`, date de validation, gate) ;
+  `PROCESS.md`, `BACKLOG.md`, `GLOSSARY.md`, docs prds/process/etudes et kit
+  `.agent-workflow-kit/` alignés. Vérifié : `verify_kit.py` OK, lint brain 0 erreur.
 - **PRD-001 — Finitions UI minimales : en cours**
   (`docs/prds/PRD-001-ui-minimal-polish/`), branche PR `feat/ui-minimal-polish`
   dans le worktree `/home/franck/Dev/SpaghUI-upstream` (`c21c70b`, `7a9d7ea`).
@@ -44,11 +52,11 @@
 
 ## Prochaine action
 
-1. **PRD-001 — validation visuelle** du rendu (nœud « Load Diffusion Model » :
-   label « Model » aligné ; champ checkpoint exposé dans un cluster) puis, sur
-   **feu vert explicite**, push de `feat/ui-minimal-polish` sur `origin` et
-   ouverture de la PR amont (`orion4d/SpaghUI:main` ←
-   `Franck-Demongin/SpaghUI:feat/ui-minimal-polish`).
+1. **Point sur PRD-001** (sans retour arrière, sur demande utilisateur) :
+   inventorier ce qui a été fait/fichiers/commits, les checks déjà passés et ce
+   qui reste à tester IRL (rendu du nœud « Load Diffusion Model » : label
+   « Model » aligné ; champ checkpoint exposé dans un cluster ; barre d'outils)
+   avant toute décision de push/PR.
 2. Ensuite, sur accord explicite : lancer l'**ETUDE-001 — Support NVFP4 pour
    FIBO 2.0** (faisabilité : shapes packées, adaptateur de projection, budget
    DynamicVRAM, qualité vs INT8 ConvRot, tests sans GPU + benchmark borné).

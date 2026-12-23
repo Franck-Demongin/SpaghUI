@@ -115,7 +115,14 @@ Ce dépôt n'est pas le moteur d'inférence `PolyStrata` d'un autre projet.
 - L'état vit dans le dépôt : `STATUS.md` est le **point de reprise unique**.
 - Idées : `BACKLOG.md`, entrées anonymes ; numéro `PRD-NNN` attribué au lancement
   (max des dossiers `docs/prds/` et `docs/process/` + 1, jamais réutilisé ;
-  `ETUDE-NNN` a son propre compteur).
+  `ETUDE-NNN` a son propre compteur). **Lancement d'une initiative (PRD, tickets,
+  étude) : sur accord explicite de l'utilisateur (C-003).**
+- **Gate PRD** : un PRD naît à l'état `brouillon` avec des tickets `à faire`.
+  L'agent propose le cadrage puis **s'arrête et attend** ; aucun ticket n'est
+  exécuté, aucune branche créée, aucun code écrit ni commité avant validation
+  explicite de l'utilisateur (PRD passé à `validé`, champ « Validé par
+  l'utilisateur le » renseigné). Sauf mode autonomie explicitement accordé
+  (C-003).
 - Une nature `process` (méthode, outillage, skills, brain) va dans
   `docs/process/` ; `feat`/`tech`/`docs` dans `docs/prds/`. Templates dans
   `docs/templates/`.
@@ -130,16 +137,30 @@ Ce dépôt n'est pas le moteur d'inférence `PolyStrata` d'un autre projet.
 
 ## Protocole de l'agent
 
-- **Feu vert** : accord sur une proposition précise, rien de plus ; un « ok »
-  orphelin n'autorise pas une action. **Mode autonomie** : enchaîner les tickets
-  d'un PRD uniquement sur consigne explicite le nommant. **Merge** vers `main`
-  (local ou amont) : toujours accord explicite. **Push / PR GitHub** : action
-  externe soumise à feu vert explicite (l'agent prépare, teste, vérifie et
-  propose ; l'utilisateur valide).
+- **Feu vert** : acquiescement clair portant sur une **proposition précise** ;
+  son périmètre est exactement celui consenti. Un impératif **orphelin**
+  (« continue », « ok », « vas-y » ou une demande de cadrage sans proposition
+  préalable) n'est pas un feu vert : reconnaître, **proposer en décrivant le
+  périmètre (quoi, fichiers, vérification, suite)**, attendre. Un accord
+  partiel ou nuancé s'arrête là où l'accord explicite s'arrête.
+- **Cadrage ≠ implémentation** : l'agent propose le cadrage (étude, PRD
+  `brouillon`, tickets `à faire`) puis **s'arrête et attend**. Aucune branche,
+  aucun code, aucun commit avant validation explicite du cadrage/PRD par
+  l'utilisateur.
+- **Mode autonomie** : enchaîner seul les tickets d'un PRD **validé** uniquement
+  sur consigne explicite le nommant (« travaille en autonomie », « enchaîne les
+  tickets et rapporte à la fin », « mode autonome activé ») ; jamais inféré d'un
+  feu vert ni d'un PRD validé. Dans le doute, ne pas enchaîner. Arrêt si :
+  changement de comportement, échec non mécanique, périmètre qui déborde,
+  jugement hors règles pré-agréées ; arrêt au dernier ticket, rapport et remise
+  de la main pour validation finale.
+- **Merge / push / PR GitHub** : toujours accord explicite, même PRD complet et
+  tickets validés ; l'agent prépare, teste, vérifie et propose.
 - **Livraison** : l'agent écrit le code **et le valide lui-même** (unittest,
-  check_install, garde-fou PR) avant de rendre la main.
-- **Tâche non triviale** : analyser, vérifier la forme réelle, proposer un plan
-  validé avant de coder, consigner le plan dans le ticket.
+  check_install, garde-fou PR) — après accord seulement — avant de rendre la main.
+- **Tâche non triviale ou initiative** : analyser, vérifier la forme réelle,
+  proposer un cadrage/plan validé avant de coder, consigner le plan dans le
+  ticket.
 - **Hors périmètre** : ne pas implémenter ; inscrire l'idée au `BACKLOG.md`.
 
 ## Interdits pour les agents
@@ -156,16 +177,28 @@ Ce dépôt n'est pas le moteur d'inférence `PolyStrata` d'un autre projet.
 - Ne pas éditer `MANIFEST.sha256` à la main ; ne pas lancer **Settings > Updates**
   du fork contre les releases amont sans vérifier (`spaghui_app/updates.py` pointe
   `orion4d/SpaghUI` et écraserait les modifications locales).
+- Ne jamais lancer un PRD/tickets/étude, créer une branche PR, écrire du code
+  ou commiter sans accord explicite de l'utilisateur sur un cadrage précis ; ne
+  jamais passer d'un cadrage à une implémentation commitée dans le même tour
+  (C-003/C-002).
 - Ne pas reformater massivement le code amont ; ne pas modifier `VERSION` sans tag.
 - Ne pas lancer de téléchargement/chargement de gros modèles ni de benchmarks
   longs sans nécessité ni bornage.
 
 ## Mode de fonctionnement
 
-- L'agent agit de manière autonome dans le périmètre autorisé : tests, scripts
-  du dépôt, outils brain, création/édition des fichiers du cadre, préparation de
-  branche PR et vérifications locales.
-- Attend un accord explicite pour : merge vers `main`, `git push`, ouverture de
-  PR GitHub, suppression de fichiers suivis, changement de dépendance lourd,
-  exécution GPU longue. Annoncer tout workload lourd et le borner.
+- L'agent agit de manière autonome **pour l'exécution uniquement** : outils
+  statiques, tests, scripts du dépôt, outils brain, lecture des logs, charges
+  bornées et annoncées.
+- Sont soumis à un accord explicite : lancement d'une initiative (PRD, étude,
+  tickets), création d'une branche, implémentation/commits de code, merge vers
+  `main`, `git push`, ouverture de PR GitHub, suppression de fichiers suivis,
+  changement lourd de dépendance, exécution GPU longue.
+- **Mode PRD en autonomie totale** (C-003) : sur autorisation explicite nommant
+  le mode, l'agent enchaîne seul les tickets d'un PRD validé (dépendances
+  respectées, gates au vert, un commit par ticket, `STATUS.md` à jour). Il
+  s'arrête à la consommation du dernier ticket, rapporte les modifications et
+  attend le retour final de l'utilisateur. Aucun merge vers `main` sans accord
+  explicite, même PRD complet.
+- Annoncer tout workload lourd et le borner.
 - En cas de doute sur le périmètre ou une décision : demander plutôt qu'inférer.

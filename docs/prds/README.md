@@ -10,7 +10,9 @@ de nature `process` (méthode, outillage, harness, skills, brain) vivent dans
 - **Template** : [`../templates/PRD.md`](../templates/PRD.md) et
   [`../templates/TICKET.md`](../templates/TICKET.md).
 - Lancées depuis le vivier `BACKLOG.md` ; procédure de lancement en tête du
-  `BACKLOG.md`.
+  `BACKLOG.md`. **Lancement sur accord explicite de l'utilisateur (C-003)** ; un
+  PRD naît `brouillon` (tickets `à faire`) et aucun ticket n'est exécuté avant
+  son passage à `validé`.
 
 ## Initiatives
 

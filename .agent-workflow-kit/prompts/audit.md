@@ -15,6 +15,9 @@ Référence : <KIT>/PROCESS.md (§0 invariants, §7 hygiène, §10 anti-patterns
    - chaque lien/chemin cité dans AGENTS/CONVENTIONS/SKILL/docs existe ;
    - chaque PRD lancé a son dossier et ses tickets à jour ; aucun ticket en
      cours oublié ni branche fusionnée restante ;
+   - **gate PRD** : chaque PRD `validé`/`en cours` porte une date de validation
+     explicite de l'utilisateur ; aucun ticket n'a été exécuté avant ; aucun PRD
+     `brouillon` n'a de ticket `en cours`/`validé` ;
    - les décisions sont dans PRD/études, pas dans brain/ ; les règles dans
      CONVENTIONS.md ; le vocabulaire dans GLOSSARY.md ;
    - la taille de STATUS.md et du BACKLOG.md reste raisonnable.

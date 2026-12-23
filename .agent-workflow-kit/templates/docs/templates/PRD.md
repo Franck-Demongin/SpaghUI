@@ -4,11 +4,18 @@
 - Nature : `feat` | `tech` | `docs` | `process` (destination : `docs/prds/` ou `docs/process/`)
 - État : brouillon | validé | en cours | terminé | mergé
 - Date d'ouverture : AAAA-MM-JJ
+- Validé par l'utilisateur le : AAAA-MM-JJ (obligatoire avant tout ticket `en cours`, toute branche, tout code/commit — renseigné par l'utilisateur ou sur son accord explicite)
 - Branche : `feat/<slug>` (ou `fix/<slug>`)
 - Point de reprise global : `STATUS.md` (racine du dépôt)
 
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-NNN/TICKET-NN]`.
+>
+> **Gate PRD (C-003)** : un PRD naît à l'état `brouillon` avec des tickets `à
+> faire`. À l'état `brouillon`, c'est une **proposition** : l'agent s'arrête
+> après sa rédaction et attend l'accord explicite de l'utilisateur. Aucune
+> branche, aucun code, aucun commit de ticket avant que le PRD soit passé à
+> `validé` (sauf mode autonomie explicitement accordé).
 
 ## 1. Contexte et objectif
 
@@ -49,7 +56,8 @@ propositions de l'agent ; rien ne doit rester flou à l'ouverture d'un ticket.>
 ## 6. Plan d'attaque
 
 <Tickets atomiques, dépendances, ordre d'exécution, vérification globale.
-Chaque ligne pointe vers `tickets/TICKET-NN-<slug>.md`.>
+Chaque ligne pointe vers `tickets/TICKET-NN-<slug>.md`. Statut initial de chaque
+ticket : `à faire` ; aucun ticket ne passe `en cours` avant la validation du PRD.>
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
@@ -57,6 +65,7 @@ Chaque ligne pointe vers `tickets/TICKET-NN-<slug>.md`.>
 
 ### Vérification finale du PRD
 
+- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
 - [ ] Tous les tickets validés (gate au vert, commit référencé).
 - [ ] Critères de réussite observés (décrire la preuve : tests, smoke, IRL).
 - [ ] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`, `GLOSSARY.md`,
@@ -66,7 +75,8 @@ Chaque ligne pointe vers `tickets/TICKET-NN-<slug>.md`.>
 ## 7. Validation et clôture
 
 <Ce qui a été livré, résultats des tests/validations (dates, preuves),
-réserves éventuelles, commit de merge, release associée.>
+réserves éventuelles, commit de merge, release associée. Rappeler la date de
+validation explicite de l'utilisateur.>
 
 <!-- À la clôture : mettre à jour l'état du PRD dans STATUS.md, CHANGELOG.md
      et, le cas échéant, l'index docs/prds/README.md ou docs/process/README.md. -->

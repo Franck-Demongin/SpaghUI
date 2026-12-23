@@ -43,15 +43,27 @@ Invariants (à vérifier en cas de doute) :
   maintenues par l'agent, index généré, réponses substantielles re-fichées ;
   une recherche externe est toujours ingérée avant d'être citée.
 - **I8 — Consentement et autonomie distincts** : un « feu vert » porte sur une
-  proposition précise et n'autorise rien au-delà ; le mode « autonomie » (enchaîner
-  seul les tickets d'un PRD) exige une consigne explicite ; un merge vers la
-  branche stable exige toujours un accord explicite.
+  **proposition précise** et n'autorise rien au-delà ; un impératif orphelin
+  (« ok », « vas-y », « continue » sans proposition correspondante) n'est pas un
+  feu vert : reconnaître, proposer en décrivant le périmètre, attendre ; un
+  accord partiel ou nuancé s'arrête là où l'accord explicite s'arrête. Le mode
+  « autonomie » (enchaîner seul les tickets d'un PRD **validé**) exige une
+  consigne explicite le nommant ; il n'est jamais inféré d'un feu vert ni d'un
+  PRD validé ; dans le doute, ne pas enchaîner ; il s'arrête au dernier ticket,
+  rapporte et remet la main. Un merge vers la branche stable, un push et une PR
+  exigent toujours un accord explicite.
 - **I9 — Reprise à froid vérifiée** : un nouveau lecteur qui suit
   `STATUS.md` → `AGENTS.md` → `CONVENTIONS.md` → `git log` → ticket en cours
   doit pouvoir reprendre le travail sans question de clarification.
 - **I10 — Diff maîtrisé** : sur un fork ou un code repris, les modifications
   restent minimales et isolées (faciliter la synchronisation amont) sauf
   décision explicite contraire.
+- **I11 — Cadrage et implémentation sont deux actions distinctes** : l'agent
+  propose un cadrage (étude, PRD à l'état `brouillon`, tickets `à faire`), puis
+  **s'arrête et attend l'accord explicite** de l'utilisateur. Aucune branche,
+  aucun code, aucun commit de ticket avant validation du cadrage/PRD (passage à
+  `validé`), sauf mode autonomie explicitement accordé (I8). Un PRD `brouillon`
+  est une proposition, pas un ordre d'exécution.
 
 ---
 
@@ -153,8 +165,19 @@ une capacité produit, un PRD est lancé ensuite.
   et clôture.
 - **Toute décision prise pendant l'initiative est écrite dans le PRD** (ou à
   défaut dans l'étude en cours), pas dans une note de connaissance.
+- **Gate PRD** : un PRD naît à l'état `brouillon` (tickets `à faire`). À cet
+  état, c'est une **proposition** : l'agent s'arrête après sa rédaction et
+  attend l'accord explicite de l'utilisateur. Aucun ticket n'est exécuté, aucune
+  branche créée, aucun code écrit ni commité avant passage explicite à `validé`
+  (champ « Validé par l'utilisateur le » renseigné), sauf mode autonomie
+  explicitement accordé (I8).
 
 ### 2.4 Ticket (`TICKET-NN-<slug>.md`)
+
+**Prérequis** : ne pas exécuter un ticket (statut `en cours`, branche, code,
+commit) avant que son PRD soit passé à `validé` par accord explicite de
+l'utilisateur, sauf mode autonomie explicitement accordé (I8/I11). Statut
+initial : `à faire`.
 
 Atomicité : une phrase d'objectif vérifiable, périmètre inclus/exclus, critères
 d'acceptation cochables, plan d'attaque si la tâche est non triviale, et une
@@ -190,6 +213,11 @@ techniques, arbitrages, ce qui reste à faire en cas d'interruption). Statuts :
 
 ### 3.2 Boucle d'exécution d'un ticket
 
+**Précondition bloquante** : le PRD parent est `validé` (accord explicite de
+l'utilisateur, champ de validation renseigné) — ou un mode autonomie explicite a
+été accordé (I8). PRD `brouillon`/`en attente de validation` → **ne rien coder,
+ne pas créer de branche, ne rien commiter** : proposer le cadrage et attendre.
+
 1. **Comprendre** : relire le ticket, la convention applicable, les patrons
    existants du module touché (vision globale avant fix local).
 2. **Vérifier la forme réelle** : API, sorties, logs, fichiers — ne jamais
@@ -210,22 +238,41 @@ techniques, arbitrages, ce qui reste à faire en cas d'interruption). Statuts :
 ### 3.3 Feu vert, autonomie, escalation
 
 - **Feu vert** : acquiescement clair portant sur une **proposition précise** ;
-  son périmètre est exactement celui de la proposition consentie. Un « ok »,
-  « continue » ou « vas-y » orphelin n'est pas un feu vert : reconnaître, proposer
-  en décrivant le périmètre, attendre.
-- **Mode autonomie** : enchaîner seul les tickets d'un PRD sans point d'étape
-  intermédiaire. Déclenché **uniquement** par une consigne explicite le nommant
-  (« travaille en autonomie », « enchaîne les tickets et rapporte à la fin »).
-  Jamais inféré d'un feu vert générique. Dans le doute, ne pas enchaîner.
-- **Merge** vers la branche stable : **toujours** accord explicite, même PRD
-  complet et tickets validés.
+  son périmètre est exactement celui de la proposition consentie. Un impératif
+  **orphelin** (« continue », « ok », « bien », « vas-y » ou une demande de
+  cadrage sans proposition préalable) n'est pas un feu vert : reconnaître,
+  **proposer en décrivant le périmètre (quoi, fichiers, vérification, suite)**, et
+  attendre. Si l'acquiescement **conditionne, nuance, ou ne couvre qu'une partie**
+  de la proposition, le feu vert s'arrête là où l'accord explicite s'arrête.
+- **Cadrage ≠ implémentation** (I11) : proposer le cadrage (étude, PRD
+  `brouillon`, tickets `à faire`) est une action ; créer une branche, écrire du
+  code, tester/commiter un ticket en est une autre, qui exige la validation
+  explicite du cadrage/PRD. Ne **jamais** passer de l'un à l'autre dans le même
+  tour sans accord explicite.
+- **Mode autonomie** : enchaîner seul les tickets d'un PRD **validé**, sans point
+  d'étape intermédiaire. Déclenché **uniquement** par une consigne explicite
+  nommant le mode ou l'enchaînement (« travaille en autonomie », « enchaîne les
+  tickets et rapporte à la fin », « mode autonome activé ») ; jamais inféré d'un
+  feu vert sur la tâche ni d'un PRD validé. Un acquiescement générique (« vas-y »,
+  « ok, c'est bon pour moi », « proposition acceptée ») ne le déclenche **pas** :
+  à défaut de consigne claire, demander des précisions et attendre. **Dans le
+  doute, ne pas enchaîner.** Une fois accordé : dépendances respectées, gates au
+  vert par ticket, un commit par ticket, `STATUS.md` à jour ; arrêt à la
+  consommation du **dernier ticket**, rapport des modifications et **remise de la
+  main** pour validation finale.
+- **Merge / push / PR** vers la branche stable ou le dépôt distant : **toujours**
+  accord explicite, même PRD complet et tickets validés. L'agent prépare, teste,
+  vérifie et propose.
 - **Conditions d'arrêt du mode autonome** (escalade événementielle, pas de
-  checkpoint comptable) : (a) changement de comportement requis ; (b) test en
-  échec pour une raison non mécanique ou oracle à reconsidérer ; (c) périmètre
-  qui déborde du PRD ; (d) jugement hors règles pré-agréées.
-- **Livraison** : l'agent écrit le code **et le valide lui-même** (lint, types,
-  tests, smoke) avant de rendre la main. L'humain garde : config moteur,
-  benchmarks de référence, décisions finales, validation réelle.
+  checkpoint comptable) : l'agent s'arrête et demande si (a) un changement de
+  comportement devient nécessaire, même minime ; (b) un test échoue pour une
+  raison non mécanique ou l'oracle doit changer au-delà d'une redirection
+  mécanique de cible ; (c) le périmètre grossit hors PRD ; (d) un jugement hors
+  règles pré-agréées est requis.
+- **Livraison** : l'agent écrit le code **et le valide lui-même** (gates
+  mécaniques, tests, smoke) — après accord seulement — avant de rendre la main.
+  L'humain garde : décisions de périmètre, config moteur, benchmarks de référence,
+  validation réelle.
 
 ### 3.4 Rédaction des artefacts
 
@@ -429,6 +476,13 @@ Procédure détaillée : [`BOOTSTRAP.md`](BOOTSTRAP.md). Résumé :
   `_pending/` (tracé par le backlog).
 - **Réponse de mémoire** : l'agent répond sans consulter le brain alors que la
   connaissance y est → priorité stricte du workflow query.
+- **Cadrage → implémentation dans le même tour** : l'agent rédige un PRD/tickets
+  et enchaîne branche, code et commits sans validation de l'utilisateur → le PRD
+  doit naître `brouillon`, l'agent s'arrêter et attendre un accord explicite
+  (I11, C-003).
+- **PRD créé directement `en cours`** : contourne le gate de validation → un PRD
+  reste `brouillon` (tickets `à faire`) jusqu'à l'accord explicite de
+  l'utilisateur.
 - **Vérification non valide** : conclure « test OK » avec un test qui ne peut pas
   échouer (mocks trop larges, mauvais environnement, signaux non isolés) →
   concevoir la validité de la mesure avant d'exécuter.
@@ -448,6 +502,10 @@ Procédure détaillée : [`BOOTSTRAP.md`](BOOTSTRAP.md). Résumé :
       présent.
 - [ ] Chaque PRD lancé a un dossier, ses tickets, ses décisions dans § décisions,
       et un état à jour ; aucun ticket « en cours » oublié.
+- [ ] **Gate PRD** : chaque PRD `validé`/`en cours` porte une date de validation
+      explicite de l'utilisateur ; aucun ticket n'a été exécuté (branche, code,
+      commit) avant cette validation ; aucun PRD `brouillon` n'a de ticket
+      `en cours`/`validé`.
 - [ ] `brain/` : `index.py --check` vert, `lint.py` vert (0 erreur), `LOG.md`
       parsable, aucune note orpheline, contradictions signalées.
 - [ ] Hook pré-commit installé (`git config core.hooksPath`), gates du projet au vert.
@@ -461,7 +519,14 @@ Procédure détaillée : [`BOOTSTRAP.md`](BOOTSTRAP.md). Résumé :
 ## 12. Glossaire du cadre
 
 - **Feu vert** — accord explicite portant sur une proposition précise ; son
-  périmètre est exactement celui consenti.
+  périmètre est exactement celui consenti. Un impératif orphelin n'est pas un
+  feu vert : reconnaître, proposer en décrivant le périmètre, attendre.
+- **Cadrage** — proposition de périmètre/plan (étude, PRD `brouillon`, tickets
+  `à faire`). Action distincte de l'implémentation ; l'agent s'arrête après le
+  cadrage et attend l'accord explicite.
+- **Gate PRD** — point d'arrêt obligatoire entre `brouillon` et l'exécution : le
+  PRD doit être passé à `validé` par accord explicite de l'utilisateur avant
+  toute branche, tout code et tout commit de ticket.
 - **Mode autonomie** — enchaînement des tickets d'un PRD sans point d'étape,
   déclenché uniquement par une consigne explicite le nommant.
 - **PRD** — spécification d'une initiative (périmètre, décisions, tickets).

@@ -48,7 +48,17 @@ initiative produit.
 le « Backlog » d'un PRD (propositions écartées dans son cadre).
 
 **Feu vert** — Accord explicite portant sur une proposition précise ; son
-périmètre est exactement celui consenti.
+périmètre est exactement celui consenti. Un impératif orphelin (« ok »,
+« vas-y », « continue » sans proposition préalable) n'est pas un feu vert :
+proposer en décrivant le périmètre et attendre.
+
+**Cadrage** — Proposition de périmètre/plan (étude, PRD `brouillon`,
+tickets `à faire`). Action distincte de l'implémentation : l'agent
+s'arrête après le cadrage et attend l'accord explicite de l'utilisateur.
+
+**Gate PRD** — Point d'arrêt obligatoire entre `brouillon` et l'exécution :
+le PRD doit passer à `validé` (date de validation utilisateur) avant toute
+branche, tout code et tout commit de ticket.
 
 **Mode autonomie** — Enchaînement des tickets d'un PRD sans point d'étape,
 déclenché uniquement par une consigne explicite le nommant.

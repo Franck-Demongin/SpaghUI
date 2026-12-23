@@ -5,6 +5,11 @@
 - Dépend de : <TICKET-NN ou —>
 - Dernière maj : AAAA-MM-JJ
 
+> **Prérequis (C-003)** : ne pas exécuter ce ticket (statut `en cours`, branche,
+> code, commit) avant que son PRD soit passé à `validé` par accord explicite de
+> l'utilisateur, sauf mode autonomie explicitement accordé. Statut initial :
+> `à faire`.
+
 ## Objectif (atomique)
 
 <Une phrase : le résultat vérifiable unique. Si la phrase contient « et »,
@@ -28,6 +33,7 @@ Hors périmètre : <ce que le ticket exclut explicitement>
 
 ## Critères d'acceptation
 
+- [ ] PRD parent validé par l'utilisateur (date) avant exécution.
 - [ ] <critère vérifiable et observable>
 - [ ] Gate(s) du projet au vert : <commandes réelles de AGENTS.md>
 - [ ] Tests ajoutés/mis à jour (ou justification explicite s'il n'y en a pas)
