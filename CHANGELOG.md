@@ -25,5 +25,11 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Changed
 
+- **UI — PRD-001 (en cours, branche PR `feat/ui-minimal-polish`)** : labels des
+  sélecteurs de checkpoint alignés sur les champs de nœud (padding `0 9px 0 14px`,
+  reset dans les champs exposés de cluster) ; `type="button"` explicite sur les
+  boutons statiques ; infobulles cohérentes ; placeholders de recherche uniformisés
+  avec `…` (`c21c70b`, `7a9d7ea`).
+
 - Fichiers d'organisation maintenus sur la branche locale `main` du fork ;
   jamais inclus dans une branche/PR amont.

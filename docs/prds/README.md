@@ -16,7 +16,7 @@ de nature `process` (méthode, outillage, harness, skills, brain) vivent dans
 
 | Réf | Titre | Nature | État | Dernière maj |
 |---|---|---|---|---|
-| — | (aucune initiative lancée) | — | — | — |
+| PRD-001 | Finitions UI minimales (labels de champs, hygiène des contrôles) | feat | en cours | 2026-12-23 |
 
 <!-- Une ligne par PRD au lancement, état tenu à jour (brouillon / validé /
      en cours / terminé / mergé). Le détail des tickets reste dans le dossier. -->

@@ -3,7 +3,7 @@
 > **Point de reprise unique du projet.** Protocole : `AGENTS.md` (§ Organisation
 > du travail) et `docs/PROCESS.md`. Vivier d'idées : `BACKLOG.md`. Conventions :
 > `CONVENTIONS.md` (lire avant toute modification de code). Dernière mise à jour :
-> 2026-12-23 (agent — initiation du cadre, setup git/fork et workflow PR amont).
+> 2026-12-23 (agent — initiation du cadre, setup git/fork, workflow PR amont, PRD-001 en cours).
 >
 > **Règle de minceur** : ce fichier reste ≤ ~150 lignes. Détail et historique :
 > dossiers PRD/études, `CHANGELOG.md`, `git log`.
@@ -32,21 +32,32 @@
 - **Gates** : `unittest` 43/43 OK ; `check_install.py --mode cuda --require-cuda`
   OK (369 nœuds, kernel INT8 ConvRot OK, CUDA 13.2, RTX 5080 Laptop) ; lint brain
   0 erreur. `tesseract` absent du PATH (OCR indisponible, non bloquant).
+- **PRD-001 — Finitions UI minimales : en cours**
+  (`docs/prds/PRD-001-ui-minimal-polish/`), branche PR `feat/ui-minimal-polish`
+  dans le worktree `/home/franck/Dev/SpaghUI-upstream` (`c21c70b`, `7a9d7ea`).
+  T01 : alignement du label/sélecteur de checkpoint (« Model ») sur le padding des
+  champs (`style.css`). T02 : `type="button"` sur les boutons statiques,
+  infobulles cohérentes, placeholders `Search nodes…`/`Search workflows…`.
+  Gates : `unittest` 43/43 OK ; `pr_workflow.py check` OK (2 commits, 2 fichiers,
+  aucun fichier interdit). Validation visuelle et push/PR en attente.
 - Points bloquants : aucun.
 
 ## Prochaine action
 
-Aucun chantier lancé. **Prochaine action proposée (sur accord explicite)** :
-lancer l'**ETUDE-001 — Support NVFP4 pour FIBO 2.0** (faisabilité : shapes
-packées dans `layout()`, adaptateur de projection `NVFP4Linear`/fallback,
-budget VRAM/RAM dynamique, qualité vs INT8 ConvRot, tests sans GPU + benchmark
-borné), puis un PRD et une PR amont propre si concluant.
+1. **PRD-001 — validation visuelle** du rendu (nœud « Load Diffusion Model » :
+   label « Model » aligné ; champ checkpoint exposé dans un cluster) puis, sur
+   **feu vert explicite**, push de `feat/ui-minimal-polish` sur `origin` et
+   ouverture de la PR amont (`orion4d/SpaghUI:main` ←
+   `Franck-Demongin/SpaghUI:feat/ui-minimal-polish`).
+2. Ensuite, sur accord explicite : lancer l'**ETUDE-001 — Support NVFP4 pour
+   FIBO 2.0** (faisabilité : shapes packées, adaptateur de projection, budget
+   DynamicVRAM, qualité vs INT8 ConvRot, tests sans GPU + benchmark borné).
 
 ## Situation des chantiers
 
 | Réf | Titre | État | Branche / commit | Dernière maj |
 |---|---|---|---|---|
-| — | (aucun chantier lancé — voir `BACKLOG.md`) | — | — | 2026-12-23 |
+| PRD-001 | Finitions UI minimales | en cours (implémenté, validation/push en attente) | `feat/ui-minimal-polish` · `c21c70b`, `7a9d7ea` | 2026-12-23 |
 
 ## Comment reprendre
 

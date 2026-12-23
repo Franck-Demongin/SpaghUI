@@ -29,7 +29,7 @@ Natures : `feat` | `process` | `tech` | `docs`.
 
 | Date | Réf | Titre | Destination |
 |---|---|---|---|
-| — | — | (aucun lancement) | — |
+| 2026-12-23 | PRD-001 | Finitions UI minimales (labels de champs, hygiène des contrôles) | `docs/prds/PRD-001-ui-minimal-polish/` (demande directe) |
 
 ## Entrées
 
