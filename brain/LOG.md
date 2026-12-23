@@ -25,3 +25,10 @@ Quatre sources brutes déposées dans `raw/` (comptes rendus d'analyse de sessio
 Revue de relecture : périmètre et traçabilité vérifiés (chaque note lie au moins
 une source `raw/` et une autre note, aucune décision d'initiative déposée dans le
 brain).
+
+## [2026-12-23] revise | Intégration locale automatique dans `main` (C-010)
+
+Demande utilisateur après PRD-001 : intégrer chaque commit de la branche de
+travail dans `main` local pour que le serveur du workspace principal reste
+synchronisé. Source `raw/2026-12-23-integration-locale-main.md` ; note
+`procedure-pr-amont.md` mise à jour (outil `sync-main`, règle C-010).

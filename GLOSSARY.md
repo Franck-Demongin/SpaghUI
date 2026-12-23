@@ -82,7 +82,13 @@ locale du fork, sans référence `[PRD/TICKET]` dans les commits, vérifiée par
 
 **Branche d'organisation** — La branche locale `main` du fork : elle porte
 `AGENTS.md`, `brain/`, `docs/process/`, etc. Elle ne sert **jamais** de base à
-une PR amont.
+une PR amont. Elle intègre aussi automatiquement chaque commit de la branche de
+travail (C-010).
+
+**Intégration locale** — Merge `--no-ff` d'une branche de travail `feat/*`/`fix/*`
+dans `main` local après chaque commit (sans push), pour que le serveur de dev du
+workspace principal serve le code courant ; automatique via
+`pr_workflow.py sync-main` (C-010).
 
 **Synchronisation amont** — `git fetch upstream` puis intégration de
 `upstream/main` dans la branche locale `main` ; les branches `feat/*` sont

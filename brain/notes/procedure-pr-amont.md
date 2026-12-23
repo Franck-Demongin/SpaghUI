@@ -5,7 +5,7 @@ summary: Procédure de PR amont propre : worktree dédié, branche depuis upstre
 tags: [git, github, pull-request, fork, workflow, worktree]
 created: 2026-12-23
 updated: 2026-12-23
-sources: [raw/2026-12-23-fork-pr-amont.md]
+sources: [raw/2026-12-23-fork-pr-amont.md, raw/2026-12-23-integration-locale-main.md]
 ---
 
 # Procédure PR amont propre (worktree + garde-fou)
@@ -49,6 +49,10 @@ python3 /home/franck/Dev/SpaghUI/.agents/skills/upstream-pr/scripts/pr_workflow.
   config locale, secrets/poids/binaires, fichiers > 5 Mio, références
   `[PRD/TICKET]` dans les commits ; avertit pour `requirements.txt`, `VERSION`,
   `installer_linux.sh`, etc. Code 1 si erreur.
+- `sync-main` : exécute `check` puis fusionne `--no-ff` la branche de travail
+  dans `main` local (exigences : worktree PR propre, `main` propre, pas de
+  conflit) ; c'est l'**intégration locale obligatoire après chaque commit**
+  (C-010) pour que le serveur du workspace principal serve le code courant.
 - `cleanup` : retire le worktree propre et supprime la branche locale fusionnée.
 
 ## Checklist PR
@@ -60,7 +64,8 @@ python3 /home/franck/Dev/SpaghUI/.agents/skills/upstream-pr/scripts/pr_workflow.
    `spaghui_app/model_catalog/*.json` mis à jour pour tout nouveau format,
    docs en anglais style auteur si concernées.
 3. Commits factuels style amont (ex. `Add native FIBO 2.0 NVFP4 support`), sans
-   `[PRD/TICKET]` ni vocabulaire du cadre.
+   `[PRD/TICKET]` ni vocabulaire du cadre. **Après chaque commit** : intégrer dans
+   `main` local via `pr_workflow.py sync-main` (C-010, sans push).
 4. `pr_workflow.py check` sort 0 ; tests exécutés avec le Python du fork
    (`../SpaghUI/.venv/bin/python`) sans modifier l'environnement de la PR.
 5. Push/PR seulement après feu vert explicite ; description basée sur
@@ -71,6 +76,18 @@ python3 /home/franck/Dev/SpaghUI/.agents/skills/upstream-pr/scripts/pr_workflow.
 7. Après merge : `cleanup`, puis sur `main` local : `git fetch upstream` +
    `git merge upstream/main` (résoudre les conflits, souvent `requirements.txt`),
    relancer les tests.
+
+## Intégration locale dans `main` (C-010)
+
+- Le workspace principal `/home/franck/Dev/SpaghUI` (branche `main`) est
+  l'intégration locale testée par le serveur de dev : après chaque commit sur
+  `feat/*`/`fix/*`, exécuter `pr_workflow.py sync-main` (merge `--no-ff` dans
+  `main`, sans push) dès gates vertes et `main` propre.
+- En cas de conflit : `git merge --abort`, s'arrêter et demander.
+- Ne jamais réécrire (amend/rebase) une branche déjà intégrée : nouveaux commits.
+- Push/PR/merge amont restent sur accord explicite.
+- Après merge amont : `git fetch upstream` + `git merge upstream/main` sur `main`,
+  puis `cleanup`.
 
 ## Garde-fous
 

@@ -41,6 +41,7 @@ Depuis le workspace principal :
 python3 .agents/skills/upstream-pr/scripts/pr_workflow.py status
 python3 .agents/skills/upstream-pr/scripts/pr_workflow.py start <slug> [--no-fetch]
 python3 .agents/skills/upstream-pr/scripts/pr_workflow.py check [--path <worktree>]
+python3 .agents/skills/upstream-pr/scripts/pr_workflow.py sync-main [--path <worktree>]
 python3 .agents/skills/upstream-pr/scripts/pr_workflow.py cleanup
 ```
 
@@ -61,6 +62,12 @@ python3 .agents/skills/upstream-pr/scripts/pr_workflow.py cleanup
   - avertissements (revue humaine) pour `requirements.txt`, `VERSION`,
     `scripts/installer_linux.sh`, etc.
   Code de sortie 1 si erreur ; 0 sinon.
+- `sync-main` — **intégration locale obligatoire (C-010)** : exécute d'abord
+  `check`, exige `main` propre et sur `main`, puis fusionne `--no-ff` la branche de
+  travail dans `main` local **sans push** ; en cas de conflit, `merge --abort` et
+  échec sans rien forcer. À exécuter **après chaque commit** de la branche de
+  travail (gates vertes) pour que le serveur du workspace principal serve le code
+  courant.
 - `cleanup` — après merge/fermeture : retire le worktree s'il est propre et
   supprime la branche locale si elle est fusionnée (`-d` seulement).
 
@@ -89,8 +96,12 @@ absolu :
    Pour un checkpoint NVFP4, tester d'abord sans GPU (rejet/validation), puis un
    test CUDA borné et annoncé si nécessaire. Vérifier la compatibilité PyTorch
    amont (2.15) autant que possible.
-5. **Contrôler** : `pr_workflow.py check` doit sortir 0. Relire aussi
-   `git diff --name-only upstream/main...HEAD` et `git diff --stat upstream/main...HEAD`.
+5. **Contrôler et intégrer localement** : `pr_workflow.py check` doit sortir 0.
+   Relire aussi `git diff --name-only upstream/main...HEAD` et
+   `git diff --stat upstream/main...HEAD`. Puis, **après chaque commit** (gates
+   vertes, `main` propre), exécuter `pr_workflow.py sync-main` : merge local
+   `--no-ff` dans `main`, **sans push** (C-010). Conflit → ne rien forcer,
+   s'arrêter et demander. Ne jamais amend/rebase une branche déjà intégrée.
 6. **Proposer** à l'utilisateur : titre de PR, fichier `references/PR_TEMPLATE.md`
    rempli, résultat des tests, limites. **Ne pousser qu'après feu vert explicite.**
 7. **Pousser** (après feu vert) depuis le worktree :
@@ -122,5 +133,8 @@ absolu :
 - Ne pas exécuter **Settings > Updates** du fork contre les releases amont sans
   vérifier (`updates.py` cible `orion4d/SpaghUI` et écraserait le fork).
 - Pas de poids, secrets, gros fichiers, venv dans le worktree PR.
+- Ne pas oublier `sync-main` après un commit de travail (le serveur de dev du
+  workspace principal tourne sur `main`) ; ne jamais réécrire une branche déjà
+  intégrée dans `main` (les retours passent par de nouveaux commits).
 - Une PR = un sujet ; une correction annexe (ex. `installer_linux.sh`) fait
   l'objet d'une PR séparée.

@@ -5,6 +5,7 @@ Sous-commandes :
     status              — vue lecture seule (remotes, worktrees, avance/retard).
     start <slug>        — crée/réutilise le worktree PR et une branche depuis upstream/main.
     check               — garde-fou : vérifie qu'une branche PR est propre pour l'amont.
+    sync-main           — intègre la branche PR dans `main` local (merge --no-ff, sans push).
     cleanup             — retire le worktree PR propre et la branche fusionnée.
 
 Stdlib uniquement. `check` s'exécute dans le worktree PR (ou via --path).
@@ -285,6 +286,46 @@ def cmd_check(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_sync_main(args: argparse.Namespace) -> int:
+    """Intègre la branche de travail dans `main` local (C-010), sans push."""
+    cwd = Path(args.path).expanduser().resolve() if args.path else Path.cwd()
+    try:
+        root = repo_root(cwd)
+    except RuntimeError as exc:
+        print(f"ERREUR : {exc}", file=sys.stderr)
+        return 1
+    main_root = primary_worktree(root)
+    if root == main_root:
+        print("ERREUR : lancer sync-main depuis le worktree PR, pas depuis le workspace principal.",
+              file=sys.stderr)
+        return 1
+    branch = branch_of(root)
+    print(f"Contrôle préalable de la branche {branch}…")
+    if cmd_check(argparse.Namespace(path=str(root))) != 0:
+        print("ERREUR : contrôle PR non vert — intégration locale annulée.", file=sys.stderr)
+        return 1
+    if branch_of(main_root) != "main":
+        print(f"ERREUR : {main_root} n'est pas sur la branche 'main'.", file=sys.stderr)
+        return 1
+    if not worktree_clean(main_root):
+        print(f"ERREUR : le workspace principal {main_root} n'est pas propre — "
+              "committer/nettoyer avant l'intégration locale.", file=sys.stderr)
+        return 1
+    if git(["merge-base", "--is-ancestor", branch, "main"], main_root).returncode == 0:
+        print(f"Branche {branch} déjà intégrée dans main (rien à faire).")
+        return 0
+    merged = git(["merge", "--no-ff", "--no-edit", branch], main_root)
+    if merged.returncode != 0:
+        if git(["rev-parse", "-q", "--verify", "MERGE_HEAD"], main_root).returncode == 0:
+            git(["merge", "--abort"], main_root)
+        print("ERREUR : conflit lors du merge local — merge annulé, rien n'a été forcé.\n"
+              + (merged.stderr.strip() or merged.stdout.strip()), file=sys.stderr)
+        return 1
+    head = git_ok(["log", "-1", "--format=%h %s"], main_root)
+    print(f"Intégration locale OK : {branch} → main ({head}) — aucun push effectué.")
+    return 0
+
+
 def cmd_cleanup(args: argparse.Namespace) -> int:
     cwd = Path.cwd()
     try:
@@ -330,6 +371,9 @@ def main() -> int:
     check = sub.add_parser("check", help="garde-fou de PR amont propre")
     check.add_argument("--path", help="worktree PR (défaut : cwd)")
     check.set_defaults(func=cmd_check)
+    sync = sub.add_parser("sync-main", help="intégrer la branche PR dans main local (merge --no-ff, sans push)")
+    sync.add_argument("--path", help="worktree PR (défaut : cwd)")
+    sync.set_defaults(func=cmd_sync_main)
     cleanup = sub.add_parser("cleanup", help="retirer le worktree PR propre et la branche fusionnée")
     cleanup.set_defaults(func=cmd_cleanup)
     args = parser.parse_args()

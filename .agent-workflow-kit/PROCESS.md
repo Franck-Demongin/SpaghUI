@@ -403,6 +403,12 @@ Principes :
 - **Fork / dépôt repris** :
   - ajouter un remote `upstream` et documenter la procédure de synchronisation
     (jamais de rebase destructif sur la branche stable sans accord) ;
+  - si le fork utilise un worktree PR + une branche locale d'intégration
+    (ex. `main` du workspace principal) : après chaque commit de la branche de
+    travail, intégrer dans la branche locale d'intégration dès gates vertes via
+    `merge --no-ff` local **sans push** ; conflit → `merge --abort` et demander ;
+    ne jamais réécrire (amend/rebase) une branche déjà intégrée ; push/PR/merge
+    amont restent sur accord explicite ;
   - préférer des modules dédiés et des diffs minimaux sur le code amont ;
   - identifier les mécanismes d'auto-update / manifestes / release du dépôt
     amont et empêcher qu'ils écrasent les modifications du fork ;

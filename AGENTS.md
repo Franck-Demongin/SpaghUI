@@ -117,6 +117,11 @@ Ce dépôt n'est pas le moteur d'inférence `PolyStrata` d'un autre projet.
   (max des dossiers `docs/prds/` et `docs/process/` + 1, jamais réutilisé ;
   `ETUDE-NNN` a son propre compteur). **Lancement d'une initiative (PRD, tickets,
   étude) : sur accord explicite de l'utilisateur (C-003).**
+- **Intégration locale (C-010)** : après chaque commit sur une branche de
+  travail `feat/*`/`fix/*` du worktree PR, intégrer dans `main` locale via
+  `pr_workflow.py sync-main` (merge `--no-ff`, sans push) dès que gates vertes et
+  `main` propre ; conflit → `merge --abort` et demander. Ne jamais réécrire une
+  branche déjà intégrée.
 - **Gate PRD** : un PRD naît à l'état `brouillon` avec des tickets `à faire`.
   L'agent propose le cadrage puis **s'arrête et attend** ; aucun ticket n'est
   exécuté, aucune branche créée, aucun code écrit ni commité avant validation
@@ -154,8 +159,10 @@ Ce dépôt n'est pas le moteur d'inférence `PolyStrata` d'un autre projet.
   changement de comportement, échec non mécanique, périmètre qui déborde,
   jugement hors règles pré-agréées ; arrêt au dernier ticket, rapport et remise
   de la main pour validation finale.
-- **Merge / push / PR GitHub** : toujours accord explicite, même PRD complet et
-  tickets validés ; l'agent prépare, teste, vérifie et propose.
+- **Merge local `main`** : automatique/obligatoire après chaque commit de
+  branche de travail (C-010, sans push). **Merge amont / push / PR GitHub** :
+  toujours accord explicite, même PRD complet et tickets validés ; l'agent
+  prépare, teste, vérifie et propose.
 - **Livraison** : l'agent écrit le code **et le valide lui-même** (unittest,
   check_install, garde-fou PR) — après accord seulement — avant de rendre la main.
 - **Tâche non triviale ou initiative** : analyser, vérifier la forme réelle,
@@ -181,6 +188,8 @@ Ce dépôt n'est pas le moteur d'inférence `PolyStrata` d'un autre projet.
   ou commiter sans accord explicite de l'utilisateur sur un cadrage précis ; ne
   jamais passer d'un cadrage à une implémentation commitée dans le même tour
   (C-003/C-002).
+- Ne jamais réécrire (amend/rebase) une branche déjà intégrée dans `main`
+  (C-010) ; ne pas oublier d'intégrer chaque commit de travail dans `main`.
 - Ne pas reformater massivement le code amont ; ne pas modifier `VERSION` sans tag.
 - Ne pas lancer de téléchargement/chargement de gros modèles ni de benchmarks
   longs sans nécessité ni bornage.
@@ -192,8 +201,10 @@ Ce dépôt n'est pas le moteur d'inférence `PolyStrata` d'un autre projet.
   bornées et annoncées.
 - Sont soumis à un accord explicite : lancement d'une initiative (PRD, étude,
   tickets), création d'une branche, implémentation/commits de code, merge vers
-  `main`, `git push`, ouverture de PR GitHub, suppression de fichiers suivis,
-  changement lourd de dépendance, exécution GPU longue.
+  la branche stable **amont**, `git push`, ouverture de PR GitHub, suppression de
+  fichiers suivis, changement lourd de dépendance, exécution GPU longue.
+- L'intégration locale d'une branche de travail dans `main` est automatique et
+  obligatoire après chaque commit (C-010).
 - **Mode PRD en autonomie totale** (C-003) : sur autorisation explicite nommant
   le mode, l'agent enchaîne seul les tickets d'un PRD validé (dépendances
   respectées, gates au vert, un commit par ticket, `STATUS.md` à jour). Il

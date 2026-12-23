@@ -60,6 +60,11 @@ s'arrête après le cadrage et attend l'accord explicite de l'utilisateur.
 le PRD doit passer à `validé` (date de validation utilisateur) avant toute
 branche, tout code et tout commit de ticket.
 
+**Intégration locale** — Merge `--no-ff` d'une branche de travail
+(`feat/*`/`fix/*`) dans la branche locale d'intégration (ex. `main` du workspace
+principal) après chaque commit, sans push, pour que le serveur de dev serve le
+code courant (C-009).
+
 **Mode autonomie** — Enchaînement des tickets d'un PRD sans point d'étape,
 déclenché uniquement par une consigne explicite le nommant.
 

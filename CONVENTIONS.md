@@ -96,10 +96,13 @@
      ticket, un commit par ticket, `STATUS.md` à jour ; arrêt à la consommation du
      **dernier ticket**, rapport des modifications et **remise de la main** pour
      validation finale.
-  4. **Merge / push / PR** — merge vers `main` (local ou amont), `git push` et
-     PR GitHub : **toujours** l'accord explicite de l'utilisateur, quel que soit
-     le mode, même PRD complet et tickets validés. L'agent prépare, teste,
-     vérifie et propose.
+  4. **Merge / push / PR** — le merge d'une branche de travail du fork
+     (`feat/*`/`fix/*`) dans la branche locale `main` suit **C-010** (intégration
+     locale automatique et obligatoire après commit, sans push). En revanche,
+     merge vers la branche stable **amont**, `git push` et PR GitHub :
+     **toujours** l'accord explicite de l'utilisateur, quel que soit le mode,
+     même PRD complet et tickets validés. L'agent prépare, teste, vérifie et
+     propose.
 - Conditions d'arrêt du mode autonome : l'agent s'arrête et demande si (a) un
   changement de comportement devient nécessaire, même minime ; (b) un test échoue
   pour une raison non mécanique ou l'oracle doit changer au-delà d'une
@@ -198,6 +201,31 @@
 - Pourquoi : deux sources de vérité non alignées cassent la reproductibilité ;
   l'amont n'utilise pas `uv` et une PR ne doit pas imposer l'outillage du fork.
 - Application : gate (lint du dépôt/PR) + checklist
+- Statut : active
+
+## C-010 — Fork : intégration locale automatique dans `main` après chaque commit de travail
+
+- Date / Origine : 2026-12-23 — demande utilisateur après PRD-001 : le workspace
+  principal sert au dev/test (serveur) et doit rester synchronisé avec la
+  branche de travail du worktree PR.
+- Règle : dans ce fork, toute branche de travail `feat/*` ou `fix/*` développée
+  dans le worktree PR est **intégrée dans la branche locale `main` du workspace
+  principal après chaque commit** (au plus tard après chaque ticket validé), dès
+  que les gates sont vertes et que `main` est propre : `merge --no-ff` local via
+  `pr_workflow.py sync-main`, **sans push**. Si le merge produit un conflit :
+  `git merge --abort`, ne rien forcer, s'arrêter et demander. Ne **jamais**
+  réécrire (amend/rebase) une branche déjà intégrée dans `main` : les retours ou
+  évolutions passent par de nouveaux commits, intégrés de la même façon.
+  `git push`, PR GitHub et merge de la PR amont restent soumis à accord explicite
+  (C-003). Après merge de la PR en amont : `git fetch upstream` +
+  `git merge upstream/main` sur `main`, puis cleanup du worktree/branche.
+- Pourquoi : le serveur de dev tourne depuis `main` ; sans intégration, les
+  modifications restent invisibles dans le workspace principal et les deux
+  arbres divergent. Le worktree reste ainsi dédié à la PR et `main` est
+  l'intégration locale testable en continu.
+- Application : gate (`pr_workflow.py sync-main`, qui exécute `check` puis le
+  merge local) + checklist (après chaque commit de branche de travail, vérifier
+  que `main` contient le commit).
 - Statut : active
 
 ---

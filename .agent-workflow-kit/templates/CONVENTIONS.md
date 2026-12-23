@@ -181,6 +181,24 @@
 - Application : gate (vérification en CI/hook si possible) + checklist
 - Statut : active
 
+## C-009 — Fork : intégration locale automatique de la branche de travail
+
+- Date / Origine : {{DATE}} — adaptation fork/worktree (optionnelle, à garder si
+  le projet utilise un worktree PR et une branche locale d'intégration).
+- Règle : si le dépôt est un fork avec un worktree PR et une branche locale
+  d'intégration (ex. `main` du workspace principal), chaque commit d'une branche
+  de travail (`feat/*`/`fix/*`) est **intégré dans la branche locale après chaque
+  commit** (au plus tard après chaque ticket validé), dès gates vertes et branche
+  locale propre : `merge --no-ff` local, **sans push**. Conflit → `merge --abort`,
+  s'arrêter et demander. Ne jamais réécrire (amend/rebase) une branche déjà
+  intégrée. `git push`, PR et merge amont restent sur accord explicite (C-003).
+  Après merge amont : fetch + merge upstream dans la branche locale, puis cleanup.
+- Pourquoi : le serveur/workspace de dev doit servir le code courant ; sans
+  intégration, la branche locale et le worktree divergent.
+- Application : gate (outil de contrôle/merge local) + checklist (vérifier que la
+  branche locale contient chaque commit de travail).
+- Statut : active
+
 ---
 
 ## Règles retirées / migrées
