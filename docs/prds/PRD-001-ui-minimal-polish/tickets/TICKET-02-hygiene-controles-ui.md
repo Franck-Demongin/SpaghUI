@@ -42,5 +42,6 @@ Hors périmètre : comportement JS, libellés visibles, traductions, CSS.
 
 ## Notes / décisions
 
-- Implémenté dans le worktree PR, commit `7a9d7ea` ; en attente de la validation
-  visuelle globale et du feu vert de push.
+- Implémenté dans le worktree PR, commit `7a9d7ea`, intégré localement dans
+  `main` (merge `2cec99d`, sans push, C-010) ; en attente de la validation
+  visuelle globale et du feu vert de push/PR.

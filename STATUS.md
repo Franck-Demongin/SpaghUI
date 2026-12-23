@@ -32,6 +32,11 @@
 - **Gates** : `unittest` 43/43 OK ; `check_install.py --mode cuda --require-cuda`
   OK (369 nœuds, kernel INT8 ConvRot OK, CUDA 13.2, RTX 5080 Laptop) ; lint brain
   0 erreur. `tesseract` absent du PATH (OCR indisponible, non bloquant).
+- **Règle C-010 (2026-12-23)** : après chaque commit sur une branche de travail
+  `feat/*`/`fix/*` du worktree PR, intégration locale obligatoire dans `main`
+  via `pr_workflow.py sync-main` (`merge --no-ff`, sans push ; conflit → abort +
+  demande ; jamais de réécriture d'une branche intégrée). Outil/tests/skill/kit
+  alignés. PRD-001 intégré dans `main` par merge `2cec99d`.
 - **Conventions/kit durcis (2026-12-23, incident PRD-001)** : `CONVENTIONS.md`
   C-003 réécrite (feu vert / cadrage ≠ implémentation / PRD `brouillon` → `validé` /
   mode autonomie explicite / arrêt dernier ticket / merge-push-PR sur accord),
@@ -47,16 +52,18 @@
   champs (`style.css`). T02 : `type="button"` sur les boutons statiques,
   infobulles cohérentes, placeholders `Search nodes…`/`Search workflows…`.
   Gates : `unittest` 43/43 OK ; `pr_workflow.py check` OK (2 commits, 2 fichiers,
-  aucun fichier interdit). Validation visuelle et push/PR en attente.
+  aucun fichier interdit) ; intégré dans `main` local par merge `2cec99d`
+  (C-010) → serveur 8189 sert le fix après rafraîchissement ; validation visuelle
+  et push/PR en attente.
 - Points bloquants : aucun.
 
 ## Prochaine action
 
-1. **Point sur PRD-001** (sans retour arrière, sur demande utilisateur) :
-   inventorier ce qui a été fait/fichiers/commits, les checks déjà passés et ce
-   qui reste à tester IRL (rendu du nœud « Load Diffusion Model » : label
-   « Model » aligné ; champ checkpoint exposé dans un cluster ; barre d'outils)
-   avant toute décision de push/PR.
+1. **PRD-001 — validation visuelle** sur le serveur du workspace principal
+   (`http://127.0.0.1:8189`, simple rafraîchissement : `main` contient le fix
+   `2cec99d`) : label « Model » aligné sur « Load Diffusion Model », champ
+   checkpoint exposé en cluster, infobulles/placeholders. Puis, sur feu vert
+   explicite, push de `feat/ui-minimal-polish` sur `origin` et PR amont.
 2. Ensuite, sur accord explicite : lancer l'**ETUDE-001 — Support NVFP4 pour
    FIBO 2.0** (faisabilité : shapes packées, adaptateur de projection, budget
    DynamicVRAM, qualité vs INT8 ConvRot, tests sans GPU + benchmark borné).

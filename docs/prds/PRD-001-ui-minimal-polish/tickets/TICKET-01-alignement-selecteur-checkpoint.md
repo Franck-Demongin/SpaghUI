@@ -41,5 +41,7 @@ Hors périmètre : le DOM du picker (`renderCheckpointPicker`), les autres champ
 
 ## Notes / décisions
 
-- Implémenté dans le worktree PR (`feat/ui-minimal-polish`), commit `c21c70b` ;
-  validation visuelle utilisateur en attente avant push.
+- Implémenté dans le worktree PR (`feat/ui-minimal-polish`), commit `c21c70b`,
+  intégré localement dans `main` (merge `2cec99d`, sans push, C-010) ; le serveur
+  du workspace principal sert le correctif après rafraîchissement. Validation
+  visuelle utilisateur en attente avant push/PR.

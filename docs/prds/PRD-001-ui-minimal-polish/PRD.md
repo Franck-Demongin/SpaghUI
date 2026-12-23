@@ -83,6 +83,7 @@ Faits observés (code, `spaghui_app/web/`) :
 ### Vérification finale du PRD
 
 - [x] T01/T02 implémentés dans le worktree PR, commits upstream-compatibles (`c21c70b`, `7a9d7ea`).
+- [x] Intégration locale dans `main` (C-010) : merge `--no-ff` `2cec99d` (aucun push).
 - [x] `unittest` 43 tests OK ; `pr_workflow.py check` OK.
 - [ ] Vérification visuelle utilisateur (nœud Load Diffusion Model + cluster).
 - [ ] Push/PR amont sur feu vert explicite.

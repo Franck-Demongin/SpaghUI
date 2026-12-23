@@ -25,6 +25,10 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Changed
 
+- **Intégration locale automatique dans `main` (C-010, 2026-12-23)** : chaque
+  commit d'une branche de travail du worktree PR est fusionné `--no-ff` dans
+  `main` local via `pr_workflow.py sync-main` (sans push) ; PRD-001 intégré par
+  merge `2cec99d`. Push/PR/merge amont restent sur accord explicite.
 - **Conventions et kit durcis — gate cadrage/validation (2026-12-23)** : C-003
   réécrite (feu vert à périmètre déterminé, cadrage ≠ implémentation, PRD
   `brouillon` → `validé` avant tout ticket/branche/code/commit, mode autonomie
