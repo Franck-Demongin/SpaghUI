@@ -34,6 +34,7 @@ Natures : `feat` | `process` | `tech` | `docs`.
 | Date | Réf | Titre | Destination |
 |---|---|---|---|
 | 2026-12-23 | PRD-001 | Finitions UI minimales (labels de champs, hygiène des contrôles) | `docs/prds/PRD-001-ui-minimal-polish/` (demande directe) |
+| 2026-12-23 | PRD-002 | PoC custom node « Hello Image Info » | `docs/prds/PRD-002-hello-image-info/` (demande directe, local fork sans PR amont) |
 
 ## Entrées
 

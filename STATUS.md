@@ -3,7 +3,7 @@
 > **Point de reprise unique du projet.** Protocole : `AGENTS.md` (§ Organisation
 > du travail) et `docs/PROCESS.md`. Vivier d'idées : `BACKLOG.md`. Conventions :
 > `CONVENTIONS.md` (lire avant toute modification de code). Dernière mise à jour :
-> 2026-12-23 (agent — initiation du cadre, setup git/fork, workflow PR amont, PRD-001 terminé et poussé sur origin).
+> 2026-12-23 (agent — initiation du cadre, setup git/fork, PRD-001 terminé, PRD-002 en brouillon).
 >
 > **Règle de minceur** : ce fichier reste ≤ ~150 lignes. Détail et historique :
 > dossiers PRD/études, `CHANGELOG.md`, `git log`.
@@ -54,22 +54,30 @@
   branche et worktree PR nettoyés. **Pas de PR amont** (décision utilisateur :
   changement minime). Gates : `unittest` 43/43, check statique HTML/CSS, smoke
   serveur worktree, `pr_workflow.py check`, lint brain 0 erreur.
+- **PRD-002 — PoC custom node « Hello Image Info » : brouillon (cadrage proposé,
+  en attente de validation)** (`docs/prds/PRD-002-hello-image-info/`). Pack
+  source prévu dans `custom_packs/hello_image_info/` (suivi sur `main`, sans PR
+  amont), copie runtime dans `data/custom_nodes/hello_image_info/` (ignoré).
+  Nœud `hello_image_info` : entrées `image` + `metadata` optionnel, sortie JSON
+  texte + panneau custom dans le nœud. 2 tickets `à faire` (T01 Python+JSON,
+  T02 UI+smoke) ; aucun code écrit avant validation du PRD.
 - Points bloquants : aucun.
 
 ## Prochaine action
 
-Aucun chantier ouvert. **Prochaine action proposée (sur accord explicite) :**
-1. Lancer l'**ETUDE-001 — Support NVFP4 pour FIBO 2.0** (faisabilité : shapes
-   packées dans `layout()`, adaptateur de projection NVFP4 / fallback, budget
-   DynamicVRAM, qualité vs INT8 ConvRot, tests sans GPU + benchmark borné),
-   puis PRD/PR selon conclusions.
-2. Autres entrées du vivier : voir `BACKLOG.md`.
+1. **PRD-002 — valider le cadrage** (ou demander des ajustements) ; après
+   passage à `validé` + date, exécuter T01 (pack Python + JSON + test) puis T02
+   (panneau web + copie runtime + smoke).
+2. Ensuite, sur accord explicite : lancer l'**ETUDE-001 — Support NVFP4 pour
+   FIBO 2.0** (faisabilité : shapes packées, adaptateur de projection, budget
+   DynamicVRAM, qualité vs INT8 ConvRot, tests sans GPU + benchmark borné).
 
 ## Situation des chantiers
 
 | Réf | Titre | État | Branche / commit | Dernière maj |
 |---|---|---|---|---|
 | PRD-001 | Finitions UI minimales | terminé (validé, poussé sur `origin/main`, pas de PR amont) | `main` · merge `2cec99d` (code `c21c70b`, `7a9d7ea`) | 2026-12-23 |
+| PRD-002 | PoC custom node « Hello Image Info » | brouillon (validation attendue) | `main` (local, sans PR amont) | 2026-12-23 |
 
 ## Comment reprendre
 
