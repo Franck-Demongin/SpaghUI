@@ -26,19 +26,19 @@
     <img class="brand" src="/logonode.svg" width="109" height="42" alt="SpaghUI Node Engine">
     <div class="actions">
       <button id="custom-nodes-manager-open" type="button" aria-haspopup="dialog">Manager</button>
-      <button id="open" disabled>Open</button><button id="save" disabled>Save</button>
+      <button id="open" type="button" title="Open workflow file" disabled>Open</button><button id="save" type="button" title="Save workflow" disabled>Save</button>
       <button id="export-workflow" type="button" popovertarget="workflow-export" disabled>Export</button>
-      <button id="mcp-toggle" type="button" popovertarget="mcp-settings" aria-haspopup="dialog">
+      <button id="mcp-toggle" type="button" popovertarget="mcp-settings" aria-haspopup="dialog" title="MCP settings">
         MCP <span id="mcp-toolbar-state">–</span>
       </button>
     </div>
     <div class="run-actions">
       <div class="transport" aria-label="Run controls">
-        <button id="run" class="transport-run" title="Run or resume" aria-label="Run or resume" disabled>▶</button>
-        <button id="pause" class="transport-pause" title="Pause" aria-label="Pause" disabled>Ⅱ</button>
-        <button id="stop" class="transport-stop" title="Stop run" aria-label="Stop run" disabled>■</button>
+        <button id="run" class="transport-run" type="button" title="Run or resume" aria-label="Run or resume" disabled>▶</button>
+        <button id="pause" class="transport-pause" type="button" title="Pause" aria-label="Pause" disabled>Ⅱ</button>
+        <button id="stop" class="transport-stop" type="button" title="Stop run" aria-label="Stop run" disabled>■</button>
       </div>
-      <button id="queue-toggle" type="button" popovertarget="job-queue" disabled>Queue <span id="queue-count">0</span><span id="queue-progress-summary" hidden></span></button>
+      <button id="queue-toggle" type="button" popovertarget="job-queue" title="Job queue" disabled>Queue <span id="queue-count">0</span><span id="queue-progress-summary" hidden></span></button>
     </div>
     <div class="resource-gauges" aria-label="System usage">
       <div class="gauge" id="usage-cpu"><b>–</b><span>CPU</span></div>
@@ -97,7 +97,7 @@
       </header>
       <section id="library-content" class="panel-content">
         <div class="node-search-controls library-node-search">
-          <input id="library-search" type="search" maxlength="512" placeholder="Search nodes..." aria-label="Search nodes" aria-describedby="library-search-status" disabled>
+          <input id="library-search" type="search" maxlength="512" placeholder="Search nodes…" aria-label="Search nodes" aria-describedby="library-search-status" disabled>
           <div class="node-search-modes" role="group" aria-label="Node search mode">
             <button type="button" data-node-search-mode="contains" aria-pressed="true" title="Find all words in names, categories or identifiers" disabled>Contains</button>
             <button type="button" data-node-search-mode="prefix" aria-pressed="false" title="Match the beginning of a node name" disabled>Starts with</button>
@@ -160,7 +160,7 @@
           <button id="cluster-in" type="button" hidden>＋ Input</button>
           <button id="cluster-out" type="button" hidden>＋ Output</button>
           <button id="add-node" type="button" aria-haspopup="dialog" disabled>＋ Add</button>
-          <button id="fit">Fit View</button>
+          <button id="fit" type="button" title="Fit workflow to view">Fit View</button>
           <input id="zoom" type="text" inputmode="decimal" aria-label="Canvas zoom percentage" title="Enter a zoom from 20% to 225%" value="100%" maxlength="10" autocomplete="off" spellcheck="false">
         </div>
       </header>
@@ -172,7 +172,7 @@
     <aside class="side">
       <header class="side-heading">
         <h2>Properties</h2>
-        <button id="toggle-properties" type="button" aria-label="Collapse properties" aria-controls="side-content" aria-expanded="true">›</button>
+        <button id="toggle-properties" type="button" title="Collapse properties" aria-label="Collapse properties" aria-controls="side-content" aria-expanded="true">›</button>
       </header>
       <div id="side-content">
         <section class="inspector" aria-label="Node settings">
@@ -193,7 +193,7 @@
   </main>
   <section id="node-menu" class="node-menu" role="dialog" aria-label="Add node" hidden>
     <div class="node-search-controls">
-      <input id="node-search" type="search" maxlength="512" placeholder="Search nodes..." aria-label="Search nodes" aria-describedby="node-search-status">
+      <input id="node-search" type="search" maxlength="512" placeholder="Search nodes…" aria-label="Search nodes" aria-describedby="node-search-status">
           <div class="node-search-modes" role="group" aria-label="Node search mode">
             <button type="button" data-node-search-mode="contains" aria-pressed="true" title="Find all words in names, categories or identifiers" disabled>Contains</button>
             <button type="button" data-node-search-mode="prefix" aria-pressed="false" title="Match the beginning of a node name" disabled>Starts with</button>

@@ -394,7 +394,7 @@ span.cluster-crumb { color: #c7e1e2; padding-inline: 5px; }
   overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
 }
 .node-fields { display: grid; gap: 5px; margin: 3px 0 9px; }
-.checkpoint-picker { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px; margin: 4px 0 9px; }
+.checkpoint-picker { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px; margin: 4px 0 9px; padding: 0 9px 0 14px; }
 .checkpoint-picker span { grid-column: 1 / -1; }
 .checkpoint-picker select { min-width: 0; text-overflow: ellipsis; }
 .node[data-editor="image-batch"]:not(.collapsed) { width: 310px; }
@@ -407,7 +407,7 @@ span.cluster-crumb { color: #c7e1e2; padding-inline: 5px; }
 .cluster-field-choices strong { font-size: 12px; }
 .cluster-field-choices label { display: flex; align-items: center; gap: 7px; font-size: 12px; }
 .cluster-field-choices input { margin: 0; accent-color: var(--accent); }
-.exposed-field .checkpoint-picker { margin: 1px 0 4px; }
+.exposed-field .checkpoint-picker { margin: 1px 0 4px; padding: 0; }
 .node[data-editor="lora-stack"]:not(.collapsed) { width: 356px; }
 .lora-stack { display: grid; gap: 7px; padding: 4px 10px 8px; }
 .lora-controls, .lora-bypass { display: flex; align-items: center; gap: 6px; }
