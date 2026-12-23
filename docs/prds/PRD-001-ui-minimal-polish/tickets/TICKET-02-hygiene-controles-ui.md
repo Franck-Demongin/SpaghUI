@@ -1,7 +1,7 @@
 # TICKET-02 — Hygiène HTML/accessibilité et cohérence des contrôles statiques
 
 - PRD : PRD-001-ui-minimal-polish
-- Statut : en cours (implémenté, PR en attente)
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2026-12-23
 
@@ -33,6 +33,7 @@ Hors périmètre : comportement JS, libellés visibles, traductions, CSS.
 
 ## Critères d'acceptation
 
+- [x] PRD parent validé par l'utilisateur le 2026-12-23 (clôture PRD-001).
 - [x] Aucun `<button>` statique sans `type` explicite (41 boutons contrôlés ; submit explicite conservé) — commit `7a9d7ea`.
 - [x] Infobulles cohérentes avec les `aria-label` existants ; aucun `aria-label`
       en conflit avec le texte visible.
@@ -43,5 +44,5 @@ Hors périmètre : comportement JS, libellés visibles, traductions, CSS.
 ## Notes / décisions
 
 - Implémenté dans le worktree PR, commit `7a9d7ea`, intégré localement dans
-  `main` (merge `2cec99d`, sans push, C-010) ; en attente de la validation
-  visuelle globale et du feu vert de push/PR.
+  `main` (merge `2cec99d`, C-010) puis poussé sur `origin/main` (2026-12-23).
+  Pas de PR amont (décision utilisateur). Branche et worktree nettoyés.

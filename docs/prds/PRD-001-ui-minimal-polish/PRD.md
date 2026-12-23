@@ -2,9 +2,10 @@
 
 - Référence : PRD-001
 - Nature : `feat` (destination : `docs/prds/`)
-- État : en cours
+- État : terminé
 - Date d'ouverture : 2026-12-23
-- Branche PR : `feat/ui-minimal-polish` (worktree `/home/franck/Dev/SpaghUI-upstream`, base `upstream/main`) — destination amont : `orion4d/SpaghUI:main`
+- Validé par l'utilisateur le : 2026-12-23 (clôture demandée ; validation visuelle confirmée par la clôture)
+- Branche PR : `feat/ui-minimal-polish` (worktree `/home/franck/Dev/SpaghUI-upstream`, base `upstream/main`) — intégrée localement dans `main` (merge `2cec99d`), branche locale et worktree nettoyés ; **aucune PR amont ouverte** (décision utilisateur : « On n'ouvre pas de PR pour si peu »)
 - Point de reprise global : `STATUS.md`
 
 ## 1. Contexte et objectif
@@ -72,22 +73,33 @@ Faits observés (code, `spaghui_app/web/`) :
 |---|---|---|---|---|
 | 1 | Indentation du picker | tranché | ajouter un padding horizontal `0 9px 0 14px` à `.checkpoint-picker`, annulé dans `.exposed-field .checkpoint-picker` | 2026-12-23 |
 | 2 | Cible | tranché | PR amont propre via worktree, suivi local dans ce PRD | 2026-12-23 |
+| 3 | PR amont | tranché | **pas de PR amont** pour ce changement minime (décision utilisateur 2026-12-23) ; intégration locale `main` poussée sur `origin` | 2026-12-23 |
 
 ## 6. Plan d'attaque
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | `tickets/TICKET-01-alignement-selecteur-checkpoint.md` | — | en cours (implémenté `c21c70b`) |
-| T02 | `tickets/TICKET-02-hygiene-controles-ui.md` | — | en cours (implémenté `7a9d7ea`) |
+| T01 | `tickets/TICKET-01-alignement-selecteur-checkpoint.md` | — | validé (`c21c70b`) |
+| T02 | `tickets/TICKET-02-hygiene-controles-ui.md` | — | validé (`7a9d7ea`) |
 
 ### Vérification finale du PRD
 
 - [x] T01/T02 implémentés dans le worktree PR, commits upstream-compatibles (`c21c70b`, `7a9d7ea`).
 - [x] Intégration locale dans `main` (C-010) : merge `--no-ff` `2cec99d` (aucun push).
 - [x] `unittest` 43 tests OK ; `pr_workflow.py check` OK.
-- [ ] Vérification visuelle utilisateur (nœud Load Diffusion Model + cluster).
-- [ ] Push/PR amont sur feu vert explicite.
+- [x] Vérification visuelle utilisateur (clôture PRD-001 demandée le 2026-12-23).
+- [x] Décision utilisateur : pas de PR amont (changement minime) ; `main` poussé sur `origin`.
 
 ## 7. Validation et clôture
 
-En cours — voir les tickets pour les notes d'exécution.
+- **Livré** : T01 (alignement `.checkpoint-picker`, `c21c70b`) et T02
+  (`type="button"` + infobulles + placeholders, `7a9d7ea`).
+- **Tests** : `unittest` 43/43 OK ; contrôle statique HTML (41 boutons, 0 sans
+  `type`) ; smoke serveur worktree OK ; `pr_workflow.py check` OK ; lint brain
+  0 erreur.
+- **Intégration** : merge local `--no-ff` dans `main` (`2cec99d`, C-010), puis
+  poussé sur `origin/main` (2026-12-23). Branche locale
+  `feat/ui-minimal-polish` et worktree PR retirés.
+- **PR amont** : aucune, sur décision utilisateur (changement trop minime).
+- **Réserves** : aucune. Validation visuelle/IRL confirmée par la demande de
+  clôture du 2026-12-23.

@@ -3,7 +3,7 @@
 > **Point de reprise unique du projet.** Protocole : `AGENTS.md` (§ Organisation
 > du travail) et `docs/PROCESS.md`. Vivier d'idées : `BACKLOG.md`. Conventions :
 > `CONVENTIONS.md` (lire avant toute modification de code). Dernière mise à jour :
-> 2026-12-23 (agent — initiation du cadre, setup git/fork, workflow PR amont, PRD-001 en cours).
+> 2026-12-23 (agent — initiation du cadre, setup git/fork, workflow PR amont, PRD-001 terminé et poussé sur origin).
 >
 > **Règle de minceur** : ce fichier reste ≤ ~150 lignes. Détail et historique :
 > dossiers PRD/études, `CHANGELOG.md`, `git log`.
@@ -45,34 +45,31 @@
   templates PRD/TICKET/ETUDE (naissance `brouillon`, date de validation, gate) ;
   `PROCESS.md`, `BACKLOG.md`, `GLOSSARY.md`, docs prds/process/etudes et kit
   `.agent-workflow-kit/` alignés. Vérifié : `verify_kit.py` OK, lint brain 0 erreur.
-- **PRD-001 — Finitions UI minimales : en cours**
-  (`docs/prds/PRD-001-ui-minimal-polish/`), branche PR `feat/ui-minimal-polish`
-  dans le worktree `/home/franck/Dev/SpaghUI-upstream` (`c21c70b`, `7a9d7ea`).
-  T01 : alignement du label/sélecteur de checkpoint (« Model ») sur le padding des
-  champs (`style.css`). T02 : `type="button"` sur les boutons statiques,
-  infobulles cohérentes, placeholders `Search nodes…`/`Search workflows…`.
-  Gates : `unittest` 43/43 OK ; `pr_workflow.py check` OK (2 commits, 2 fichiers,
-  aucun fichier interdit) ; intégré dans `main` local par merge `2cec99d`
-  (C-010) → serveur 8189 sert le fix après rafraîchissement ; validation visuelle
-  et push/PR en attente.
+- **PRD-001 — Finitions UI minimales : terminé (validé 2026-12-23, poussé sur
+  `origin/main`)** (`docs/prds/PRD-001-ui-minimal-polish/`). T01 : alignement du
+  label/sélecteur de checkpoint (« Model ») sur le padding des champs
+  (`style.css`, `c21c70b`). T02 : `type="button"` sur les boutons statiques,
+  infobulles cohérentes, placeholders `Search nodes…`/`Search workflows…`
+  (`index.html`, `7a9d7ea`). Intégré dans `main` (merge `2cec99d`, C-010),
+  branche et worktree PR nettoyés. **Pas de PR amont** (décision utilisateur :
+  changement minime). Gates : `unittest` 43/43, check statique HTML/CSS, smoke
+  serveur worktree, `pr_workflow.py check`, lint brain 0 erreur.
 - Points bloquants : aucun.
 
 ## Prochaine action
 
-1. **PRD-001 — validation visuelle** sur le serveur du workspace principal
-   (`http://127.0.0.1:8189`, simple rafraîchissement : `main` contient le fix
-   `2cec99d`) : label « Model » aligné sur « Load Diffusion Model », champ
-   checkpoint exposé en cluster, infobulles/placeholders. Puis, sur feu vert
-   explicite, push de `feat/ui-minimal-polish` sur `origin` et PR amont.
-2. Ensuite, sur accord explicite : lancer l'**ETUDE-001 — Support NVFP4 pour
-   FIBO 2.0** (faisabilité : shapes packées, adaptateur de projection, budget
-   DynamicVRAM, qualité vs INT8 ConvRot, tests sans GPU + benchmark borné).
+Aucun chantier ouvert. **Prochaine action proposée (sur accord explicite) :**
+1. Lancer l'**ETUDE-001 — Support NVFP4 pour FIBO 2.0** (faisabilité : shapes
+   packées dans `layout()`, adaptateur de projection NVFP4 / fallback, budget
+   DynamicVRAM, qualité vs INT8 ConvRot, tests sans GPU + benchmark borné),
+   puis PRD/PR selon conclusions.
+2. Autres entrées du vivier : voir `BACKLOG.md`.
 
 ## Situation des chantiers
 
 | Réf | Titre | État | Branche / commit | Dernière maj |
 |---|---|---|---|---|
-| PRD-001 | Finitions UI minimales | en cours (implémenté, validation/push en attente) | `feat/ui-minimal-polish` · `c21c70b`, `7a9d7ea` | 2026-12-23 |
+| PRD-001 | Finitions UI minimales | terminé (validé, poussé sur `origin/main`, pas de PR amont) | `main` · merge `2cec99d` (code `c21c70b`, `7a9d7ea`) | 2026-12-23 |
 
 ## Comment reprendre
 

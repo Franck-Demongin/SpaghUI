@@ -1,7 +1,7 @@
 # TICKET-01 — Aligner le sélecteur de checkpoint et son label
 
 - PRD : PRD-001-ui-minimal-polish
-- Statut : en cours (implémenté, validation visuelle et PR en attente)
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2026-12-23
 
@@ -34,7 +34,7 @@ Hors périmètre : le DOM du picker (`renderCheckpointPicker`), les autres champ
 ## Critères d'acceptation
 
 - [x] Correctif CSS appliqué (`padding: 0 9px 0 14px` ; reset `.exposed-field`), commit `c21c70b`.
-- [ ] Label « Model » aligné sur les autres labels du nœud (capture 2026-12-23) — validation visuelle utilisateur en attente.
+- [x] Label « Model » aligné sur les autres labels du nœud (capture 2026-12-23) — validé à la clôture PRD-001 (2026-12-23).
 - [x] Pas de double indentation dans un champ exposé de cluster (reset explicite).
 - [x] `unittest` 43/43 OK ; diff limité au CSS du picker.
 - [x] Commit atomique `c21c70b` sur `feat/ui-minimal-polish` (style amont, sans `[PRD/TICKET]`).
@@ -42,6 +42,6 @@ Hors périmètre : le DOM du picker (`renderCheckpointPicker`), les autres champ
 ## Notes / décisions
 
 - Implémenté dans le worktree PR (`feat/ui-minimal-polish`), commit `c21c70b`,
-  intégré localement dans `main` (merge `2cec99d`, sans push, C-010) ; le serveur
-  du workspace principal sert le correctif après rafraîchissement. Validation
-  visuelle utilisateur en attente avant push/PR.
+  intégré localement dans `main` (merge `2cec99d`, C-010) puis poussé sur
+  `origin/main` (2026-12-23). Pas de PR amont (décision utilisateur). Branche et
+  worktree nettoyés.
