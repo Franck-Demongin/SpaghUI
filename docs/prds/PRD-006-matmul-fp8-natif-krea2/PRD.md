@@ -152,7 +152,7 @@ modèle.
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | `tickets/TICKET-01-etude-precision-scales.md` — modes de scale `_scaled_mm`, précision, micro-bench, choix stratégie + seuil | — | à faire |
+| T01 | `tickets/TICKET-01-etude-precision-scales.md` — modes de scale `_scaled_mm`, précision, micro-bench, choix stratégie + seuil | — | validé |
 | T02 | `tickets/TICKET-02-fp8-matmul-linear.md` — module linéaire FP8 natif + fallback BF16 + tests | T01 | à faire |
 | T03 | `tickets/TICKET-03-validation-gpu-qualite.md` — validation GPU encadrée, qualité image, décision garder/revenir | T02 | à faire |
 | T04 | `tickets/TICKET-04-docs-cloture.md` — docs node/pack, brain, CHANGELOG/STATUS, suspension PRD-005, clôture | T01–T03 | à faire |

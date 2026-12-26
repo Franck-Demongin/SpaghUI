@@ -1,7 +1,7 @@
 # TICKET-01 — Étude précision, modes de scale et micro-bench matmul FP8
 
 - PRD : PRD-006-matmul-fp8-natif-krea2
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2026-12-26
 
@@ -52,13 +52,41 @@ modèles, modification cœur.
 
 ## Critères d'acceptation
 
-- [ ] PRD-006 validé avant exécution.
-- [ ] Modes de scale supportés et layouts testés/documentés.
-- [ ] Tableau vitesse + erreur pour per-tensor et per-row (si dispo).
-- [ ] Stratégie retenue et seuil qualité proposés pour T02/T03.
-- [ ] Aucun code produit durable ; traces dans le ticket.
-- [ ] Commit atomique référencé `[PRD-006/TICKET-01]` (doc/ticket/notes).
+- [x] PRD-006 validé avant exécution.
+- [x] Modes de scale supportés et layouts testés/documentés.
+- [x] Tableau vitesse + erreur pour per-tensor et per-row (si dispo).
+- [x] Stratégie retenue et seuil qualité proposés pour T02/T03.
+- [x] Aucun code produit durable ; traces dans le ticket.
+- [x] Commit atomique référencé `[PRD-006/TICKET-01]` (doc/ticket/notes).
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+- API `torch._scaled_mm` (torch 2.16.0+cu132, RTX 5080 Laptop) :
+  - **TensorWise** : `scale_a`, `scale_b` scalaires (`shape []`), `out_dtype=bf16`,
+    `use_fast_accum` True/False acceptés.
+  - **RowWise** : exige `scale_a` `(M,1)` **et** `scale_b` `(1,N)` flottants
+    **contigus** (un scale scalaire ou un expand non contigu est refusé) ; notre
+    `weight_scale` est scalaire → il faudrait le diffuser en `(1,N)` contigu.
+  - BlockWise existe (1x128, 128x128, 1x32, 1x16/nvfp4) mais ne correspond pas à
+    notre format poids per-tensor.
+- Mesures sur la **vraie couche** `blocks.0.attn.wq` (6144×6144, weight_scale
+  scalaire 0.00415, `M=4096`, activations BF16 aléatoires, GPU ~62–66 °C) :
+  - BF16 `F.linear` (poids déquantifié) : **4,72 ms** médiane ;
+  - **FP8 TensorWise** (quant activation per-tensor `comfy_kitchen.quantize_per_tensor_fp8`
+    + `_scaled_mm`) : **1,53 ms** médiane (**3,08×** vs BF16), `rel_l2=0.0267`,
+    max 1.94, mean 0.036 ;
+  - **FP8 RowWise** (quant rowwise torch + `_scaled_mm` avec scale_b diffusé) :
+    **3,02 ms** (quant rowwise ≈ 1,07 ms), `rel_l2=0.0265` — pas de gain de
+    précision face au per-tensor, et 2× plus lent → **écarté** ;
+  - `use_fast_accum=True/False` : même erreur (`rel_l2 0.02653`) → conserver
+    `False` par défaut ;
+  - coût quantification activation per-tensor ≈ 0,30 ms (déjà inclus dans les
+    1,53 ms).
+- Note : les chiffres PRD-005 (9,80 ms BF16 / 2,62 ms FP8) avaient été mesurés
+  à ~83–85 °C (throttling) ; les ratios restent cohérents (≈3×). Toujours
+  comparer dans la même série et surveiller la température.
+- **Stratégie retenue pour T02/T03** : FP8 TensorWise (activation per-tensor,
+  poids scale scalaire, `use_fast_accum=False`), fallback BF16 exact ;
+  qualité à valider en image (T03, seed 42) — l'erreur numérique ~2,7 % relative
+  sur une couche est à confirmer visuellement.
+
