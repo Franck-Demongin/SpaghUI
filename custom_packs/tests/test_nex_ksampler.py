@@ -185,11 +185,11 @@ class Fp8MatmulLinearTests(unittest.TestCase):
         raw = torch.zeros((2, 2), dtype=torch.float8_e4m3fn)
         linear = krea2_fp8.Fp8MatmulLinear(raw, torch.tensor(0.5), torch.tensor([1.0, 2.0]))
         linear._native_available = lambda values: True
-        values = torch.zeros((1, 2), dtype=torch.bfloat16)
+        values = torch.zeros((1, 2, 2), dtype=torch.bfloat16)
         seen = {}
         def fake_mm(q, wt, sa, sb, **kwargs):
             seen.update(q=q, wt=wt, sa=sa, sb=sb, kwargs=kwargs)
-            return torch.zeros((1, 2), dtype=torch.bfloat16)
+            return torch.zeros((2, 2), dtype=torch.bfloat16)
         with mock.patch.object(krea2_fp8, "_scaled_mm", fake_mm), \
                 mock.patch.object(krea2_fp8, "_quantize_activation",
                                   return_value=(raw, torch.tensor(0.25))):
@@ -197,7 +197,8 @@ class Fp8MatmulLinearTests(unittest.TestCase):
         self.assertTrue(seen["q"] is raw)
         self.assertEqual(seen["kwargs"]["out_dtype"], torch.bfloat16)
         self.assertFalse(seen["kwargs"]["use_fast_accum"])
-        self.assertTrue(torch.allclose(out, torch.tensor([[1.0, 2.0]], dtype=torch.bfloat16)))
+        self.assertEqual(tuple(out.shape), (1, 2, 2))
+        self.assertTrue(torch.allclose(out, torch.tensor([[[1.0, 2.0], [1.0, 2.0]]], dtype=torch.bfloat16)))
 
     def test_native_error_falls_back_to_bf16(self):
         raw = torch.tensor([[0.5, -1.0], [0.25, 2.0]], dtype=torch.float32).to(torch.float8_e4m3fn)

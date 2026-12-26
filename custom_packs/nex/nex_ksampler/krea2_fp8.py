@@ -63,15 +63,17 @@ class Fp8MatmulLinear(torch.nn.Module):
                 and self.weight.dtype == torch.float8_e4m3fn)
 
     def forward(self, values):
-        if not self._native_available(values):
+        if not self._native_available(values) or values.ndim < 2:
             return self._bf16_linear(values)
+        shape = values.shape
+        flat = values.reshape(-1, self.in_features)
         try:
-            quantized, scale = _quantize_activation(values)
+            quantized, scale = _quantize_activation(flat)
             output = _scaled_mm(quantized, self.weight.t(), scale, self.scale.reshape(()),
                                 out_dtype=torch.bfloat16, use_fast_accum=False)
             if self.bias is not None:
                 output.add_(self.bias.to(output.dtype))
-            return output
+            return output.reshape(*shape[:-1], self.out_features)
         except torch.cuda.OutOfMemoryError:
             raise
         except (RuntimeError, NotImplementedError, TypeError, ValueError, AttributeError):
