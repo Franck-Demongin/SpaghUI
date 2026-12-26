@@ -52,7 +52,7 @@
 | PRD-001 | Finitions UI minimales | terminé (2026-12-23) | `docs/prds/PRD-001-ui-minimal-polish/` |
 | PRD-002 | PoC custom node « Hello Image Info » | abandonné, PoC supprimé (2026-12-26) | `docs/prds/PRD-002-hello-image-info/` |
 | PRD-003 | Pack `nex` + nœud `nexLoader` (source MCP) | terminé, validé IRL (2026-12-26) | `docs/prds/PRD-003-nex-loader/` |
-| PRD-004 | Nœud `nex_ksampler` (Krea 2 FP8 scaled) | en cours (T01 validé, T02/T03 à faire) | `docs/prds/PRD-004-nex-ksampler/` |
+| PRD-004 | Nœud `nex_ksampler` (Krea 2 FP8 scaled) | en cours (T01/T02 validés, T03 à faire) | `docs/prds/PRD-004-nex-ksampler/` |
 
 ## Comment reprendre
 

@@ -1,7 +1,7 @@
 # TICKET-02 — Validation GPU bornée Krea 2 FP8 scaled
 
 - PRD : PRD-004-nex-ksampler
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01
 - Dernière maj : 2026-12-26
 
@@ -51,14 +51,29 @@ du cœur, téléchargement de modèle.
 
 ## Critères d'acceptation
 
-- [ ] PRD-004 validé et T01 clos avant exécution.
-- [ ] Pack chargé (`nex ... [OK]`) et `nex_ksampler` visible côté serveur.
-- [ ] Run Krea 2 FP8 scaled `completed`, image cohérente, temps/VRAM relevés.
-- [ ] Ajustement mémoire documenté (ou « aucun nécessaire »).
-- [ ] Runtime/config utilisateur restaurés (`data/server.json` 8189).
-- [ ] Traces mises à jour : `STATUS.md`, PRD, ticket.
-- [ ] Commit atomique référencé `[PRD-004/TICKET-02]`.
+- [x] PRD-004 validé et T01 clos avant exécution.
+- [x] Pack chargé (`nex ... [OK]`) et `nex_ksampler` visible côté serveur.
+- [x] Run Krea 2 FP8 scaled `completed`, image cohérente, temps/VRAM relevés.
+- [x] Ajustement mémoire documenté (ou « aucun nécessaire »).
+- [x] Runtime/config utilisateur restaurés (`data/server.json` 8189).
+- [x] Traces mises à jour : `STATUS.md`, PRD, ticket.
+- [x] Commit atomique référencé `[PRD-004/TICKET-02]`.
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+- Runtime : `custom_packs/nex/` copié dans `data/custom_nodes/nex/` ; serveur de
+  test 8190 (`data/server.json` sauvegardé puis restauré sur 8189, serveur de
+  test arrêté).
+- Chargement : `[Custom Nodes] nex ... [OK] (0.00s, 2 node(s))` ; `/api/nodes`
+  372 types ; `nex_ksampler` présent avec les champs attendus.
+- Run GPU borné (`/api/runs`, workflow `Local/Krea2/Krea2 Turbo (local).json`
+  modifié `nex_ksampler`, cible `Preview Image`, 1216×1664, 8 steps, CFG 1,
+  euler/simple) : **`completed` en 45,11 s** (nexKSampler 39,89 s ;
+  DiT 37,54 s dont prepare 2,32 s ; VAE decode 1,01 s). Dynamic VRAM :
+  transformer 5079 / 12534 MiB résident, 32 layers, transferts fixes
+  (reused=144, skips=0), free 9581 MiB après ; aucun OOM, aucun ajustement
+  mémoire nécessaire.
+- Image : paysage montagne/lac/lever de soleil cohérent, plus de bruit
+  (`/tmp/nex-krea-result.png`). Note : le prompt par défaut « Landscape
+  photograph… » donne une scène naturelle avec feuillage au premier plan.
+
