@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 import json
+import os
 
 import torch
 from safetensors import safe_open
@@ -18,6 +19,78 @@ from safetensors import safe_open
 from diffusion import krea2_weights, qwen_weights
 
 SUPPORTED_FORMAT = "float8_e4m3fn"
+
+_scaled_mm = getattr(torch, "_scaled_mm", None)
+try:
+    import comfy_kitchen as _kitchen
+    _quantize_per_tensor_fp8 = getattr(_kitchen, "quantize_per_tensor_fp8", None)
+except (ImportError, OSError):
+    _quantize_per_tensor_fp8 = None
+
+
+def _quantize_activation(values):
+    """Quantize one activation matrix per tensor to float8_e4m3fn."""
+    scale = (values.abs().amax().float() / 448.0).clamp_min(1e-12).reshape(())
+    if _quantize_per_tensor_fp8 is not None:
+        quantized = _quantize_per_tensor_fp8(values, scale, torch.float8_e4m3fn)
+    else:
+        quantized = torch.clamp(values.float() / scale, -448.0, 448.0).to(torch.float8_e4m3fn)
+    return quantized, scale
+
+
+class Fp8MatmulLinear(torch.nn.Module):
+    """Per-tensor FP8 linear using native FP8 matmul on Blackwell, BF16 fallback."""
+
+    def __init__(self, weight, scale, bias):
+        super().__init__()
+        if weight.ndim != 2 or scale.numel() != 1:
+            raise ValueError("Expected a packed FP8 linear weight and a scalar scale.")
+        self.out_features, self.in_features = weight.shape
+        self.register_buffer("weight", weight)
+        self.register_buffer("scale", scale.reshape(1))
+        self.register_buffer("bias", bias)
+
+    def _bf16_linear(self, values):
+        scale = self.scale.reshape(())
+        weight = self.weight.to(values.dtype)
+        weight.mul_(scale.to(values.dtype))
+        bias = self.bias.to(values.dtype) if self.bias is not None else None
+        return torch.nn.functional.linear(values, weight, bias)
+
+    def _native_available(self, values):
+        return (_scaled_mm is not None and self.weight.is_cuda and values.is_cuda
+                and values.dtype == torch.bfloat16
+                and self.weight.dtype == torch.float8_e4m3fn)
+
+    def forward(self, values):
+        if not self._native_available(values):
+            return self._bf16_linear(values)
+        try:
+            quantized, scale = _quantize_activation(values)
+            output = _scaled_mm(quantized, self.weight.t(), scale, self.scale.reshape(()),
+                                out_dtype=torch.bfloat16, use_fast_accum=False)
+            if self.bias is not None:
+                output.add_(self.bias.to(output.dtype))
+            return output
+        except torch.cuda.OutOfMemoryError:
+            raise
+        except (RuntimeError, NotImplementedError, TypeError, ValueError, AttributeError):
+            return self._bf16_linear(values)
+
+
+def load_linear(checkpoint, name):
+    """Load metadata-only FP8 projections into Fp8MatmulLinear, delegate otherwise."""
+    config = krea2_weights.quantization_config(checkpoint, name)
+    if (config.get("format") != SUPPORTED_FORMAT
+            or os.environ.get("NEX_FP8_MATMUL", "1") == "0"):
+        return krea2_weights.load_linear(checkpoint, name)
+    weight = checkpoint.get_tensor(f"{name}.weight")
+    scale = checkpoint.get_tensor(f"{name}.weight_scale")
+    bias_name = f"{name}.bias"
+    bias = checkpoint.get_tensor(bias_name) if bias_name in checkpoint.keys() else None
+    if weight.dtype != torch.float8_e4m3fn or scale.numel() != 1:
+        return krea2_weights.load_linear(checkpoint, name)
+    return Fp8MatmulLinear(weight, scale, bias)
 
 
 class _MetadataCheckpoint:
@@ -97,7 +170,7 @@ def _load_fp8_transformer(path, device, check, source, keys, layers):
 
     return qwen_weights.load_weights(
         model, checkpoint, checkpoint.keys(), mapping.get, device, check,
-        linear_loader=krea2_weights.load_linear, prepare=prepare, fp32_norm=True,
+        linear_loader=load_linear, prepare=prepare, fp32_norm=True,
     )
 
 

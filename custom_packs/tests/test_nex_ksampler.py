@@ -121,6 +121,95 @@ class Krea2LoaderDispatchTests(unittest.TestCase):
             self.assertIs(krea2_weights.load_transformer, original)
 
 
+class _FakeCheckpoint:
+    def __init__(self, tensors, config):
+        self.tensors = tensors
+        self.config = config
+
+    def keys(self):
+        return set(self.tensors) | {"w.comfy_quant"}
+
+    def get_tensor(self, name):
+        if name.endswith(".comfy_quant"):
+            return self.config
+        return self.tensors[name]
+
+
+class Fp8MatmulLinearTests(unittest.TestCase):
+    def _config(self, fmt="float8_e4m3fn"):
+        return torch.tensor(list(json.dumps({"format": fmt}).encode()), dtype=torch.uint8)
+
+    def test_scalar_fp8_loaded_as_matmul_linear(self):
+        tensors = {
+            "w.weight": torch.zeros((4, 4), dtype=torch.float8_e4m3fn),
+            "w.weight_scale": torch.tensor(0.5, dtype=torch.float32),
+        }
+        linear = krea2_fp8.load_linear(_FakeCheckpoint(tensors, self._config()), "w")
+        self.assertIsInstance(linear, krea2_fp8.Fp8MatmulLinear)
+        self.assertEqual((linear.out_features, linear.in_features), (4, 4))
+
+    def test_env_kill_switch_delegates_to_core(self):
+        with mock.patch.dict("os.environ", {"NEX_FP8_MATMUL": "0"}), \
+                mock.patch.object(krea2_weights, "load_linear", return_value="core") as core:
+            linear = krea2_fp8.load_linear(_FakeCheckpoint({}, self._config()), "w")
+        self.assertEqual(linear, "core")
+        core.assert_called_once()
+
+    def test_non_scalar_scale_delegates_to_core(self):
+        tensors = {
+            "w.weight": torch.zeros((4, 4), dtype=torch.float8_e4m3fn),
+            "w.weight_scale": torch.ones((4, 1), dtype=torch.float32),
+        }
+        linear = krea2_fp8.load_linear(_FakeCheckpoint(tensors, self._config()), "w")
+        self.assertEqual(type(linear).__name__, "ScaledLinear")
+
+    def test_other_format_delegates_to_core(self):
+        with mock.patch.object(krea2_weights, "load_linear", return_value="core") as core:
+            linear = krea2_fp8.load_linear(_FakeCheckpoint({}, self._config("int8_tensorwise")), "w")
+        self.assertEqual(linear, "core")
+        core.assert_called_once()
+
+    def test_cpu_fallback_matches_manual_scale(self):
+        raw = torch.tensor([[0.5, -1.0], [0.25, 2.0]], dtype=torch.float32).to(torch.float8_e4m3fn)
+        linear = krea2_fp8.Fp8MatmulLinear(raw, torch.tensor(0.75), torch.tensor([0.1, -0.2]))
+        values = torch.tensor([[1.0, 2.0]], dtype=torch.bfloat16)
+        out = linear(values)
+        expected_weight = raw.to(torch.bfloat16)
+        expected_weight.mul_(torch.tensor(0.75, dtype=torch.bfloat16))
+        expected = torch.nn.functional.linear(
+            values, expected_weight, torch.tensor([0.1, -0.2]).to(torch.bfloat16))
+        self.assertTrue(torch.allclose(out, expected, atol=1e-2))
+        self.assertEqual(out.dtype, torch.bfloat16)
+
+    def test_native_path_calls_scaled_mm_and_adds_bias(self):
+        raw = torch.zeros((2, 2), dtype=torch.float8_e4m3fn)
+        linear = krea2_fp8.Fp8MatmulLinear(raw, torch.tensor(0.5), torch.tensor([1.0, 2.0]))
+        linear._native_available = lambda values: True
+        values = torch.zeros((1, 2), dtype=torch.bfloat16)
+        seen = {}
+        def fake_mm(q, wt, sa, sb, **kwargs):
+            seen.update(q=q, wt=wt, sa=sa, sb=sb, kwargs=kwargs)
+            return torch.zeros((1, 2), dtype=torch.bfloat16)
+        with mock.patch.object(krea2_fp8, "_scaled_mm", fake_mm), \
+                mock.patch.object(krea2_fp8, "_quantize_activation",
+                                  return_value=(raw, torch.tensor(0.25))):
+            out = linear(values)
+        self.assertTrue(seen["q"] is raw)
+        self.assertEqual(seen["kwargs"]["out_dtype"], torch.bfloat16)
+        self.assertFalse(seen["kwargs"]["use_fast_accum"])
+        self.assertTrue(torch.allclose(out, torch.tensor([[1.0, 2.0]], dtype=torch.bfloat16)))
+
+    def test_native_error_falls_back_to_bf16(self):
+        raw = torch.tensor([[0.5, -1.0], [0.25, 2.0]], dtype=torch.float32).to(torch.float8_e4m3fn)
+        linear = krea2_fp8.Fp8MatmulLinear(raw, torch.tensor(0.75), None)
+        linear._native_available = lambda values: True
+        values = torch.tensor([[1.0, 2.0]], dtype=torch.bfloat16)
+        with mock.patch.object(krea2_fp8, "_scaled_mm", side_effect=RuntimeError("no kernel")):
+            out = linear(values)
+        self.assertEqual(tuple(out.shape), (1, 2))
+        self.assertEqual(out.dtype, torch.bfloat16)
+
+
 class NexKSamplerTests(unittest.TestCase):
     def test_pack_export_and_schema_match_core(self):
         self.assertIn(NODE_ID, NODES)

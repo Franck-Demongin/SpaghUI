@@ -1,7 +1,7 @@
 # TICKET-02 — Module linéaire FP8 natif dans `nex_ksampler`
 
 - PRD : PRD-006-matmul-fp8-natif-krea2
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01
 - Dernière maj : 2026-12-26
 
@@ -47,13 +47,29 @@ Hors périmètre : validation workflow complète et qualité image (T03), docs
 
 ## Critères d'acceptation
 
-- [ ] PRD-006 validé et T01 clos.
-- [ ] Module natif branché sans modif cœur ; fallback BF16 automatique testé.
-- [ ] Tests sans GPU au vert + micro-bench justesse/vitesse consigné.
-- [ ] Buffers compatibles DynamicVRAM (pas de tenseur hors budget, pas de fuite).
-- [ ] Traces mises à jour : `STATUS.md`, PRD, ticket.
-- [ ] Commit atomique référencé `[PRD-006/TICKET-02]`.
+- [x] PRD-006 validé et T01 clos.
+- [x] Module natif branché sans modif cœur ; fallback BF16 automatique testé.
+- [x] Tests sans GPU au vert + micro-bench justesse/vitesse consigné.
+- [x] Buffers compatibles DynamicVRAM (pas de tenseur hors budget, pas de fuite).
+- [x] Traces mises à jour : `STATUS.md`, PRD, ticket.
+- [x] Commit atomique référencé `[PRD-006/TICKET-02]`.
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+- `custom_packs/nex/nex_ksampler/krea2_fp8.py` :
+  - `Fp8MatmulLinear` : buffers `weight` (fp8), `scale` (scalaire), `bias`
+    (optionnel) compatibles DynamicVRAM ; forward natif = quantification
+    d'activation per-tensor (`comfy_kitchen.quantize_per_tensor_fp8`, fallback
+    torch clamp/cast) → `torch._scaled_mm(q, weight.t(), scale_a, scale_b,
+    out_dtype=bf16, use_fast_accum=False)` → biais ajouté ; fallback BF16 exact
+    si CPU / dtype non bf16 / `_scaled_mm` absent ou en erreur (OOM re-levé).
+  - `load_linear` : sélectionne `Fp8MatmulLinear` pour les checkpoints
+    metadata-only `float8_e4m3fn` à scale scalaire ; délègue au cœur sinon ;
+    interrupteur d'environnement `NEX_FP8_MATMUL=0` pour l'A/B.
+- Tests : `custom_packs/tests` 29/29 OK (sélection, kill-switch, fallback
+  CPU/erreur native, chemin natif mocké, biais) ; `unittest` cœur 168/168 ;
+  lint brain 0 erreur.
+- Micro-bench module (vraie couche `blocks.0.attn.wq`, 6144×6144, M=4096,
+  RTX 5080 16 Go, ~62 °C) : `ScaledLinear` 5,00 ms → `Fp8MatmulLinear`
+  **1,50 ms** (**3,33×**), `rel_l2` vs BF16 = 0,02669.
+
