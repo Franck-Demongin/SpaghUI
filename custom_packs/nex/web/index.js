@@ -17,17 +17,20 @@ export function render(panel, context) {
   const box = document.createElement("div");
   box.style.cssText = "display:grid;gap:6px;min-width:0;font-size:12px;color:var(--muted)";
 
-  const preview = document.createElement("div");
-  preview.style.cssText = "display:flex;align-items:center;justify-content:center;min-height:70px;border:1px solid var(--line,#485970);border-radius:5px;background:#19212d;overflow:hidden";
+  const preview = document.createElement("button");
+  preview.type = "button";
+  preview.className = "asset-preview";
+  preview.title = "Click to choose an image file";
+  preview.style.cssText = "display:flex;align-items:center;justify-content:center;min-height:70px;width:100%;padding:0;border:1px solid var(--line,#485970);border-radius:5px;background:#19212d;overflow:hidden;cursor:pointer";
   if (known) {
     const image = document.createElement("img");
     image.src = demo ? "/demo.png" : `/api/assets/${source}/preview`;
     image.alt = "Current image";
-    image.style.cssText = "display:block;max-width:100%;max-height:170px;object-fit:contain";
+    image.style.cssText = "display:block;max-width:100%;max-height:170px;object-fit:contain;pointer-events:none";
     preview.append(image);
   } else {
     const missing = document.createElement("span");
-    missing.style.cssText = "padding:8px;text-align:center;overflow-wrap:anywhere";
+    missing.style.cssText = "padding:8px;text-align:center;overflow-wrap:anywhere;pointer-events:none";
     missing.textContent = "Unknown image source.";
     preview.append(missing);
   }
@@ -72,8 +75,10 @@ export function render(panel, context) {
     probe.src = demo ? "/demo.png" : `/api/assets/${source}/image`;
   }
 
-  browse.addEventListener("click", async () => {
+  async function pick() {
+    if (browse.disabled) return;
     browse.disabled = true;
+    preview.disabled = true;
     status.textContent = "Waiting for the file dialog…";
     try {
       const response = await request("/api/assets/pick", { method: "POST" });
@@ -87,7 +92,13 @@ export function render(panel, context) {
     } catch (error) {
       if (!disposed) status.textContent = error?.message || "Could not open the image picker.";
     } finally {
-      if (!disposed) browse.disabled = false;
+      if (!disposed) {
+        browse.disabled = false;
+        preview.disabled = false;
+      }
     }
-  });
+  }
+
+  browse.addEventListener("click", pick);
+  preview.addEventListener("click", pick);
 }

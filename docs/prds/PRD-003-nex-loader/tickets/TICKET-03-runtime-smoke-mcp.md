@@ -89,6 +89,9 @@ Hors périmètre : modification du cœur, PR amont, publication registry.
   premier run. Corrigé : dimensions lues côté navigateur via `Image()` sur
   `/demo.png` ou `/api/assets/{source}/image` (`naturalWidth` × `naturalHeight`),
   sans run préalable.
+- **Ajustement IRL (2026-12-26)** : l'aperçu est un bouton cliquable
+  (`.asset-preview`) qui ouvre aussi le sélecteur de fichier Tkinter, comme
+  **Browse…** (même garde anti double-dialogue).
 - **Reste à faire (utilisateur)** : redémarrer le serveur 8189, puis recette
   MCP navigateur (`inspect_tab`/`describe_node`/`edit_tab`/`run_tab`/
   `undo_edit`) sur un workflow `nexLoader` → `Preview Image`.
