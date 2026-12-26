@@ -6,6 +6,7 @@ subpackage (code + README) so the pack stays readable as it grows.
 from __future__ import annotations
 
 from .nex_loader import NODE as NEX_LOADER_NODE
+from .nex_ksampler import NODE as NEX_KSAMPLER_NODE
 
-NODES = {"nex_loader": NEX_LOADER_NODE}
+NODES = {"nex_loader": NEX_LOADER_NODE, "nex_ksampler": NEX_KSAMPLER_NODE}
 WEB_MODULES = {"nex_loader": "nex_loader/index.js"}

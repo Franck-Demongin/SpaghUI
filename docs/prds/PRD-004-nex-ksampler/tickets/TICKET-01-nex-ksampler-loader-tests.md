@@ -1,7 +1,7 @@
 # TICKET-01 — Node `nex_ksampler` + loader Krea 2 FP8 scaled + tests
 
 - PRD : PRD-004-nex-ksampler
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2026-12-26
 
@@ -81,14 +81,27 @@ modification cœur, backend global, LoRA FP8, pré-déquantification.
 
 ## Critères d'acceptation
 
-- [ ] PRD-004 validé (2026-12-26) avant exécution.
-- [ ] `nex_ksampler` exporté par le pack, schéma aligné sur le KSampler cœur.
-- [ ] Chargement FP8 scaled via `.comfy_quant` synthétiques testé sans GPU ;
+- [x] PRD-004 validé (2026-12-26) avant exécution.
+- [x] `nex_ksampler` exporté par le pack, schéma aligné sur le KSampler cœur.
+- [x] Chargement FP8 scaled via `.comfy_quant` synthétiques testé sans GPU ;
       fallback délégué pour `.comfy_quant` natif ; patch restauré sur erreur.
-- [ ] Gate(s) au vert : `custom_packs/tests`, `unittest`, lint brain.
-- [ ] Traces mises à jour : `STATUS.md`, PRD, ticket.
-- [ ] Commit atomique référencé `[PRD-004/TICKET-01]`.
+- [x] Gate(s) au vert : `custom_packs/tests`, `unittest`, lint brain.
+- [x] Traces mises à jour : `STATUS.md`, PRD, ticket.
+- [x] Commit atomique référencé `[PRD-004/TICKET-01]`.
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+- Implémenté `custom_packs/nex/nex_ksampler/__init__.py` (node `nex_ksampler`
+  via `utility_fields`, même schéma que le KSampler cœur) et
+  `custom_packs/nex/nex_ksampler/krea2_fp8.py` (wrapper `_MetadataCheckpoint`
+  synthétisant les `.comfy_quant` depuis `__metadata__._quantization_metadata`,
+  fallback délégué au loader cœur, `patched_loader` borné).
+- Détection : métadonnées `_quantization_metadata` + absence de clés
+  `.comfy_quant` ; validation format `float8_e4m3fn`, présence
+  `<layer>.weight`/`.weight_scale` ; erreurs explicites sinon.
+- Le node `sample` appelle `qwen_runtime().sample()` sous `patched_loader(model)`
+  uniquement si `model.family == "krea2"` ; sinon `nullcontext()` (comportement
+  KSampler cœur). `denoise <= 0` retourne le latent sans patch.
+- Tests : `custom_packs/tests/test_nex_ksampler.py` (13 tests) — total pack
+  22/22 OK ; `unittest` cœur 168/168 OK ; lint brain 0 erreur.
+

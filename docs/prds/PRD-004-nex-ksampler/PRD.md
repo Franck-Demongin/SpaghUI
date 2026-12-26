@@ -169,7 +169,7 @@ Faits vérifiés (code + en-têtes de checkpoints, 2026-12-26) :
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | `tickets/TICKET-01-nex-ksampler-loader-tests.md` — node `nex_ksampler`, module `krea2_fp8.py`, tests unitaires sans GPU | — | à faire |
+| T01 | `tickets/TICKET-01-nex-ksampler-loader-tests.md` — node `nex_ksampler`, module `krea2_fp8.py`, tests unitaires sans GPU | — | validé |
 | T02 | `tickets/TICKET-02-validation-gpu-krea2.md` — run borné du workflow Krea2 local avec `nex_ksampler`, relevé temps/VRAM, ajustement mémoire | T01 | à faire |
 | T03 | `tickets/TICKET-03-workflow-docs-cloture.md` — mise à jour du workflow `Local/Krea2`, README/index/brain, `CHANGELOG.md`, `STATUS.md` | T01, T02 | à faire |
 
