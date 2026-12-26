@@ -32,15 +32,18 @@
   bloquant).
 - **Workflow PR amont** : `brain/notes/procedure-pr-amont.md` + skill
   `upstream-pr` (`pr_workflow.py status|start|check|sync-main|cleanup`).
-- **Workflows perso** : `workflow/Local/FIBO2/` (C-011), fichiers amont
-  `workflow/FIBO2/` intacts.
+- **Workflows perso** : `workflow/Local/` (FIBO2, Z-Image, Krea2 — C-011),
+  fichiers amont intacts.
 - **Points bloquants** : aucun.
 
 ## Prochaine action
 
-1. Sur accord explicite : lancer l'**ETUDE-001 — Support NVFP4 pour FIBO 2.0**
-   (faisabilité : shapes packées, adaptateur de projection, budget DynamicVRAM,
-   qualité vs INT8 ConvRot, tests sans GPU + benchmark borné).
+1. Exécuter le **PRD-004 — `nex_ksampler` (Krea 2 FP8 scaled)** validé le
+   2026-12-26 : T01 (loader/tests), T02 (run GPU borné), T03 (workflow
+   Local/Krea2 + docs) — sur accord d'exécution ou mode autonomie explicite
+   (`docs/prds/PRD-004-nex-ksampler/`).
+2. Ensuite, sur accord explicite : lancer l'**ETUDE-001 — Support NVFP4 pour
+   FIBO 2.0**.
 
 ## Situation des chantiers
 
@@ -49,6 +52,7 @@
 | PRD-001 | Finitions UI minimales | terminé (2026-12-23) | `docs/prds/PRD-001-ui-minimal-polish/` |
 | PRD-002 | PoC custom node « Hello Image Info » | abandonné, PoC supprimé (2026-12-26) | `docs/prds/PRD-002-hello-image-info/` |
 | PRD-003 | Pack `nex` + nœud `nexLoader` (source MCP) | terminé, validé IRL (2026-12-26) | `docs/prds/PRD-003-nex-loader/` |
+| PRD-004 | Nœud `nex_ksampler` (Krea 2 FP8 scaled) | validé, tickets `à faire` (2026-12-26) | `docs/prds/PRD-004-nex-ksampler/` |
 
 ## Comment reprendre
 

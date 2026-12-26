@@ -21,6 +21,7 @@ de nature `process` (méthode, outillage, harness, skills, brain) vivent dans
 | PRD-001 | Finitions UI minimales (labels de champs, hygiène des contrôles) | feat | terminé | 2026-12-23 |
 | PRD-002 | PoC custom node « Hello Image Info » | feat | abandonné (PoC supprimé 2026-12-26) | 2026-12-26 |
 | PRD-003 | Pack custom node `nex` et nœud `nexLoader` (source image MCP) | feat | terminé (validé IRL 2026-12-26) | 2026-12-26 |
+| PRD-004 | Nœud `nex_ksampler` : KSampler Krea 2 FP8 scaled | feat | validé (tickets à faire) | 2026-12-26 |
 
 <!-- Une ligne par PRD au lancement, état tenu à jour (brouillon / validé /
      en cours / terminé / mergé). Le détail des tickets reste dans le dossier. -->
