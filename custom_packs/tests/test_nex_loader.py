@@ -14,7 +14,8 @@ for entry in (ROOT, ROOT / "spaghui_app"):
         sys.path.insert(0, str(entry))
 
 import nodes.source as source_nodes  # noqa: E402
-from custom_packs.nex import NODE, NODES, NODE_ID, process  # noqa: E402
+from custom_packs.nex import NODES, WEB_MODULES  # noqa: E402
+from custom_packs.nex.nex_loader import NODE, NODE_ID, process  # noqa: E402
 
 
 class _Context:
@@ -98,6 +99,7 @@ class NexLoaderTests(unittest.TestCase):
         self.assertIn(NODE_ID, NODES)
         definition = NODE.describe()
         self.assertEqual(definition["name"], "nexLoader")
+        self.assertEqual(WEB_MODULES, {"nex_loader": "nex_loader/index.js"})
         self.assertEqual(set(definition["fields"]), {"source", "label"})
         self.assertEqual(definition["fields"]["source"]["kind"], "text")
         self.assertEqual(definition["fields"]["source"]["default"], "demo")

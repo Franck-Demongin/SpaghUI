@@ -22,8 +22,8 @@
   `brain/notes/modeles-partages-comfyui.md`.
 - **Custom nodes** : seul pack actif = `nex` (`nex_loader` : source d'image
   modifiable via MCP, sorties `out`/`out_mask`/`out_width`/`out_height`,
-  aperçu cliquable + glisser-déposer) ; source `custom_packs/nex/`, doc
-  `custom_packs/README.md` + `custom_packs/nex/README.md`, runtime
+  aperçu cliquable + glisser-déposer) ; source `custom_packs/nex/` (un sous-dossier par nœud), doc
+  `custom_packs/README.md` + README du pack et du nœud, runtime
   `data/custom_nodes/nex/` activé dans `data/custom_nodes_manager.json`.
 - **Gates** : `unittest` cœur 168/168 ; `custom_packs/tests` 9/9 ;
   `check_install.py --mode cuda --require-cuda` OK (CUDA 13.2, RTX 5080

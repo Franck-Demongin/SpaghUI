@@ -40,6 +40,12 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Changed
 
+- **Structure du pack `nex` (2026-12-26)** : un sous-dossier par nœud
+  (`custom_packs/nex/nex_loader/` avec `__init__.py` + `README.md`), panneau web
+  dans `custom_packs/nex/web/nex_loader/index.js`, `__init__.py` du pack réduit
+  à l'agrégateur `NODES`/`WEB_MODULES` ; convention documentée dans
+  `custom_packs/README.md`.
+
 - **Synchronisation amont SpaghUI 0.1.8 (2026-12-26)** : fusion de
   `upstream/main` (`aa658f3`, tag `0.1.8`, 85 commits : nœuds ERNIE-Image,
   Kandinsky ImageSR 2.0, guides d'installation/ développement, tests) dans

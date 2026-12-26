@@ -27,8 +27,10 @@ nœuds, installation runtime, limites).
   fonction, camelCase). Le nom de dossier n'est pas un nom de nœud.
 - **Plusieurs nœuds par pack** : `__init__.py` exporte `NODES = {"nex_loader":
   NODE, ...}` ; le pack `nex` contiendra tous les futurs nœuds `nex_*` sans
-  changer de dossier ni d'activation. Le dossier `web/` et `WEB_MODULES` sont
-  partagés par le pack (une entrée par nœud qui a un panneau).
+  changer de dossier ni d'activation. Chaque nœud vit dans son sous-dossier
+  `custom_packs/nex/<type>/` (code `__init__.py` + `README.md`), son panneau
+  dans `custom_packs/nex/web/<type>/index.js` et `WEB_MODULES` mappe
+  `type → "<type>/index.js"`.
 
 ## Packs
 
@@ -41,9 +43,11 @@ nœuds, installation runtime, limites).
 - **Préfixe** : tous les types de nœuds d'un pack commencent par `<pack>_`
   (ex. `nex_loader`) pour rester groupés dans le Custom Nodes Manager ; les
   futurs nœuds maison vont dans `nex` avec le préfixe `nex_`.
-- **Structure** : `custom_packs/<pack>/__init__.py` (exporte `NODES` ou `NODE`
-  et éventuellement `WEB_MODULES`), `custom_packs/<pack>/README.md`, et
-  `custom_packs/<pack>/web/` pour le panneau web du nœud s'il y en a un.
+- **Structure** : `custom_packs/<pack>/README.md` (vue du pack) et
+  `custom_packs/<pack>/__init__.py` (agrégateur exportant `NODES` et
+  `WEB_MODULES`) ; un sous-dossier par nœud
+  `custom_packs/<pack>/<type>/__init__.py` + `README.md` (code + doc du nœud) ;
+  panneau web dans `custom_packs/<pack>/web/<type>/index.js`.
 - **Tests** : centralisés dans `custom_packs/tests/test_<pack>.py` (stdlib
   `unittest`, sans serveur quand c'est possible) :
 

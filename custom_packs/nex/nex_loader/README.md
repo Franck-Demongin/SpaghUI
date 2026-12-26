@@ -1,0 +1,48 @@
+# `nex_loader` — nexLoader (pack `nex`)
+
+Chargeur d'image dont la source est modifiable via le serveur MCP, contrairement
+au nœud cœur `Load Image`. Doc du pack : [`../README.md`](../README.md).
+
+## Contrat
+
+- **Champs** :
+  - `source` (texte, requis, défaut `"demo"`) :
+    - `"demo"` → image d'exemple ;
+    - hash d'asset de 64 caractères hexadécimaux → image du store local
+      `data/assets/` (celles importées par `Load Image` ou via le panneau de
+      `nexLoader`) ;
+    - toute autre valeur → erreur explicite.
+  - `label` (champ **caché**, non exposé au MCP) : nom de fichier d'origine
+    pour l'affichage seulement.
+- **Sorties** : `out` (Image), `out_mask` (Mask : canal alpha, ou masque blanc
+  opaque si l'image n'a pas d'alpha), `out_width` (Width), `out_height`
+  (Height).
+- **Panneau du nœud** (`web/nex_loader/index.js`, `replaceFields = true`) :
+  aperçu de l'image, nom de fichier seul, dimensions lues côté navigateur
+  (`naturalWidth`/`naturalHeight`), clic sur l'aperçu (dialogue natif Tkinter
+  sur la machine serveur, via `POST /api/assets/pick`) ou **glisser-déposer**
+  une image sur le nœud (`POST /api/assets`) ; dans les deux cas l'image est
+  copiée dans le store d'assets et `source` reçoit son hash.
+
+## Utilisation MCP
+
+`source` est un champ texte déclaré, aux noms acceptés par le filtre MCP :
+
+1. Inspecter : `inspect_tab` (le champ `source` apparaît dans `params`, jamais
+   dans `omitted`) et `describe_node("nex_loader")`.
+2. Changer d'image : `edit_tab` avec
+   `{"op": "set", "id": "<node_id>", "params": {"source": "<asset hash>"}}`.
+3. Relancer : `run_tab` charge la nouvelle image ; `undo_edit` restaure la
+   source précédente.
+
+Le hash d'un asset s'obtient depuis le champ `source` courant, depuis le nœud
+`Load Image` équivalent, ou en important l'image via l'aperçu (clic) ou le
+glisser-déposer sur `nexLoader`.
+
+## Limites
+
+- L'agent MCP ne connaît que les hashes qu'il voit (source courante, autre
+  nœud, ou fournis par l'utilisateur) ; lister les assets demanderait un ajout
+  cœur hors PRD-003.
+- Sorties `out_name`, `out_folder`, `out_metadata` non exposées (le masque est
+  livré).

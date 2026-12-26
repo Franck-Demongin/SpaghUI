@@ -10,7 +10,7 @@ sources: [raw/2026-12-26-nex-loader.md, raw/2026-12-26-nex-loader-ajustements-ir
 
 # Pack nex et nœud nexLoader (source d'image via MCP)
 
-Premier nœud du pack custom local `nex` (`custom_packs/nex/`, copie runtime
+Premier nœud du pack custom local `nex` (`custom_packs/nex/` avec un sous-dossier par nœud `nex_loader/`, copie runtime
 `data/custom_nodes/nex/`), préfixe `nex_` imposé à tous les nœuds maison. Voir
 [fork-spaghui](fork-spaghui.md) et [fibo2-prompt-vgl](fibo2-prompt-vgl.md) pour
 le constat initial du blocage MCP.
@@ -39,7 +39,7 @@ le constat initial du blocage MCP.
 - Champ caché `label` (`hidden: True`) : `context.setParams` l'exige déclaré,
   `hidden` le refuse au MCP ; il ne stocke que le basename du fichier choisi
   pour l'affichage.
-- Panneau web (`custom_packs/nex/web/index.js`, `replaceFields = true`) :
+- Panneau web (`custom_packs/nex/web/nex_loader/index.js`, `replaceFields = true`) :
   aperçu (`/demo.png` ou `/api/assets/{source}/preview`), nom de fichier seul,
   dimensions lues en JS via `new Image()` sur `/demo.png` ou
   `/api/assets/{source}/image` (`naturalWidth`/`naturalHeight`, sans run) ;
