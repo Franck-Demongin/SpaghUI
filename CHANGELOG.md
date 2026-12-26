@@ -7,8 +7,8 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
-- **Pack custom `nex` et nœud `nexLoader` (PRD-003, technique OK — recette MCP
-  IRL en attente)** : pack local `custom_packs/nex/` (préfixe `nex_`), nœud
+- **Pack custom `nex` et nœud `nexLoader` (PRD-003, terminé, validé IRL
+  2026-12-26)** : pack local `custom_packs/nex/` (préfixe `nex_`), nœud
   `nex_loader` avec champ texte `source` modifiable via MCP (`"demo"` ou hash
   d'asset du store `data/assets/`), sorties `out`/`out_mask`/`out_width`/`out_height`,
   panneau web (aperçu, nom de fichier seul, dimensions lues en JS, clic pour le

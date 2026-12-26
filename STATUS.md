@@ -3,8 +3,8 @@
 > **Point de reprise unique du projet.** Protocole : `AGENTS.md` (§ Organisation
 > du travail) et `docs/PROCESS.md`. Vivier d'idées : `BACKLOG.md`. Conventions :
 > `CONVENTIONS.md` (lire avant toute modification de code). Dernière mise à jour :
-> 2026-12-26 (agent — synchronisation amont SpaghUI 0.1.8 poussée sur `origin/main`,
-> PRD-003 cadré/validé, PRD-002 en attente de tests IRL).
+> 2026-12-26 (agent — synchro amont 0.1.8 poussée, PRD-003 terminé et validé IRL,
+> PRD-002 en attente de tests IRL).
 >
 > **Règle de minceur** : ce fichier reste ≤ ~150 lignes. Détail et historique :
 > dossiers PRD/études, `CHANGELOG.md`, `git log`.
@@ -72,14 +72,15 @@
   pack `[OK]`, web asset servi), évaluation serveur JSON + `ui.image_info` OK ;
   serveur de test arrêté, `data/server.json` restauré sur 8189. Aucun code cœur
   modifié. **Le serveur 8189 en cours doit être redémarré pour charger le pack.**
-- **PRD-003 — Pack `nex` + nœud `nexLoader` : T01/T02 validés, T03 technique OK**
+- **PRD-003 — Pack `nex` + nœud `nexLoader` : terminé (validé IRL 2026-12-26)**
   (`custom_packs/nex/` + copie runtime `data/custom_nodes/nex/` activée dans
   `data/custom_nodes_manager.json`). `nex_loader` : champ `source` (text,
-  `"demo"` ou hash d'asset) modifiable via MCP, sorties `out`/`out_width`/
-  `out_height`, panneau web (aperçu, nom de fichier, dimensions, Browse…
-  Tkinter). Smoke serveur 8190 OK (`nex ... [OK]`, 372 types, runs
-  demo/asset/erreur) ; tests pack 12/12, cœur 168/168, lint brain 0 erreur.
-  **Recette MCP navigateur en attente (serveur 8189 à redémarrer).**
+  `"demo"` ou hash d'asset) modifiable via MCP, sorties `out`/`out_mask`/
+  `out_width`/`out_height`, panneau web (aperçu cliquable → Tkinter,
+  glisser-déposer, nom de fichier seul, dimensions en JS). Gates : tests pack
+  14/14, cœur 168/168, `check_install.py` OK, lint brain 0 erreur, smoke
+  serveur 8190 OK (372 types). Commits locaux `6c57811` → `7778ede`. Push
+  `origin/main` non fait (accord explicite requis).
 - Points bloquants : aucun.
 
 ## Prochaine action
@@ -89,11 +90,7 @@
    charger le pack `hello_image_info`, puis tester `Load Image` → `Hello Image
    Info` (image + `out_metadata` optionnel) → `Show Text` : panneau dans le nœud,
    JSON complet. Rendre compte pour valider/clore le PRD-002.
-2. **PRD-003 — pack `nex` + `nexLoader`** (T01/T02 validés, T03 technique OK) :
-   redémarrer le serveur 8189 pour charger le pack, puis recette MCP IRL
-   (`inspect_tab`/`describe_node`/`edit_tab`/`run_tab`/`undo_edit` sur
-   `nexLoader` → `Preview Image`) et rendre compte pour valider/clore T03.
-3. Puis, sur accord explicite : lancer l'**ETUDE-001 — Support NVFP4 pour
+2. Ensuite, sur accord explicite : lancer l'**ETUDE-001 — Support NVFP4 pour
    FIBO 2.0** (faisabilité : shapes packées, adaptateur de projection, budget
    DynamicVRAM, qualité vs INT8 ConvRot, tests sans GPU + benchmark borné).
 
@@ -103,7 +100,7 @@
 |---|---|---|---|---|
 | PRD-001 | Finitions UI minimales | terminé (validé, poussé sur `origin/main`, pas de PR amont) | `main` · merge `2cec99d` (code `c21c70b`, `7a9d7ea`) | 2026-12-23 |
 | PRD-002 | PoC custom node « Hello Image Info » | en cours (T01 validé, T02 technique OK, IRL en attente) | `main` · `afd8445` + commit T02 (local, sans PR amont) | 2026-12-23 |
-| PRD-003 | Pack `nex` + nœud `nexLoader` (source MCP) | en cours (T01/T02 validés, T03 technique OK, recette MCP IRL en attente) | `main` · `6c57811` (cadrage), T01/T02/T03 | 2026-12-26 |
+| PRD-003 | Pack `nex` + nœud `nexLoader` (source MCP) | terminé (validé IRL 2026-12-26) | `main` · `6c57811` → `7778ede` (local, non poussé) | 2026-12-26 |
 
 ## Comment reprendre
 

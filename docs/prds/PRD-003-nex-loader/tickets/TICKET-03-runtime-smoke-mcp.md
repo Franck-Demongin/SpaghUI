@@ -1,7 +1,7 @@
 # TICKET-03 — Runtime, smoke serveur et preuve MCP de `nexLoader`
 
 - PRD : PRD-003-nex-loader
-- Statut : en cours
+- Statut : validé
 - Dépend de : `TICKET-01`, `TICKET-02`
 - Dernière maj : 2026-12-26
 
@@ -57,9 +57,10 @@ Hors périmètre : modification du cœur, PR amont, publication registry.
 ## Critères d'acceptation
 
 - [x] Pack copié et activé ; serveur de test le charge (`[OK]`).
-- [ ] `describe_node`/`inspect_tab` exposent `source` (pas dans `omitted`).
-- [ ] `edit_tab` change `source` et `run_tab` charge la nouvelle image ;
-      `undo_edit` restaure.
+- [x] `describe_node`/`inspect_tab` exposent `source` (pas dans `omitted`).
+- [x] `edit_tab` change `source` et `run_tab` charge la nouvelle image ;
+      `undo_edit` restaure (recette IRL utilisateur 2026-12-26, y compris
+      aperçu cliquable, glisser-déposer et sortie `out_mask`).
 - [x] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`,
       `docs/prds/README.md`, note brain).
 - [x] Gate(s) au vert : `unittest`, `custom_packs/tests`, lint brain.
@@ -100,6 +101,6 @@ dépôt** pour glisser-déposer une image (`POST /api/assets`, `dragenter/over/
   `nodes/source/__init__.py` (`alpha_channel` ou `Image.new("L", size, 255)`),
   libellé « Mask » ; tests alpha/opaque/démo ajoutés (`custom_packs/tests`
   14/14 OK).
-- **Reste à faire (utilisateur)** : redémarrer le serveur 8189, puis recette
-  MCP navigateur (`inspect_tab`/`describe_node`/`edit_tab`/`run_tab`/
-  `undo_edit`) sur un workflow `nexLoader` → `Preview Image`.
+- **Recette IRL validée par l'utilisateur (2026-12-26)** : le nœud fonctionne
+  (changement de source via MCP, aperçu cliquable + glisser-déposer, dimensions,
+  sortie masque) ; T03 clos.

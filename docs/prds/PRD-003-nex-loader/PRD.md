@@ -2,7 +2,7 @@
 
 - Référence : PRD-003
 - Nature : `feat` (destination : `docs/prds/`) — fonctionnalité locale du fork
-- État : en cours
+- État : terminé
 - Date d'ouverture : 2026-12-26
 - Validé par l'utilisateur le : 2026-12-26 (cadrage + décisions §5 ; tickets à exécuter sur accord / mode autonomie explicite)
 - Branche : aucune PR — implémentation locale directe sur `main` (décision utilisateur, précédent PRD-002)
@@ -169,20 +169,29 @@ Faits observés (code + brain) :
 |---|---|---|---|
 | T01 | `tickets/TICKET-01-pack-nex-loader-python.md` — pack `nex`, nœud `nex_loader` (résolution `source` demo/asset, sorties `out`/`out_width`/`out_height`, validation), tests unitaires | — | validé |
 | T02 | `tickets/TICKET-02-panneau-web-readme.md` — `web/index.js` (aperçu, nom de fichier, dimensions, bouton Browse… via `/api/assets/pick`), README du pack | T01 | validé |
-| T03 | `tickets/TICKET-03-runtime-smoke-mcp.md` — copie runtime + activation, smoke serveur borné, preuve MCP (`inspect_tab`/`describe_node`/`edit_tab`/`run_tab`/`undo_edit`), mise à jour `STATUS.md`/`CHANGELOG.md`/brain | T01, T02 | en cours (technique OK, recette MCP IRL en attente) |
+| T03 | `tickets/TICKET-03-runtime-smoke-mcp.md` — copie runtime + activation, smoke serveur borné, preuve MCP (`inspect_tab`/`describe_node`/`edit_tab`/`run_tab`/`undo_edit`), mise à jour `STATUS.md`/`CHANGELOG.md`/brain | T01, T02 | validé |
 
 ### Vérification finale du PRD
 
 - [x] PRD validé par l'utilisateur le 2026-12-26.
-- [ ] Tous les tickets validés (gate au vert, commit référencé `[PRD-003/TICKET-NN]`).
-- [ ] Critères de réussite observés : tests unitaires du pack OK, `unittest` cœur OK, lint brain 0 erreur, smoke serveur (pack chargé, nœud visible), preuve MCP IRL fournie par l'utilisateur (changer `source` via MCP et obtenir le rendu de la nouvelle image).
-- [ ] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`, `docs/prds/README.md`, README du pack, `brain/` pour le contournement MCP du `Load Image` cœur).
-- [ ] Aucune modification du cœur ; `data/` non commité.
+- [x] Tous les tickets validés (gate au vert, commit référencé `[PRD-003/TICKET-NN]`).
+- [x] Critères de réussite observés : tests unitaires du pack OK (14/14), `unittest` cœur OK (168/168), lint brain 0 erreur, smoke serveur (pack chargé, `nex_loader` visible, runs demo/asset/erreur), recette IRL utilisateur OK (source changée via MCP, aperçu cliquable, glisser-déposer, dimensions, sortie `out_mask`).
+- [x] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`, `docs/prds/README.md`, README du pack, `brain/notes/nex-loader.md` + sources brutes).
+- [x] Aucune modification du cœur ; `data/` non commité.
 
 ## 7. Validation et clôture
 
-T01 et T02 validés ; T03 technique OK (pack activé, serveur de test `nex ...
-[OK]`, runs demo/asset/erreur validés, note brain ingérée). **Recette MCP
-navigateur (preuve IRL utilisateur) en attente après redémarrage du serveur
-8189** : `inspect_tab`/`describe_node`/`edit_tab`/`run_tab`/`undo_edit` sur
-`nexLoader`. PRD en cours.
+PRD terminé et validé par l'utilisateur le 2026-12-26. Livré : pack `nex`
+(`custom_packs/nex/`, copie runtime `data/custom_nodes/nex/`), nœud `nex_loader`
+(`source` modifiable via MCP, sorties `out`/`out_mask`/`out_width`/`out_height`),
+panneau web (aperçu cliquable → dialogue Tkinter, glisser-déposer, nom de
+fichier seul, dimensions en JS), README, 14 tests pack.
+
+Commits : `6c57811` (cadrage), `1769849` (T01), `8bba244` (T02), `6302ba0`
+(T03 + brain/docs), puis ajustements IRL `36c7e6e` (dimensions JS), `fa89342`
+(aperçu cliquable), `e892858` + `ce778bf` (dépôt d'image, retrait Browse,
+README), `7778ede` (sortie masque). Gates : `custom_packs/tests` 14/14,
+`unittest` cœur 168/168, `check_install.py --mode cuda --require-cuda` OK,
+lint brain 0 erreur, smoke serveur 8190 OK (372 types, `nex ... [OK]`).
+Recette IRL utilisateur validée le 2026-12-26. Aucun push vers `origin/main`
+en attente d'accord explicite.
