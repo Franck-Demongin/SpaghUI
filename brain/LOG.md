@@ -32,3 +32,20 @@ Demande utilisateur après PRD-001 : intégrer chaque commit de la branche de
 travail dans `main` local pour que le serveur du workspace principal reste
 synchronisé. Source `raw/2026-12-23-integration-locale-main.md` ; note
 `procedure-pr-amont.md` mise à jour (outil `sync-main`, règle C-010).
+
+## [2026-12-26] ingest | Format de prompt JSON VGL de FIBO 2.0
+
+Source brute `raw/2026-12-26-fibo2-prompt-vgl.md` (extraits `README.md` § FIBO
+2.0, `conditioning.py`, `runtime.py`, `nodes/fibo2/__init__.py`, workflows
+`FIBO2` + deux générations de test via MCP le 2026-12-26) ; note
+`fibo2-prompt-vgl.md` créée (type concept) ; lien entrant ajouté dans
+`fibo2-nvfp4-limites.md` ; `index.py` régénéré.
+
+## [2026-12-26] revise | Relecture post-ingestion du format de prompt VGL
+
+Relecture grille 7 critères (périmètre, anti-fragmentation, contradictions,
+intégration, utilité, summary, traçabilité) : un bloquant de fidélité corrigé
+dans la source brute — le nœud `Save Image` est relié à `gen` dans le fichier
+d'exemple sur disque, seul l'onglet de travail non sauvegardé l'avait
+déconnecté. `index.py` régénéré ; `lint.py` : 8 notes, 0 erreur, 0
+avertissement.

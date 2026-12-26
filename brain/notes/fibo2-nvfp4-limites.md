@@ -4,7 +4,7 @@ title: FIBO 2.0 et NVFP4 — causes du rejet et pistes
 summary: FIBO 2.0 n'accepte que BF16/INT8 ConvRot ; causes du rejet NVFP4 et pistes de support.
 tags: [fibo2, nvfp4, quantification, limites, backend]
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-26
 sources: [raw/2026-12-23-fibo2-nvfp4.md]
 ---
 
@@ -39,3 +39,8 @@ buffers compatibles `DynamicVRAM`) ; (3) chemin MLP fusionné `w13` (chunk(2) ou
 noyau SwiGLU NVFP4) ; (4) log/format explicite ; (5) catalogue `fibo2.json` +
 docs + tests sans GPU (validation/rejet) + benchmark CUDA borné (qualité vs
 INT8 ConvRot/BF16). Suite suggérée au backlog : étude préalable ETUDE-001.
+
+## Relations
+
+- [fibo2-prompt-vgl](fibo2-prompt-vgl.md) — format de prompt texte/VGL du même
+  nœud FIBO 2.0 (indépendant du support de quantification des poids).

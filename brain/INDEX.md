@@ -1,7 +1,7 @@
 # INDEX — second cerveau (brain/)
 
 > Catalogue généré par `.agents/skills/documentaliste/scripts/index.py` — ne pas éditer à la main.
-> Généré le 2026-12-23 21:02 — 7 note(s).
+> Généré le 2026-12-26 11:17 — 8 note(s).
 
 ## Entités
 
@@ -13,6 +13,7 @@
 ## Concepts
 
 - [Chargement quantifié des modèles de diffusion](notes/chargement-quantifie-diffusion.md) — Formats quantifiés (BF16, INT8 ConvRot, NVFP4, W4A8, FP8) et chemins de chargement par backend. — quantification · nvfp4 · convrot · diffusion · dynamic-vram
+- [Format de prompt JSON VGL de FIBO 2.0](notes/fibo2-prompt-vgl.md) — Prompts FIBO 2.0 : texte libre et JSON VGL structuré (édition, text_render, références, limites). — fibo2 · prompt · vgl · json · format · conditionnement
 - [Procédure PR amont propre (worktree + garde-fou)](notes/procedure-pr-amont.md) — Procédure de PR amont propre : worktree dédié, branche depuis upstream/main, garde-fou et checklist. — git · github · pull-request · fork · workflow · worktree
 
 ## Expériences
