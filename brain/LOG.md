@@ -94,3 +94,12 @@ glisser-déposer (`POST /api/assets`) et suppression du bouton Browse, sortie
 `out_mask` alignée sur `Load Image` (`alpha_channel` ou blanc opaque). Nouvelle
 source brute `raw/2026-12-26-nex-loader-ajustements-irl.md` ; note
 `nex-loader.md` mise à jour ; `index.py` régénéré.
+
+## [2026-12-26] ingest | nexLoader — menu contextuel image (parité Load Image)
+
+Étude des deux menus (`openNodeContextMenu` cœur vs `openImageMenu` image) et
+implémentation de la parité dans `nexLoader` : clic droit sur l'aperçu →
+Copy Image / Open (fonction cœur réutilisée) + Open in MaskPro (ajouté au menu
+pour `source.type !== "source"`). Nouvelle source brute
+`raw/2026-12-26-nex-loader-menu-contextuel.md` ; note `nex-loader.md` mise à
+jour ; `index.py` régénéré.

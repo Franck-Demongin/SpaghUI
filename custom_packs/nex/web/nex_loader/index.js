@@ -23,12 +23,14 @@ export function render(panel, context) {
   preview.className = "asset-preview";
   preview.title = "Click to choose an image file, or drop one here";
   preview.style.cssText = "display:flex;align-items:center;justify-content:center;min-height:70px;width:100%;padding:0;border:1px solid var(--line,#485970);border-radius:5px;background:#19212d;overflow:hidden;cursor:pointer";
+  let previewImage = null;
   if (known) {
     const image = document.createElement("img");
     image.src = demo ? "/demo.png" : `/api/assets/${source}/preview`;
     image.alt = "Current image";
     image.style.cssText = "display:block;max-width:100%;max-height:170px;object-fit:contain;pointer-events:none";
     preview.append(image);
+    previewImage = image;
   } else {
     const missing = document.createElement("span");
     missing.style.cssText = "padding:8px;text-align:center;overflow-wrap:anywhere;pointer-events:none";
@@ -115,6 +117,29 @@ export function render(panel, context) {
   }
 
   preview.addEventListener("click", pick);
+
+  preview.addEventListener("contextmenu", event => {
+    if (!known || !previewImage?.naturalWidth) return;
+    const localId = context.nodeId.split("/").at(-1);
+    const node = nodes.find(item => item.id === localId);
+    if (!node) return;
+    const url = demo ? "/demo.png" : `/api/assets/${source}/image`;
+    openImageMenu(event, url, node);
+    if (!nodeWeb.has("orion4d_maskpro")) return;
+    const menu = document.querySelector(".image-menu");
+    if (!menu) return;
+    const linked = nodes.filter(candidate => {
+      const input = connection(candidate.inputs.image);
+      return candidate.type === "orion4d_maskpro" && input?.node === node.id && input.port === "out";
+    });
+    if (linked.length <= 1) {
+      menu.append(button("Open in MaskPro", () => openMaskPro(node, linked[0])));
+    } else {
+      linked.forEach((candidate, index) => menu.append(button(
+        `Open in MaskPro ${index + 1}${candidate.title ? " · " + candidate.title : ""}`,
+        () => openMaskPro(node, candidate))));
+    }
+  });
 
   box.addEventListener("dragenter", event => {
     if (!event.dataTransfer?.types.includes("Files")) return;

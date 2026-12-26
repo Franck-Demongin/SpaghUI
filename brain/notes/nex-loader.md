@@ -5,7 +5,7 @@ summary: Pack nex_* et nexLoader : source d'image modifiable par MCP, dépôt/cl
 tags: [custom-node, mcp, nex, load-image, pack]
 created: 2026-12-26
 updated: 2026-12-26
-sources: [raw/2026-12-26-nex-loader.md, raw/2026-12-26-nex-loader-ajustements-irl.md]
+sources: [raw/2026-12-26-nex-loader.md, raw/2026-12-26-nex-loader-ajustements-irl.md, raw/2026-12-26-nex-loader-menu-contextuel.md]
 ---
 
 # Pack nex et nœud nexLoader (source d'image via MCP)
@@ -45,7 +45,10 @@ le constat initial du blocage MCP.
   `/api/assets/{source}/image` (`naturalWidth`/`naturalHeight`, sans run) ;
   pas de bouton Browse : clic sur l'aperçu → `POST /api/assets/pick` (dialogue
   Tkinter natif) ; glisser-déposer sur le nœud → `POST /api/assets` (upload) ;
-  `source` = hash, `label` = basename. Aucune route custom.
+  `source` = hash, `label` = basename. Clic droit sur l'aperçu → menu image du
+  cœur `openImageMenu` (Copy Image, Open) + **Open in MaskPro** (nœuds liés
+  `out`/`out_mask`) ; le menu nœud générique reste celui du cœur ailleurs sur
+  la carte. Aucune route custom.
 
 ## Limites
 

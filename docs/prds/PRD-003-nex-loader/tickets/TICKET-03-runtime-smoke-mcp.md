@@ -104,3 +104,9 @@ dépôt** pour glisser-déposer une image (`POST /api/assets`, `dragenter/over/
 - **Recette IRL validée par l'utilisateur (2026-12-26)** : le nœud fonctionne
   (changement de source via MCP, aperçu cliquable + glisser-déposer, dimensions,
   sortie masque) ; T03 clos.
+
+- **Parité menu contextuel image (2026-12-26)** : clic droit sur l'aperçu →
+  `openImageMenu` du cœur (Copy Image, Open) complété par **Open in MaskPro**
+  si `orion4d_maskpro` est disponible (nœuds liés sur `out` + `out_mask`, un ou
+  plusieurs) ; le menu générique du nœud (`Run to this node`, `Rename`,
+  `Clone`…) reste celui du cœur ailleurs sur la carte.
