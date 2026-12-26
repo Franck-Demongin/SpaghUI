@@ -4,8 +4,8 @@
     {
       "id": "dit",
       "type": "load_diffusion_model",
-      "x": 0,
-      "y": 0,
+      "x": -252,
+      "y": -18,
       "params": {
         "path": "fibo2_dev_int8_convrot.safetensors",
         "vram_budget": 0,
@@ -18,8 +18,8 @@
     {
       "id": "text",
       "type": "load_text_encoder",
-      "x": 0,
-      "y": 300,
+      "x": -252,
+      "y": 306,
       "params": {
         "path": "qwen3vl_4b_int8_convrot.safetensors",
         "vram_budget": 0,
@@ -32,8 +32,8 @@
     {
       "id": "vae",
       "type": "load_vae",
-      "x": 0,
-      "y": 600,
+      "x": -252,
+      "y": 594,
       "params": {
         "path": "flux2_ae.safetensors",
         "vram_budget": 0,
@@ -46,7 +46,7 @@
     {
       "id": "seed",
       "type": "seed",
-      "x": 108,
+      "x": -144,
       "y": 882,
       "params": {
         "seed": 42,
@@ -58,8 +58,8 @@
     {
       "id": "gen",
       "type": "fibo2_dev",
-      "x": 465,
-      "y": 220,
+      "x": 414,
+      "y": 216,
       "params": {
         "prompt": "Change the background to a sunlit garden. Keep the main subject, its colors and the framing unchanged.",
         "size_mode": "reference",
@@ -82,44 +82,27 @@
     {
       "id": "preview",
       "type": "output",
-      "x": 1062,
-      "y": 126,
+      "x": 990,
+      "y": 216,
       "params": {},
       "inputs": {
         "image": "gen"
       },
-      "width": 630,
-      "previewHeight": 234
-    },
-    {
-      "id": "save",
-      "type": "save_image",
-      "x": 1062,
-      "y": 522,
-      "params": {
-        "prefix": "",
-        "filename": "FIBO_2",
-        "subfolder": "FIBO 2.0",
-        "naming": "increment",
-        "format": "PNG",
-        "quality": 92
-      },
-      "inputs": {
-        "image": "gen"
-      },
-      "width": 330
+      "width": 737,
+      "previewHeight": 661
     },
     {
       "id": "90d018cf-e19c-4dd7-8dc2-7ae4dc961834",
       "type": "nex_loader",
-      "x": -306,
+      "x": -576,
       "y": 18,
       "params": {
-        "source": "c4e870d358d64ce677e958c156d0e3fba466993d8e915fc81c5dc64937a9b696",
-        "label": "des.png"
+        "source": "e00dd5f875cb11913b1df323135a9c467ab7882fe5dd2ab8bf393fbd4008fbae",
+        "label": "img_1.png"
       },
       "inputs": {}
     }
   ],
-  "groups": []
+  "groups": [],
+  "cacheId": "aee9ebe52c32e820912f795ee87af7d06c964a613c9c1d22eae2310654a1f670"
 }

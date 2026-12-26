@@ -4,8 +4,8 @@
     {
       "id": "dit",
       "type": "load_diffusion_model",
-      "x": -252,
-      "y": -126,
+      "x": -198,
+      "y": -18,
       "params": {
         "path": "fibo2_dev_int8_convrot.safetensors",
         "vram_budget": 0,
@@ -18,8 +18,8 @@
     {
       "id": "text",
       "type": "load_text_encoder",
-      "x": -252,
-      "y": 162,
+      "x": -648,
+      "y": 36,
       "params": {
         "path": "qwen3vl_4b_int8_convrot.safetensors",
         "vram_budget": 0,
@@ -32,8 +32,8 @@
     {
       "id": "vae",
       "type": "load_vae",
-      "x": -252,
-      "y": 450,
+      "x": -198,
+      "y": 324,
       "params": {
         "path": "flux2_ae.safetensors",
         "vram_budget": 0,
@@ -46,8 +46,8 @@
     {
       "id": "seed",
       "type": "seed",
-      "x": -144,
-      "y": 1080,
+      "x": -90,
+      "y": 972,
       "params": {
         "seed": 222222,
         "seed_mode": "fixed"
@@ -90,36 +90,20 @@
     {
       "id": "preview",
       "type": "output",
-      "x": 864,
-      "y": 846,
+      "x": 846,
+      "y": 162,
       "params": {},
       "inputs": {
         "image": "gen"
       },
-      "width": 464,
-      "previewHeight": 292
-    },
-    {
-      "id": "save",
-      "type": "save_image",
-      "x": 468,
-      "y": 954,
-      "params": {
-        "prefix": "",
-        "filename": "FIBO_2",
-        "subfolder": "FIBO 2.0",
-        "naming": "increment",
-        "format": "PNG",
-        "quality": 92
-      },
-      "inputs": {},
-      "width": 330
+      "width": 649,
+      "previewHeight": 624
     },
     {
       "id": "4ca1ce8b-c66f-46d4-98bf-cfd8d871a350",
       "type": "resolution_calc",
-      "x": -198,
-      "y": 738,
+      "x": -144,
+      "y": 612,
       "params": {
         "megapixels": "1.6",
         "aspect_ratio": "16:9",
@@ -130,5 +114,6 @@
       "inputs": {}
     }
   ],
-  "groups": []
+  "groups": [],
+  "cacheId": "c8c7fcc60605a80ed7b034d85473272117a3a93f3b211fc5dbc24c0d44d9103d"
 }
