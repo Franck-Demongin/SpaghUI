@@ -41,13 +41,9 @@
 1. **PRD-004 — `nex_ksampler`** : T01/T02 validés, T03 technique OK, run IRL
    réussi (image Krea 2 FP8 scaled validée par l'utilisateur) → reste clôture
    formelle T03/PRD.
-2. **PRD-006 — matmul FP8 natif (`nex_ksampler`)** : T01/T02 validés, T03/T04
-   techniques OK (DiT −54 % à 1024² seed 42, PSNR 32,58 dB). **Valider IRL** :
-   redémarrer le serveur 8189 (copie runtime `nex` à jour), lancer
-   `Local/Krea2/Krea2 Turbo (local)` et confirmer l'image, puis clore T03/T04
-   et PRD-006.
-3. Ensuite, sur accord explicite : lancer l'**ETUDE-001 — Support NVFP4 pour
-   FIBO 2.0**.
+1. Sur accord explicite : lancer l'**ETUDE-001 — Support NVFP4 pour FIBO 2.0**
+   (faisabilité : shapes packées, adaptateur de projection, budget DynamicVRAM,
+   qualité vs INT8 ConvRot, tests sans GPU + benchmark borné).
 
 ## Situation des chantiers
 
@@ -58,7 +54,7 @@
 | PRD-003 | Pack `nex` + nœud `nexLoader` (source MCP) | terminé, validé IRL (2026-12-26) | `docs/prds/PRD-003-nex-loader/` |
 | PRD-004 | Nœud `nex_ksampler` (Krea 2 FP8 scaled) | en cours (T01/T02 validés, T03 technique OK, IRL validée) | `docs/prds/PRD-004-nex-ksampler/` |
 | PRD-005 | Optimisation `nex_ksampler` (Krea 2 FP8) | suspendu (remplacé par PRD-006) | `docs/prds/PRD-005-optimisation-nex-ksampler/` |
-| PRD-006 | Matmul FP8 natif `nex_ksampler` (Krea 2 FP8) | en cours (T01/T02 validés, T03/T04 techniques OK, IRL en attente) | `docs/prds/PRD-006-matmul-fp8-natif-krea2/` |
+| PRD-006 | Matmul FP8 natif `nex_ksampler` (Krea 2 FP8) | terminé, validé IRL (2026-12-26) | `docs/prds/PRD-006-matmul-fp8-natif-krea2/` |
 
 ## Comment reprendre
 

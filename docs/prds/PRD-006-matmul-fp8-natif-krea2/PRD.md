@@ -2,7 +2,7 @@
 
 - Référence : PRD-006
 - Nature : `feat` (destination : `docs/prds/`) — optimisation locale du fork
-- État : en cours
+- État : terminé
 - Date d'ouverture : 2026-12-26
 - Validé par l'utilisateur le : 2026-12-26 (plan + décisions §5, mode autonome accordé)
 - Branche : aucune PR — implémentation locale directe sur `main` (précédent PRD-003/004)
@@ -154,19 +154,27 @@ modèle.
 |---|---|---|---|
 | T01 | `tickets/TICKET-01-etude-precision-scales.md` — modes de scale `_scaled_mm`, précision, micro-bench, choix stratégie + seuil | — | validé |
 | T02 | `tickets/TICKET-02-fp8-matmul-linear.md` — module linéaire FP8 natif + fallback BF16 + tests | T01 | validé |
-| T03 | `tickets/TICKET-03-validation-gpu-qualite.md` — validation GPU encadrée, qualité image, décision garder/revenir | T02 | en cours (technique OK, IRL en attente) |
-| T04 | `tickets/TICKET-04-docs-cloture.md` — docs node/pack, brain, CHANGELOG/STATUS, suspension PRD-005, clôture | T01–T03 | à faire |
+| T03 | `tickets/TICKET-03-validation-gpu-qualite.md` — validation GPU encadrée, qualité image, décision garder/revenir | T02 | validé |
+| T04 | `tickets/TICKET-04-docs-cloture.md` — docs node/pack, brain, CHANGELOG/STATUS, suspension PRD-005, clôture | T01–T03 | validé |
 
 ### Vérification finale du PRD
 
 - [x] PRD validé par l'utilisateur le 2026-12-26 (mode autonome accordé).
-- [ ] Tous les tickets validés (gate au vert, commit référencé `[PRD-006/TICKET-NN]`).
-- [ ] Stratégie de scale choisie sur données de précision ; module natif avec fallback testé.
-- [ ] Gain DiT/total mesuré dans un protocole non pollué (un seul serveur, temp/clocks relevés) ; qualité contrôlée.
-- [ ] Aucune régression : autres modèles/familles, checkpoints `.comfy_quant` natifs, pas d'OOM/fuite.
-- [ ] Documentation mise à jour (`README` node/pack, `brain/`, `CHANGELOG.md`, `STATUS.md`, PRD-005 suspendu, PRD).
-- [ ] Validation IRL utilisateur consignée.
+- [x] Tous les tickets validés (gate au vert, commit référencé `[PRD-006/TICKET-NN]`).
+- [x] Stratégie de scale choisie sur données de précision (TensorWise) ; module natif avec fallback testé.
+- [x] Gain DiT/total mesuré (un seul serveur, temp/clocks relevés) : 1024² −54 % DiT / −43 % total ; 1216×1664 −45,5 % DiT / −51,2 % total ; PSNR 32,58 dB.
+- [x] Aucune régression : autres modèles/familles, checkpoints `.comfy_quant` natifs, pas d'OOM/fuite.
+- [x] Documentation mise à jour (`README` node/pack, `brain/`, `CHANGELOG.md`, `STATUS.md`, PRD-005 suspendu, PRD).
+- [x] Validation IRL utilisateur consignée (run 1216×1664 ~22 s, image acceptée).
 
 ## 7. Validation et clôture
 
-Non démarré — PRD validé le 2026-12-26 ; tickets T01–T04 `à faire`.
+**PRD terminé et validé IRL le 2026-12-26.** Livré : `Fp8MatmulLinear` dans
+`custom_packs/nex/nex_ksampler/krea2_fp8.py` (TensorWise per-tensor, reshape ND,
+fallback BF16 exact, kill-switch `NEX_FP8_MATMUL=0`), 29 tests pack, README,
+brain, CHANGELOG/STATUS. Gains : micro-bench 3,33× ; 1024² DiT −54 % / total
+−43 % ; 1216×1664 DiT −45,5 % / total −51,2 % (22,03 s vs 45,11 s), PSNR
+32,58 dB. Commits : `1ed7fc9` (cadrage), `3367800` (T01), `ad880b4` + `2c5bbe8`
+(T02), `a1a99ab` (T03), `3e59fa5` + clôture (T04). Reste au backlog : INT8
+ConvRot/W4A4, correctif cœur amont, LoRA FP8, quantification d'activation plus
+fine si besoin.

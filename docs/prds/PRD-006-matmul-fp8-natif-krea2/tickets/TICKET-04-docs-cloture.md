@@ -1,7 +1,7 @@
 # TICKET-04 — Documentation, suspension PRD-005 et clôture
 
 - PRD : PRD-006-matmul-fp8-natif-krea2
-- Statut : en cours (technique OK, validation IRL utilisateur en attente)
+- Statut : validé
 - Dépend de : T01, T02, T03
 - Dernière maj : 2026-12-26
 
@@ -58,5 +58,5 @@ Hors périmètre : nouveau levier, modification cœur, PR amont, téléchargemen
   PRD-006 ; PRD-005 marqué `suspendu` (bilan négatif + renvoi PRD-006).
 - Gates : `custom_packs/tests` 29/29, `unittest` cœur 168/168, `check_install.py
   --mode cuda --require-cuda` OK, lint brain 0 erreur.
-- **Reste IRL** : validation utilisateur de l'image native + relance serveur 8189.
+- **Validation IRL (2026-12-26)** : run utilisateur et contre-vérification agent (1216×1664 : 22,03 s total, −51 % vs baseline 45,11 s) ; image acceptée. T03/T04 et PRD-006 clos.
 

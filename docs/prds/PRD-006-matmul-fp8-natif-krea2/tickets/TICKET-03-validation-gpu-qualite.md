@@ -1,7 +1,7 @@
 # TICKET-03 — Validation GPU encadrée et qualité image
 
 - PRD : PRD-006-matmul-fp8-natif-krea2
-- Statut : en cours (technique OK, validation IRL utilisateur en attente)
+- Statut : validé
 - Dépend de : T02
 - Dernière maj : 2026-12-26
 
@@ -81,7 +81,8 @@ benchmark d'autres résolutions.
 - Micro-bench module (T02) : 3,33× sur une projection réelle ; pas de OOM/fuite,
   fallback BF16 testé ; `data/server.json` restauré sur 8189, serveur de test
   arrêté, serveur utilisateur 8189 actif.
-- **Reste IRL utilisateur** : relancer `Local/Krea2/Krea2 Turbo (local)` (serveur
+- **Validation IRL (2026-12-26)** : run utilisateur ~24 s puis vérification agent sur le workflow actif 1216×1664 (8 steps, CFG 1, prompt méduse) : **22,03 s total**, nexKSampler 20,45 s (VAE 0,79 s, preview 0,17 s), GPU 68 °C après run ; baseline PRD-004 même résolution 45,11 s / DiT 37,54 s → **−45,5 % DiT / −51,2 % total**. Confirmé et accepté par l'utilisateur.
+- ~~Reste IRL utilisateur~~ : relancer `Local/Krea2/Krea2 Turbo (local)` (serveur
   8189 redémarré pour charger `data/custom_nodes/nex` à jour), vérifier image et
   valider pour clore T03/T04/PRD-006.
 

@@ -7,12 +7,13 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
-- **Matmul FP8 natif dans `nex_ksampler` (PRD-006, technique OK — IRL en
-  attente)** : `Fp8MatmulLinear` remplace le GEMM BF16 par `torch._scaled_mm`
+- **Matmul FP8 natif dans `nex_ksampler` (PRD-006, terminé, validé IRL
+  2026-12-26)** : `Fp8MatmulLinear` remplace le GEMM BF16 par `torch._scaled_mm`
   (quantification d'activation per-tensor, reshape ND, fallback BF16 exact,
   kill-switch `NEX_FP8_MATMUL=0`) pour les checkpoints Krea 2 FP8 scaled
   metadata-only ; micro-bench 3,33× sur une projection réelle, workflow 1024²
-  seed 42 : **DiT −54 % / total −43 %**, PSNR 32,58 dB ; 29 tests pack.
+  seed 42 : **DiT −54 % / total −43 %**, 1216×1664 **22,03 s vs 45,11 s** (−51 % total),
+  PSNR 32,58 dB ; 29 tests pack.
 
 - **Nœud custom `nex_ksampler` (PRD-004, technique OK — validation IRL en
   attente)** : KSampler drop-in du pack `nex`, mêmes ports/champs que le

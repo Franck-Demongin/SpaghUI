@@ -46,6 +46,8 @@ Voir [nex-loader](nex-loader.md) pour le pack.
 - Sur une projection réelle : 3,33× vs BF16 ; workflow 1024² seed 42 :
   DiT 21,69 s → 9,92 s (−54 %), total 26,73 → 15,36 s (−43 %), PSNR 32,58 dB
   (erreur moyenne ~0,7 %) — visuellement propre.
+- Validation IRL 1216×1664 (8 steps, CFG 1) : 22,03 s total (nexKSampler 20,45 s)
+  contre 45,11 s baseline PRD-004, soit −45,5 % DiT / −51,2 % total, GPU 68 °C.
 - Pièges de mesure : ne jamais lancer deux serveurs SpaghUI avec le modèle en
   RAM (swap) ; relever temp/clocks (throttling 83–85 °C fausse les temps).
 
