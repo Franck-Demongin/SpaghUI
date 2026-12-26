@@ -36,7 +36,7 @@ nœuds, installation runtime, limites).
 
 | Pack | Nœuds | Documentation |
 |---|---|---|
-| `nex` | `nex_loader` (« nexLoader ») — chargement d'image, `source` modifiable via MCP, masque alpha | [`nex/README.md`](nex/README.md) |
+| `nex` | `nex_loader` (« nexLoader ») — chargement d'image MCP + masque ; `nex_ksampler` (« nexKSampler ») — KSampler + Krea 2 FP8 scaled | [`nex/README.md`](nex/README.md) |
 
 ## Convention d'un pack
 

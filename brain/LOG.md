@@ -111,3 +111,20 @@ exige `preview_provider=True` sur le nœud amont (`graph_evaluation.py:109`) ;
 ajouté à `nex_loader` comme sur `Load Image`. Source brute
 `raw/2026-12-26-nex-loader-preview-provider.md` ; note `nex-loader.md` mise à
 jour ; `index.py` régénéré.
+
+## [2026-12-26] ingest | Krea 2 FP8 scaled — diagnostic et node nex_ksampler
+
+Diagnostic du bruit statique avec `krea2_turbo_fp8_scaled.safetensors`
+(`_quantization_metadata` sans `.comfy_quant` → projections sautées par
+`load_weights`), implémentation `nex_ksampler` + `krea2_fp8.py`, validation GPU
+(45 s, Dynamic VRAM 5079/12534 MiB, aucun OOM). Nouvelle source brute
+`raw/2026-12-26-krea2-fp8-scaled-nex-ksampler.md` ; note `krea2-fp8-scaled.md` ;
+liens depuis `nex-loader.md` et `fork-spaghui.md` ; `index.py` régénéré.
+
+## [2026-12-26] revise | Relecture post-ingestion — Krea 2 FP8 scaled et nex_ksampler
+
+Grille 7 critères : périmètre cohérent (format + contournement), pas de doublon
+(nex-loader renvoie à la note), aucune contradiction, liens entrants croisés,
+utilité actionnable (cause, wrapper, limites, métriques), summary fidèle (≤120),
+traçabilité vers la source brute avec limites. Aucun bloquant ; `lint.py`
+0 erreur.

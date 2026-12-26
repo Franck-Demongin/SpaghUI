@@ -171,18 +171,19 @@ Faits vérifiés (code + en-têtes de checkpoints, 2026-12-26) :
 |---|---|---|---|
 | T01 | `tickets/TICKET-01-nex-ksampler-loader-tests.md` — node `nex_ksampler`, module `krea2_fp8.py`, tests unitaires sans GPU | — | validé |
 | T02 | `tickets/TICKET-02-validation-gpu-krea2.md` — run borné du workflow Krea2 local avec `nex_ksampler`, relevé temps/VRAM, ajustement mémoire | T01 | validé |
-| T03 | `tickets/TICKET-03-workflow-docs-cloture.md` — mise à jour du workflow `Local/Krea2`, README/index/brain, `CHANGELOG.md`, `STATUS.md` | T01, T02 | à faire |
+| T03 | `tickets/TICKET-03-workflow-docs-cloture.md` — mise à jour du workflow `Local/Krea2`, README/index/brain, `CHANGELOG.md`, `STATUS.md` | T01, T02 | en cours (technique OK, IRL utilisateur en attente) |
 
 ### Vérification finale du PRD
 
 - [x] PRD validé par l'utilisateur le 2026-12-26.
-- [ ] Tous les tickets validés (gate au vert, commit référencé `[PRD-004/TICKET-NN]`).
-- [ ] Tests unitaires pack OK, `unittest` cœur OK, `check_install.py` OK, lint brain 0 erreur.
-- [ ] Run GPU borné : `nex_ksampler` charge `krea2_turbo_fp8_scaled.safetensors` sans erreur, latents cohérents (image non bruitée), workflow local mis à jour.
-- [ ] Aucune modification du cœur ; `data/` non commité ; docs à jour.
+- [x] T01/T02 validés, T03 technique OK (gate au vert, commit référencé `[PRD-004/TICKET-NN]`).
+- [x] Tests unitaires pack OK, `unittest` cœur OK, `check_install.py` OK, lint brain 0 erreur.
+- [x] Run GPU borné : `nex_ksampler` charge `krea2_turbo_fp8_scaled.safetensors` sans erreur, latents cohérents (image non bruitée), workflow local mis à jour.
+- [x] Aucune modification du cœur ; `data/` non commité ; docs à jour.
 - [ ] Validation IRL utilisateur.
 
 ## 7. Validation et clôture
 
-Non démarré — PRD validé par l'utilisateur le 2026-12-26 ; tickets T01–T03
-`à faire`.
+T01/T02 validés, T03 technique OK (`nex_ksampler`, workflow Local/Krea2, docs
+et brain à jour). **Validation IRL utilisateur en attente** (redémarrage serveur
+8189 puis run du workflow Krea 2 local) — PRD en cours.

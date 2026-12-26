@@ -1,7 +1,7 @@
 # TICKET-03 — Workflow local Krea 2, documentation et clôture
 
 - PRD : PRD-004-nex-ksampler
-- Statut : à faire
+- Statut : en cours
 - Dépend de : T01, T02
 - Dernière maj : 2026-12-26
 
@@ -47,14 +47,25 @@ Hors périmètre : modification cœur, PR amont, nouveau modèle, refonte UI.
 
 ## Critères d'acceptation
 
-- [ ] PRD-004 validé, T01/T02 clos.
-- [ ] Workflow Local/Krea2 utilise `nex_ksampler` et reste valide JSON.
-- [ ] README node + index packs + brain + CHANGELOG/STATUS/PRD à jour.
-- [ ] Gate(s) au vert : `unittest`, `custom_packs/tests`, `check_install.py`,
+- [x] PRD-004 validé, T01/T02 clos.
+- [x] Workflow Local/Krea2 utilise `nex_ksampler` et reste valide JSON.
+- [x] README node + index packs + brain + CHANGELOG/STATUS/PRD à jour.
+- [x] Gate(s) au vert : `unittest`, `custom_packs/tests`, `check_install.py`,
       lint brain.
 - [ ] Validation IRL utilisateur consignée.
-- [ ] Commit atomique référencé `[PRD-004/TICKET-03]`.
+- [x] Commit atomique référencé `[PRD-004/TICKET-03]`.
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+- Workflow `workflow/Local/Krea2/Krea2 Turbo (local).json` : nœud
+  `708da659…` passé de `ksampler` à `nex_ksampler`, `cacheId` retiré, JSON
+  valide (commit T02 car nécessaire à la validation GPU).
+- Docs : `custom_packs/nex/nex_ksampler/README.md`, index
+  `custom_packs/nex/README.md` + `custom_packs/README.md`, brain
+  `raw/2026-12-26-krea2-fp8-scaled-nex-ksampler.md` +
+  `notes/krea2-fp8-scaled.md` (liens croisés, 10 notes, lint 0 erreur),
+  `CHANGELOG.md`, `STATUS.md`, PRD/ticket.
+- **Reste IRL utilisateur** : redémarrer le serveur 8189 (copie runtime
+  `data/custom_nodes/nex/` resynchronisée avec `nex_ksampler`), ouvrir
+  `Local/Krea2/Krea2 Turbo (local)`, lancer et vérifier l'image + le panneau.
+

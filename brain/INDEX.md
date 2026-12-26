@@ -1,12 +1,13 @@
 # INDEX — second cerveau (brain/)
 
 > Catalogue généré par `.agents/skills/documentaliste/scripts/index.py` — ne pas éditer à la main.
-> Généré le 2026-12-26 22:14 — 9 note(s).
+> Généré le 2026-12-26 23:02 — 10 note(s).
 
 ## Entités
 
 - [Catalogue de modèles et Model Manager](notes/catalogue-modeles-model-manager.md) — Catalogue statique JSON, Model Manager et correspondance des fichiers de modèles avec les workflows. — catalogue · model-manager · modeles · workflows
 - [Fork SpaghUI — topologie et règles locales](notes/fork-spaghui.md) — Topologie du fork SpaghUI : origin, upstream, main locale d'organisation et worktree PR dédié. — fork · git · upstream · organisation · workflow
+- [Krea 2 FP8 scaled et support nex_ksampler](notes/krea2-fp8-scaled.md) — Format FP8 scaled ComfyUI sans .comfy_quant, bruit silencieux du KSampler cœur, contournement nex_ksampler. — krea2 · fp8 · quantification · custom-node · nex · checkpoint
 - [Modèles partagés avec ComfyUI](notes/modeles-partages-comfyui.md) — Partage de la bibliothèque ComfyUI via Settings > Model directories : roots, overrides, pièges. — modeles · comfyui · model-paths · partage · catalogue
 - [Pack nex et nœud nexLoader (source d'image via MCP)](notes/nex-loader.md) — Pack nex_* et nexLoader : source d'image modifiable par MCP, dépôt/clic, masque alpha. — custom-node · mcp · nex · load-image · pack
 - [Scripts d'installation et de lancement Linux](notes/scripts-installation-linux.md) — Scripts d'installation, dépendances (pins torch/cu132) et lancement Linux de SpaghUI. — installation · scripts · dependances · torch · linux

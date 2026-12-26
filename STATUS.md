@@ -20,10 +20,10 @@
 - **Modèles partagés** : `data/model_paths.json` pointe
   `/home/franck/Applications/ComfyUI/models` (+ override `BiRefNet`) — voir
   `brain/notes/modeles-partages-comfyui.md`.
-- **Custom nodes** : seul pack actif = `nex` (`nex_loader` : source d'image
-  modifiable via MCP, sorties `out`/`out_mask`/`out_width`/`out_height`,
-  aperçu cliquable + glisser-déposer) ; source `custom_packs/nex/` (un sous-dossier par nœud), doc
-  `custom_packs/README.md` + README du pack et du nœud, runtime
+- **Custom nodes** : pack actif `nex` — `nex_loader` (source d'image MCP,
+  masque, aperçu cliquable + glisser-déposer) et `nex_ksampler` (KSampler
+  drop-in + Krea 2 FP8 scaled) ; source `custom_packs/nex/` (un sous-dossier
+  par nœud), doc `custom_packs/README.md` + READMEs, runtime
   `data/custom_nodes/nex/` activé dans `data/custom_nodes_manager.json`.
 - **Gates** : `unittest` cœur 168/168 ; `custom_packs/tests` 9/9 ;
   `check_install.py --mode cuda --require-cuda` OK (CUDA 13.2, RTX 5080
@@ -38,10 +38,9 @@
 
 ## Prochaine action
 
-1. Exécuter le **PRD-004 — `nex_ksampler` (Krea 2 FP8 scaled)** validé le
-   2026-12-26 : T01 (loader/tests), T02 (run GPU borné), T03 (workflow
-   Local/Krea2 + docs) — sur accord d'exécution ou mode autonomie explicite
-   (`docs/prds/PRD-004-nex-ksampler/`).
+1. **PRD-004 — `nex_ksampler`** : T01/T02 validés, T03 technique OK. Redémarrer
+   le serveur 8189 puis valider IRL `Local/Krea2/Krea2 Turbo (local)` (image
+   non bruitée, panneau) et clôturer le PRD.
 2. Ensuite, sur accord explicite : lancer l'**ETUDE-001 — Support NVFP4 pour
    FIBO 2.0**.
 
@@ -52,7 +51,7 @@
 | PRD-001 | Finitions UI minimales | terminé (2026-12-23) | `docs/prds/PRD-001-ui-minimal-polish/` |
 | PRD-002 | PoC custom node « Hello Image Info » | abandonné, PoC supprimé (2026-12-26) | `docs/prds/PRD-002-hello-image-info/` |
 | PRD-003 | Pack `nex` + nœud `nexLoader` (source MCP) | terminé, validé IRL (2026-12-26) | `docs/prds/PRD-003-nex-loader/` |
-| PRD-004 | Nœud `nex_ksampler` (Krea 2 FP8 scaled) | en cours (T01/T02 validés, T03 à faire) | `docs/prds/PRD-004-nex-ksampler/` |
+| PRD-004 | Nœud `nex_ksampler` (Krea 2 FP8 scaled) | en cours (T01/T02 validés, T03 technique OK, IRL en attente) | `docs/prds/PRD-004-nex-ksampler/` |
 
 ## Comment reprendre
 

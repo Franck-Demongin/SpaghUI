@@ -7,6 +7,15 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **Nœud custom `nex_ksampler` (PRD-004, technique OK — validation IRL en
+  attente)** : KSampler drop-in du pack `nex`, mêmes ports/champs que le
+  KSampler cœur, délègue à `qwen_runtime().sample()` ; support des checkpoints
+  Krea 2 **FP8 scaled** sans `.comfy_quant` (`krea2_turbo_fp8_scaled.safetensors`)
+  via un loader qui synthétise les descripteurs `.comfy_quant` depuis
+  `__metadata__._quantization_metadata` (patch borné, fallback délégué au cœur
+  pour les autres modèles). Workflow `Local/Krea2/Krea2 Turbo (local)` mis à
+  jour ; run GPU borné validé (45 s, Dynamic VRAM OK) ; 13 tests dédiés.
+
 - **Pack custom `nex` et nœud `nexLoader` (PRD-003, terminé, validé IRL
   2026-12-26)** : pack local `custom_packs/nex/` (préfixe `nex_`), nœud
   `nex_loader` avec champ texte `source` modifiable via MCP (`"demo"` ou hash

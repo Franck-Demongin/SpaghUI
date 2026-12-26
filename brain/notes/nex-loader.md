@@ -53,6 +53,11 @@ le constat initial du blocage MCP.
   `/api/node-editor-inputs/resolve` évalue `nex_loader` en amont d'un MaskPro
   sans run préalable (sinon popup MaskPro refermé).
 
+## Voir aussi
+
+- [krea2-fp8-scaled](krea2-fp8-scaled.md) : autre nœud du pack `nex`
+  (`nex_ksampler`) et format Krea 2 FP8 scaled.
+
 ## Limites
 
 - L'agent MCP ne connaît que les hashes qu'il voit (source courante, autre

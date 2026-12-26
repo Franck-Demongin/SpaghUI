@@ -26,6 +26,7 @@ custom_packs/nex/
 | Type | Nom affiché | Doc |
 |---|---|---|
 | `nex_loader` | nexLoader | [`nex_loader/README.md`](nex_loader/README.md) |
+| `nex_ksampler` | nexKSampler | [`nex_ksampler/README.md`](nex_ksampler/README.md) |
 
 ## Installation locale (runtime ignoré par git)
 
