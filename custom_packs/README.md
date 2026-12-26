@@ -9,6 +9,27 @@ nœuds, installation runtime, limites).
 > une branche/PR destinée à `orion4d/SpaghUI`. Ils ne modifient pas le code cœur
 > et ne changent pas `VERSION` (qui reste celle de l'amont).
 
+## Vocabulaire : pack, dossier, node
+
+- **Pack** = un *package* de nœuds, dossier unique qui regroupe tous ceux d'un
+  même projet. Pour nous : pack **`nex`**. C'est ce nom qui apparaît dans le
+  Custom Nodes Manager comme pack activable/désactivable.
+- **Chemins** : source suivie `custom_packs/nex/`, copie runtime
+  `data/custom_nodes/nex/`. Le cœur ne charge **que** `data/custom_nodes/<pack>/`
+  (`spaghui_app/custom_nodes_manager.py` scanne ce dossier, nom de dossier
+  `[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}`) : un dossier `data/nex/` ne serait pas
+  vu. La copie runtime est jetable, la source fait foi.
+- **Node (type)** = identifiant technique unique dans le catalogue, en
+  `snake_case` comme les nœuds cœur (`load_diffusion_model`, `source`…) :
+  `nex_loader` (`[a-zA-Z0-9_-]{1,48}`). Préfixe `nex_` obligatoire pour tous les
+  nœuds du pack.
+- **Nom affiché** = `Node.name`, visible dans l'éditeur : `nexLoader` (marque +
+  fonction, camelCase). Le nom de dossier n'est pas un nom de nœud.
+- **Plusieurs nœuds par pack** : `__init__.py` exporte `NODES = {"nex_loader":
+  NODE, ...}` ; le pack `nex` contiendra tous les futurs nœuds `nex_*` sans
+  changer de dossier ni d'activation. Le dossier `web/` et `WEB_MODULES` sont
+  partagés par le pack (une entrée par nœud qui a un panneau).
+
 ## Packs
 
 | Pack | Nœuds | Documentation |
