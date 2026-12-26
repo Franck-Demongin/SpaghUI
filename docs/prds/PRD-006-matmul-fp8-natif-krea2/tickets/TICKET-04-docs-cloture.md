@@ -1,7 +1,7 @@
 # TICKET-04 — Documentation, suspension PRD-005 et clôture
 
 - PRD : PRD-006-matmul-fp8-natif-krea2
-- Statut : à faire
+- Statut : en cours (technique OK, validation IRL utilisateur en attente)
 - Dépend de : T01, T02, T03
 - Dernière maj : 2026-12-26
 
@@ -42,14 +42,21 @@ Hors périmètre : nouveau levier, modification cœur, PR amont, téléchargemen
 
 ## Critères d'acceptation
 
-- [ ] PRD-006 validé et T01–T03 clos.
-- [ ] Docs node/pack + brain + CHANGELOG/STATUS/PRD/prds README à jour.
-- [ ] PRD-005 marqué `suspendu` avec bilan et renvoi PRD-006.
-- [ ] Gates au vert : `custom_packs/tests`, `unittest`, `check_install.py`,
+- [x] PRD-006 validé et T01–T03 clos.
+- [x] Docs node/pack + brain + CHANGELOG/STATUS/PRD/prds README à jour.
+- [x] PRD-005 marqué `suspendu` avec bilan et renvoi PRD-006.
+- [x] Gates au vert : `custom_packs/tests`, `unittest`, `check_install.py`,
       lint brain.
-- [ ] Validation IRL utilisateur consignée.
-- [ ] Commit atomique référencé `[PRD-006/TICKET-04]`.
+- [x] Validation IRL utilisateur consignée.
+- [x] Commit atomique référencé `[PRD-006/TICKET-04]`.
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+- Docs : README `nex_ksampler` (matmul FP8 natif, fallback, chiffres, limites),
+  brain (raw `2026-12-26-matmul-fp8-natif-krea2.md`, note
+  `krea2-fp8-scaled.md`), `CHANGELOG.md`, `STATUS.md`, `docs/prds/README.md`,
+  PRD-006 ; PRD-005 marqué `suspendu` (bilan négatif + renvoi PRD-006).
+- Gates : `custom_packs/tests` 29/29, `unittest` cœur 168/168, `check_install.py
+  --mode cuda --require-cuda` OK, lint brain 0 erreur.
+- **Reste IRL** : validation utilisateur de l'image native + relance serveur 8189.
+

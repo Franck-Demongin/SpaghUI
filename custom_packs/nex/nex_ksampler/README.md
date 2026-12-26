@@ -41,6 +41,27 @@ les projections → bruit statique silencieux.
 - `patched_loader(model)` remplace `krea2_weights.load_transformer` uniquement
   pendant l'appel `qwen_runtime().sample()` et restaure l'original en `finally`.
 
+## Matmul FP8 natif (PRD-006)
+
+`Fp8MatmulLinear` remplace `ScaledLinear` pour les checkpoints metadata-only
+`float8_e4m3fn` à scale scalaire : quantification d'activation **per-tensor**
+(`comfy_kitchen.quantize_per_tensor_fp8`, fallback torch clamp/cast), puis
+`torch._scaled_mm(q, weight.t(), scale_a, scale_b, out_dtype=bf16,
+use_fast_accum=False)` avec reshape 2D des activations, biais éventuel, et
+**fallback BF16 exact** si CPU / dtype non BF16 / `_scaled_mm` absent ou en
+erreur (OOM re-levé). Interrupteur de bench `NEX_FP8_MATMUL=0` pour revenir au
+chemin BF16.
+
+- Micro-bench (couche réelle 6144×6144, M=4096, RTX 5080 ~62 °C) : 5,00 ms
+  (ScaledLinear) → 1,50 ms (Fp8MatmulLinear), **3,33×**, `rel_l2` vs BF16 0,0267.
+- Workflow 1024² seed 42, 8 steps CFG 1 (un seul serveur modèle) : baseline
+  DiT médian 21,69 s → natif **9,92 s** (−54 % DiT, total 26,73 → 15,36 s, −43 %),
+  PSNR image 32,58 dB (erreur moyenne abs ~0,7 %) — visuellement propre.
+- Limites : gain mesuré en 1024² (1216×1664 non re-mesuré, consigne thermique) ;
+  précision FP8 légèrement inférieure (fallback BF16 disponible) ; API privée
+  `torch._scaled_mm` ; 1216×1664 à confirmer si besoin ; validations IRL
+  utilisateur en attente.
+
 ## Limites / performances
 
 - `ScaledLinear.forward` convertit le poids FP8 en BF16 à chaque projection ;

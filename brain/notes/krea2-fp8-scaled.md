@@ -5,7 +5,7 @@ summary: Format FP8 scaled ComfyUI sans .comfy_quant, bruit silencieux du KSampl
 tags: [krea2, fp8, quantification, custom-node, nex, checkpoint]
 created: 2026-12-26
 updated: 2026-12-26
-sources: [raw/2026-12-26-krea2-fp8-scaled-nex-ksampler.md]
+sources: [raw/2026-12-26-krea2-fp8-scaled-nex-ksampler.md, raw/2026-12-26-matmul-fp8-natif-krea2.md]
 ---
 
 # Krea 2 FP8 scaled et support nex_ksampler
@@ -36,6 +36,18 @@ Voir [nex-loader](nex-loader.md) pour le pack.
   familles. Le patch est restauré en `finally`.
 - Validé GPU (RTX 5080 16 Go) : 1216×1664, 8 steps CFG 1 → 45 s, Dynamic VRAM
   5079/12534 MiB résident, aucun OOM, image cohérente.
+
+## Matmul FP8 natif (PRD-006)
+
+- `Fp8MatmulLinear` (même module) quantifie l'activation per-tensor et appelle
+  `torch._scaled_mm(..., out_dtype=bf16, use_fast_accum=False)` ; reshape des
+  activations 3D en 2D obligatoire ; fallback BF16 exact (CPU/erreur/OOM re-levé)
+  et kill-switch `NEX_FP8_MATMUL=0`.
+- Sur une projection réelle : 3,33× vs BF16 ; workflow 1024² seed 42 :
+  DiT 21,69 s → 9,92 s (−54 %), total 26,73 → 15,36 s (−43 %), PSNR 32,58 dB
+  (erreur moyenne ~0,7 %) — visuellement propre.
+- Pièges de mesure : ne jamais lancer deux serveurs SpaghUI avec le modèle en
+  RAM (swap) ; relever temp/clocks (throttling 83–85 °C fausse les temps).
 
 ## Limites
 

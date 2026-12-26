@@ -128,3 +128,18 @@ Grille 7 critères : périmètre cohérent (format + contournement), pas de doub
 utilité actionnable (cause, wrapper, limites, métriques), summary fidèle (≤120),
 traçabilité vers la source brute avec limites. Aucun bloquant ; `lint.py`
 0 erreur.
+
+## [2026-12-26] ingest | Matmul FP8 natif pour nex_ksampler (PRD-006)
+
+Étude `_scaled_mm` (TensorWise retenu, RowWise écarté), implémentation
+`Fp8MatmulLinear` avec reshape ND et fallback BF16, validation 1024² seed 42 :
+DiT −54 %, total −43 %, PSNR 32,58 dB. Pièges : reshape 3D, deux serveurs/swap,
+throttling thermique. Sources `raw/2026-12-26-matmul-fp8-natif-krea2.md` ;
+note `krea2-fp8-scaled.md` mise à jour ; `index.py` régénéré.
+
+## [2026-12-26] revise | Relecture post-ingestion — matmul FP8 natif Krea 2
+
+Grille 7 critères : périmètre ciblé, pas de doublon (note unique), pas de
+contradiction, liens vers source brute et nex-loader/fork, utilité actionnable
+(chiffres, pièges, fallback), summary fidèle, limites explicites. Aucun
+bloquant ; `lint.py` 0 erreur.

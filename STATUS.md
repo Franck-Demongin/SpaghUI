@@ -22,7 +22,7 @@
   `brain/notes/modeles-partages-comfyui.md`.
 - **Custom nodes** : pack actif `nex` — `nex_loader` (source d'image MCP,
   masque, aperçu cliquable + glisser-déposer) et `nex_ksampler` (KSampler
-  drop-in + Krea 2 FP8 scaled) ; source `custom_packs/nex/` (un sous-dossier
+  drop-in + Krea 2 FP8 scaled + matmul FP8 natif) ; source `custom_packs/nex/` (un sous-dossier
   par nœud), doc `custom_packs/README.md` + READMEs, runtime
   `data/custom_nodes/nex/` activé dans `data/custom_nodes_manager.json`.
 - **Gates** : `unittest` cœur 168/168 ; `custom_packs/tests` 9/9 ;
@@ -41,9 +41,11 @@
 1. **PRD-004 — `nex_ksampler`** : T01/T02 validés, T03 technique OK, run IRL
    réussi (image Krea 2 FP8 scaled validée par l'utilisateur) → reste clôture
    formelle T03/PRD.
-2. **PRD-006 — matmul FP8 natif (`nex_ksampler`)** validé le 2026-12-26, mode
-   autonome accordé (T01–T04). PRD-005 suspendu (exploration négative :
-   conversion négligeable, seul levier `torch._scaled_mm`).
+2. **PRD-006 — matmul FP8 natif (`nex_ksampler`)** : T01/T02 validés, T03/T04
+   techniques OK (DiT −54 % à 1024² seed 42, PSNR 32,58 dB). **Valider IRL** :
+   redémarrer le serveur 8189 (copie runtime `nex` à jour), lancer
+   `Local/Krea2/Krea2 Turbo (local)` et confirmer l'image, puis clore T03/T04
+   et PRD-006.
 3. Ensuite, sur accord explicite : lancer l'**ETUDE-001 — Support NVFP4 pour
    FIBO 2.0**.
 
