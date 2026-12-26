@@ -105,7 +105,9 @@ et cadrage de la référence conservés.
 - `edit_tab` ne peut pas définir `params.asset` d'un nœud `source`
   (`Load Image`) : champ protégé, visible seulement en `omitted: ["asset"]`
   dans `inspect_tab`. Déposer l'image dans l'UI, ou créer une copie temporaire
-  du JSON avec `asset` pré-rempli puis la supprimer.
+  du JSON avec `asset` pré-rempli puis la supprimer. Contournement durable :
+  le pack [nex-loader](nex-loader.md) (`nexLoader`, champ `source` éditable
+  par MCP).
 - Le VAE attendu par les workflows FIBO 2.0 (`fibo2_flux2_vae.safetensors`) ne
   correspond pas au nom partagé ComfyUI (`flux2_ae.safetensors`) : voir
   [modeles-partages-comfyui](modeles-partages-comfyui.md).

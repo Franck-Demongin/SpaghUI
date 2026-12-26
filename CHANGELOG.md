@@ -7,6 +7,12 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **Pack custom `nex` et nœud `nexLoader` (PRD-003, technique OK — recette MCP
+  IRL en attente)** : pack local `custom_packs/nex/` (préfixe `nex_`), nœud
+  `nex_loader` avec champ texte `source` modifiable via MCP (`"demo"` ou hash
+  d'asset du store `data/assets/`), sorties `out`/`out_width`/`out_height`,
+  panneau web (aperçu, nom de fichier seul, dimensions, bouton **Browse…**
+  Tkinter via `/api/assets/pick`) ; README et 7 tests dédiés.
 - **Custom node local `hello_image_info` (PRD-002, en cours de validation IRL)** :
   pack natif dans `custom_packs/hello_image_info/` (copie runtime ignorée dans
   `data/custom_nodes/`) ; entrée image + métadonnées optionnelles, sortie texte

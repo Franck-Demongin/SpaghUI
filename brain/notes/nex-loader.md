@@ -1,0 +1,53 @@
+---
+type: entity
+title: Pack nex et nœud nexLoader (source d'image via MCP)
+summary: Pack custom nex_* et nœud nexLoader : source d'image modifiable par MCP, Browse Tk.
+tags: [custom-node, mcp, nex, load-image, pack]
+created: 2026-12-26
+updated: 2026-12-26
+sources: [raw/2026-12-26-nex-loader.md]
+---
+
+# Pack nex et nœud nexLoader (source d'image via MCP)
+
+Premier nœud du pack custom local `nex` (`custom_packs/nex/`, copie runtime
+`data/custom_nodes/nex/`), préfixe `nex_` imposé à tous les nœuds maison. Voir
+[fork-spaghui](fork-spaghui.md) et [fibo2-prompt-vgl](fibo2-prompt-vgl.md) pour
+le constat initial du blocage MCP.
+
+## Pourquoi le `Load Image` cœur est bloqué par MCP
+
+- Le nœud `source` (`nodes/source/__init__.py`) a `editor="asset"` et **aucun
+  champ déclaré** : `inspect_tab` classe `asset` dans `omitted`, `edit_tab`
+  lève `Unknown or protected parameter`.
+- `spaghui_app/web/mcp-graph.js::mcpCanSet` n'accepte que les champs déclarés
+  `text|select|number|boolean|color` dont le nom évite
+  `path|folder|directory|filename|file|url|code|…`.
+- Aucun outil MCP n'importe de média : le hash d'asset doit déjà exister dans
+  `data/assets/`.
+
+## Fonctionnement de `nex_loader` (« nexLoader »)
+
+- Champ déclaré **`source`** (text, défaut `"demo"`) : passe la liste blanche
+  MCP → inspectable et modifiable via `edit_tab`, réversible par `undo_edit`.
+- Valeurs : `"demo"` (image d'exemple) ou hash d'asset `[a-f0-9]{64}` du store
+  `data/assets/` (chargé par `nodes.source.load_asset`) ; toute autre valeur
+  échoue avec un message explicite.
+- Sorties v1 : `out` (Image), `out_width`, `out_height` (le reste de
+  `Load Image` est reporté v2). `uses_node_context=True` sauve
+  `{source, width, height}`.
+- Champ caché `label` (`hidden: True`) : `context.setParams` l'exige déclaré,
+  `hidden` le refuse au MCP ; il ne stocke que le basename du fichier choisi
+  pour l'affichage.
+- Panneau web (`custom_packs/nex/web/index.js`, `replaceFields = true`) :
+  aperçu (`/demo.png` ou `/api/assets/{source}/preview`), nom de fichier seul,
+  dimensions, bouton **Browse…** → `POST /api/assets/pick` (dialogue Tkinter
+  natif du cœur, mode `image`) → `source` = hash, `label` = basename. Aucune
+  route custom.
+
+## Limites
+
+- L'agent MCP ne connaît que les hashes qu'il voit (source courante, autre
+  nœud, ou fournis par l'utilisateur) ; lister les assets demanderait un ajout
+  cœur hors PRD-003.
+- Pas de métadonnées/masque en sortie v1.

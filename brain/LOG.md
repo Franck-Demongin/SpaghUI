@@ -67,3 +67,21 @@ Relecture grille 7 critères des notes `fibo2-prompt-vgl.md` et
 `modeles-partages-comfyui.md` : périmètre, anti-fragmentation, contradictions,
 intégration, utilité, fidélité du summary et traçabilité positifs, aucun
 bloquant. `index.py` régénéré ; `lint.py` : 8 notes, 0 erreur, 0 avertissement.
+
+## [2026-12-26] ingest | Pack nex et nexLoader (source d'image modifiable par MCP)
+
+Implémentation PRD-003 et analyse du blocage MCP de `Load Image` cœur
+(`editor="asset"` sans champs déclarés, liste blanche `mcpCanSet`, pas d'outil
+d'import média). Nouvelle note `nex-loader.md` (pack `nex`, champ `source`
+demo/hash d'asset, champ caché `label`, panneau Browse Tkinter via
+`/api/assets/pick`, limites) ; liens ajoutés depuis `fibo2-prompt-vgl.md` et
+`fork-spaghui.md` ; `index.py` régénéré.
+
+## [2026-12-26] revise | Relecture post-ingestion — pack nex et nexLoader
+
+Relecture grille 7 critères de `nex-loader.md` (+ liens ajoutés dans
+`fibo2-prompt-vgl.md` et `fork-spaghui.md`) : périmètre cohérent (un seul pack/
+nœud), pas de doublon (le constat MCP dans `fibo2-prompt-vgl` renvoie à la
+nouvelle note), aucune contradiction, intégration liée des deux côtés, utilité
+actionnable, summary fidèle, traçabilité vers `raw/2026-12-26-nex-loader.md`
+avec limites. Aucun bloquant ; `lint.py` 0 erreur.

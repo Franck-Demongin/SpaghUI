@@ -1,7 +1,7 @@
 # TICKET-03 — Runtime, smoke serveur et preuve MCP de `nexLoader`
 
 - PRD : PRD-003-nex-loader
-- Statut : à faire
+- Statut : en cours
 - Dépend de : `TICKET-01`, `TICKET-02`
 - Dernière maj : 2026-12-26
 
@@ -56,15 +56,34 @@ Hors périmètre : modification du cœur, PR amont, publication registry.
 
 ## Critères d'acceptation
 
-- [ ] Pack copié et activé ; serveur de test le charge (`[OK]`).
+- [x] Pack copié et activé ; serveur de test le charge (`[OK]`).
 - [ ] `describe_node`/`inspect_tab` exposent `source` (pas dans `omitted`).
 - [ ] `edit_tab` change `source` et `run_tab` charge la nouvelle image ;
       `undo_edit` restaure.
-- [ ] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`,
+- [x] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`,
       `docs/prds/README.md`, note brain).
-- [ ] Gate(s) au vert : `unittest`, `custom_packs/tests`, lint brain.
-- [ ] Commit atomique référencé `[PRD-003/TICKET-03]`.
+- [x] Gate(s) au vert : `unittest`, `custom_packs/tests`, lint brain.
+- [x] Commit atomique référencé `[PRD-003/TICKET-03]`.
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+- Runtime : `custom_packs/nex/` copié dans `data/custom_nodes/nex/` ; `"nex"`
+  ajouté à `enabled` de `data/custom_nodes_manager.json` (activé pour le
+  redémarrage du serveur 8189 de l'utilisateur).
+- Smoke serveur de test (port 8190, `data/server.json` sauvegardé puis restauré
+  sur 8189, serveur de test arrêté) :
+  - logs : `[Custom Nodes] nex ... [OK] (0.00s, 1 node(s))` ;
+  - `/api/nodes` : 372 types ; `/api/nodes["nex_loader"]` et `/api/mcp/nodes`
+    exposent `nexLoader` (champ `source` text défaut `demo`, `label` hidden,
+    sorties `out`/`out_width`/`out_height`) ;
+  - runs HTTP `/api/runs` : `source="demo"` → `output` terminé avec preview ;
+    asset 64×48 importé via `POST /api/assets` → run terminé ; `source="nope"`
+    → échec `Source must be "demo" or an imported image ID (64 hexadecimal
+    characters).` ;
+  - `mcpCanSet` (Node vm) : `source` → `true`, `label` (hidden) → `false`.
+- Brain : source brute `raw/2026-12-26-nex-loader.md`, note
+  `notes/nex-loader.md`, liens depuis `fibo2-prompt-vgl.md` et
+  `fork-spaghui.md`, index/lint régénérés (9 notes, 0 erreur).
+- **Reste à faire (utilisateur)** : redémarrer le serveur 8189, puis recette
+  MCP navigateur (`inspect_tab`/`describe_node`/`edit_tab`/`run_tab`/
+  `undo_edit`) sur un workflow `nexLoader` → `Preview Image`.

@@ -4,7 +4,7 @@ title: Fork SpaghUI — topologie et règles locales
 summary: Topologie du fork SpaghUI : origin, upstream, main locale d'organisation et worktree PR dédié.
 tags: [fork, git, upstream, organisation, workflow]
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-26
 sources: [raw/2026-12-23-fork-pr-amont.md]
 ---
 
@@ -27,6 +27,11 @@ de diffusion natif, voir [scripts-installation](scripts-installation-linux.md),
   [procedure-pr-amont](procedure-pr-amont.md).
 
 ## Règles locales
+
+- Custom nodes maison : pack `nex` (`custom_packs/nex/`, préfixe `nex_`), voir
+  [nex-loader](nex-loader.md) ; pack de test `hello_image_info`
+  (`custom_packs/hello_image_info/`). Sources suivies dans `custom_packs/`, copie
+  runtime dans `data/custom_nodes/`, jamais de PR amont.
 
 - L'organisation (`AGENTS.md`, `CONVENTIONS.md`, `GLOSSARY.md`, `STATUS.md`,
   `BACKLOG.md`, `CHANGELOG.md`, `brain/`, `docs/PROCESS.md`, `docs/prds|process|

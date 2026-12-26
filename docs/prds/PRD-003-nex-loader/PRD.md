@@ -2,7 +2,7 @@
 
 - Référence : PRD-003
 - Nature : `feat` (destination : `docs/prds/`) — fonctionnalité locale du fork
-- État : validé
+- État : en cours
 - Date d'ouverture : 2026-12-26
 - Validé par l'utilisateur le : 2026-12-26 (cadrage + décisions §5 ; tickets à exécuter sur accord / mode autonomie explicite)
 - Branche : aucune PR — implémentation locale directe sur `main` (décision utilisateur, précédent PRD-002)
@@ -168,7 +168,7 @@ Faits observés (code + brain) :
 |---|---|---|---|
 | T01 | `tickets/TICKET-01-pack-nex-loader-python.md` — pack `nex`, nœud `nex_loader` (résolution `source` demo/asset, sorties `out`/`out_width`/`out_height`, validation), tests unitaires | — | validé |
 | T02 | `tickets/TICKET-02-panneau-web-readme.md` — `web/index.js` (aperçu, nom de fichier, dimensions, bouton Browse… via `/api/assets/pick`), README du pack | T01 | validé |
-| T03 | `tickets/TICKET-03-runtime-smoke-mcp.md` — copie runtime + activation, smoke serveur borné, preuve MCP (`inspect_tab`/`describe_node`/`edit_tab`/`run_tab`/`undo_edit`), mise à jour `STATUS.md`/`CHANGELOG.md`/brain | T01, T02 | à faire |
+| T03 | `tickets/TICKET-03-runtime-smoke-mcp.md` — copie runtime + activation, smoke serveur borné, preuve MCP (`inspect_tab`/`describe_node`/`edit_tab`/`run_tab`/`undo_edit`), mise à jour `STATUS.md`/`CHANGELOG.md`/brain | T01, T02 | en cours (technique OK, recette MCP IRL en attente) |
 
 ### Vérification finale du PRD
 
@@ -180,5 +180,8 @@ Faits observés (code + brain) :
 
 ## 7. Validation et clôture
 
-Non démarré — PRD validé par l'utilisateur le 2026-12-26 ; tickets T01–T03
-`à faire`, aucun code/commit de ticket tant que l'exécution n'est pas engagée.
+T01 et T02 validés ; T03 technique OK (pack activé, serveur de test `nex ...
+[OK]`, runs demo/asset/erreur validés, note brain ingérée). **Recette MCP
+navigateur (preuve IRL utilisateur) en attente après redémarrage du serveur
+8189** : `inspect_tab`/`describe_node`/`edit_tab`/`run_tab`/`undo_edit` sur
+`nexLoader`. PRD en cours.
