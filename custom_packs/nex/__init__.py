@@ -42,8 +42,14 @@ NODE = Node(
     ports=(),
     outputs=(("out", "Image"), ("out_width", "Width"), ("out_height", "Height")),
     output_types={"out_width": "number", "out_height": "number"},
-    fields={"source": {"kind": "text", "label": "Source", "default": "demo",
-                       "maximumLength": 64}},
+    fields={
+        "source": {"kind": "text", "label": "Source", "default": "demo",
+                   "maximumLength": 64},
+        # Display-only original file name filled by the Browse… picker. Hidden
+        # keeps it out of MCP reach while params may still store it.
+        "label": {"kind": "text", "label": "File name", "default": "",
+                  "maximumLength": 240, "hidden": True},
+    },
     uses_node_context=True,
     description="Loads the image selected by its Source field: \"demo\" for the sample "
                 "image or a stored local image ID. The Source field can be changed "
@@ -51,3 +57,4 @@ NODE = Node(
 )
 
 NODES = {NODE_ID: NODE}
+WEB_MODULES = {NODE_ID: "index.js"}

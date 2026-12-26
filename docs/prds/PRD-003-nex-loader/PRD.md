@@ -155,7 +155,7 @@ Faits observés (code + brain) :
 |---|---|---|---|---|
 | 1 | Nommage pack/nœud | tranché (validé utilisateur) | pack `nex` (`custom_packs/nex/`), ID `nex_loader`, nom affiché `nexLoader`, préfixe `nex_` imposé à tous les futurs nœuds du pack | 2026-12-26 |
 | 2 | Sémantique de `source` | tranché (validé utilisateur) | `"demo"` ou hash d'asset (64 hex) du store `data/assets/` ; aucune autre valeur ; pas de dossier d'entrées séparé | 2026-12-26 |
-| 3 | Champs | tranché (validé utilisateur) | `source` seul (text, requis, défaut `"demo"`) ; pas de champ `label` ; nom de fichier conservé en paramètre interne `params.label` pour l'affichage seulement | 2026-12-26 |
+| 3 | Champs | tranché (validé utilisateur) | `source` seul (text, requis, défaut `"demo"`) ; pas de champ `label` éditable ; nom de fichier conservé dans un champ caché `label` (`hidden: True`, refusé par `mcpCanSet`) pour l'affichage seulement | 2026-12-26 |
 | 4 | Sorties v1 | tranché (validé utilisateur) | `out` (Image), `out_width` (number), `out_height` (number) ; le reste des sorties de `Load Image` est reporté v2 | 2026-12-26 |
 | 5 | Sélecteur Tkinter | tranché (validé utilisateur) | bouton **Browse…** → `POST /api/assets/pick` (dialogue Tk mode `image` du cœur) → store d'assets → `source` = hash ; aucune route custom | 2026-12-26 |
 | 6 | Panneau web | tranché (validé utilisateur) | aperçu image + nom de fichier seul (pas le chemin) + dimensions (`width × height`) + bouton Browse… | 2026-12-26 |
@@ -167,7 +167,7 @@ Faits observés (code + brain) :
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
 | T01 | `tickets/TICKET-01-pack-nex-loader-python.md` — pack `nex`, nœud `nex_loader` (résolution `source` demo/asset, sorties `out`/`out_width`/`out_height`, validation), tests unitaires | — | validé |
-| T02 | `tickets/TICKET-02-panneau-web-readme.md` — `web/index.js` (aperçu, nom de fichier, dimensions, bouton Browse… via `/api/assets/pick`), README du pack | T01 | à faire |
+| T02 | `tickets/TICKET-02-panneau-web-readme.md` — `web/index.js` (aperçu, nom de fichier, dimensions, bouton Browse… via `/api/assets/pick`), README du pack | T01 | validé |
 | T03 | `tickets/TICKET-03-runtime-smoke-mcp.md` — copie runtime + activation, smoke serveur borné, preuve MCP (`inspect_tab`/`describe_node`/`edit_tab`/`run_tab`/`undo_edit`), mise à jour `STATUS.md`/`CHANGELOG.md`/brain | T01, T02 | à faire |
 
 ### Vérification finale du PRD

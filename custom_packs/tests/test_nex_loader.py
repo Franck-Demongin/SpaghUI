@@ -75,9 +75,10 @@ class NexLoaderTests(unittest.TestCase):
         self.assertIn(NODE_ID, NODES)
         definition = NODE.describe()
         self.assertEqual(definition["name"], "nexLoader")
-        self.assertEqual(set(definition["fields"]), {"source"})
+        self.assertEqual(set(definition["fields"]), {"source", "label"})
         self.assertEqual(definition["fields"]["source"]["kind"], "text")
         self.assertEqual(definition["fields"]["source"]["default"], "demo")
+        self.assertTrue(definition["fields"]["label"]["hidden"])
         self.assertEqual(set(definition["outputs"][i][0] for i in range(3)),
                          {"out", "out_width", "out_height"})
         self.assertEqual(definition["outputTypes"],

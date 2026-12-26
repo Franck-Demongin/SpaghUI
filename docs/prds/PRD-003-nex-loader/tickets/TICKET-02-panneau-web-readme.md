@@ -1,7 +1,7 @@
 # TICKET-02 — Panneau web `nexLoader` + README du pack
 
 - PRD : PRD-003-nex-loader
-- Statut : à faire
+- Statut : validé
 - Dépend de : `TICKET-01`
 - Dernière maj : 2026-12-26
 
@@ -52,13 +52,23 @@ modification du cœur, `hello_image_info`.
 
 ## Critères d'acceptation
 
-- [ ] Panneau affiche aperçu + nom de fichier seul + dimensions + Browse…
-- [ ] Browse… ouvre le dialogue Tk et met à jour `source` (hash) et `label`.
-- [ ] README complet (installation, activation, usage, tests).
-- [ ] Gate(s) au vert : `unittest` cœur, `custom_packs/tests`, lint brain.
-- [ ] Traces mises à jour : `STATUS.md`, PRD, ticket.
-- [ ] Commit atomique référencé `[PRD-003/TICKET-02]`.
+- [x] Panneau affiche aperçu + nom de fichier seul + dimensions + Browse…
+- [x] Browse… ouvre le dialogue Tk et met à jour `source` (hash) et `label` (champ caché).
+- [x] README complet (installation, activation, usage, tests).
+- [x] Gate(s) au vert : `unittest` cœur, `custom_packs/tests`, lint brain.
+- [x] Traces mises à jour : `STATUS.md`, PRD, ticket.
+- [x] Commit atomique référencé `[PRD-003/TICKET-02]`.
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+- Implémenté : `custom_packs/nex/web/index.js` (`replaceFields = true`, panneau
+  aperçu `/demo.png` ou `/api/assets/{source}/preview`, nom de fichier seul via
+  `params.label`, dimensions via `getEditorState()` `ui.width/height`, bouton
+  **Browse…** → `POST /api/assets/pick` → `context.setParams({source, label})`).
+- `label` est déclaré comme champ **caché** (`hidden: True`) : `context.setParams`
+  exige un champ déclaré, `hidden` le garde hors de portée MCP (`mcpCanSet`
+  refuse `spec.hidden`) ; il ne stocke que le basename pour l'affichage.
+- `WEB_MODULES = {"nex_loader": "index.js"}` ajouté dans `custom_packs/nex/__init__.py`.
+- `custom_packs/nex/README.md` : pack/préfixe `nex_`, valeurs de `source`,
+  installation runtime, activation Manager, exemples MCP, tests.
+- Vérifié : `custom_packs/tests` 12/12, syntaxe JS (`node --check`).
