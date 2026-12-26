@@ -1,0 +1,17 @@
+{
+  "$schema": "https://pi.dev/schemas/mcp.schema.json",
+  "mcpServers": {
+    "spaghui": {
+      "exposure": "codemode",
+      "toolExposure": {
+        "get_spaghui_status": "direct",
+        "list_workflows": "direct",
+        "inspect_workflow": "direct",
+        "run_workflow": "direct",
+        "get_run_status": "direct",
+        "get_run_result": "direct",
+        "stop_run": "direct"
+      }
+    }
+  }
+}
