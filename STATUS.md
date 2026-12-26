@@ -1,94 +1,52 @@
 # STATUS — SpaghUI (fork local)
 
-> **Point de reprise unique du projet.** Protocole : `AGENTS.md` (§ Organisation
-> du travail) et `docs/PROCESS.md`. Vivier d'idées : `BACKLOG.md`. Conventions :
-> `CONVENTIONS.md` (lire avant toute modification de code). Dernière mise à jour :
-> 2026-12-26 (agent — synchro amont 0.1.8 poussée, PRD-003 terminé et validé IRL,
-> PRD-002 en attente de tests IRL).
+> **Point de reprise unique du projet** (C-005) : état courant + prochaine action.
+> Protocole : `AGENTS.md`, `docs/PROCESS.md`. Conventions : `CONVENTIONS.md`.
+> Vivier d'idées : `BACKLOG.md`. Dernière mise à jour : 2026-12-26.
 >
-> **Règle de minceur** : ce fichier reste ≤ ~150 lignes. Détail et historique :
-> dossiers PRD/études, `CHANGELOG.md`, `git log`.
+> **Règle de minceur** : ≤ ~150 lignes, pas d'historique (→ `git log`,
+> `CHANGELOG.md`, dossiers PRD/études, `brain/`).
 
 ## État courant
 
-- **Environnement de travail initialisé** (2026-12-23) : fork `origin`
-  (`Franck-Demongin/SpaghUI`) + remote `upstream` (`orion4d/SpaghUI`, lecture
-  seule), worktree PR `/home/franck/Dev/SpaghUI-upstream`, hook pré-commit brain
-  actif (`core.hooksPath = scripts/git-hooks`), `uv sync` avec torch
-  `2.16.0+cu132`, `requirements.txt` re-pinné (`2.16.0`/`0.29.2`) et aligné.
-- **Cadre de travail en place** : `AGENTS.md`, `CONVENTIONS.md`, `GLOSSARY.md`,
-  `STATUS.md`, `BACKLOG.md`, `CHANGELOG.md`, `docs/PROCESS.md`, templates
-  PRD/TICKET/ETUDE, `brain/` (6 notes initiales), skills `documentaliste`,
-  `relecteur`, `upstream-pr`. Kit source conservé dans `.agent-workflow-kit/`
-  (hors PR amont).
-- **Workflow PR amont** documenté dans le brain
-  (`brain/notes/procedure-pr-amont.md`) et outillé par le skill `upstream-pr`
-  (`pr_workflow.py status|start|check|cleanup`) : PR toujours créée depuis
-  `upstream/main` dans le worktree dédié, garde-fou de chemins interdisant
-  l'organisation et la config locale dans le diff.
-- **Modèles partagés** : Settings > Model directories pointe la racine partagée
-  `/home/franck/Applications/ComfyUI/models` + override `BiRefNet` →
-  `.../background_removal` (`data/model_paths.json`). Voir
+- **Fork et outillage** : `origin` = `Franck-Demongin/SpaghUI` (inscriptible),
+  `upstream` = `orion4d/SpaghUI` (lecture seule), `main` = intégration locale,
+  worktree PR `/home/franck/Dev/SpaghUI-upstream`, hook pré-commit lint brain
+  actif (`core.hooksPath = scripts/git-hooks`).
+- **Base amont** : SpaghUI `0.1.8` synchronisée (`VERSION` = `0.1.8`, tag `0.1.8`
+  poussé sur `origin`). Aucune dépendance modifiée : `requirements.txt` re-pinné
+  `torch==2.16.0` / `torchvision==0.29.2` + `pyproject.toml`/`uv.lock` cu132
+  conservés.
+- **Modèles partagés** : `data/model_paths.json` pointe
+  `/home/franck/Applications/ComfyUI/models` (+ override `BiRefNet`) — voir
   `brain/notes/modeles-partages-comfyui.md`.
-- **Synchronisation amont 0.1.8 (2026-12-26)** : `upstream/main` (`aa658f3`, tag
-  `0.1.8`, 85 commits) fusionné dans `main` (`263a4ad`, aucun conflit, sauvegarde
-  locale `pre-upstream-0.1.8`) puis poussé sur `origin/main` (+ tag `0.1.8`).
-  Aucune dépendance modifiée (pins torch `2.16.0+cu132` conservés, pas de
-  `uv sync`). Le serveur en cours doit être redémarré pour charger les nouveaux
-  nœuds.
-- **Gates** : `unittest` 168/168 OK ; `check_install.py --mode cuda --require-cuda`
-  OK (370 nœuds, kernel INT8 ConvRot OK, CUDA 13.2, RTX 5080 Laptop) ; lint brain
-  0 erreur. `tesseract` absent du PATH (OCR indisponible, non bloquant).
-- **Règle C-010 (2026-12-23)** : après chaque commit sur une branche de travail
-  `feat/*`/`fix/*` du worktree PR, intégration locale obligatoire dans `main`
-  via `pr_workflow.py sync-main` (`merge --no-ff`, sans push ; conflit → abort +
-  demande ; jamais de réécriture d'une branche intégrée). Outil/tests/skill/kit
-  alignés. PRD-001 intégré dans `main` par merge `2cec99d`.
-- **Conventions/kit durcis (2026-12-23, incident PRD-001)** : `CONVENTIONS.md`
-  C-003 réécrite (feu vert / cadrage ≠ implémentation / PRD `brouillon` → `validé` /
-  mode autonomie explicite / arrêt dernier ticket / merge-push-PR sur accord),
-  C-002 élargie à toute tâche non triviale ou initiative ; `AGENTS.md` (autonomie
-  restreinte à l'exécution, interdiction de lancer/implémenter sans validation) ;
-  templates PRD/TICKET/ETUDE (naissance `brouillon`, date de validation, gate) ;
-  `PROCESS.md`, `BACKLOG.md`, `GLOSSARY.md`, docs prds/process/etudes et kit
-  `.agent-workflow-kit/` alignés. Vérifié : `verify_kit.py` OK, lint brain 0 erreur.
-- **PRD-001 — Finitions UI minimales : terminé (validé 2026-12-23, poussé sur
-  `origin/main`)** (`docs/prds/PRD-001-ui-minimal-polish/`). T01 : alignement du
-  label/sélecteur de checkpoint (« Model ») sur le padding des champs
-  (`style.css`, `c21c70b`). T02 : `type="button"` sur les boutons statiques,
-  infobulles cohérentes, placeholders `Search nodes…`/`Search workflows…`
-  (`index.html`, `7a9d7ea`). Intégré dans `main` (merge `2cec99d`, C-010),
-  branche et worktree PR nettoyés. **Pas de PR amont** (décision utilisateur :
-  changement minime). Gates : `unittest` 43/43, check statique HTML/CSS, smoke
-  serveur worktree, `pr_workflow.py check`, lint brain 0 erreur.
-- **PRD-002 — PoC custom node « Hello Image Info » : abandonné (2026-12-26)** :
-  PoC sans usage réel supprimé (pack `custom_packs/hello_image_info/`, test et
-  copie runtime), PRD-002 passé à `abandonné` — décision utilisateur de
-  simplifier autour du pack `nex` (PRD-003).
-- **PRD-003 — Pack `nex` + nœud `nexLoader` : terminé (validé IRL 2026-12-26)**
-  (`custom_packs/nex/` + copie runtime `data/custom_nodes/nex/` activée dans
-  `data/custom_nodes_manager.json`). `nex_loader` : champ `source` (text,
-  `"demo"` ou hash d'asset) modifiable via MCP, sorties `out`/`out_mask`/
-  `out_width`/`out_height`, panneau web (aperçu cliquable → Tkinter,
-  glisser-déposer, nom de fichier seul, dimensions en JS). Gates : tests pack
-  14/14, cœur 168/168, `check_install.py` OK, lint brain 0 erreur, smoke
-  serveur 8190 OK (372 types). Commits `6c57811` → `7563446`, poussés sur
-  `origin/main`. Custom nodes documentés : `custom_packs/README.md` + README de
-  chaque pack (`docs/README.md` renvoie vers l'index).
-- Points bloquants : aucun.
+- **Custom nodes** : seul pack actif = `nex` (`nex_loader` : source d'image
+  modifiable via MCP, sorties `out`/`out_mask`/`out_width`/`out_height`,
+  aperçu cliquable + glisser-déposer) ; source `custom_packs/nex/`, doc
+  `custom_packs/README.md` + `custom_packs/nex/README.md`, runtime
+  `data/custom_nodes/nex/` activé dans `data/custom_nodes_manager.json`.
+- **Gates** : `unittest` cœur 168/168 ; `custom_packs/tests` 9/9 ;
+  `check_install.py --mode cuda --require-cuda` OK (CUDA 13.2, RTX 5080
+  Laptop, kernel INT8 ConvRot OK, 370 types hors pack custom) ; lint brain
+  9 notes, 0 erreur. `tesseract` absent du PATH (OCR indisponible, non
+  bloquant).
+- **Workflow PR amont** : `brain/notes/procedure-pr-amont.md` + skill
+  `upstream-pr` (`pr_workflow.py status|start|check|sync-main|cleanup`).
+- **Points bloquants** : aucun.
 
 ## Prochaine action
 
-1. Sur accord explicite : lancer l'**ETUDE-001 — Support NVFP4 pour
-   FIBO 2.0** (faisabilité : shapes packées, adaptateur de projection, budget
-   DynamicVRAM, qualité vs INT8 ConvRot, tests sans GPU + benchmark borné).
+1. Sur accord explicite : lancer l'**ETUDE-001 — Support NVFP4 pour FIBO 2.0**
+   (faisabilité : shapes packées, adaptateur de projection, budget DynamicVRAM,
+   qualité vs INT8 ConvRot, tests sans GPU + benchmark borné).
 
 ## Situation des chantiers
 
-| Réf | Titre | État | Branche / commit | Dernière maj |
-|---|---|---|---|---|
-| PRD-001 | Finitions UI minimales | terminé (validé, poussé sur `origin/main`, pas de PR amont) | `main` · merge `2cec99d` (code `c21c70b`, `7a9d7ea`) | 2026-12-23 |
-| PRD-003 | Pack `nex` + nœud `nexLoader` (source MCP) | terminé (validé IRL 2026-12-26) | `main` · `6c57811` → `7563446` (poussé `origin/main`) | 2026-12-26 |
+| Réf | Titre | État | Dossier |
+|---|---|---|---|
+| PRD-001 | Finitions UI minimales | terminé (2026-12-23) | `docs/prds/PRD-001-ui-minimal-polish/` |
+| PRD-002 | PoC custom node « Hello Image Info » | abandonné, PoC supprimé (2026-12-26) | `docs/prds/PRD-002-hello-image-info/` |
+| PRD-003 | Pack `nex` + nœud `nexLoader` (source MCP) | terminé, validé IRL (2026-12-26) | `docs/prds/PRD-003-nex-loader/` |
 
 ## Comment reprendre
 
