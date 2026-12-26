@@ -166,7 +166,7 @@ Faits observés (code + brain) :
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | `tickets/TICKET-01-pack-nex-loader-python.md` — pack `nex`, nœud `nex_loader` (résolution `source` demo/asset, sorties `out`/`out_width`/`out_height`, validation), tests unitaires | — | à faire |
+| T01 | `tickets/TICKET-01-pack-nex-loader-python.md` — pack `nex`, nœud `nex_loader` (résolution `source` demo/asset, sorties `out`/`out_width`/`out_height`, validation), tests unitaires | — | validé |
 | T02 | `tickets/TICKET-02-panneau-web-readme.md` — `web/index.js` (aperçu, nom de fichier, dimensions, bouton Browse… via `/api/assets/pick`), README du pack | T01 | à faire |
 | T03 | `tickets/TICKET-03-runtime-smoke-mcp.md` — copie runtime + activation, smoke serveur borné, preuve MCP (`inspect_tab`/`describe_node`/`edit_tab`/`run_tab`/`undo_edit`), mise à jour `STATUS.md`/`CHANGELOG.md`/brain | T01, T02 | à faire |
 

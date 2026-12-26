@@ -94,7 +94,7 @@
 |---|---|---|---|---|
 | PRD-001 | Finitions UI minimales | terminé (validé, poussé sur `origin/main`, pas de PR amont) | `main` · merge `2cec99d` (code `c21c70b`, `7a9d7ea`) | 2026-12-23 |
 | PRD-002 | PoC custom node « Hello Image Info » | en cours (T01 validé, T02 technique OK, IRL en attente) | `main` · `afd8445` + commit T02 (local, sans PR amont) | 2026-12-23 |
-| PRD-003 | Pack `nex` + nœud `nexLoader` (source MCP) | validé (tickets `à faire`) | `main` · cadrage seulement | 2026-12-26 |
+| PRD-003 | Pack `nex` + nœud `nexLoader` (source MCP) | en cours (T01 validé, T02/T03 à faire) | `main` · cadrage `6c57811` + T01 | 2026-12-26 |
 
 ## Comment reprendre
 

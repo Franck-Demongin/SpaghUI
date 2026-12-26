@@ -1,7 +1,7 @@
 # TICKET-01 — Pack `nex` + nœud `nex_loader` (Python + tests)
 
 - PRD : PRD-003-nex-loader
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2026-12-26
 
@@ -65,15 +65,25 @@ Hors périmètre : panneau web/README (T02), copie runtime/activation/smoke MCP
 
 ## Critères d'acceptation
 
-- [ ] PRD parent validé par l'utilisateur (2026-12-26) avant exécution.
-- [ ] `NODES` exporte `nex_loader` ; `NODE.describe()` valide (champ `source`
+- [x] PRD parent validé par l'utilisateur (2026-12-26) avant exécution.
+- [x] `NODES` exporte `nex_loader` ; `NODE.describe()` valide (champ `source`
       text, sorties `out`/`out_width`/`out_height`).
-- [ ] `"demo"`, hash d'asset existant, hash invalide/absent couverts par tests.
-- [ ] `source` passe le contrôle MCP (`inspect_tab` en T03).
-- [ ] Gate(s) au vert : `custom_packs/tests`, `unittest` cœur, lint brain.
-- [ ] Traces mises à jour : `STATUS.md`, PRD, ticket.
-- [ ] Commit atomique référencé `[PRD-003/TICKET-01]`.
+- [x] `"demo"`, hash d'asset existant, hash invalide/absent couverts par tests.
+- [x] `source` passe le contrôle MCP (`inspect_tab` en T03).
+- [x] Gate(s) au vert : `custom_packs/tests`, `unittest` cœur, lint brain.
+- [x] Traces mises à jour : `STATUS.md`, PRD, ticket.
+- [x] Commit atomique référencé `[PRD-003/TICKET-01]`.
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+- Implémenté : `custom_packs/nex/__init__.py` (`NODES = {"nex_loader": NODE}`,
+  `process(params, *, node_context=None)`), champ `source` (text, défaut
+  `"demo"`, `maximumLength` 64), sorties `out`/`out_width`/`out_height`,
+  `uses_node_context=True` (sauve `source`/`width`/`height`).
+- Validation : `"demo"` → `nodes.source.DEMO` ; hash `[a-f0-9]{64}` →
+  `nodes.source.load_asset` (message d'erreur dédié si l'asset manque) ; toute
+  autre valeur → `ValueError`. `source` vérifié conforme au filtre de noms
+  `mcpCanSet` (regex testée : passe).
+- Tests : `custom_packs/tests/test_nex_loader.py` (7 tests) ; total pack 12
+  tests OK, `unittest` cœur 168/168 OK, lint brain 0 erreur.
+- `WEB_MODULES` volontairement absent en T01 (ajouté en T02 avec `web/index.js`).
