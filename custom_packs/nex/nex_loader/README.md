@@ -14,6 +14,9 @@ au nœud cœur `Load Image`. Doc du pack : [`../README.md`](../README.md).
     - toute autre valeur → erreur explicite.
   - `label` (champ **caché**, non exposé au MCP) : nom de fichier d'origine
     pour l'affichage seulement.
+- **Éditeur MaskPro** : `preview_provider=True` comme `Load Image`, pour que
+  MaskPro puisse résoudre les entrées image/masque via `out`/`out_mask` sans run
+  préalable.
 - **Sorties** : `out` (Image), `out_mask` (Mask : canal alpha, ou masque blanc
   opaque si l'image n'a pas d'alpha), `out_width` (Width), `out_height`
   (Height).

@@ -103,3 +103,11 @@ Copy Image / Open (fonction cœur réutilisée) + Open in MaskPro (ajouté au me
 pour `source.type !== "source"`). Nouvelle source brute
 `raw/2026-12-26-nex-loader-menu-contextuel.md` ; note `nex-loader.md` mise à
 jour ; `index.py` régénéré.
+
+## [2026-12-26] ingest | nexLoader — preview_provider requis pour MaskPro
+
+Diagnostic du popup MaskPro qui se refermait : `/api/node-editor-inputs/resolve`
+exige `preview_provider=True` sur le nœud amont (`graph_evaluation.py:109`) ;
+ajouté à `nex_loader` comme sur `Load Image`. Source brute
+`raw/2026-12-26-nex-loader-preview-provider.md` ; note `nex-loader.md` mise à
+jour ; `index.py` régénéré.

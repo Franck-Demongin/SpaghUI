@@ -53,6 +53,7 @@ NODE = Node(
                   "maximumLength": 240, "hidden": True},
     },
     uses_node_context=True,
+    preview_provider=True,
     description="Loads the image selected by its Source field: \"demo\" for the sample "
                 "image or a stored local image ID. The Source field can be changed "
                 "directly through MCP, unlike the built-in Load Image node.",

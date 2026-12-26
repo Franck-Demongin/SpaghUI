@@ -5,7 +5,7 @@ summary: Pack nex_* et nexLoader : source d'image modifiable par MCP, dépôt/cl
 tags: [custom-node, mcp, nex, load-image, pack]
 created: 2026-12-26
 updated: 2026-12-26
-sources: [raw/2026-12-26-nex-loader.md, raw/2026-12-26-nex-loader-ajustements-irl.md, raw/2026-12-26-nex-loader-menu-contextuel.md]
+sources: [raw/2026-12-26-nex-loader.md, raw/2026-12-26-nex-loader-ajustements-irl.md, raw/2026-12-26-nex-loader-menu-contextuel.md, raw/2026-12-26-nex-loader-preview-provider.md]
 ---
 
 # Pack nex et nœud nexLoader (source d'image via MCP)
@@ -49,6 +49,9 @@ le constat initial du blocage MCP.
   cœur `openImageMenu` (Copy Image, Open) + **Open in MaskPro** (nœuds liés
   `out`/`out_mask`) ; le menu nœud générique reste celui du cœur ailleurs sur
   la carte. Aucune route custom.
+- `preview_provider=True` (comme `Load Image`) : requis pour que
+  `/api/node-editor-inputs/resolve` évalue `nex_loader` en amont d'un MaskPro
+  sans run préalable (sinon popup MaskPro refermé).
 
 ## Limites
 

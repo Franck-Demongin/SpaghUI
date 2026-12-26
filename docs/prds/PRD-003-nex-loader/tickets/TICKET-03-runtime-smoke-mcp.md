@@ -110,3 +110,10 @@ dépôt** pour glisser-déposer une image (`POST /api/assets`, `dragenter/over/
   si `orion4d_maskpro` est disponible (nœuds liés sur `out` + `out_mask`, un ou
   plusieurs) ; le menu générique du nœud (`Run to this node`, `Rename`,
   `Clone`…) reste celui du cœur ailleurs sur la carte.
+
+- **Correctif MaskPro IRL (2026-12-26)** : « Open in MaskPro » ajoutait et liait
+  le nœud mais le popup se fermait aussitôt (`/api/node-editor-inputs/resolve`
+  refusait : `nex_loader · Run the upstream image nodes once to cache this editor
+  input.`). Cause : `nex_loader` n'avait pas `preview_provider=True` (présent
+  sur `Load Image`). Ajouté à la définition du nœud ; résolution MaskPro vérifiée
+  en serveur de test.
