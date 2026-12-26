@@ -117,3 +117,7 @@ dépôt** pour glisser-déposer une image (`POST /api/assets`, `dragenter/over/
   input.`). Cause : `nex_loader` n'avait pas `preview_provider=True` (présent
   sur `Load Image`). Ajouté à la définition du nœud ; résolution MaskPro vérifiée
   en serveur de test.
+
+- **Ajustement IRL (2026-12-26)** : le menu contextuel image n'est plus proposé
+  sur l'image d'exemple (`source="demo"`) — clic droit → menu générique du nœud,
+  comme une absence d'image ; il reste actif sur les images importées.

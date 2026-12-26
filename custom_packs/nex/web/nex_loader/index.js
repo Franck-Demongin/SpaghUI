@@ -119,7 +119,8 @@ export function render(panel, context) {
   preview.addEventListener("click", pick);
 
   preview.addEventListener("contextmenu", event => {
-    if (!known || !previewImage?.naturalWidth) return;
+    // The sample image is not a user asset: keep the generic node menu there.
+    if (!known || demo || !previewImage?.naturalWidth) return;
     const localId = context.nodeId.split("/").at(-1);
     const node = nodes.find(item => item.id === localId);
     if (!node) return;

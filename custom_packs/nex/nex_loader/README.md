@@ -26,7 +26,8 @@ au nœud cœur `Load Image`. Doc du pack : [`../README.md`](../README.md).
   sur la machine serveur, via `POST /api/assets/pick`) ou **glisser-déposer**
   une image sur le nœud (`POST /api/assets`) ; dans les deux cas l'image est
   copiée dans le store d'assets et `source` reçoit son hash.
-- **Menu contextuel de l'image** (clic droit sur l'aperçu, comme `Load Image`) :
+- **Menu contextuel de l'image** (clic droit sur l'aperçu d'une image importée,
+  comme `Load Image` ; pas sur l'image d'exemple `demo`) :
   **Copy Image** (clipboard navigateur, fallback `POST /api/assets/{asset}/clipboard`),
   **Open** (image pleine taille dans un nouvel onglet), **Open in MaskPro**
   (crée/ouvre un nœud MaskPro relié à `out` + `out_mask`) ; ailleurs sur la
