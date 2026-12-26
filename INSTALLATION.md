@@ -1,4 +1,12 @@
-# Installer SpaghUI 0.1.7 — Windows x64
+# Installer SpaghUI 0.1.8 — Windows x64
+
+Un clone Git suit la branche `main` et permet de recevoir les nouveautés
+entre deux versions. Pour installer précisément la **0.1.8**, utiliser
+[l’archive Windows x64](https://github.com/orion4d/SpaghUI/releases/tag/0.1.8).
+
+Pour mettre à jour une installation existante, ouvrir **Settings → Updates**.
+Consulter le [guide des mises à jour et du retour de version](docs/UPDATES.md)
+avant de changer de version.
 
 ## Installation conseillée : git clone
 
@@ -35,9 +43,17 @@ que le retour à un tag de version. Garder ce dossier pour les mises à jour sui
 
 ## Alternative : archive ZIP d'une version
 
-Lorsqu'une Release est publiée, télécharger son fichier
-**SpaghUI-0.1.7-Windows-x64.zip** depuis les
-[Releases](https://github.com/orion4d/SpaghUI/releases).
+Télécharger **SpaghUI-0.1.8-Windows-x64.zip** et
+**SpaghUI-0.1.8-SHA256SUMS.txt** depuis la même publication.
+Dans PowerShell, ouvrir le dossier contenant les deux fichiers et vérifier
+que la somme SHA-256 correspond avant de décompresser l'archive.
+
+~~~powershell
+$expected = ((Get-Content .\SpaghUI-0.1.8-SHA256SUMS.txt -Raw).Trim() -split '\s+')[0]
+$actual = (Get-FileHash .\SpaghUI-0.1.8-Windows-x64.zip -Algorithm SHA256).Hash
+if ($actual -ne $expected) { throw 'Archive incorrecte ou incomplète.' }
+~~~
+
 Extraire entièrement l'archive dans un nouveau dossier accessible en écriture,
 puis lancer **installer_windows.bat** et, après réussite, **lancer_windows.bat**.
 Le ZIP sert à installer une version archivée. Il ne contient pas l'historique Git.
@@ -75,7 +91,8 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe app.py
 ~~~
 
-Pour une installation CPU, utiliser --mode cpu.
+Pour une installation CPU, remplacer `--mode cuda` par `--mode cpu` dans les
+deux commandes et retirer `--require-cuda` de la vérification.
 requirements.txt est l'unique fichier de dépendances, avec les versions directes
 et transitives figées. Le script lit dans ce même fichier les versions PyTorch,
 l'index CUDA et les options TensorRT.
@@ -98,7 +115,7 @@ Install **Python 3.13 x64** and **Git for Windows**. From your chosen installati
 location, clone
 https://github.com/orion4d/SpaghUI.git, enter the SpaghUI folder, run
 **installer_windows.bat**, then **lancer_windows.bat** after installation succeeds.
-A versioned ZIP from Releases is an alternative once a Release has been published.
+For a fixed version, use the Windows x64 ZIP from the 0.1.8 release.
 
 The installer creates an isolated .venv and installs pinned dependencies.
 NVIDIA CUDA 13.2 is selected when nvidia-smi succeeds; otherwise CPU wheels are used.

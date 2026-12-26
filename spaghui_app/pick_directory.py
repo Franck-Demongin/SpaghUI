@@ -20,7 +20,7 @@ if __name__ == "__main__":
             path = filedialog.askopenfilename(
                 **options, filetypes=[("Images", "*.png *.jpg *.jpeg *.webp *.tif *.tiff *.bmp *.gif *.avif"),
                                       ("All files", "*.*")])
-        elif mode in ("audio", "video"):
+        elif mode in ("audio", "video", "depth"):
             patterns = sys.argv[4]
             if sys.platform != "win32":
                 patterns += " " + patterns.upper()
@@ -28,6 +28,8 @@ if __name__ == "__main__":
             if mode == "audio":
                 filters.append(("All files", "*.*"))
             path = filedialog.askopenfilename(**options, filetypes=filters)
+        elif mode == "release":
+            path = filedialog.askopenfilename(**options, filetypes=[("SpaghUI release ZIP", "*.zip")])
         elif mode == "checkpoint":
             path = filedialog.askopenfilename(**options, filetypes=[("Safetensors checkpoints", "*.safetensors")])
         else:

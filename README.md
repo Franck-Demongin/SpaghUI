@@ -1,4 +1,4 @@
-# SpaghUI · 0.1.8 - Dev
+# SpaghUI · 0.1.8
 
 <img width="2536" height="1300" alt="image" src="https://github.com/user-attachments/assets/e92cda1c-8145-4840-b02e-17090445ad7e" />
 
@@ -8,12 +8,72 @@ workflows locally. TensorRT is optional.
 
 [Install on Windows](#install-on-windows) · [Install on Linux](#install-on-linux) · [Try an upscale workflow](#using-pytorch-upscale-models) · [Set up MCP Live](docs/MCP.md) · [Releases](https://github.com/orion4d/SpaghUI/releases)
 
-## New in 0.1.8 Dev
-Native integration of ERNIE-Image Base and Turbo. Contributed by [@tritant](https://github.com/tritant)
+## New in 0.1.8
+
+[Release notes](docs/RELEASE_NOTES_0.1.8.md) · [Windows x64 ZIP and SHA-256 checksum](https://github.com/orion4d/SpaghUI/releases/tag/0.1.8)
+
+Start with an example workflow and open **Get models…** on a loader to find
+missing weights. This release adds ERNIE-Image generation and Kandinsky
+ImageSR restoration, expands depth model selection and improves updates.
+
+Already using SpaghUI? Open **Settings → Updates** to choose a release,
+follow `main` or install a downloaded release ZIP. See the
+[update and rollback guide](docs/UPDATES.md).
+
+### Image generation, restoration and depth
+
+- **[ERNIE-Image](#ernie-image)** adds Base and Turbo text-to-image workflows
+  with Dynamic VRAM and an optional Prompt Enhancer. Thanks to
+  [@tritant](https://github.com/tritant) for [#37](https://github.com/orion4d/SpaghUI/pull/37).
+- **[Kandinsky ImageSR 2.0 BF16](#kandinsky-imagesr-20-bf16)** restores an image at
+  1× or enlarges it at 2× or 4×. The comparison workflow uses separate diffusion
+  and VAE loaders. Older ImageSR graphs with inline paths convert when opened.
+- **[Depth Anything V2, V3 and Video](#depth-anything)** let you browse for
+  weights or paste a path. Each family remembers its last folder. The three
+  examples use separate model folders and still recognize the old Small paths.
+  The catalogue includes larger variants and metric models for still images.
+- **BiRefNet Lite and Full** now share the same inference code. Existing
+  checkpoints keep their original formats.
+
+### Finding and using models
+
+- Open **[Get models…](#getting-weights-from-a-node)** from a supported loader,
+  even before connecting it. Search its catalogue, confirm a download to a
+  local or shared folder, then apply the file to that loader. Opening a
+  workflow checks for missing files without starting a download.
+- **MaskPro → AI** opens the catalogue for the selected engine. **Ollama**
+  can pull a model by tag from the node through your local Ollama server.
+  The **TensorRT** folder button opens **Properties** so you can select a
+  locally built engine.
+- The [upscaler catalogue](#model-manager) includes NMKD Siax, Real-ESRGAN,
+  UltraSharp and OmniSR. **Upscale PyTorch (Legacy)** also lists `.pt` and
+  `.safetensors` alongside `.pth` files.
+- Changing shared model folders refreshes the editor's model lists. Applying
+  a LoRA to an empty stack creates its first row. Replacing a LoRA through
+  the catalogue clears the previous model's trigger text.
+
+### Editor, updates and reliability
+
+- **MetaPrompt** and **MetaPrompt Ollama** share the same list editor.
+  The Ollama version keeps its model controls and presets.
+- **Secret Agent** reports processing errors with more context so you can
+  identify which operation failed.
+- Contributors can [preview and sync source changes](docs/PUBLISHING.md#sync-a-separate-development-installation)
+  between a Git checkout and a separate installation. The tool skips local
+  workflows, prompt lists, models and the website.
+- **Preview Image** keeps the last rendered image when an editor requests
+  its inputs. The toolbar now uses the compact SpaghUI logo.
+- **[Settings → Updates](#updates-and-version-history)** lets you follow the
+  repository, choose a published release or install a downloaded release ZIP.
+  You can check versions while you have local edits.
+- The [server and browser editor](#source-files) now have separate modules
+  for workflows, graph editing, execution and previews. [Automated checks](#automated-checks)
+  cover the CPU installation, Python, JavaScript and the editor in Chromium.
+  Release ZIPs are prepared on demand.
 
 ## New in 0.1.7
 
-[Release notes](docs/RELEASE_NOTES_0.1.7.md) · [Windows x64 ZIP and SHA-256 checksum](https://github.com/orion4d/SpaghUI/releases/tag/v0.1.7)
+[Release notes](docs/RELEASE_NOTES_0.1.7.md) · [Windows x64 ZIP and SHA-256 checksum](https://github.com/orion4d/SpaghUI/releases/tag/0.1.7)
 
 For Git updates, follow the [Windows](#install-on-windows) or [Linux](#install-on-linux)
 installation guide. To keep a copy of this version, download **SpaghUI-0.1.7-Windows-x64.zip**.
@@ -83,6 +143,34 @@ Open **Models** next to **Manager** in the toolbar. The built-in catalogue group
 individual model files and bundles of matching components by family.
 Browse it offline, then choose which files to download from Hugging Face.
 Model weights are separate from the [Windows release ZIP](https://github.com/orion4d/SpaghUI/releases).
+
+### Getting weights from a node
+
+1. Click the **Get models…** arrow in a loader's title bar. The list includes
+   installed and downloadable files for that loader. Search by model name or
+   format. For a general diffusion, text encoder, VAE or LoRA loader, check
+   that the family and edition match the rest of the workflow.
+2. Choose a local or shared destination. Check the file size and licence,
+   then confirm **Download**. Opening a workflow never starts a download.
+3. If the workflow already names the installed file, run it directly.
+   Otherwise choose **Apply to workflow**, confirm the selection, and save.
+   This changes the selected loader only. When a socket supplies the value,
+   edit its upstream node instead. Applying a LoRA to an empty stack creates
+   the first row. Changing the model in a row clears its old trigger text.
+
+This also works for SDXL, ControlNet, SAM 3.1, BiRefNet, face parsing, RIFE,
+Depth Anything, video and image upscalers. The image upscaler catalogue includes
+NMKD Siax, Real-ESRGAN, UltraSharp and OmniSR. The combined Qwen loader requires
+its original file layout. In **MaskPro → AI**, use **Get models…** and return
+to the editor after installation.
+
+**Ollama** has a separate **Get model…** button. Enter a model tag and confirm
+the download through your local Ollama server. For remote servers use **Ollama
+Pull Model**. **TensorRT** requires a local engine built for your hardware.
+Use the folder button to open **Properties** and choose its directory. For files outside the catalogue,
+use the loader's manual controls or **Direct URL** for Safetensors.
+
+### Model Manager tabs
 
 - **Catalogue** lets you search by family or component and choose a local or
   shared destination. **Installed** lists files and lets you remove one at a time
@@ -330,8 +418,8 @@ improvements.
 
 ## Install on Windows
 
-The recommended installation uses **Git**, so the source can later be updated
-with git pull. Install **[Python 3.13 x64](https://www.python.org/downloads/windows/)**
+Use **Git** to follow the main branch and update your installation with
+`git pull --ff-only`. Install **[Python 3.13 x64](https://www.python.org/downloads/windows/)**
 and **[Git for Windows](https://git-scm.com/install/windows)** first.
 
 Open PowerShell in the folder where you want to install SpaghUI and run the
@@ -355,10 +443,12 @@ from **requirements.txt**, and checks the installation. After it succeeds, run:
 The browser opens at the address printed in the console, normally
 http://127.0.0.1:8189. Keep the cloned folder for future updates.
 
-**Windows ZIP.** Download **SpaghUI-0.1.7-Windows-x64.zip** from
-[Releases](https://github.com/orion4d/SpaghUI/releases), extract it completely into
-a writable folder, then run **installer_windows.bat** and **lancer_windows.bat**.
-The ZIP contains version 0.1.7. A Git clone follows the repository.
+**Windows ZIP.** For a fixed version, download **SpaghUI-0.1.8-Windows-x64.zip**
+and **SpaghUI-0.1.8-SHA256SUMS.txt** from the
+[0.1.8 release](https://github.com/orion4d/SpaghUI/releases/tag/0.1.8).
+Verify the checksum, extract the ZIP into a new writable folder and run
+**installer_windows.bat**. When installation finishes, run **lancer_windows.bat**.
+Choose the Windows x64 archive for in-app updates. It includes a release manifest.
 
 See [INSTALLATION.md](INSTALLATION.md) for manual commands, CPU/CUDA choices,
 optional TensorRT, and external applications. Model weights are separate;
@@ -409,11 +499,26 @@ port over SSH. For example, if the server prints port 8189, run
 
 ## Updates and version history
 
-**Settings > Updates** checks the Git origin for clones and published GitHub
-Releases for ZIP installations. Install the latest version, select an older tag
-or release, or restore a previous local installation, then restart from Settings.
-Queued/running calculations must finish first. Existing ZIP workflows and local
-user directories are kept. Open tabs are restored after restart, without passwords.
+In **Settings → Updates**, click **Check for updates** to list the repository
+branch and GitHub Releases. Choose **Repository** for the latest development
+commit or **GitHub Releases** for a specific published version, including a downgrade.
+**Choose local ZIP…** opens a downloaded SpaghUI release archive.
+If a backup is available, choose **Previous installations** to restore it.
+Select **Install selected version**, confirm the replacement and restart
+from Settings.
+
+For in-app updates, install from a Git clone or the **Windows x64 ZIP**
+attached to a release. GitHub's **Code → Download ZIP** and **Source code**
+archives lack a reliable release manifest. If you started from one of those
+archives, install in a separate folder and keep the original until you have
+copied your workflows and other personal files.
+
+Git clones use the configured origin. You can check for updates with local
+edits. Commit or stash changes to tracked files before installing an update.
+For offline installation in a clone, the ZIP must match a local release tag.
+ZIP installations check the manifest, back up application files and keep
+existing workflows. Only use release ZIPs from a trusted source. Wait for jobs to
+finish before installing. Restart restores open tabs without passwords.
 
 With the virtual environment activated, manual updates use `git pull --ff-only`,
 then `python scripts/update_dependencies.py` if requirements changed. Stop the
@@ -421,7 +526,7 @@ server first so Windows can replace loaded dependency files. See
 [docs/UPDATES.md](docs/UPDATES.md) for downgrade and return-to-latest commands.
 There is a single dependency file: **requirements.txt**, including pinned
 transitive versions and optional TensorRT declarations. **VERSION** identifies
-the published app version; Git installations also show their current commit.
+the installed build. Git installations also show their current commit.
 
 ## Using the workflow editor
 
@@ -496,6 +601,8 @@ the published app version; Git installations also show their current commit.
   Qwen Image 2.1, Z-Image, and MOSS-Image. Klein and Qwen support reference-image
   editing. They all use separate loaders, text/VAE nodes and KSampler,
   including img2img, with the loader memory controls. No ComfyUI server is required.
+- [ERNIE-Image](#ernie-image) generates images from text with Base or Turbo.
+  Both examples use separate diffusion, text encoder and VAE loaders.
 - [FIBO 2.0](#fibo-20) generates or edits images with Dev or Edit Turbo.
   Both nodes handle sampling internally and output an image directly.
 - [Ollama](nodes/ollama_models/README.md): installed/running models, model
@@ -572,10 +679,61 @@ under its [MIT license](nodes/SECRET_AGENT_LICENSE.txt).
 - Video muxing requires `ffmpeg` and `ffprobe` on PATH. OCR uses Tesseract
   and its installed language packs.
 
+## ERNIE-Image
+
+Open **Workflows → ERNIE-Image** and choose a text-to-image example. Both
+require a CUDA GPU with BF16 support. Use **Models → Current workflow** to
+check the diffusion model, Ministral 3B text encoder and FLUX.2 VAE.
+The workflows use Dynamic VRAM and generate a 1024 × 1024 image by default.
+
+| Workflow | Diffusion weights | Starting settings |
+| --- | --- | --- |
+| [Base](workflow/ERNIE-Image/ERNIE-Image%20-%20Base%20-%20Text%20to%20Image.json) | INT8 ConvRot in the example, or BF16 | 20 steps, CFG 4, optional negative prompt |
+| [Turbo](workflow/ERNIE-Image/ERNIE-Image%20-%20Turbo%20-%20Text%20to%20Image.json) | BF16 | 8 steps, fixed CFG 1 |
+
+Match the diffusion weights to the generator. Both generators accept the
+BF16 or INT8 ConvRot version of Ministral 3B and return an image directly.
+To change the aspect ratio, set **Width** and **Height** in multiples of 16.
+
+To expand a short description, add **ERNIE-Image Prompt Enhancer**. Use a
+second **Load Text Encoder** for `ernie-image-prompt-enhancer.safetensors`.
+Connect it to the enhancer, enter your description and connect its **Prompt**
+output to the generator's **Prompt** input. The supplied examples work without
+this optional model.
+
+## Kandinsky ImageSR 2.0 BF16
+
+Open [Kandinsky ImageSR 2.0 – Before and After](workflow/Upscale/Kandinsky%20ImageSR%202.0%20-%20Before%20and%20After.json)
+under **Workflows → Upscale**. In **Models → Catalogue → Upscale**, choose
+**Kandinsky ImageSR 2.0** and install the **4B BF16** bundle (8.1 GB).
+You can also use **Models → Current workflow** to check both files.
+The node runs locally on a CUDA GPU with native BF16 support. It uses
+the existing SpaghUI dependencies and needs no ComfyUI installation.
+
+| Component | Default path under the local or shared models folder |
+| --- | --- |
+| Transformer | `diffusion_models/kandinsky_imagesr_2_0_bf16.safetensors` |
+| VAE | `vae/kandinsky_imagesr_2_0_vae.safetensors` |
+
+Use **Load Diffusion Model** for the transformer and **Load VAE** for the VAE.
+Connect both to **Kandinsky ImageSR 2.0 BF16** along with **Load Image**.
+The example uses full GPU for inference. **Image Comparer** shows both images.
+The editor converts earlier workflows with inline model paths on opening.
+Use **1×** for restoration at the original size, **2×** or **4×** to enlarge.
+Start at **Creativity 4**. Lower it toward 0 for closer fidelity or raise it
+toward 8 for more invented detail. The model processes 1024 px output tiles
+with 25% overlap. Alpha is resized separately. Output is limited to 40.96 MP.
+The example leaves **Save Image** bypassed until you enable it.
+
+[Official weights](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0) ·
+[ImageSR source](https://github.com/kandinskylab/kandinsky-image-sr)
+
 ## Using PyTorch upscale models
 
-Open **Workflows → Upscale** and choose an example. Each one uses the same
-**Load Upscale Model** node and compares the original image with the result.
+Open **Workflows → Upscale** and choose one of the three PyTorch examples
+below. Each uses **Load Upscale Model** and compares the original image with
+the result. [Kandinsky ImageSR](#kandinsky-imagesr-20-bf16) uses separate
+diffusion and VAE loaders.
 
 | What you want to do | Example workflow | Processing node |
 | --- | --- | --- |
@@ -796,7 +954,33 @@ to each tile and seam during tiled upscaling.
 
 ## Depth Anything
 
-Use **Models** to install the Small weights for the selected workflow.
+Open a Depth Anything example. If its weights are missing, **Models → Current
+workflow** opens automatically. Choose **Download** next to the requested file
+and confirm the destination. SpaghUI creates the folder, checks the SHA-256
+digest and installs the file. Once the download finishes, run the workflow.
+Opening an example never starts a download on its own.
+
+To use another size, expand **Other models** and choose **Apply to workflow**
+after installation. You can also choose **Get models…** in the node's weights
+list to browse the catalogue for that family. The default installation paths
+are relative to the local or shared `models/diffusion_models/` directory.
+
+| Node | Folder | Downloadable variants |
+| --- | --- | --- |
+| Depth Anything V2 | `depth_anything/v2/` | Small, Base, Large, Metric Large (Hypersim or Virtual KITTI) |
+| Depth Anything 3 | `depth_anything/v3/` | Small, Base, Large, Giant, Mono Large and Metric Large |
+| Video Depth Anything | `depth_anything/video/` | Small, Base and Large (temporal weights) |
+
+**Browse…** still accepts local SafeTensors files and trusted PyTorch state
+dictionaries (`.pth` or `.pt`), including native V2 Giant weights. You can
+also paste a path. SpaghUI remembers the last folder opened with **Browse…**
+separately for each family. The workflow stores the selected file. If you
+share a workflow with an absolute path, the recipient may need to select the
+file again. The original Small examples and their older paths still work.
+
+For native metric V2 weights, keep `metric`, `hypersim` or `vkitti` in the
+filename. Depth outputs are normalized for display and masking, including
+when you use metric weights.
 
 - [Depth Anything V2](workflow/Depth%20Anything/Depth%20Anything%20V2.json)
   and [Depth Anything 3](workflow/Depth%20Anything/Depth%20Anything%203.json)
@@ -952,7 +1136,8 @@ keeps the workflow metadata.
 
 The `cache/` and `tmp/` folders are at the project root. Preview files persist
 between launches. `tmp/` holds intermediate files, including staged exports.
-Final exports are saved to `data/outputs/`.
+Final exports are saved to `data/outputs/`. When you stop a batch, SpaghUI
+keeps files from completed items and discards unfinished temporary exports.
 
 **Image Batch** loads the selected folder in ascending, descending, or random
 order. The count button shows how many supported image files are available,
@@ -972,6 +1157,39 @@ onto the canvas to reopen its graph.
 - `nodes/<type>/` contains each node's definition, processing code, and assets.
 - `spaghui_app/build_engine.py` builds TensorRT engines from ONNX models.
 - `000-dev/` holds local development files and benchmarks and is ignored by Git.
+
+The 11-stage refactor moved code from [server.py](spaghui_app/server.py)
+and [app.js](spaghui_app/web/app.js) into 21 Python modules and 28 JavaScript
+files. The table links to the main entry points for each task.
+
+| Area | Source |
+| --- | --- |
+| HTTP requests and media | [HTTP handler](spaghui_app/http_handler.py), [media routes](spaghui_app/media_routes.py), [native file pickers](spaghui_app/media_picker.py) |
+| Workflows and sessions | [Workflow routes](spaghui_app/workflow_routes.py), [private fields and protected saves](spaghui_app/workflow_privacy.py), [browser sessions](spaghui_app/web/workflow-session.js) |
+| Graph execution | [Indexing](spaghui_app/workflow_index.py), [traversal](spaghui_app/graph_traversal.py), [inputs](spaghui_app/graph_inputs.py), [evaluation](spaghui_app/graph_evaluation.py), [cache](spaghui_app/graph_cache.py) |
+| Queue and results | [Job submission](spaghui_app/web/run-submission.js), [workflow runner](spaghui_app/workflow_runner.py), [batch previews and file saving](spaghui_app/run_outputs.py) |
+| Canvas and nodes | [Selection](spaghui_app/web/graph-selection.js), [connections](spaghui_app/web/graph-wires.js), [history](spaghui_app/web/graph-history.js), [node rendering](spaghui_app/web/node-renderer.js), [extension API](spaghui_app/web/node-extensions.js) |
+| Models and previews | [Model folders](spaghui_app/model_directories.py), [loaders](spaghui_app/web/model-controls.js), [LoRA stacks](spaghui_app/web/lora-stack.js), [media previews](spaghui_app/web/media-preview.js) |
+
+### Automated checks
+
+[GitHub Actions](https://github.com/orion4d/SpaghUI/actions/workflows/tests.yml)
+runs the [CPU test workflow](.github/workflows/tests.yml) on pushes to `main`
+and on pull requests. It installs SpaghUI on Ubuntu with Python 3.13, runs
+the [unit tests](spaghui_app/tests), checks JavaScript syntax and exercises
+the [editor in Chromium](scripts/test_editor.py).
+
+The browser opens and serializes the example workflows and tests editing,
+undo, previews, queue controls, MaskPro access, MetaPrompt, MCP Live and
+session recovery. The CPU suite uses no model weights. See the
+[latest test results](https://github.com/orion4d/SpaghUI/actions/workflows/tests.yml)
+for each commit and the [local checks](docs/PUBLISHING.md#checks) for optional
+CUDA tests with your own weights.
+
+The [release workflow](.github/workflows/release.yml) runs manually. After
+the checks pass, it builds the Windows ZIP and SHA-256 checksum for review.
+Each packaged ZIP contains its own generated `MANIFEST.sha256`. Publication
+is a separate step described in the [publishing guide](docs/PUBLISHING.md).
 
 ## Adding a node
 

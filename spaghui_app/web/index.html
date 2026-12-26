@@ -15,6 +15,34 @@
   <script src="/mcp-modes.js" defer></script>
   <script src="/mcp-extender.js" defer></script>
   <script src="/mcp-live.js" defer></script>
+  <script src="/color-picker.js" defer></script>
+  <script src="/node-notes.js" defer></script>
+  <script src="/mcp-menu.js" defer></script>
+  <script src="/node-library.js" defer></script>
+  <script src="/media-preview.js" defer></script>
+  <script src="/model-controls.js" defer></script>
+  <script src="/lora-stack.js" defer></script>
+  <script src="/image-import.js" defer></script>
+  <script src="/workflow-library.js" defer></script>
+  <script src="/workflow-io.js" defer></script>
+  <script src="/workflow-session.js" defer></script>
+  <script src="/run-queue.js" defer></script>
+  <script src="/run-results.js" defer></script>
+  <script src="/run-submission.js" defer></script>
+  <script src="/workflow-restore.js" defer></script>
+  <script src="/graph-ports.js" defer></script>
+  <script src="/graph-wires.js" defer></script>
+  <script src="/node-fields.js" defer></script>
+  <script src="/node-extensions.js" defer></script>
+  <script src="/node-renderer.js" defer></script>
+  <script src="/editor-panels.js" defer></script>
+  <script src="/system-monitor.js" defer></script>
+  <script src="/graph-history.js" defer></script>
+  <script src="/canvas-view.js" defer></script>
+  <script src="/graph-selection.js" defer></script>
+  <script src="/canvas-drag.js" defer></script>
+  <script src="/editor-shortcuts.js" defer></script>
+  <script src="/canvas-drop.js" defer></script>
   <script src="/app.js" defer></script>
   <script src="/custom-nodes-manager.js" defer></script>
   <script src="/model-paths.js" defer></script>
@@ -23,7 +51,7 @@
 </head>
 <body>
   <header class="toolbar">
-    <img class="brand" src="/logonode.svg" width="109" height="42" alt="SpaghUI Node Engine">
+    <img class="brand" src="/logonode.svg" width="118" height="36" alt="SpaghUI">
     <div class="actions">
       <button id="custom-nodes-manager-open" type="button" aria-haspopup="dialog">Manager</button>
       <button id="open" type="button" title="Open workflow file" disabled>Open</button><button id="save" type="button" title="Save workflow" disabled>Save</button>
@@ -140,11 +168,13 @@
           <p id="updates-version">Version…</p>
           <p id="updates-source" class="hint"></p>
           <button type="button" id="updates-check">Check for updates</button>
-          <label class="updates-target-label" for="updates-target">Version</label>
+          <button type="button" id="updates-zip">Choose local ZIP…</button>
+          <label class="updates-target-label" for="updates-target">Version to install</label>
           <select id="updates-target" disabled aria-label="Version to install"></select>
           <button type="button" id="updates-apply" disabled>Install selected version</button>
           <button type="button" id="updates-restart" hidden>Restart SpaghUI</button>
           <p id="updates-message" class="hint" role="status" aria-live="polite"></p>
+          <p id="updates-warning" class="hint" hidden></p>
           <details id="updates-log-details" hidden><summary>Update log</summary><pre id="updates-log"></pre></details>
           <p class="hint">Open workflows are restored after restart. Password fields must be re-entered.</p>
         </div>

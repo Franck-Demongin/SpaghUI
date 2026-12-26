@@ -1190,13 +1190,39 @@ class ModelManager:
                    "load_text_encoder": {"path": "text_encoders"}, "load_vae": {"path": "vae"},
                    "load_lora": {"path": "loras"},
                    "ultimate_sd_upscale": {"upscale_model": "upscale_models"}}
+        mapping["sdxl_upscale"] = {"upscale_model": "upscale_models"}
         mapping["qwen_model_loader"] = {"path": "models"}
         for engine in self.engine_types:
-            mapping[engine] = {"engine": "engine"}
+            mapping[engine] = {"engine": "upscale_models" if engine in {"pytorch", "load_upscale_model"} else "engine"}
         for family in self.families:
             for node_type, fields in family.get("workflow_fields", {}).items():
                 mapping.setdefault(node_type, {}).update(fields)
         return mapping
+
+    def loader_choices(self, kind, folder):
+        """Limit fixed-purpose loaders even when several families share a folder."""
+        groups = {"depth_anything_v2": "Depth Anything V2", "depth_anything_3": "Depth Anything 3",
+                  "video_depth_anything": "Video Depth Anything", "load_controlnet": "SDXL · ControlNet Union"}
+        fixed = {"controlnet_depth": "controlnet_depth_v2", "controlnet_openpose": "controlnet_vitpose",
+                 "controlnet_segmentation": "controlnet_upernet", "load_checkpoint": "sdxl_base_1_0",
+                 "ideogram46_magic_prompt": "magic", "ideogram46_magic_diagnostic": "magic"}
+        dedicated = {"segformer_face_parsing": "face_parsing", "sam31_image": "sam31",
+                     "sam31_interactive": "sam31", "sam31_video": "sam31", "rife": "rife"}
+        separate = {*dedicated.values(), "controlnet", "depth_anything", "video_depth_anything", "sdxl"}
+        choices = []
+        for family in self.families:
+            if kind in dedicated and family["id"] != dedicated[kind]:
+                continue
+            if kind == "load_diffusion_model" and family["id"] in separate:
+                continue
+            for key in family["assets"]:
+                asset = self.assets[key]
+                if asset["folder"] != folder or (kind in fixed and key != fixed[kind]):
+                    continue
+                if kind in groups and asset.get("workflow_group") != groups[kind]:
+                    continue
+                choices.append(key)
+        return list(dict.fromkeys(choices))
 
     def _automatic_birefnet(self, data):
         # Mirror nodes/birefnet/files.py, including legacy root-level weights.
@@ -1230,11 +1256,20 @@ class ModelManager:
             if group := asset.get("workflow_group"):
                 variants.setdefault((folder, group), []).append(aid)
 
+        depth_loaders = {"depth_anything_v2": "Depth Anything V2", "depth_anything_3": "Depth Anything 3",
+                         "video_depth_anything": "Video Depth Anything"}
+        inspect = payload.get("inspect")
+        if inspect is not None and (not isinstance(inspect, str) or not inspect):
+            raise ValueError("Invalid loader id.")
         checked, results, notes = {}, [], set()
         def check(kind, folder, name, directory=None):
             engine = folder == "engine"
             filename = name.replace("\\", "/").split("/")[-1].casefold()
+            choices = self.loader_choices(kind, folder) if not engine and kind != "qwen_model_loader" else []
             aid = exact.get((folder, filename))
+            if aid and choices and aid not in choices:
+                return {"file": name, "folder": folder, "asset": None, "alternatives": choices,
+                        "reason": "This catalogue file belongs to a different loader."}
             auto = kind == "birefnet" and not name
             reason = ""
             size_mismatch = False
@@ -1248,19 +1283,30 @@ class ModelManager:
                         aid = next((k for k, a in self.assets.items() if a["folder"] == folder), None)
                         name = self.assets[aid]["file"] if aid else "BiRefNet (automatic selection)"
                 elif not name:
-                    return {"file": "No file selected", "folder": folder, "asset": None,
+                    item = {"file": "No file selected", "folder": folder, "asset": None,
                             "reason": "Select a model in this loader."}
+                    if kind in depth_loaders:
+                        item["depth_family"] = depth_loaders[kind]
+                    item["alternatives"] = choices
+                    return item
+                elif kind in {"pytorch", "load_upscale_model"}:
+                    try:
+                        path = self.engine_path(kind, name) if self.engine_path else None
+                    except ValueError:
+                        path = None
                 elif engine:
                     path = self.engine_path(kind, name) if self.engine_path else None
                 elif directory is not None:
                     path = directory / folder / name
-                elif kind in {"birefnet", "ultimate_sd_upscale"}:
+                elif kind in {"birefnet", "ultimate_sd_upscale", "sdxl_upscale"}:
                     path = model_paths.resolve_project_model(name, data=data)
-                    if kind == "ultimate_sd_upscale" and not path.is_file():
+                    if kind in {"ultimate_sd_upscale", "sdxl_upscale"} and not path.is_file():
                         path = model_paths.resolve_model(folder, name, data=data)
                 else:
                     path = model_paths.resolve_model(folder, name, data=data)
                 allowed = loader_formats(folder)
+                if kind in depth_loaders:
+                    allowed.update((".pth", ".pt"))
                 if path is not None and not engine and path.suffix.casefold() not in allowed:
                     reason = "This loader does not support the selected file format."
                 elif path is not None:
@@ -1268,7 +1314,10 @@ class ModelManager:
                     if state["state"] in {"installed", "unverified"}:
                         if aid and state["state"] == "unverified":
                             notes.add(f"{name} found. Reference size unknown, contents unverified.")
-                        return None
+                        if not inspect:
+                            return None
+                        return {"file": name, "folder": folder, "asset": aid, "installed": True,
+                                "alternatives": [k for k in choices if k != aid]}
                     if state["state"] == "conflict":
                         size_mismatch = state.get("size_mismatch", False)
                         if size_mismatch:
@@ -1281,7 +1330,9 @@ class ModelManager:
                         reason = "The selected file cannot be read."
             except (OSError, RuntimeError, ValueError, KeyError):
                 reason = "Invalid or inaccessible path. Reselect the file in the loader."
-            if not reason and aid and not auto and (kind == "birefnet" or "/" in name or "\\" in name):
+            depth_group = depth_loaders.get(kind)
+            common_path = aid and name.replace("\\", "/") == self.assets[aid]["file"]
+            if not reason and aid and not auto and not common_path and (kind == "birefnet" or "/" in name or "\\" in name):
                 reason = "The selected path is missing. Reselect the actual file in the loader after installation."
             if directory is not None and not size_mismatch:
                 reason = "This loader uses a custom models root. Check the directory selected in the loader."
@@ -1291,10 +1342,18 @@ class ModelManager:
             if size_mismatch:
                 item["size_mismatch"] = True
             anchor = aid or suggestions.get((folder, filename))
-            if anchor:
+            if choices and anchor and anchor not in choices:
+                anchor = None
+            if depth_group:
+                item["alternatives"] = [k for k in variants.get((folder, depth_group), ()) if k != aid]
+                item["depth_family"] = depth_group
+            elif anchor:
                 group = self.assets[anchor].get("workflow_group")
                 item["alternatives"] = [k for k in variants.get((folder, group), ()) if k != anchor]
-                if not aid:
+                if kind == "controlnet_depth":
+                    # The older ControlNet preprocessor only accepts HF Small.
+                    item["alternatives"] = []
+                elif not aid:
                     item["alternatives"].insert(0, anchor)
                 if kind == "qwen_model_loader":
                     item["alternatives"] = []
@@ -1302,6 +1361,13 @@ class ModelManager:
                     if directory is not None:
                         item["required_path"] = str(directory / folder / name)
                     item["reason"] = reason or f"Qwen Model Loader requires {folder}/{name} directly under a models root."
+            if anchor and not aid and not reason:
+                item["reason"] = "The exact filename is not listed. Review the suggested alternative before applying it."
+            if choices and (inspect or not anchor) and not item.get("fixed_layout"):
+                item["alternatives"] = list(dict.fromkeys(
+                    [k for k in item.get("alternatives", []) if k in choices] + [k for k in choices if k != aid]))
+                if not anchor:
+                    item["reason"] = reason or "No exact catalogue match. Check compatibility before switching."
             return item
 
         for node in nodes:
@@ -1311,6 +1377,8 @@ class ModelManager:
             if not isinstance(params, dict) or not isinstance(kind, str):
                 continue
             nid = str(node.get("id", ""))
+            if inspect and nid != inspect:
+                continue
             dynamic = node.get("connected", [])
             dynamic = dynamic if isinstance(dynamic, list) else []
             if dynamic:
@@ -1343,13 +1411,15 @@ class ModelManager:
                     if not isinstance(rows, list) or any(not isinstance(row, dict)
                             or not isinstance(row.get("name", ""), str) for row in rows):
                         raise ValueError()
+                    if inspect and not rows:
+                        names.append(("", "loras", "stack", 0))
                     for index, row in enumerate(rows):
-                        if row.get("enabled") is False or not row.get("name"):
+                        if row.get("enabled") is False or (not inspect and not row.get("name")):
                             continue
                         strength = row.get("strength", 1)
                         if type(strength) not in (int, float) or not math.isfinite(strength):
                             raise ValueError()
-                        names.append((row["name"], "loras", "stack", index))
+                        names.append((row.get("name", ""), "loras", "stack", index))
                 except (TypeError, ValueError, RecursionError, OverflowError):
                     names.clear()
                     results.append({"node": nid, "file": "Invalid LoRA stack", "folder": "loras",
@@ -1359,8 +1429,6 @@ class ModelManager:
                     if field in dynamic:
                         continue
                     name = params.get(field, "")
-                    if not name and kind == "ultimate_sd_upscale":
-                        continue
                     names.append((name, folder, field, None))
             for original, folder, field, row_index in names:
                 name = original
@@ -1369,12 +1437,14 @@ class ModelManager:
                                     "asset": None, "reason": "Select a file in this loader."})
                     continue
                 name = name.strip()
-                if not name and kind in ("ultimate_sd_upscale", "load_lora"):
+                if not name and not inspect and kind in ("ultimate_sd_upscale", "sdxl_upscale", "load_lora"):
                     continue
-                key = (kind if folder == "engine" or kind == "qwen_model_loader" else "", folder, name, directory)
+                key = (kind, folder, name, directory, row_index if inspect else None)
                 if key not in checked:
                     item = checked[key] = check(kind, folder, name, directory)
                     if item:
+                        if inspect:
+                            item["inspect"] = inspect
                         item["nodes"] = []
                         results.append(item)
                 item = checked[key]
@@ -1412,7 +1482,14 @@ class ModelManager:
         path = Path(state["path"]).resolve()
         value = model_paths.relative_choice(folder, path, data=data)
         # Project-based pickers expect the folder prefix, including BiRefNet.
-        if folder in {"BiRefNet", "upscale_models"}:
+        if item["bindings"][0]["field"] == "engine" and folder == "upscale_models":
+            kind = item["bindings"][0]["type"]
+            if Path(value).is_absolute() or not self.engine_path:
+                raise ValueError("Select this directory in the node properties first.")
+            if Path(value).name != value or self.engine_path(kind, value) != path:
+                value = "upscale_models/" + value
+            resolved = self.engine_path(kind, value)
+        elif folder in {"BiRefNet", "upscale_models"}:
             if not Path(value).is_absolute():
                 value = folder + "/" + value
             elif path.parent == model_paths.MODEL_ROOT.resolve():
