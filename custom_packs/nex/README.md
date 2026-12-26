@@ -40,7 +40,7 @@ Enable ; redémarrage requis), ou ajouter `"nex"` dans `enabled` de
 `data/custom_nodes_manager.json` :
 
 ```json
-{"safeMode": false, "enabled": ["hello_image_info", "nex"], "pendingUninstall": []}
+{"safeMode": false, "enabled": ["nex"], "pendingUninstall": []}
 ```
 
 Vérifier au démarrage : `[Custom Nodes] nex ... [OK]`.

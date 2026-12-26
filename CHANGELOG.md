@@ -13,12 +13,6 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   d'asset du store `data/assets/`), sorties `out`/`out_mask`/`out_width`/`out_height`,
   panneau web (aperçu, nom de fichier seul, dimensions lues en JS, clic pour le
   dialogue Tkinter, glisser-déposer d'image) ; README et 14 tests dédiés.
-- **Custom node local `hello_image_info` (PRD-002, en cours de validation IRL)** :
-  pack natif dans `custom_packs/hello_image_info/` (copie runtime ignorée dans
-  `data/custom_nodes/`) ; entrée image + métadonnées optionnelles, sortie texte
-  JSON (dimensions, pixels, mode/canaux, alpha, stats par canal, ICC,
-  métadonnées parsées) et panneau web dans le nœud ; 5 tests unitaires dédiés.
-
 - **Cadre de travail déterministe du fork** (2026-12-23) : `AGENTS.md`,
   `CONVENTIONS.md`, `GLOSSARY.md`, `STATUS.md`, `BACKLOG.md`, `brain/` (second
   cerveau + skills `documentaliste` et `relecteur`), `docs/` (templates PRD /
@@ -34,6 +28,15 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 - **Modèles partagés ComfyUI** : racine `~/Applications/ComfyUI/models` +
   override `BiRefNet` → `background_removal` via `data/model_paths.json`
   (sans copie de poids), documenté dans le brain.
+
+### Removed
+
+- **PoC custom node `hello_image_info` supprimé (2026-12-26)** : pack
+  `custom_packs/hello_image_info/`, test dédié et copie runtime supprimés
+  (valeur de PoC ponctuel uniquement, remplacé par le pack `nex`) ; PRD-002
+  passé à `abandonné`. Documentation des custom nodes consolidée :
+  `custom_packs/README.md` (index + conventions, packs = petits projets avec
+  README dans leur dossier) et renvoi depuis `docs/README.md`.
 
 ### Changed
 

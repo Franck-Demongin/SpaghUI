@@ -61,17 +61,10 @@
   branche et worktree PR nettoyés. **Pas de PR amont** (décision utilisateur :
   changement minime). Gates : `unittest` 43/43, check statique HTML/CSS, smoke
   serveur worktree, `pr_workflow.py check`, lint brain 0 erreur.
-- **PRD-002 — PoC custom node « Hello Image Info » : en cours (validé
-  2026-12-23, mode autonomie ; validation finale IRL en attente)**
-  (`docs/prds/PRD-002-hello-image-info/`). T01 validé (`afd8445`) : pack Python
-  `custom_packs/hello_image_info/__init__.py` (nœud `hello_image_info`, entrées
-  `image` + `metadata` optionnel, sortie JSON texte, `uses_node_context`), 5 tests
-  dédiés OK. T02 technique OK (en attente IRL) : panneau `web/index.js`,
-  `WEB_MODULES`, README, copie runtime `data/custom_nodes/hello_image_info/`
-  activée dans `data/custom_nodes_manager.json`, smoke serveur 8190 (370 nœuds,
-  pack `[OK]`, web asset servi), évaluation serveur JSON + `ui.image_info` OK ;
-  serveur de test arrêté, `data/server.json` restauré sur 8189. Aucun code cœur
-  modifié. **Le serveur 8189 en cours doit être redémarré pour charger le pack.**
+- **PRD-002 — PoC custom node « Hello Image Info » : abandonné (2026-12-26)** :
+  PoC sans usage réel supprimé (pack `custom_packs/hello_image_info/`, test et
+  copie runtime), PRD-002 passé à `abandonné` — décision utilisateur de
+  simplifier autour du pack `nex` (PRD-003).
 - **PRD-003 — Pack `nex` + nœud `nexLoader` : terminé (validé IRL 2026-12-26)**
   (`custom_packs/nex/` + copie runtime `data/custom_nodes/nex/` activée dans
   `data/custom_nodes_manager.json`). `nex_loader` : champ `source` (text,
@@ -79,18 +72,14 @@
   `out_width`/`out_height`, panneau web (aperçu cliquable → Tkinter,
   glisser-déposer, nom de fichier seul, dimensions en JS). Gates : tests pack
   14/14, cœur 168/168, `check_install.py` OK, lint brain 0 erreur, smoke
-  serveur 8190 OK (372 types). Commits locaux `6c57811` → `7778ede`. Push
-  `origin/main` non fait (accord explicite requis).
+  serveur 8190 OK (372 types). Commits `6c57811` → `7563446`, poussés sur
+  `origin/main`. Custom nodes documentés : `custom_packs/README.md` + README de
+  chaque pack (`docs/README.md` renvoie vers l'index).
 - Points bloquants : aucun.
 
 ## Prochaine action
 
-1. **PRD-002 — tests IRL utilisateur** : redémarrer le serveur du workspace
-   (`bash scripts/lancer_linux.sh` / `uv run bash scripts/lancer_linux.sh`) pour
-   charger le pack `hello_image_info`, puis tester `Load Image` → `Hello Image
-   Info` (image + `out_metadata` optionnel) → `Show Text` : panneau dans le nœud,
-   JSON complet. Rendre compte pour valider/clore le PRD-002.
-2. Ensuite, sur accord explicite : lancer l'**ETUDE-001 — Support NVFP4 pour
+1. Sur accord explicite : lancer l'**ETUDE-001 — Support NVFP4 pour
    FIBO 2.0** (faisabilité : shapes packées, adaptateur de projection, budget
    DynamicVRAM, qualité vs INT8 ConvRot, tests sans GPU + benchmark borné).
 
@@ -99,8 +88,7 @@
 | Réf | Titre | État | Branche / commit | Dernière maj |
 |---|---|---|---|---|
 | PRD-001 | Finitions UI minimales | terminé (validé, poussé sur `origin/main`, pas de PR amont) | `main` · merge `2cec99d` (code `c21c70b`, `7a9d7ea`) | 2026-12-23 |
-| PRD-002 | PoC custom node « Hello Image Info » | en cours (T01 validé, T02 technique OK, IRL en attente) | `main` · `afd8445` + commit T02 (local, sans PR amont) | 2026-12-23 |
-| PRD-003 | Pack `nex` + nœud `nexLoader` (source MCP) | terminé (validé IRL 2026-12-26) | `main` · `6c57811` → `7778ede` (local, non poussé) | 2026-12-26 |
+| PRD-003 | Pack `nex` + nœud `nexLoader` (source MCP) | terminé (validé IRL 2026-12-26) | `main` · `6c57811` → `7563446` (poussé `origin/main`) | 2026-12-26 |
 
 ## Comment reprendre
 

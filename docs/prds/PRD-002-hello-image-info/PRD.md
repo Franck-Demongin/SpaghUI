@@ -2,7 +2,7 @@
 
 - Référence : PRD-002
 - Nature : `feat` (destination : `docs/prds/`) — fonctionnalité locale du fork
-- État : en cours
+- État : abandonné (PoC supprimé le 2026-12-26)
 - Date d'ouverture : 2026-12-23
 - Validé par l'utilisateur le : 2026-12-23 (tickets validés + mode autonomie explicitement accordé ; validation finale du PRD après tests IRL)
 - Branche : aucune branche PR ; implémentation directe sur `main` locale (pas de worktree, pas de PR amont)
@@ -11,8 +11,12 @@
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 >
 > **Gate PRD (C-003)** : validé le 2026-12-23 par l'utilisateur (tickets
-> validés, mode autonomie explicitement accordé pour ce PRD). La validation
-> finale du PRD reste à confirmer après les tests IRL.
+> validés, mode autonomie explicitement accordé pour ce PRD).
+>
+> **Abandonné le 2026-12-26 (décision utilisateur)** : le PoC « Hello Image
+> Info » n'avait qu'une valeur de test ponctuel et n'est pas utilisé ; pack
+> `custom_packs/hello_image_info/`, test et copie runtime supprimés. L'historique
+> du dossier reste comme trace.
 
 ## 1. Contexte et objectif
 
@@ -147,6 +151,7 @@ Faits observés (code) :
 ## 7. Validation et clôture
 
 Implémentation technique terminée le 2026-12-23 (T01 `afd8445`, T02 ci-dessous) ;
-tests unitaires, smoke serveur et évaluation en processus OK. **Validation finale
-du PRD en attente des tests IRL utilisateur** (panneau dans le navigateur, image
-réelle avec métadonnées) — le PRD reste `en cours`.
+tests unitaires, smoke serveur et évaluation en processus OK. Validation IRL
+jamais réalisée : **PoC abandonné et supprimé le 2026-12-26** (décision
+utilisateur — valeur de test ponctuel seulement, remplacé par le pack `nex` /
+`nexLoader`, PRD-003).
