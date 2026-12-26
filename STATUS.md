@@ -3,7 +3,8 @@
 > **Point de reprise unique du projet.** Protocole : `AGENTS.md` (§ Organisation
 > du travail) et `docs/PROCESS.md`. Vivier d'idées : `BACKLOG.md`. Conventions :
 > `CONVENTIONS.md` (lire avant toute modification de code). Dernière mise à jour :
-> 2026-12-23 (agent — initiation du cadre, setup git/fork, PRD-001 terminé, PRD-002 en brouillon).
+> 2026-12-26 (agent — synchronisation amont SpaghUI 0.1.8 poussée sur `origin/main`,
+> PRD-002 en attente de tests IRL).
 >
 > **Règle de minceur** : ce fichier reste ≤ ~150 lignes. Détail et historique :
 > dossiers PRD/études, `CHANGELOG.md`, `git log`.
@@ -29,8 +30,14 @@
   `/home/franck/Applications/ComfyUI/models` + override `BiRefNet` →
   `.../background_removal` (`data/model_paths.json`). Voir
   `brain/notes/modeles-partages-comfyui.md`.
-- **Gates** : `unittest` 43/43 OK ; `check_install.py --mode cuda --require-cuda`
-  OK (369 nœuds, kernel INT8 ConvRot OK, CUDA 13.2, RTX 5080 Laptop) ; lint brain
+- **Synchronisation amont 0.1.8 (2026-12-26)** : `upstream/main` (`aa658f3`, tag
+  `0.1.8`, 85 commits) fusionné dans `main` (`263a4ad`, aucun conflit, sauvegarde
+  locale `pre-upstream-0.1.8`) puis poussé sur `origin/main` (+ tag `0.1.8`).
+  Aucune dépendance modifiée (pins torch `2.16.0+cu132` conservés, pas de
+  `uv sync`). Le serveur en cours doit être redémarré pour charger les nouveaux
+  nœuds.
+- **Gates** : `unittest` 168/168 OK ; `check_install.py --mode cuda --require-cuda`
+  OK (370 nœuds, kernel INT8 ConvRot OK, CUDA 13.2, RTX 5080 Laptop) ; lint brain
   0 erreur. `tesseract` absent du PATH (OCR indisponible, non bloquant).
 - **Règle C-010 (2026-12-23)** : après chaque commit sur une branche de travail
   `feat/*`/`fix/*` du worktree PR, intégration locale obligatoire dans `main`

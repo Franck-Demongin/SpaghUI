@@ -31,6 +31,15 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Changed
 
+- **Synchronisation amont SpaghUI 0.1.8 (2026-12-26)** : fusion de
+  `upstream/main` (`aa658f3`, tag `0.1.8`, 85 commits : nœuds ERNIE-Image,
+  Kandinsky ImageSR 2.0, guides d'installation/ développement, tests) dans
+  `main` local (`263a4ad`) puis push sur `origin/main`. Aucun conflit, aucune
+  dépendance modifiée (`requirements.txt` et pins torch `2.16.0+cu132`
+  inchangés, pas de `uv sync`). Tag local de sauvegarde
+  `pre-upstream-0.1.8`. Gates : `unittest` 168/168, `check_install.py` OK
+  (370 nœuds), lint brain 0 erreur.
+
 - **Intégration locale automatique dans `main` (C-010, 2026-12-23)** : chaque
   commit d'une branche de travail du worktree PR est fusionné `--no-ff` dans
   `main` local via `pr_workflow.py sync-main` (sans push) ; PRD-001 intégré par
