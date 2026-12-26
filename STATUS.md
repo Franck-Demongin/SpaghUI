@@ -4,7 +4,7 @@
 > du travail) et `docs/PROCESS.md`. Vivier d'idées : `BACKLOG.md`. Conventions :
 > `CONVENTIONS.md` (lire avant toute modification de code). Dernière mise à jour :
 > 2026-12-26 (agent — synchronisation amont SpaghUI 0.1.8 poussée sur `origin/main`,
-> PRD-002 en attente de tests IRL).
+> PRD-003 cadré/validé, PRD-002 en attente de tests IRL).
 >
 > **Règle de minceur** : ce fichier reste ≤ ~150 lignes. Détail et historique :
 > dossiers PRD/études, `CHANGELOG.md`, `git log`.
@@ -81,7 +81,10 @@
    charger le pack `hello_image_info`, puis tester `Load Image` → `Hello Image
    Info` (image + `out_metadata` optionnel) → `Show Text` : panneau dans le nœud,
    JSON complet. Rendre compte pour valider/clore le PRD-002.
-2. Ensuite, sur accord explicite : lancer l'**ETUDE-001 — Support NVFP4 pour
+2. Ensuite, sur accord explicite : exécuter le **PRD-003 — pack `nex` +
+   `nexLoader`** (validé 2026-12-26, tickets T01–T03 `à faire`,
+   `docs/prds/PRD-003-nex-loader/`).
+3. Puis, sur accord explicite : lancer l'**ETUDE-001 — Support NVFP4 pour
    FIBO 2.0** (faisabilité : shapes packées, adaptateur de projection, budget
    DynamicVRAM, qualité vs INT8 ConvRot, tests sans GPU + benchmark borné).
 
@@ -91,6 +94,7 @@
 |---|---|---|---|---|
 | PRD-001 | Finitions UI minimales | terminé (validé, poussé sur `origin/main`, pas de PR amont) | `main` · merge `2cec99d` (code `c21c70b`, `7a9d7ea`) | 2026-12-23 |
 | PRD-002 | PoC custom node « Hello Image Info » | en cours (T01 validé, T02 technique OK, IRL en attente) | `main` · `afd8445` + commit T02 (local, sans PR amont) | 2026-12-23 |
+| PRD-003 | Pack `nex` + nœud `nexLoader` (source MCP) | validé (tickets `à faire`) | `main` · cadrage seulement | 2026-12-26 |
 
 ## Comment reprendre
 
