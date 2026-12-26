@@ -40,6 +40,12 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Changed
 
+- **Workflows personnels déplacés dans `workflow/Local/` (C-011)** : copies
+  fork-local des workflows FIBO2 (`Edit (local)`, `Text to Image (local)`,
+  chemins VAE relatifs, `cacheId` retiré) commitées sur `main` ; les fichiers
+  amont `workflow/FIBO2/` sont restaurés intacts pour éviter tout conflit à la
+  synchro amont.
+
 - **Structure du pack `nex` (2026-12-26)** : un sous-dossier par nœud
   (`custom_packs/nex/nex_loader/` avec `__init__.py` + `README.md`), panneau web
   dans `custom_packs/nex/web/nex_loader/index.js`, `__init__.py` du pack réduit

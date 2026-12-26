@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "nodes": [
+    {
+      "id": "dit",
+      "type": "load_diffusion_model",
+      "x": 0,
+      "y": 0,
+      "params": {
+        "path": "fibo2_dev_int8_convrot.safetensors",
+        "vram_budget": 0,
+        "ram_budget": 0,
+        "memory_mode": "dynamic"
+      },
+      "inputs": {},
+      "width": 395
+    },
+    {
+      "id": "text",
+      "type": "load_text_encoder",
+      "x": 0,
+      "y": 300,
+      "params": {
+        "path": "qwen3vl_4b_int8_convrot.safetensors",
+        "vram_budget": 0,
+        "ram_budget": 0,
+        "memory_mode": "dynamic"
+      },
+      "inputs": {},
+      "width": 395
+    },
+    {
+      "id": "vae",
+      "type": "load_vae",
+      "x": 0,
+      "y": 600,
+      "params": {
+        "path": "flux2_ae.safetensors",
+        "vram_budget": 0,
+        "ram_budget": 0,
+        "memory_mode": "dynamic"
+      },
+      "inputs": {},
+      "width": 395
+    },
+    {
+      "id": "seed",
+      "type": "seed",
+      "x": 108,
+      "y": 882,
+      "params": {
+        "seed": 42,
+        "seed_mode": "fixed"
+      },
+      "inputs": {},
+      "width": 290
+    },
+    {
+      "id": "gen",
+      "type": "fibo2_dev",
+      "x": 465,
+      "y": 220,
+      "params": {
+        "prompt": "Change the background to a sunlit garden. Keep the main subject, its colors and the framing unchanged.",
+        "size_mode": "reference",
+        "width": 1024,
+        "height": 1024,
+        "seed": 42,
+        "negative": "",
+        "steps": 50,
+        "cfg": 5
+      },
+      "inputs": {
+        "image1": "90d018cf-e19c-4dd7-8dc2-7ae4dc961834",
+        "dit": "dit",
+        "encoder": "text",
+        "vae": "vae",
+        "seed": "seed"
+      },
+      "width": 520
+    },
+    {
+      "id": "preview",
+      "type": "output",
+      "x": 1062,
+      "y": 126,
+      "params": {},
+      "inputs": {
+        "image": "gen"
+      },
+      "width": 630,
+      "previewHeight": 234
+    },
+    {
+      "id": "save",
+      "type": "save_image",
+      "x": 1062,
+      "y": 522,
+      "params": {
+        "prefix": "",
+        "filename": "FIBO_2",
+        "subfolder": "FIBO 2.0",
+        "naming": "increment",
+        "format": "PNG",
+        "quality": 92
+      },
+      "inputs": {
+        "image": "gen"
+      },
+      "width": 330
+    },
+    {
+      "id": "90d018cf-e19c-4dd7-8dc2-7ae4dc961834",
+      "type": "nex_loader",
+      "x": -306,
+      "y": 18,
+      "params": {
+        "source": "c4e870d358d64ce677e958c156d0e3fba466993d8e915fc81c5dc64937a9b696",
+        "label": "des.png"
+      },
+      "inputs": {}
+    }
+  ],
+  "groups": []
+}

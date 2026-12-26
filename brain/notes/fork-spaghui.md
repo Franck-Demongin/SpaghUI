@@ -28,6 +28,10 @@ de diffusion natif, voir [scripts-installation](scripts-installation-linux.md),
 
 ## Règles locales
 
+- Workflows personnels : jamais dans les fichiers amont `workflow/FIBO2/...` ;
+  copie fork-local dans `workflow/Local/` (voir `CONVENTIONS.md` C-011) pour
+  survivre à `git merge upstream/main` (chemins modèles relatifs, assets
+  `data/assets/` non versionnés).
 - Custom nodes maison : pack `nex` (`custom_packs/nex/`, préfixe `nex_`), voir
   [nex-loader](nex-loader.md). Chaque pack est un petit projet autonome
   (`custom_packs/<pack>/README.md`, index dans `custom_packs/README.md`) ;

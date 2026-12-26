@@ -32,6 +32,8 @@
   bloquant).
 - **Workflow PR amont** : `brain/notes/procedure-pr-amont.md` + skill
   `upstream-pr` (`pr_workflow.py status|start|check|sync-main|cleanup`).
+- **Workflows perso** : `workflow/Local/FIBO2/` (C-011), fichiers amont
+  `workflow/FIBO2/` intacts.
 - **Points bloquants** : aucun.
 
 ## Prochaine action

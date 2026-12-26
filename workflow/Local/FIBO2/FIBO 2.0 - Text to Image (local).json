@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "nodes": [
+    {
+      "id": "dit",
+      "type": "load_diffusion_model",
+      "x": -252,
+      "y": -126,
+      "params": {
+        "path": "fibo2_dev_int8_convrot.safetensors",
+        "vram_budget": 0,
+        "ram_budget": 0,
+        "memory_mode": "dynamic"
+      },
+      "inputs": {},
+      "width": 395
+    },
+    {
+      "id": "text",
+      "type": "load_text_encoder",
+      "x": -252,
+      "y": 162,
+      "params": {
+        "path": "qwen3vl_4b_int8_convrot.safetensors",
+        "vram_budget": 0,
+        "ram_budget": 0,
+        "memory_mode": "dynamic"
+      },
+      "inputs": {},
+      "width": 395
+    },
+    {
+      "id": "vae",
+      "type": "load_vae",
+      "x": -252,
+      "y": 450,
+      "params": {
+        "path": "flux2_ae.safetensors",
+        "vram_budget": 0,
+        "ram_budget": 0,
+        "memory_mode": "dynamic"
+      },
+      "inputs": {},
+      "width": 395
+    },
+    {
+      "id": "seed",
+      "type": "seed",
+      "x": -144,
+      "y": 1080,
+      "params": {
+        "seed": 222222,
+        "seed_mode": "fixed"
+      },
+      "inputs": {},
+      "width": 290
+    },
+    {
+      "id": "gen",
+      "type": "fibo2_dev",
+      "x": 360,
+      "y": 162,
+      "params": {
+        "prompt": "{\n  \"short_description\": \"A portrait Christmas magazine-cover poster featuring a fluffy ginger-orange cat dressed as Santa Claus presenting a wrapped gift in the foreground, with a snowy French Alpine village behind it at blue-hour twilight and elegant editorial typography at the top.\",\n  \"objects\": [\n    {\n      \"description\": \"A charming fluffy ginger-orange cat dressed as Santa Claus, wearing a deep-red velvet Santa coat with soft white fur trim and a slightly oversized Santa hat\",\n      \"location\": \"central foreground\",\n      \"relative_size\": \"large, undeniable focal point, occupying the middle third of the poster\",\n      \"pose\": \"sitting upright, presenting a wrapped Christmas gift towards the viewer with both front paws\",\n      \"expression\": \"warm, playful and slightly mischievous, looking directly at the viewer\",\n      \"action\": \"gently offering the gift\",\n      \"clothing\": \"traditional deep-red velvet Santa outfit with soft white fur trim and a slightly oversized Santa hat\",\n      \"orientation\": \"facing the viewer\",\n      \"shape_and_color\": \"ginger-orange fur, deep festive red velvet, white fur trim\",\n      \"texture\": \"soft fluffy fur, rich tactile velvet, soft fur trim\",\n      \"relationship\": \"the undeniable focal point, positioned in front of the Alpine village and below the headline\"\n    },\n    {\n      \"description\": \"A beautifully wrapped Christmas gift in elegant festive paper with a simple ribbon\",\n      \"location\": \"held in the cat's front paws, lower center foreground\",\n      \"relative_size\": \"medium, tangible and clearly visible\",\n      \"pose\": \"held out towards the viewer\",\n      \"action\": \"presented by the cat\",\n      \"shape_and_color\": \"neatly wrapped parcel in refined festive paper with a simple ribbon, harmonizing with the red, ivory and muted pine-green palette\",\n      \"texture\": \"crisp paper, soft ribbon\",\n      \"relationship\": \"held by the cat's paws, connecting the cat to the viewer\"\n    },\n    {\n      \"description\": \"A picturesque traditional French Alpine village covered in fresh snow with wooden chalets, stone houses, steep snow-covered roofs, warm glowing windows and distant snow-covered mountain peaks\",\n      \"location\": \"background, behind the cat\",\n      \"relative_size\": \"smaller, secondary to the main character, more visible in this slightly wider framing\",\n      \"shape_and_color\": \"natural Alpine wood tones, stone, cool blue-hour snow white, warm amber window light, subtle muted pine green\",\n      \"texture\": \"snow-dusted roofs, timber, stone, gently falling snow\",\n      \"relationship\": \"softened by atmospheric perspective behind the cat, establishing the location without competing for attention\"\n    }\n  ],\n  \"background_setting\": \"Snowy French Alpine village with chalets, stone houses and distant snow-covered mountain peaks at blue-hour twilight, gentle falling snow and soft cool winter mist\",\n  \"lighting\": {\n    \"conditions\": \"Cool blue-hour twilight ambient light with warm golden glow from village windows and subtle snow highlights\",\n    \"direction\": \"soft cool dusk key light from the upper right on the cat, warm window bounce fill on the left\",\n    \"shadows\": \"soft cool blue shadows with delicate depth\"\n  },\n  \"aesthetics\": {\n    \"composition\": \"Portrait A4 magazine-cover layout with generous negative space: main headline prominently at the very top, subtitle discreetly below it, cat in central foreground framed slightly wider to show more of the village, gift at lower center, Alpine village softened in the background; clear visual hierarchy and breathing room\",\n    \"color_scheme\": \"harmonious Christmas palette of warm ginger orange, deep festive red, snow white, soft ivory, natural Alpine wood tones and subtle muted pine green accents, balanced by cool blue-hour twilight tones\",\n    \"mood_atmosphere\": \"magical blue-hour winter atmosphere, warm, inviting, refined, charming and memorable\"\n  },\n  \"photographic_characteristics\": {\n    \"depth_of_field\": \"shallow depth of field with the cat sharp and the village softly softened\",\n    \"focus\": \"crisp on the cat's face, ginger fur and the gift\",\n    \"camera_angle\": \"eye-level portrait view\",\n    \"lens_focal_length\": \"85mm portrait\"\n  },\n  \"style_medium\": \"contemporary editorial illustration, high-end character illustration for a magazine cover\",\n  \"context\": \"Christmas magazine cover poster with refined typography and professional editorial art direction\",\n  \"artistic_style\": \"rich tactile textures, beautifully rendered ginger fur, delicate lighting, sophisticated color grading, clean uncluttered design with generous negative space and no unnecessary ornaments\",\n  \"text_render\": [\n    {\n      \"text\": \"Le Chat vous souhaite un joyeux Noël\"\n    },\n    {\n      \"text\": \"Mistral 5 nano\"\n    }\n  ]\n}",
+        "size_mode": "reference",
+        "width": 1024,
+        "height": 1024,
+        "seed": 42,
+        "negative": "",
+        "steps": 50,
+        "cfg": 5
+      },
+      "inputs": {
+        "dit": "dit",
+        "encoder": "text",
+        "vae": "vae",
+        "width": {
+          "node": "4ca1ce8b-c66f-46d4-98bf-cfd8d871a350",
+          "port": "out_width"
+        },
+        "height": {
+          "node": "4ca1ce8b-c66f-46d4-98bf-cfd8d871a350",
+          "port": "out_height"
+        },
+        "seed": "seed"
+      },
+      "width": 433,
+      "height": 640
+    },
+    {
+      "id": "preview",
+      "type": "output",
+      "x": 864,
+      "y": 846,
+      "params": {},
+      "inputs": {
+        "image": "gen"
+      },
+      "width": 464,
+      "previewHeight": 292
+    },
+    {
+      "id": "save",
+      "type": "save_image",
+      "x": 468,
+      "y": 954,
+      "params": {
+        "prefix": "",
+        "filename": "FIBO_2",
+        "subfolder": "FIBO 2.0",
+        "naming": "increment",
+        "format": "PNG",
+        "quality": 92
+      },
+      "inputs": {},
+      "width": 330
+    },
+    {
+      "id": "4ca1ce8b-c66f-46d4-98bf-cfd8d871a350",
+      "type": "resolution_calc",
+      "x": -198,
+      "y": 738,
+      "params": {
+        "megapixels": "1.6",
+        "aspect_ratio": "16:9",
+        "divisible_by": 64,
+        "custom_ratio": true,
+        "custom_aspect_ratio": "210:297"
+      },
+      "inputs": {}
+    }
+  ],
+  "groups": []
+}

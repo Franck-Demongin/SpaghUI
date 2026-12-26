@@ -228,6 +228,28 @@
   que `main` contient le commit).
 - Statut : active
 
+## C-011 — Workflows amont intacts ; workflows personnels dans `workflow/Local/`
+
+- Date / Origine : 2026-12-26 — sauvegardes d'app dans
+  `workflow/FIBO2/FIBO 2.0 - Dev - Edit.json` et `Text to Image.json` (hash
+  d'asset local, chemin absolu machine, prompt de test) risquant conflit/perte
+  à la prochaine synchro amont.
+- Règle : ne **jamais modifier** les fichiers de workflow suivis de l'amont
+  (`workflow/<dossier amont>/*.json`). Tout workflow personnalisé du fork vit
+  dans `workflow/Local/<dossier>/`, suivi sur `main` fork uniquement, avec un nom
+  distinct des fichiers amont ; y utiliser des chemins de modèles relatifs
+  (`flux2_ae.safetensors`, résolus via `data/model_paths.json`) et non des
+  chemins absolus machine. Les assets `data/assets/` restent ignorés : un
+  workflow `nexLoader` qui référence un hash d'asset n'est portable que sur la
+  machine qui possède ce store (`source: "demo"` pour un exemple partageable).
+  En cas de modif accidentelle d'un workflow amont : copier vers
+  `workflow/Local/`, puis `git restore` le fichier amont avant commit.
+- Pourquoi : `git merge upstream/main` ne touche jamais des fichiers absents de
+  l'amont ; les workflows perso survivent aux mises à jour sans conflit.
+- Application : jugement + checklist (`git status` avant synchro amont : aucun
+  fichier `workflow/` amont modifié).
+- Statut : active
+
 ---
 
 ## Règles retirées / migrées
