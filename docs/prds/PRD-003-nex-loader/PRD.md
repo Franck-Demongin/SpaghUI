@@ -76,9 +76,10 @@ Faits observés (code + brain) :
      d'origine (`label`, sans le chemin) est conservé dans le paramètre interne
      `params.label` uniquement pour l'affichage du panneau (non déclaré, non
      exposé comme champ MCP) ;
-   - sorties **v1** : `out` (Image), `out_width` (number), `out_height`
-     (number) ; les autres sorties de `Load Image` (`out_name`, `out_folder`,
-     `out_metadata`, `out_mask`) sont reportées au backlog v2 ;
+   - sorties **v1** : `out` (Image), `out_mask` (Mask = canal alpha ou blanc
+     opaque, comme `Load Image`), `out_width` (number), `out_height` (number) ;
+     les autres sorties de `Load Image` (`out_name`, `out_folder`,
+     `out_metadata`) sont reportées au backlog v2 ;
    - `uses_node_context=True` : sauvegarde de `{width, height}` (et source) dans
      le contexte nœud pour l'affichage des dimensions dans le panneau ;
    - logique de décodage réutilisée (`nodes.source.load_asset`, `imaging`,
@@ -145,7 +146,7 @@ Faits observés (code + brain) :
 |---|---|---|
 | Script de synchronisation `custom_packs/` → `data/custom_nodes/` (mutualisé avec `hello_image_info`) | reporté | déjà noté au PRD-002 ; à évaluer si le pack `nex` accumule des nœuds |
 | Découverte des assets (hashes disponibles) via MCP | reporté | aujourd'hui l'agent obtient le hash depuis `source` courant ou l'utilisateur ; un outil/listing MCP serait un ajout cœur, hors périmètre |
-| Sorties `Load Image` complètes (`out_name`, `out_folder`, `out_metadata`, `out_mask`) | reporté v2 | décision utilisateur : v1 = `out`, `out_width`, `out_height` suffisent |
+| Sorties `Load Image` complètes (`out_name`, `out_folder`, `out_metadata`) | reporté v2 | décision utilisateur : v1 = `out`, `out_mask`, `out_width`, `out_height` |
 | Support des vidéos/audios dans `nex_loader` | reporté | hors objectif image ; futurs nœuds `nex_*` dédiés |
 | Galerie multi-images / lot dans un seul nœud | reporté | à réévaluer après usage MCP réel |
 
@@ -156,7 +157,7 @@ Faits observés (code + brain) :
 | 1 | Nommage pack/nœud | tranché (validé utilisateur) | pack `nex` (`custom_packs/nex/`), ID `nex_loader`, nom affiché `nexLoader`, préfixe `nex_` imposé à tous les futurs nœuds du pack | 2026-12-26 |
 | 2 | Sémantique de `source` | tranché (validé utilisateur) | `"demo"` ou hash d'asset (64 hex) du store `data/assets/` ; aucune autre valeur ; pas de dossier d'entrées séparé | 2026-12-26 |
 | 3 | Champs | tranché (validé utilisateur) | `source` seul (text, requis, défaut `"demo"`) ; pas de champ `label` éditable ; nom de fichier conservé dans un champ caché `label` (`hidden: True`, refusé par `mcpCanSet`) pour l'affichage seulement | 2026-12-26 |
-| 4 | Sorties v1 | tranché (validé utilisateur) | `out` (Image), `out_width` (number), `out_height` (number) ; le reste des sorties de `Load Image` est reporté v2 | 2026-12-26 |
+| 4 | Sorties v1 | tranché (validé utilisateur) | `out` (Image), `out_mask` (Mask, canal alpha/blanc opaque comme `Load Image`), `out_width`, `out_height` ; `out_name`/`out_folder`/`out_metadata` reportés v2 | 2026-12-26 |
 | 5 | Sélecteur Tkinter | tranché (validé utilisateur) | bouton **Browse…** → `POST /api/assets/pick` (dialogue Tk mode `image` du cœur) → store d'assets → `source` = hash ; aucune route custom | 2026-12-26 |
 | 6 | Panneau web | tranché (validé utilisateur) | aperçu image + nom de fichier seul (pas le chemin) + dimensions (`width × height`) + bouton Browse… | 2026-12-26 |
 | 7 | Branche d'implémentation | tranché (validé utilisateur) | implémentation directe sur `main` locale (précédent PRD-002), sans PR amont | 2026-12-26 |

@@ -85,3 +85,12 @@ nœud), pas de doublon (le constat MCP dans `fibo2-prompt-vgl` renvoie à la
 nouvelle note), aucune contradiction, intégration liée des deux côtés, utilité
 actionnable, summary fidèle, traçabilité vers `raw/2026-12-26-nex-loader.md`
 avec limites. Aucun bloquant ; `lint.py` 0 erreur.
+
+## [2026-12-26] ingest | nexLoader — ajustements IRL (dimensions, dépôt, masque)
+
+Retours d'usage utilisateur : dimensions lues côté navigateur (`naturalWidth`/
+`naturalHeight`), clic sur l'aperçu pour le dialogue Tkinter, zone de
+glisser-déposer (`POST /api/assets`) et suppression du bouton Browse, sortie
+`out_mask` alignée sur `Load Image` (`alpha_channel` ou blanc opaque). Nouvelle
+source brute `raw/2026-12-26-nex-loader-ajustements-irl.md` ; note
+`nex-loader.md` mise à jour ; `index.py` régénéré.

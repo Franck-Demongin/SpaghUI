@@ -9,6 +9,9 @@ from __future__ import annotations
 
 import re
 
+from PIL import Image
+
+from color_models import alpha_channel
 from nodes import Node
 from nodes.source import DEMO, load_asset
 
@@ -32,15 +35,20 @@ def process(params, *, node_context=None):
         except ValueError as exc:
             raise ValueError("The selected image is missing from the local asset store. "
                              "Import it again with Browse….") from exc
+    mask = alpha_channel(image)
+    if mask is None:
+        mask = Image.new("L", image.size, 255)
     if node_context is not None:
         node_context.save({"source": source, "width": image.width, "height": image.height})
-    return {"out": image, "out_width": image.width, "out_height": image.height}
+    return {"out": image, "out_mask": mask,
+            "out_width": image.width, "out_height": image.height}
 
 
 NODE = Node(
     "nexLoader", "▧", "Input and Output", process,
     ports=(),
-    outputs=(("out", "Image"), ("out_width", "Width"), ("out_height", "Height")),
+    outputs=(("out", "Image"), ("out_mask", "Mask"), ("out_width", "Width"),
+             ("out_height", "Height")),
     output_types={"out_width": "number", "out_height": "number"},
     fields={
         "source": {"kind": "text", "label": "Source", "default": "demo",

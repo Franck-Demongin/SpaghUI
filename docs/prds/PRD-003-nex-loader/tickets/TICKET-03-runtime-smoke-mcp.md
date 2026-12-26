@@ -96,6 +96,10 @@ Hors périmètre : modification du cœur, PR amont, publication registry.
   l'aperçu reste cliquable (dialogue Tkinter) et le nœud est une **zone de
 dépôt** pour glisser-déposer une image (`POST /api/assets`, `dragenter/over/
   leave/drop` avec `stopPropagation` pour ne pas déclencher le drop du canvas).
+- **Ajout IRL (2026-12-26)** : sortie `out_mask` ajoutée comme dans
+  `nodes/source/__init__.py` (`alpha_channel` ou `Image.new("L", size, 255)`),
+  libellé « Mask » ; tests alpha/opaque/démo ajoutés (`custom_packs/tests`
+  14/14 OK).
 - **Reste à faire (utilisateur)** : redémarrer le serveur 8189, puis recette
   MCP navigateur (`inspect_tab`/`describe_node`/`edit_tab`/`run_tab`/
   `undo_edit`) sur un workflow `nexLoader` → `Preview Image`.

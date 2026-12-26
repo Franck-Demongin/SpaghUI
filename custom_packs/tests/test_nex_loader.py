@@ -49,6 +49,29 @@ class NexLoaderTests(unittest.TestCase):
         self.assertEqual((result["out_width"], result["out_height"]), (320, 200))
         self.assertEqual(result["out"].getpixel((0, 0)), (12, 34, 56))
 
+    def test_mask_from_alpha_channel(self):
+        buffer = io.BytesIO()
+        Image.new("RGBA", (40, 30), (10, 20, 30, 128)).save(buffer, format="PNG")
+        with tempfile.TemporaryDirectory() as folder:
+            with mock.patch.object(source_nodes, "ASSETS", Path(folder)):
+                stored = source_nodes.store_asset(buffer.getvalue())
+                result = process({"source": stored["asset"]})
+        mask = result["out_mask"]
+        self.assertEqual(mask.mode, "L")
+        self.assertEqual(mask.size, (40, 30))
+        self.assertEqual(mask.getextrema(), (128, 128))
+
+    def test_mask_opaque_image(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with mock.patch.object(source_nodes, "ASSETS", Path(folder)):
+                stored = source_nodes.store_asset(_png(24, 16, (5, 6, 7)))
+                result = process({"source": stored["asset"]})
+        self.assertEqual(result["out_mask"].mode, "L")
+        self.assertEqual(result["out_mask"].getextrema(), (255, 255))
+        demo = process({})["out_mask"]
+        self.assertEqual(demo.size, source_nodes.DEMO.size)
+        self.assertEqual(demo.mode, "L")
+
     def test_missing_asset_rejected(self):
         with mock.patch.object(source_nodes, "ASSETS", Path(tempfile.gettempdir()) / "nex-missing"):
             with self.assertRaisesRegex(ValueError, "missing"):
@@ -79,10 +102,11 @@ class NexLoaderTests(unittest.TestCase):
         self.assertEqual(definition["fields"]["source"]["kind"], "text")
         self.assertEqual(definition["fields"]["source"]["default"], "demo")
         self.assertTrue(definition["fields"]["label"]["hidden"])
-        self.assertEqual(set(definition["outputs"][i][0] for i in range(3)),
-                         {"out", "out_width", "out_height"})
+        self.assertEqual({key for key, _ in definition["outputs"]},
+                         {"out", "out_mask", "out_width", "out_height"})
         self.assertEqual(definition["outputTypes"],
-                         {"out": "image", "out_width": "number", "out_height": "number"})
+                         {"out": "image", "out_mask": "image",
+                          "out_width": "number", "out_height": "number"})
 
 
 if __name__ == "__main__":

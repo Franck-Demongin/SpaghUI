@@ -1,11 +1,11 @@
 ---
 type: entity
 title: Pack nex et nœud nexLoader (source d'image via MCP)
-summary: Pack custom nex_* et nœud nexLoader : source d'image modifiable par MCP, Browse Tk.
+summary: Pack nex_* et nexLoader : source d'image modifiable par MCP, dépôt/clic, masque alpha.
 tags: [custom-node, mcp, nex, load-image, pack]
 created: 2026-12-26
 updated: 2026-12-26
-sources: [raw/2026-12-26-nex-loader.md]
+sources: [raw/2026-12-26-nex-loader.md, raw/2026-12-26-nex-loader-ajustements-irl.md]
 ---
 
 # Pack nex et nœud nexLoader (source d'image via MCP)
@@ -33,21 +33,23 @@ le constat initial du blocage MCP.
 - Valeurs : `"demo"` (image d'exemple) ou hash d'asset `[a-f0-9]{64}` du store
   `data/assets/` (chargé par `nodes.source.load_asset`) ; toute autre valeur
   échoue avec un message explicite.
-- Sorties v1 : `out` (Image), `out_width`, `out_height` (le reste de
-  `Load Image` est reporté v2). `uses_node_context=True` sauve
-  `{source, width, height}`.
+- Sorties : `out` (Image), `out_mask` (Mask = `alpha_channel(image)` ou
+  `Image.new("L", size, 255)` si pas d'alpha, comme `Load Image`), `out_width`,
+  `out_height`. `uses_node_context=True` sauve `{source, width, height}`.
 - Champ caché `label` (`hidden: True`) : `context.setParams` l'exige déclaré,
   `hidden` le refuse au MCP ; il ne stocke que le basename du fichier choisi
   pour l'affichage.
 - Panneau web (`custom_packs/nex/web/index.js`, `replaceFields = true`) :
   aperçu (`/demo.png` ou `/api/assets/{source}/preview`), nom de fichier seul,
-  dimensions, bouton **Browse…** → `POST /api/assets/pick` (dialogue Tkinter
-  natif du cœur, mode `image`) → `source` = hash, `label` = basename. Aucune
-  route custom.
+  dimensions lues en JS via `new Image()` sur `/demo.png` ou
+  `/api/assets/{source}/image` (`naturalWidth`/`naturalHeight`, sans run) ;
+  pas de bouton Browse : clic sur l'aperçu → `POST /api/assets/pick` (dialogue
+  Tkinter natif) ; glisser-déposer sur le nœud → `POST /api/assets` (upload) ;
+  `source` = hash, `label` = basename. Aucune route custom.
 
 ## Limites
 
 - L'agent MCP ne connaît que les hashes qu'il voit (source courante, autre
   nœud, ou fournis par l'utilisateur) ; lister les assets demanderait un ajout
   cœur hors PRD-003.
-- Pas de métadonnées/masque en sortie v1.
+- Sorties `out_name`, `out_folder`, `out_metadata` reportées v2 (le masque est livré).

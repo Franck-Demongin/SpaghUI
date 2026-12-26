@@ -19,7 +19,8 @@ au nœud cœur `Load Image`.
     `data/assets/` (celles importées par `Load Image` ou via le panneau de `nexLoader`).
   - Le champ caché `label` ne conserve que le nom de fichier d'origine pour
     l'affichage (non exposé au MCP).
-- **Sorties** : `out` (Image), `out_width` (Width), `out_height` (Height).
+- **Sorties** : `out` (Image), `out_mask` (Mask : canal alpha, ou masque blanc
+  opaque si l'image n'a pas d'alpha), `out_width` (Width), `out_height` (Height).
 - **Panneau du nœud** : aperçu de l'image, nom de fichier seul, dimensions,
   clic sur l'aperçu (dialogue natif Tkinter sur la machine serveur, via
   `POST /api/assets/pick`) ou **glisser-déposer** une image sur le nœud (upload
