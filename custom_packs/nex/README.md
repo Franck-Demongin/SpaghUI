@@ -16,7 +16,7 @@ au nœud cœur `Load Image`.
 - **Champ** : `source` (texte, défaut `"demo"`).
   - `"demo"` → image d'exemple ;
   - hash d'asset de 64 caractères hexadécimaux → image du store local
-    `data/assets/` (celles importées par `Load Image` ou par **Browse…**).
+    `data/assets/` (celles importées par `Load Image` ou via le panneau de `nexLoader`).
   - Le champ caché `label` ne conserve que le nom de fichier d'origine pour
     l'affichage (non exposé au MCP).
 - **Sorties** : `out` (Image), `out_width` (Width), `out_height` (Height).
@@ -56,7 +56,8 @@ Vérifier au démarrage : `[Custom Nodes] nex ... [OK]`.
    source précédente.
 
 Le hash d'un asset s'obtient depuis le champ `source` courant, depuis le nœud
-`Load Image` équivalent, ou en important l'image avec **Browse…**.
+`Load Image` équivalent, ou en important l'image via l'aperçu (clic) ou le
+glisser-déposer sur `nexLoader`.
 
 ## Tests
 
