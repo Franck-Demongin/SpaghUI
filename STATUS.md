@@ -56,7 +56,7 @@
 | PRD-003 | Pack `nex` + nœud `nexLoader` (source MCP) | terminé, validé IRL (2026-12-26) | `docs/prds/PRD-003-nex-loader/` |
 | PRD-004 | Nœud `nex_ksampler` (Krea 2 FP8 scaled) | en cours (T01/T02 validés, T03 technique OK, IRL validée) | `docs/prds/PRD-004-nex-ksampler/` |
 | PRD-005 | Optimisation `nex_ksampler` (Krea 2 FP8) | suspendu (remplacé par PRD-006) | `docs/prds/PRD-005-optimisation-nex-ksampler/` |
-| PRD-006 | Matmul FP8 natif `nex_ksampler` (Krea 2 FP8) | en cours (T01/T02 validés, T03/T04) | `docs/prds/PRD-006-matmul-fp8-natif-krea2/` |
+| PRD-006 | Matmul FP8 natif `nex_ksampler` (Krea 2 FP8) | en cours (T01/T02 validés, T03/T04 techniques OK, IRL en attente) | `docs/prds/PRD-006-matmul-fp8-natif-krea2/` |
 
 ## Comment reprendre
 
