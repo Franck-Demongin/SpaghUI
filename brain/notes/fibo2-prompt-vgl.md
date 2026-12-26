@@ -5,7 +5,7 @@ summary: "Prompts FIBO 2.0 : texte libre et JSON VGL structuré (édition, text_
 tags: [fibo2, prompt, vgl, json, format, conditionnement]
 created: 2026-12-26
 updated: 2026-12-26
-sources: [raw/2026-12-26-fibo2-prompt-vgl.md]
+sources: [raw/2026-12-26-fibo2-prompt-vgl.md, raw/2026-12-26-fibo2-edit-reference-mcp.md]
 ---
 
 # Format de prompt JSON VGL de FIBO 2.0
@@ -82,6 +82,35 @@ Avant envoi, `clean()` retire récursivement les valeurs vides (`None`, `""`,
   `compact(EMPTY)` ; en Edit Turbo (4 steps, CFG 1 fixes), le négatif est
   ignoré.
 
+## Édition avec références (JSON VGL)
+
+Procédure testée le 2026-12-26 sur les workflows par défaut
+`workflow/FIBO2/FIBO 2.0 - Dev - Edit.json` et `FIBO 2.0 - Edit Turbo.json`
+(voir [source brute](../raw/2026-12-26-fibo2-edit-reference-mcp.md)) :
+
+1. Brancher une image (`Load Image`, type `source`) sur `Reference 1`
+   (`image1`) du nœud FIBO 2.0.
+2. En JSON VGL, ajouter `edit_instruction` (obligatoire, non vide) en citant
+   `<image_1>` (traduit en `<image>` pour une seule référence) ; placer le
+   caption dans `structured_caption` ou à la racine.
+3. Pré-valider : `validate.py <fichier> --json --images 1`.
+4. Garder une **seed fixe** (ex. 42) pour comparer deux itérations.
+
+Résultats testés : fond remplacé (jardin ensoleillé, village alpin enneigé),
+neige ajoutée, grand sourire et pose dynamique, avec chat, cadeau, typographie
+et cadrage de la référence conservés.
+
+### Pièges outillage MCP / workflow
+
+- `edit_tab` ne peut pas définir `params.asset` d'un nœud `source`
+  (`Load Image`) : champ protégé, visible seulement en `omitted: ["asset"]`
+  dans `inspect_tab`. Déposer l'image dans l'UI, ou créer une copie temporaire
+  du JSON avec `asset` pré-rempli puis la supprimer.
+- Le VAE attendu par les workflows FIBO 2.0 (`fibo2_flux2_vae.safetensors`) ne
+  correspond pas au nom partagé ComfyUI (`flux2_ae.safetensors`) : voir
+  [modeles-partages-comfyui](modeles-partages-comfyui.md).
+- Un run MCP ciblé sur `preview` n'exécute pas `Save Image` (`saved: []`).
+
 ## Exemple minimal (text to image)
 
 ```json
@@ -97,6 +126,10 @@ respecte la structure demandée ; voir [source brute](../raw/2026-12-26-fibo2-pr
 pour le détail et les limites d'outillage MCP (vignette 1000 px, run ciblé
 `gen` sans `Preview Image`).
 
+La même session a validé le parcours complet T2I (16:9 puis A4 `210:297`,
+variantes à seeds fixes, `text_render`) puis l'édition avec référence et
+itérations JSON VGL (voir [source brute](../raw/2026-12-26-fibo2-edit-reference-mcp.md)).
+
 ## Relations
 
 - [fibo2-nvfp4-limites](fibo2-nvfp4-limites.md) — même nœud/backend FIBO 2.0,
@@ -105,3 +138,5 @@ pour le détail et les limites d'outillage MCP (vignette 1000 px, run ciblé
   de poids acceptés (BF16/INT8 ConvRot pour FIBO 2.0).
 - [catalogue-modeles-model-manager](catalogue-modeles-model-manager.md) —
   bundles FIBO 2.0 (Dev/Edit Turbo) et fichiers d'encodeur Qwen3-VL partagés.
+- [modeles-partages-comfyui](modeles-partages-comfyui.md) — résolution des
+  chemins de modèles et nommage du VAE partagé.

@@ -1,7 +1,7 @@
 # INDEX — second cerveau (brain/)
 
 > Catalogue généré par `.agents/skills/documentaliste/scripts/index.py` — ne pas éditer à la main.
-> Généré le 2026-12-26 11:17 — 8 note(s).
+> Généré le 2026-12-26 12:25 — 8 note(s).
 
 ## Entités
 

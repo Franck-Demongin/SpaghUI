@@ -4,8 +4,8 @@ title: Modèles partagés avec ComfyUI
 summary: Partage de la bibliothèque ComfyUI via Settings > Model directories : roots, overrides, pièges.
 tags: [modeles, comfyui, model-paths, partage, catalogue]
 created: 2026-12-23
-updated: 2026-12-23
-sources: [raw/2026-12-23-modeles-partages-comfyui.md]
+updated: 2026-12-26
+sources: [raw/2026-12-23-modeles-partages-comfyui.md, raw/2026-12-26-fibo2-edit-reference-mcp.md]
 ---
 
 # Modèles partagés avec ComfyUI
@@ -40,6 +40,17 @@ configuration `data/model_paths.json` (**Settings > Model directories**). Voir
 
 - Un `root` sur `/home/franck/Applications/ComfyUI` (sans `/models`) donne des
   listes vides : vérifier que `root/diffusion_models`, `root/vae`… existent.
+  Cas revu le 2026-12-26 : le fichier local contenait encore
+  `/home/franck/Applications/ComfyUI` ; corrigé via l'API `/api/model-paths`,
+  les pickers `vae` listent alors les fichiers ComfyUI.
+- Écart de nom VAE pour FIBO 2.0 (revu le 2026-12-26) : les quatre workflows
+  `workflow/FIBO2/` attendent `fibo2_flux2_vae.safetensors` (nom de l'asset
+  catalogue `fibo2_vae`), absent de `SpaghUI/models/vae` (vide). ComfyUI fournit
+  `flux2_ae.safetensors` (336 211 292 octets, même taille que l'asset
+  catalogue) : le sélectionner manuellement en chemin relatif
+  (`flux2_ae.safetensors`) fonctionne via `<root>/vae/`, ou installer l'asset
+  catalogue sous `SpaghUI/models/vae/`. Voir
+  [fibo2-prompt-vgl](fibo2-prompt-vgl.md).
 - ComfyUI range BiRefNet dans `background_removal/` ; SpaghUI attend
   `<root>/BiRefNet` → override nécessaire (ou Browse).
 - Dossiers ComfyUI hors catégories : `checkpoints/`, `clip_vision/`, `sams/`

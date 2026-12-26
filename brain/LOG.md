@@ -49,3 +49,21 @@ dans la source brute — le nœud `Save Image` est relié à `gen` dans le fichi
 d'exemple sur disque, seul l'onglet de travail non sauvegardé l'avait
 déconnecté. `index.py` régénéré ; `lint.py` : 8 notes, 0 erreur, 0
 avertissement.
+
+## [2026-12-26] ingest | FIBO 2.0 : édition avec référence et pièges workflow/VAE via MCP
+
+Source brute `raw/2026-12-26-fibo2-edit-reference-mcp.md` (session de test du
+skill `fibo2-prompt` et du MCP : parcours T2I A4, variantes à seeds fixes,
+édition avec référence et `edit_instruction`, piège `asset` non modifiable par
+MCP, root `data/model_paths.json` sans `/models`, écart
+`fibo2_flux2_vae.safetensors` vs `flux2_ae.safetensors`). Notes
+`fibo2-prompt-vgl.md` (procédure d'édition JSON VGL + pièges outillage) et
+`modeles-partages-comfyui.md` (rappel root et écart de nom VAE FIBO) mises à
+jour ; `index.py` régénéré.
+
+## [2026-12-26] revise | Relecture post-ingestion — édition FIBO 2.0 avec référence et pièges MCP/VAE
+
+Relecture grille 7 critères des notes `fibo2-prompt-vgl.md` et
+`modeles-partages-comfyui.md` : périmètre, anti-fragmentation, contradictions,
+intégration, utilité, fidélité du summary et traçabilité positifs, aucun
+bloquant. `index.py` régénéré ; `lint.py` : 8 notes, 0 erreur, 0 avertissement.
