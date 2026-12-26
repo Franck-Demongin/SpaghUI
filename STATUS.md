@@ -41,8 +41,9 @@
 1. **PRD-004 — `nex_ksampler`** : T01/T02 validés, T03 technique OK, run IRL
    réussi (image Krea 2 FP8 scaled validée par l'utilisateur) → reste clôture
    formelle T03/PRD.
-2. **PRD-005 — optimisation `nex_ksampler`** validé le 2026-12-26 (T01–T04
-   `à faire`) : exécution sur accord / mode autonomie explicite.
+2. **PRD-006 — matmul FP8 natif (`nex_ksampler`)** validé le 2026-12-26, mode
+   autonome accordé (T01–T04). PRD-005 suspendu (exploration négative :
+   conversion négligeable, seul levier `torch._scaled_mm`).
 3. Ensuite, sur accord explicite : lancer l'**ETUDE-001 — Support NVFP4 pour
    FIBO 2.0**.
 
@@ -54,7 +55,8 @@
 | PRD-002 | PoC custom node « Hello Image Info » | abandonné, PoC supprimé (2026-12-26) | `docs/prds/PRD-002-hello-image-info/` |
 | PRD-003 | Pack `nex` + nœud `nexLoader` (source MCP) | terminé, validé IRL (2026-12-26) | `docs/prds/PRD-003-nex-loader/` |
 | PRD-004 | Nœud `nex_ksampler` (Krea 2 FP8 scaled) | en cours (T01/T02 validés, T03 technique OK, IRL validée) | `docs/prds/PRD-004-nex-ksampler/` |
-| PRD-005 | Optimisation `nex_ksampler` (Krea 2 FP8) | validé, tickets `à faire` (2026-12-26) | `docs/prds/PRD-005-optimisation-nex-ksampler/` |
+| PRD-005 | Optimisation `nex_ksampler` (Krea 2 FP8) | suspendu (remplacé par PRD-006) | `docs/prds/PRD-005-optimisation-nex-ksampler/` |
+| PRD-006 | Matmul FP8 natif `nex_ksampler` (Krea 2 FP8) | validé, exécution mode autonome | `docs/prds/PRD-006-matmul-fp8-natif-krea2/` |
 
 ## Comment reprendre
 

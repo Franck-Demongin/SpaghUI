@@ -2,7 +2,7 @@
 
 - Référence : PRD-005
 - Nature : `feat` (destination : `docs/prds/`) — optimisation locale du fork
-- État : validé
+- État : suspendu (remplacé par PRD-006 — exploration négative)
 - Date d'ouverture : 2026-12-26
 - Validé par l'utilisateur le : 2026-12-26 (plan + décisions §5)
 - Branche : aucune PR — implémentation locale directe sur `main` (précédent PRD-003/004)
@@ -162,5 +162,19 @@ Faits observés :
 
 ## 7. Validation et clôture
 
-Non démarré — PRD validé par l'utilisateur le 2026-12-26 (plan + décisions §5) ;
-tickets T01–T04 `à faire`.
+**Suspendu le 2026-12-26 — remplacé par PRD-006 (matmul FP8 natif).**
+
+Bilan de l'exploration (T01/T02 interrompus, code expérimental retiré) :
+- micro-benchmark : conversion FP8→BF16 ≈ 0,16–0,30 ms contre GEMM ≈ 5–10 ms
+  (4096–8192 × 6144 × 6144) → la conversion pèse ~2–4 % du DiT, le GEMM ~80 % ;
+- `Fp8ScalarLinear` (`comfy_kitchen.dequantize_per_tensor_fp8`) : 2–10 % de
+  gain par projection en micro-bench, non mesurable de façon fiable en
+  bout-en-bout (bruit thermique 83–85 °C, throttling ; benchmarks pollués par
+  deux serveurs SpaghUI simultanés → swap sur 30 Go de RAM) ;
+- activer les fusions cœur (attention Kitchen INT8, RoPE/pointwise/tiled RMS)
+  sur le modèle FP8 n'apporte pas de gain (attention Kitchen plus lente) ;
+- seul levier significatif identifié : matmul FP8 natif `torch._scaled_mm`
+  (BF16 9,80 ms vs FP8 2,62–3,40 ms selon quantification d'activation, soit
+  2,9–3,7×) → objet du **PRD-006**.
+T03 (overlap/cache) non déclenché : gain maximal borné par la conversion
+(~2–4 % du DiT), sous le seuil §5. Aucun ticket validé, aucun code conservé.
