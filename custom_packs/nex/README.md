@@ -21,8 +21,10 @@ au nœud cœur `Load Image`.
     l'affichage (non exposé au MCP).
 - **Sorties** : `out` (Image), `out_width` (Width), `out_height` (Height).
 - **Panneau du nœud** : aperçu de l'image, nom de fichier seul, dimensions,
-  bouton **Browse…** ou clic sur l'aperçu (dialogue natif Tkinter sur la machine
-  serveur, via `POST /api/assets/pick`, copie dans le store d'assets).
+  clic sur l'aperçu (dialogue natif Tkinter sur la machine serveur, via
+  `POST /api/assets/pick`) ou **glisser-déposer** une image sur le nœud (upload
+  `POST /api/assets`) ; dans les deux cas l'image est copiée dans le store
+  d'assets et `source` reçoit son hash.
 
 ## Installation locale (runtime ignoré par git)
 

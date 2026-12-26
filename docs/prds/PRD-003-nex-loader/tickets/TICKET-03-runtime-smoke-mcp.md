@@ -92,6 +92,10 @@ Hors périmètre : modification du cœur, PR amont, publication registry.
 - **Ajustement IRL (2026-12-26)** : l'aperçu est un bouton cliquable
   (`.asset-preview`) qui ouvre aussi le sélecteur de fichier Tkinter, comme
   **Browse…** (même garde anti double-dialogue).
+- **Ajustement IRL (2026-12-26)** : le bouton **Browse…** est supprimé ;
+  l'aperçu reste cliquable (dialogue Tkinter) et le nœud est une **zone de
+dépôt** pour glisser-déposer une image (`POST /api/assets`, `dragenter/over/
+  leave/drop` avec `stopPropagation` pour ne pas déclencher le drop du canvas).
 - **Reste à faire (utilisateur)** : redémarrer le serveur 8189, puis recette
   MCP navigateur (`inspect_tab`/`describe_node`/`edit_tab`/`run_tab`/
   `undo_edit`) sur un workflow `nexLoader` → `Preview Image`.

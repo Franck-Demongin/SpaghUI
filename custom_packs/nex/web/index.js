@@ -8,6 +8,7 @@ function basename(value) {
 
 export function render(panel, context) {
   let disposed = false;
+  let busy = false;
   context.onDispose(() => { disposed = true; });
   const params = context.params ?? {};
   const source = typeof params.source === "string" ? params.source.trim() : "demo";
@@ -20,7 +21,7 @@ export function render(panel, context) {
   const preview = document.createElement("button");
   preview.type = "button";
   preview.className = "asset-preview";
-  preview.title = "Click to choose an image file";
+  preview.title = "Click to choose an image file, or drop one here";
   preview.style.cssText = "display:flex;align-items:center;justify-content:center;min-height:70px;width:100%;padding:0;border:1px solid var(--line,#485970);border-radius:5px;background:#19212d;overflow:hidden;cursor:pointer";
   if (known) {
     const image = document.createElement("img");
@@ -31,7 +32,7 @@ export function render(panel, context) {
   } else {
     const missing = document.createElement("span");
     missing.style.cssText = "padding:8px;text-align:center;overflow-wrap:anywhere;pointer-events:none";
-    missing.textContent = "Unknown image source.";
+    missing.textContent = "Drop an image or click to choose.";
     preview.append(missing);
   }
 
@@ -44,18 +45,10 @@ export function render(panel, context) {
   const dimensions = document.createElement("div");
   dimensions.textContent = known ? "Measuring…" : "";
 
-  const actions = document.createElement("div");
-  actions.style.cssText = "display:flex;gap:6px;align-items:center";
-  const browse = document.createElement("button");
-  browse.type = "button";
-  browse.className = "asset-browse browser-image-picker";
-  browse.textContent = "Browse…";
-  browse.title = "Choose an image file with the native dialog";
-  const status = document.createElement("span");
+  const status = document.createElement("div");
   status.style.cssText = "font-size:11px;overflow-wrap:anywhere";
-  actions.append(browse, status);
 
-  box.append(preview, name, dimensions, actions);
+  box.append(preview, name, dimensions, status);
   panel.append(box);
 
   if (known) {
@@ -75,9 +68,33 @@ export function render(panel, context) {
     probe.src = demo ? "/demo.png" : `/api/assets/${source}/image`;
   }
 
+  function highlight(active) {
+    preview.style.borderColor = active ? "var(--accent,#84efd5)" : "var(--line,#485970)";
+    preview.style.background = active ? "#223140" : "#19212d";
+  }
+
+  async function upload(file) {
+    if (busy) return;
+    busy = true;
+    status.textContent = `Importing ${file.name}…`;
+    try {
+      const response = await request("/api/assets", {
+        method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: file,
+      });
+      const { asset } = await response.json();
+      if (!asset) throw new Error("Import failed.");
+      if (disposed) return;
+      context.setParams({ source: asset, label: basename(file.name) });
+    } catch (error) {
+      if (!disposed) status.textContent = error?.message || "Could not import the image.";
+    } finally {
+      busy = false;
+    }
+  }
+
   async function pick() {
-    if (browse.disabled) return;
-    browse.disabled = true;
+    if (busy) return;
+    busy = true;
     preview.disabled = true;
     status.textContent = "Waiting for the file dialog…";
     try {
@@ -92,13 +109,41 @@ export function render(panel, context) {
     } catch (error) {
       if (!disposed) status.textContent = error?.message || "Could not open the image picker.";
     } finally {
-      if (!disposed) {
-        browse.disabled = false;
-        preview.disabled = false;
-      }
+      busy = false;
+      if (!disposed) preview.disabled = false;
     }
   }
 
-  browse.addEventListener("click", pick);
   preview.addEventListener("click", pick);
+
+  box.addEventListener("dragenter", event => {
+    if (!event.dataTransfer?.types.includes("Files")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    highlight(true);
+  });
+  box.addEventListener("dragover", event => {
+    if (!event.dataTransfer?.types.includes("Files")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.dataTransfer.dropEffect = "copy";
+    highlight(true);
+  });
+  box.addEventListener("dragleave", event => {
+    if (!event.dataTransfer?.types.includes("Files")) return;
+    event.stopPropagation();
+    if (!box.contains(event.relatedTarget)) highlight(false);
+  });
+  box.addEventListener("drop", event => {
+    if (!event.dataTransfer?.types.includes("Files")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    highlight(false);
+    if (busy) return;
+    if (event.dataTransfer.files.length !== 1) {
+      status.textContent = "Drop one image at a time.";
+      return;
+    }
+    upload(event.dataTransfer.files[0]);
+  });
 }
