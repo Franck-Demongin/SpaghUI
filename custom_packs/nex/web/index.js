@@ -39,7 +39,7 @@ export function render(panel, context) {
   if (known && !demo) name.title = source;
 
   const dimensions = document.createElement("div");
-  dimensions.textContent = "Run the workflow to measure.";
+  dimensions.textContent = known ? "Measuring…" : "";
 
   const actions = document.createElement("div");
   actions.style.cssText = "display:flex;gap:6px;align-items:center";
@@ -55,13 +55,22 @@ export function render(panel, context) {
   box.append(preview, name, dimensions, actions);
   panel.append(box);
 
-  context.getEditorState().then(({ ui }) => {
-    if (disposed || !ui || ui.source !== source) return;
-    const { width, height } = ui;
-    if (Number.isFinite(width) && Number.isFinite(height)) {
-      dimensions.textContent = `${width} × ${height} px`;
-    }
-  }).catch(() => {});
+  if (known) {
+    const probe = new Image();
+    const done = () => {
+      if (disposed) return;
+      if (!probe.naturalWidth || !probe.naturalHeight) {
+        dimensions.textContent = "Dimensions unavailable.";
+        return;
+      }
+      dimensions.textContent = `${probe.naturalWidth} × ${probe.naturalHeight} px`;
+    };
+    probe.addEventListener("load", done);
+    probe.addEventListener("error", () => {
+      if (!disposed) dimensions.textContent = "Dimensions unavailable.";
+    });
+    probe.src = demo ? "/demo.png" : `/api/assets/${source}/image`;
+  }
 
   browse.addEventListener("click", async () => {
     browse.disabled = true;

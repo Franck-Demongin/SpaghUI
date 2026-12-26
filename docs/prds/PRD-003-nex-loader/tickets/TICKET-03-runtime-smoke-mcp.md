@@ -84,6 +84,11 @@ Hors périmètre : modification du cœur, PR amont, publication registry.
 - Brain : source brute `raw/2026-12-26-nex-loader.md`, note
   `notes/nex-loader.md`, liens depuis `fibo2-prompt-vgl.md` et
   `fork-spaghui.md`, index/lint régénérés (9 notes, 0 erreur).
+- **Correction IRL (2026-12-26)** : le panneau lisait les dimensions depuis
+  `getEditorState()` et affichait « Run the workflow to measure. » avant le
+  premier run. Corrigé : dimensions lues côté navigateur via `Image()` sur
+  `/demo.png` ou `/api/assets/{source}/image` (`naturalWidth` × `naturalHeight`),
+  sans run préalable.
 - **Reste à faire (utilisateur)** : redémarrer le serveur 8189, puis recette
   MCP navigateur (`inspect_tab`/`describe_node`/`edit_tab`/`run_tab`/
   `undo_edit`) sur un workflow `nexLoader` → `Preview Image`.
