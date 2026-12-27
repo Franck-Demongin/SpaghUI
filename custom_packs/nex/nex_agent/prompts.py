@@ -1,9 +1,8 @@
-"""Prompt profiles, strict deterministic validation and repair prompt builder.
+"""Prompt profiles, composition and strict deterministic validation.
 
-Validation errors are formatted like Pydantic v2 without depending on Pydantic.
-The Ideogram 4.6 schema mirrors the core caption format
-(spaghui_app/diffusion/ideogram46/magic_prompt.py); validation is local so the
-pack stays independent from core code.
+All LLM prompt text lives in the external prompt store (``prompts/`` and
+optional user overrides); this module only composes layers, reads schemas and
+formats validation errors like Pydantic v2 without depending on Pydantic.
 """
 from __future__ import annotations
 
@@ -11,41 +10,22 @@ import json
 from dataclasses import dataclass
 from typing import Any
 
-TEXT_SYSTEM = (
-    "You are nexAgent, a helpful assistant inside SpaghUI. "
-    "When asked to improve or produce a generative image prompt, answer with the final prompt only."
-)
+from .prompt_store import PromptStore, PromptStoreError, render_template
 
-IDEOGRAM_SYSTEM = (
-    "You are a v4 JSON composer for image generation. Emit a single bare minified JSON object "
-    "with these top-level fields in this order:\n\n"
-    "{\n"
-    '  "high_level_description": "...",\n'
-    '  "compositional_deconstruction": {\n'
-    '    "background": "...",\n'
-    '    "elements": [{"type": "obj"|"text", "text": "..."?, "desc": "..."}]\n'
-    "  }\n"
-    "}\n\n"
-    "JSON only — no fences, no extra keys, no bbox field. `background` is the scene shell plus "
-    "atmospheric and ground-surface context; distinct subjects, products, signs, props, and "
-    "figures live in `elements`. Single subject = single element. On-object text is its own "
-    "`text` element with both `text` and `desc`."
-)
+_STORE: PromptStore | None = None
 
-PROFILES = {
-    "text": {
-        "id": "text",
-        "label": "Text",
-        "description": "Free-form prompt or chat answer.",
-        "system_prompt": TEXT_SYSTEM,
-    },
-    "ideogram46_json": {
-        "id": "ideogram46_json",
-        "label": "Ideogram 4.6 JSON",
-        "description": "Strict Ideogram 4.6 caption JSON (validated before storing).",
-        "system_prompt": IDEOGRAM_SYSTEM,
-    },
-}
+
+def default_store() -> PromptStore:
+    global _STORE
+    if _STORE is None:
+        _STORE = PromptStore()
+    return _STORE
+
+
+def set_store(store: PromptStore | None) -> None:
+    """Test/runtime hook to replace the module store."""
+    global _STORE
+    _STORE = store
 
 
 @dataclass(frozen=True)
@@ -93,38 +73,57 @@ def format_issues(model_name: str, issues: tuple[ValidationIssue, ...] | list[Va
     return "\n".join(lines)
 
 
-def profiles_payload() -> list[dict[str, str]]:
-    return [
-        {"id": profile["id"], "label": profile["label"], "description": profile["description"]}
-        for profile in PROFILES.values()
-    ]
+def profiles_payload() -> list[dict[str, Any]]:
+    return default_store().outputs_payload()
 
 
-def get_profile(profile_id: str) -> dict[str, str]:
-    if not isinstance(profile_id, str) or profile_id not in PROFILES:
-        raise ValueError(f"Unknown prompt profile: {profile_id!r}")
-    return PROFILES[profile_id]
+def get_profile(profile_id: str) -> dict[str, Any]:
+    output = default_store().get_output(profile_id)
+    payload = output.payload()
+    payload["system_prompt"] = output.text
+    payload["model_name"] = output.model_name
+    return payload
 
 
 def system_prompt_for(profile_id: str) -> str:
-    return get_profile(profile_id)["system_prompt"]
+    """Return the output-specific instructions (without the base/templates)."""
+    return default_store().get_output(profile_id).text
 
 
 def compose_system_prompt(profile_id: str, *, instructions: str = "",
-                          source_prompt: str = "") -> str:
-    """Compose the profile system prompt with optional user instructions/context.
-
-    Empty inputs return the profile prompt unchanged (payload non-regression).
-    """
-    base = system_prompt_for(profile_id)
-    parts = [base]
+                          source_prompt: str = "", store: PromptStore | None = None) -> str:
+    """Compose: base agent -> user instructions -> output instructions -> source data."""
+    store = store or default_store()
+    bundle = store.bundle()
+    output = store.get_output(profile_id)
+    parts = [bundle.system_base]
     extra_instructions = str(instructions or "").strip()
     if extra_instructions:
-        parts.append("Additional instructions:\n" + extra_instructions)
+        parts.append(render_template(
+            bundle.templates["instructions"], {"instructions": extra_instructions}
+        ))
+    parts.append(output.text)
     source = str(source_prompt or "").strip()
     if source:
-        parts.append("Prompt to improve:\n" + source)
+        parts.append(render_template(
+            bundle.templates["source_prompt"], {"source_prompt": source}
+        ))
     return "\n\n".join(parts)
+
+
+def repair_prompt_text(profile_id: str, previous: str, errors: str, *,
+                       store: PromptStore | None = None) -> str:
+    """Build the single LLM repair request from the external repair task."""
+    store = store or default_store()
+    output = store.get_output(profile_id)
+    task = store.get_task("repair")
+    schema = json.dumps(output.schema, ensure_ascii=False, separators=(",", ":")) if output.schema else ""
+    return render_template(task.text, {
+        "profile": profile_id,
+        "errors": str(errors),
+        "schema": schema,
+        "previous": str(previous),
+    })
 
 
 def json_objects(raw: str):
@@ -185,6 +184,7 @@ def _text_field(obj: dict, key: str, issues: list[ValidationIssue], loc_prefix: 
 
 
 def _validate_ideogram(obj: dict) -> tuple[dict | None, list[ValidationIssue]]:
+    """Legacy validator kept until TICKET-03 replaces it with jsonschema."""
     issues: list[ValidationIssue] = []
     desc = _text_field(obj, "high_level_description", issues)
     style = obj.get("style_description")
@@ -268,24 +268,10 @@ def validate_ideogram46(raw: str) -> str:
 
 def validate_prompt(profile_id: str, raw: str) -> str:
     profile = get_profile(profile_id)
-    if profile["id"] == "ideogram46_json":
+    if profile.get("id") == "ideogram46_json":
         return validate_ideogram46(raw)
     if not isinstance(raw, str) or not raw.strip():
         raise PromptValidationError("TextPrompt", [ValidationIssue(
             (), "Input should be a non-empty string", "string_too_short",
             raw if isinstance(raw, str) else "")])
     return raw.strip()
-
-
-def repair_prompt_text(profile_id: str, previous: str, errors: str) -> str:
-    """Build the single LLM repair request fed with Pydantic-style errors."""
-    profile = get_profile(profile_id)
-    return (
-        f"The previous answer failed strict validation for profile {profile_id!r}. "
-        "Fix every validation error below and return the corrected answer only, "
-        "without fences, commentary or markdown.\n\n"
-        f"Validation errors (Pydantic style):\n{errors}\n\n"
-        f"Schema / instructions:\n{profile['system_prompt']}\n\n"
-        f"Previous answer:\n{previous}\n\n"
-        "Return only the corrected output."
-    )

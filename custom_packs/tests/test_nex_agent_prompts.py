@@ -41,19 +41,24 @@ class PromptValidationTests(unittest.TestCase):
             PR.system_prompt_for("missing")
 
     def test_compose_system_prompt_variants(self):
-        base = PR.system_prompt_for("text")
-        self.assertEqual(PR.compose_system_prompt("text"), base)
-        self.assertEqual(PR.compose_system_prompt("text", instructions="  ", source_prompt=" "), base)
+        base = PR.default_store().bundle().system_base
+        output = PR.system_prompt_for("text")
+        self.assertEqual(PR.compose_system_prompt("text"), base + "\n\n" + output)
+        self.assertEqual(PR.compose_system_prompt("text", instructions="  ", source_prompt=" "),
+                         base + "\n\n" + output)
         with_instructions = PR.compose_system_prompt("text", instructions="Sois concis.")
-        self.assertIn("Additional instructions:\nSois concis.", with_instructions)
+        self.assertIn("User instructions", with_instructions)
+        self.assertIn("Sois concis.", with_instructions)
         self.assertTrue(with_instructions.startswith(base))
+        self.assertLess(with_instructions.index("Sois concis."), with_instructions.index(output))
         with_source = PR.compose_system_prompt("text", source_prompt="Un chat dans une cuisine.")
-        self.assertIn("Prompt to improve:\nUn chat dans une cuisine.", with_source)
+        self.assertIn("Source prompt to improve", with_source)
+        self.assertIn("Un chat dans une cuisine.", with_source)
         both = PR.compose_system_prompt("ideogram46_json", instructions="Respecte le style.",
                                         source_prompt="Un chat.")
-        self.assertIn("Additional instructions:", both)
-        self.assertIn("Prompt to improve:", both)
-        self.assertIn("v4 JSON composer", both)
+        self.assertIn("User instructions", both)
+        self.assertIn("Source prompt to improve", both)
+        self.assertIn("Ideogram 4.6", both)
 
     def test_text_profile_validation_and_pydantic_error(self):
         self.assertEqual(PR.validate_prompt("text", "  a cat  "), "a cat")

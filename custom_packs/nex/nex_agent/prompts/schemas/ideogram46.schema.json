@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nex-agent/ideogram46.schema.json",
+  "title": "Ideogram46Prompt",
+  "type": "object",
+  "required": ["high_level_description", "compositional_deconstruction"],
+  "additionalProperties": false,
+  "properties": {
+    "high_level_description": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "style_description": {
+      "type": "object"
+    },
+    "compositional_deconstruction": {
+      "type": "object",
+      "required": ["background", "elements"],
+      "additionalProperties": false,
+      "properties": {
+        "background": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "elements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["type", "desc"],
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "enum": ["obj", "text"]
+              },
+              "desc": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "\\S"
+              },
+              "color_palette": {
+                "type": "array"
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {"type": {"const": "text"}},
+                  "required": ["type"]
+                },
+                "then": {
+                  "required": ["text"]
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

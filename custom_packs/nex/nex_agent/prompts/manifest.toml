@@ -1,0 +1,30 @@
+version = 1
+
+[system]
+base = "system/agent.md"
+
+[templates]
+instructions = "templates/user_instructions.md"
+source_prompt = "templates/source_prompt.md"
+
+[tasks.repair]
+label = "Repair"
+file = "tasks/repair.md"
+variables = ["profile", "errors", "schema", "previous"]
+
+[outputs.text]
+label = "Text"
+description = "Free-form prompt or chat answer."
+file = "outputs/text.md"
+structured = false
+strict = false
+
+[outputs.ideogram46_json]
+label = "Ideogram 4.6 JSON"
+description = "Strict Ideogram 4.6 caption JSON (validated before storing)."
+file = "outputs/ideogram46_json.md"
+model_name = "Ideogram46Prompt"
+structured = true
+strict = true
+format = "json"
+schema = "schemas/ideogram46.schema.json"
