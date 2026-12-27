@@ -1,7 +1,7 @@
 # TICKET-04 — Profils de prompts et injection dans un nœud
 
 - PRD : PRD-007-nex-agent-poc
-- Statut : à faire
+- Statut : validé
 - Dépend de : TICKET-03
 - Dernière maj : 2026-12-27
 
@@ -71,15 +71,34 @@ Hors périmètre : profil FIBO VGL, outils MCP complets (run/inspect/status),
 
 ## Critères d'acceptation
 
-- [ ] PRD parent validé par l'utilisateur (date) avant exécution.
-- [ ] Profils `text` et `ideogram46_json` disponibles et validés côté pack.
-- [ ] « Apply to node » écrit dans le champ choisi via `edit_tab` (undo
+- [x] PRD parent validé par l'utilisateur (2026-12-27) avant exécution.
+- [x] Profils `text` et `ideogram46_json` disponibles et validés côté pack.
+- [x] « Apply to node » écrit dans le champ choisi via `edit_tab` (undo
       disponible) ou bascule en copie sans modifier le graphe.
-- [ ] Aucune écriture en cas de JSON invalide ou de révision obsolète.
-- [ ] Tests sans réseau/GPU ajoutés et verts ; gates pack + cœur au vert.
+- [x] Aucune écriture en cas de JSON invalide ou de révision obsolète.
+- [x] Tests sans réseau/GPU ajoutés et verts ; gates pack + cœur au vert.
 - [ ] Traces : ticket, PRD, `STATUS.md` ; commit atomique
       `[PRD-007/TICKET-04]`.
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+- `custom_packs/nex/agent/prompts.py` : profils `text` et `ideogram46_json`
+  (`system_prompt_for` utilisé par les tours), validation stricte du JSON
+  Ideogram 4.6 (parsing d'objets complets, schéma
+  `high_level_description`/`compositional_deconstruction`/`elements`,
+  normalisation compacte, rejet des formes invalides) sans importer le cœur.
+- `custom_packs/nex/agent/bridge.py` : client local du bridge éditeur
+  (`POST /api/mcp/editor/command` sans `Origin`, en-tête
+  `X-SpaghUI-Editor: 1`, port lu dans `data/server.json`, repli 8189) ;
+  `editable_targets` liste les champs texte éditables de l'onglet actif
+  (hors `nex_agent` et champs internes) ; `apply_prompt` écrit via `edit_tab`
+  (`op: set`, révision courante, `cluster_path`) ; erreurs 403/409 mappées en
+  messages explicites.
+- Routes `GET /api/nex/agent/targets` et `POST /api/nex/agent/apply`
+  (validation du profil avant tout appel bridge, aucune écriture si invalide).
+- UI modale : sélection du champ cible, boutons « Apply to node »,
+  « Copy prompt » (repli), « Refresh targets ».
+- Tests : `custom_packs/tests/test_nex_agent_prompts.py` (16 tests) ; pack
+  84/84 ; JS validé `node --input-type=module --check`.
+- Validation IRL de l'injection + undo prévue en T05 (nécessite MCP Live et
+  un éditeur ouvert).

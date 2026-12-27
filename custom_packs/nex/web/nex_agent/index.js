@@ -151,6 +151,14 @@ export function render(panel, context) {
           <label class="nxa-field">Prompt profile <select class="nxa-profile"></select></label>
         </div>
         <div class="nxa-badges nxa-badges"></div>
+        <div class="nxa-row nxa-apply-row" style="padding:0 12px 8px">
+          <span class="nxa-field" style="flex:1;min-width:180px">Target node field
+            <select class="nxa-target"></select>
+          </span>
+          <button type="button" class="nxa-btn primary nxa-apply" title="Write the last assistant answer into the selected node field (undoable)">Apply to node</button>
+          <button type="button" class="nxa-btn nxa-copy" title="Copy the last assistant answer">Copy prompt</button>
+          <button type="button" class="nxa-btn nxa-targets-refresh" title="Refresh editable targets (requires MCP Live and an open editor)">Refresh targets</button>
+        </div>
         <div class="nxa-msgs nxa-msgs"></div>
         <div class="nxa-compose">
           <textarea class="nxa-input" placeholder="Ask nexAgent… (Ctrl+Enter to send)"></textarea>
@@ -178,6 +186,10 @@ export function render(panel, context) {
       stop: backdrop.querySelector(".nxa-stop"),
       status: backdrop.querySelector(".nxa-status"),
       sessions: backdrop.querySelector(".nxa-sessions"),
+      target: backdrop.querySelector(".nxa-target"),
+      apply: backdrop.querySelector(".nxa-apply"),
+      copy: backdrop.querySelector(".nxa-copy"),
+      targetsRefresh: backdrop.querySelector(".nxa-targets-refresh"),
       newBtn: backdrop.querySelector(".nxa-new"),
       deleteBtn: backdrop.querySelector(".nxa-delete-session"),
       refreshBtn: backdrop.querySelector(".nxa-refresh"),
@@ -317,6 +329,67 @@ export function render(panel, context) {
         setStatus(error.message || String(error), true);
       }
     }
+    async function refreshTargets(showErrors = false) {
+      try {
+        const data = await fetchJSON("/api/nex/agent/targets");
+        const targets = data.targets || [];
+        const previous = els.target.value;
+        els.target.innerHTML = `<option value="">No editable target</option>` + targets.map(item => {
+          const value = JSON.stringify([item.node_id, item.param]);
+          const label = `${item.name} (${item.type}) · ${item.param}`;
+          return `<option value="${esc(value)}">${esc(label)}</option>`;
+        }).join("");
+        if (targets.some(item => JSON.stringify([item.node_id, item.param]) === previous)) {
+          els.target.value = previous;
+        }
+        if (showErrors) {
+          setStatus(targets.length
+            ? `${targets.length} editable target field(s) in the active tab.`
+            : "No editable text field in the active tab.");
+        }
+      } catch (error) {
+        els.target.innerHTML = `<option value="">Targets unavailable</option>`;
+        if (showErrors) setStatus(error.message || String(error), true);
+      }
+    }
+    function lastAssistantText() {
+      const messages = state.session?.messages || [];
+      for (let i = messages.length - 1; i >= 0; i -= 1) {
+        if (messages[i].role === "assistant" && messages[i].content) return messages[i].content;
+      }
+      return state.turn?.content || "";
+    }
+    async function applyToNode() {
+      const text = lastAssistantText().trim();
+      if (!text) { setStatus("No assistant answer to apply yet.", true); return; }
+      if (!els.target.value) { setStatus("Choose a target node field first (Refresh targets).", true); return; }
+      let nodeId, param;
+      try { [nodeId, param] = JSON.parse(els.target.value); } catch { setStatus("Invalid target.", true); return; }
+      setStatus("Applying prompt…");
+      try {
+        const result = await postJSON("/api/nex/agent/apply", {
+          node_id: nodeId, param, text, prompt_profile: els.profile.value,
+        });
+        setStatus(`Applied to ${result.node_id}.${result.param} (undo available${result.revision ? " · revision " + result.revision.slice(0, 8) : ""}).`);
+      } catch (error) {
+        setStatus((error.message || String(error)) + " — use Copy prompt as fallback.", true);
+      }
+    }
+    async function copyPrompt() {
+      const text = lastAssistantText().trim();
+      if (!text) { setStatus("No assistant answer to copy yet.", true); return; }
+      try {
+        if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
+        else {
+          const area = document.createElement("textarea");
+          area.value = text; document.body.appendChild(area); area.select();
+          document.execCommand("copy"); area.remove();
+        }
+        setStatus("Prompt copied.");
+      } catch (error) {
+        setStatus("Copy failed: " + (error.message || error), true);
+      }
+    }
     async function refresh({ reloadSession = true } = {}) {
       setStatus("Loading providers…");
       try {
@@ -331,6 +404,7 @@ export function render(panel, context) {
         if (reloadSession && params.session_id) await loadSession(params.session_id);
         else renderMessages();
         setStatus(`Settings: ${providers.settings_path || ""}`);
+        refreshTargets(false);
       } catch (error) {
         setStatus(error.message || String(error), true);
       }
@@ -522,6 +596,9 @@ export function render(panel, context) {
     els.deleteBtn.addEventListener("click", deleteSession);
     els.refreshBtn.addEventListener("click", () => refresh({ reloadSession: false }));
     els.releaseBtn.addEventListener("click", releaseLocal);
+    els.apply.addEventListener("click", applyToNode);
+    els.copy.addEventListener("click", copyPrompt);
+    els.targetsRefresh.addEventListener("click", () => refreshTargets(true));
     els.closeBtn.addEventListener("click", close);
     backdrop.addEventListener("mousedown", event => { if (event.target === backdrop) close(); });
     els.input.addEventListener("keydown", event => {
