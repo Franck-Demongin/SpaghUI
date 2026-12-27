@@ -78,6 +78,12 @@ performance long, téléchargement de modèle.
 
 ## Notes / décisions
 
+Simplification (2026-12-27, retours IRL) : un seul provider `polystrata` dans
+`data/nex_agent/settings.toml` (`polystrata-4` retiré, gestion du serveur
+managé à revoir plus tard) ; UI : thinking affiché au-dessus de la réponse dans
+un conteneur limité en hauteur (140 px, scroll) avec auto-scroll pendant le
+stream.
+
 Bug URL chat/completions corrigé (2026-12-27, test IRL) : `chat_url()` utilisait
 `derive_url()` qui retire le suffixe `/v1` → opencode-go et polystrata
 appelaient `/chat/completions` au lieu de `/v1/chat/completions` (HTTP 404) ;

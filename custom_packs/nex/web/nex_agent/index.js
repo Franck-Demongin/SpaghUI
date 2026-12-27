@@ -42,7 +42,11 @@ function ensureStyle() {
     .nxa-msg.user { justify-self:end; background:#22404a; border:1px solid #2f6170; }
     .nxa-msg.assistant { justify-self:start; background:#1b2634; border:1px solid #2e3e52; }
     .nxa-msg.error { justify-self:start; background:#3a2020; border:1px solid #7f4343; color:#fca5a5; }
-    .nxa-msg .nxa-reason { margin-top:6px; font-size:11px; color:#93a4b8; border-top:1px dashed #35465b; padding-top:5px; }
+    .nxa-msg .nxa-reason { max-height:140px; overflow-y:auto; overscroll-behavior:contain;
+      margin:0 0 7px; padding:5px 7px; font-size:11px; color:#93a4b8; background:#111a24;
+      border:1px solid #2a3a4c; border-radius:5px; white-space:pre-wrap;
+      overflow-wrap:anywhere; }
+    .nxa-msg .nxa-reason-label { font-weight:600; color:#b9c7d6; margin-bottom:3px; }
     .nxa-compose { display:flex; gap:8px; padding:10px 12px; border-top:1px solid #2a3849; background:#192331; }
     .nxa-compose textarea { flex:1; min-height:58px; max-height:160px; resize:vertical; background:#0f1620;
       color:#e2e8f2; border:1px solid #3c4d63; border-radius:5px; padding:7px 8px; font-size:13px; }
@@ -279,33 +283,35 @@ export function render(panel, context) {
       if (profiles.some(p => p.id === params.prompt_profile)) els.profile.value = params.prompt_profile;
       else els.profile.value = profiles[0]?.id || "text";
     }
+    function appendReasoning(container, text) {
+      if (!text) return null;
+      const reason = document.createElement("div");
+      reason.className = "nxa-reason";
+      const label = document.createElement("div");
+      label.className = "nxa-reason-label";
+      label.textContent = "Thinking";
+      reason.append(label, document.createTextNode(text));
+      container.appendChild(reason);
+      return reason;
+    }
     function renderMessages() {
       els.msgs.innerHTML = "";
       const messages = state.session?.messages || [];
       for (const message of messages) {
         const div = document.createElement("div");
         div.className = `nxa-msg ${message.role === "user" ? "user" : "assistant"}`;
-        div.textContent = message.content || "";
-        if (message.reasoning) {
-          const reason = document.createElement("div");
-          reason.className = "nxa-reason";
-          reason.textContent = "reasoning: " + message.reasoning;
-          div.appendChild(reason);
-        }
+        if (message.role !== "user") appendReasoning(div, message.reasoning || "");
+        div.appendChild(document.createTextNode(message.content || ""));
         els.msgs.appendChild(div);
       }
-      if (state.turn && state.turn.status === "running" || state.turn?.status === "stopping") {
+      if (state.turn && (state.turn.status === "running" || state.turn?.status === "stopping")) {
         const live = document.createElement("div");
         live.className = "nxa-msg assistant";
         live.dataset.live = "1";
-        live.textContent = state.turn.content || "…";
-        if (state.turn.reasoning) {
-          const reason = document.createElement("div");
-          reason.className = "nxa-reason";
-          reason.textContent = "reasoning: " + state.turn.reasoning;
-          live.appendChild(reason);
-        }
+        const reason = appendReasoning(live, state.turn.reasoning || "");
+        live.appendChild(document.createTextNode(state.turn.content || "…"));
         els.msgs.appendChild(live);
+        if (reason) reason.scrollTop = reason.scrollHeight;
       }
       els.msgs.scrollTop = els.msgs.scrollHeight;
     }
