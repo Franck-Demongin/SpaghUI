@@ -134,16 +134,25 @@ catalogue console (`api.chat-completions` + tools).
 
 - **Un seul couple local distinct actif à la fois** entre tours de chat ; deux
   providers locaux différents en parallèle ⇒ erreur explicite.
-- **Ollama** : bouton **Release local models** → déchargement des modèles
-  chargés (`/api/ps` puis `/api/generate` vide avec `keep_alive: 0`).
+- **Libération automatique** (paires locales réellement utilisées par nexAgent) :
+  - à la **fermeture de l'éditeur** (Close, clic hors modale, ou après
+    **Valider**) : déchargement du modèle Ollama utilisé
+    (`/api/generate` vide `keep_alive: 0`) et arrêt du serveur PolyStrata
+    managé possédé ;
+  - quand un **workflow consomme le prompt** (`nex_agent.process()` évalué) :
+    même libération avant les nœuds de génération en aval, pour rendre la
+    VRAM/RAM au WF ;
+  - best-effort sur `pagehide` si l'onglet est fermé avec l'éditeur ouvert.
+- **Ollama** : seul le modèle utilisé par nexAgent est déchargé automatiquement
+  (pas les modèles d'autres usages) ; le bouton **Release local models**
+  décharge tous les modèles Ollama chargés et arrête tous les serveurs managés.
 - **PolyStrata `managed`** : lancement local via `strata.py serve --profile ...
-  --port ... --parallel ...`, sondes `/health` et `/props`, arrêt via le même
-  bouton ; un serveur déjà lancé n'est jamais tué.
+  --port ... --parallel ...`, sondes `/health` et `/props` ; un serveur
+  déjà lancé (non possédé par cette instance) n'est jamais tué.
 - **Limites connues** : le PoC **n'évince pas** les caches des modèles de
   diffusion de SpaghUI. SpaghUI n'a pas de hook de libération en fin de run :
   les caches VRAM/RAM persistent entre les runs (voir
-  `brain/notes/memoire-vram-ram-workflows.md`). Libérer les modèles locaux du
-  provider avant un run lourd de diffusion, ou relancer l'app.
+  `brain/notes/memoire-vram-ram-workflows.md`).
 
 ## Routes du pack
 

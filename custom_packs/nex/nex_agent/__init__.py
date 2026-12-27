@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from nodes import Node
 
+from .runtime import release_local_resources
+
 NODE_ID = "nex_agent"
 EMPTY_PROMPT_MARKER = "NEX_AGENT_EMPTY_PROMPT"
 
@@ -37,6 +39,9 @@ def process(params, *, node_context=None):
         )
     if node_context is not None:
         node_context.save({"prompt": prompt[:500]})
+    # The prompt is now consumed by the workflow: free local chat providers
+    # (VMs/RAM) before downstream generation nodes run.
+    release_local_resources()
     return {"prompt": prompt}
 
 

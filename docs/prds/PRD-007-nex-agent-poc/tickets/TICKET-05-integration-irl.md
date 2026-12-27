@@ -86,6 +86,16 @@ performance long, téléchargement de modèle.
 
 ## Notes / décisions
 
+Libération mémoire (2026-12-27, retour test IRL) : le serveur PolyStrata managé
+et les modèles Ollama restaient chargés après fermeture de l'éditeur/run
+(observé : `strata-poly` ~20 Go RSS). Correctifs : suivi des paires locales
+utilisées (`_touched_local`) ; `release()` ciblé par défaut (Ollama
+`release_ollama_model` par modèle + arrêt du serveur managé possédé),
+`all=True` pour le bouton « Release local models » ; libération automatique à
+la fermeture de l'éditeur (Close/clic extérieur/Valider), sur `pagehide`, et
+quand `nex_agent.process()` est évalué par un WF (avant la génération aval) ;
+route `/api/nex_agent/release` accepte `all`. Tests pack 92/92.
+
 Boutons désactivés après validation (2026-12-27, test IRL) : `validatePrompt`
 désactivait Send/Valider puis fermait la modale sans les réactiver ; à la
 réouverture (modale persistante) les boutons restaient grisés. Centralisation

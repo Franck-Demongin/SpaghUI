@@ -162,9 +162,19 @@ function stopWatcher(state) {
   state.baseline = null;
 }
 
+function autoRelease(state, keepalive = false) {
+  try {
+    fetch("/api/nex_agent/release", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ all: false }), keepalive,
+    }).catch(() => {});
+  } catch {}
+}
+
 function cleanupState(state) {
   stopWatcher(state);
   if (state.polling) { clearTimeout(state.polling); state.polling = null; }
+  if (state.isOpen) autoRelease(state);
   if (state.modal?.backdrop) state.modal.backdrop.remove();
   state.isOpen = false;
   NODE_STATES.delete(state.nodeId);
@@ -215,8 +225,10 @@ async function pollRunRequirement(state) {
 
 function closeModal(state) {
   if (!state) return;
+  const wasOpen = state.isOpen;
   state.isOpen = false;
   if (state.modal?.backdrop) state.modal.backdrop.style.display = "none";
+  if (wasOpen) autoRelease(state);
   updateWatcher(state);
 }
 
@@ -623,7 +635,7 @@ async function deleteSession(state) {
 async function releaseLocal(state) {
   setModalStatus(state, "Releasing local models…");
   try {
-    const result = await postJSON("/api/nex_agent/release", {});
+    const result = await postJSON("/api/nex_agent/release", { all: true });
     const unloaded = (result.release_ollama || []).join(", ") || "none";
     const stopped = (result.stopped_servers || []).join(", ") || "none";
     setModalStatus(state, `Ollama unloaded: ${unloaded} · servers stopped: ${stopped}`);
@@ -768,4 +780,9 @@ if (typeof window !== "undefined") {
   };
   window.addEventListener("spaghui:workflow-opened", sweep);
   window.addEventListener("spaghui:workflow-dropped", sweep);
+  window.addEventListener("pagehide", () => {
+    for (const state of NODE_STATES.values()) {
+      if (state.isOpen) autoRelease(state, true);
+    }
+  });
 }

@@ -304,10 +304,33 @@ class TurnTests(unittest.TestCase):
             calls = []
             with mock.patch("custom_packs.nex.nex_agent.providers.resources.release_ollama_models",
                             side_effect=lambda base: calls.append(base) or ["qwen3:8b"]):
-                result = rt.release()
+                result = rt.release(all=True)
             self.assertEqual(result["stopped_servers"], ["polystrata"])
             self.assertEqual(result["release_ollama"], ["ollama:qwen3:8b"])
             self.assertTrue(calls)
+
+    def test_release_targeted_only_used_local_pairs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            catalog = load_providers_config(_settings_file(Path(folder)))
+            rt = _make_runtime(Path(folder))
+            record = rt.new_session(provider="ollama", model="qwen3:8b")
+            # start a fake turn on ollama -> touched local pair registered
+            rt.start_turn(record["id"], "hi", provider="ollama", model="qwen3:8b")
+            for _ in range(200):
+                turn = rt.turn_state(next(iter(rt._turns)))
+                if turn["status"] != "running":
+                    break
+                time.sleep(0.002)
+            unloaded = []
+            with mock.patch("custom_packs.nex.nex_agent.providers.resources.release_ollama_model",
+                            side_effect=lambda base, model: unloaded.append(model) or True), \
+                    mock.patch("custom_packs.nex.nex_agent.providers.resources.release_ollama_models") as all_unload:
+                result = rt.release()
+            self.assertEqual(unloaded, ["qwen3:8b"])
+            all_unload.assert_not_called()
+            self.assertEqual(result["release_ollama"], ["ollama:qwen3:8b"])
+            # nothing touched anymore -> second targeted release is a no-op
+            self.assertEqual(rt.release(), {"release_ollama": [], "stopped_servers": []})
 
     def test_providers_payload_hides_secret_values(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -347,13 +370,17 @@ class NodeAndRouteTests(unittest.TestCase):
                 self.saved = ui
 
         ctx = Ctx()
-        result = process({"prompt": "validated prompt"}, node_context=ctx)
+        with mock.patch("custom_packs.nex.nex_agent.release_local_resources") as release:
+            result = process({"prompt": "validated prompt"}, node_context=ctx)
+            release.assert_called_once_with()
         self.assertEqual(result, {"prompt": "validated prompt"})
         self.assertEqual(ctx.saved, {"prompt": "validated prompt"})
         # Deterministic fail-fast when the run evaluates a node with empty prompt.
         for params in ({}, {"session_id": "absent"}, {"prompt": None}, {"prompt": "   "}):
-            with self.assertRaises(ValueError) as error:
-                process(params)
+            with mock.patch("custom_packs.nex.nex_agent.release_local_resources") as release:
+                with self.assertRaises(ValueError) as error:
+                    process(params)
+                release.assert_not_called()
             self.assertIn("NEX_AGENT_EMPTY_PROMPT", str(error.exception))
         with self.assertRaises(ValueError):
             process({"prompt": 123})
@@ -398,9 +425,10 @@ class NodeAndRouteTests(unittest.TestCase):
                 self.assertTrue(deleted["deleted"])
                 with mock.patch("custom_packs.nex.nex_agent.providers.resources.release_ollama_models",
                                 return_value=[]):
-                    status, released = _call_route("POST", "/api/nex_agent/release", {})
+                    status, released = _call_route("POST", "/api/nex_agent/release", {"all": True})
                 self.assertEqual(status, 200)
                 self.assertIn("stopped_servers", released)
+                self.assertIn("polystrata", released["stopped_servers"])
                 status, missing = _call_route("GET", "/api/nex_agent/poll?turn_id=nope")
                 self.assertEqual(status, 404)
 

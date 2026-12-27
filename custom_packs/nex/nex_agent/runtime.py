@@ -51,6 +51,7 @@ class AgentRuntime:
         self._cancel: dict[str, threading.Event] = {}
         self._active_local: dict[str, tuple[str, str]] = {}
         self._threads: dict[str, threading.Thread] = {}
+        self._touched_local: set[tuple[str, str]] = set()
 
     # --- settings / factory ---
 
@@ -193,6 +194,9 @@ class AgentRuntime:
         provider_id, model_id = factory.resolve(provider=chosen_provider, model=chosen_model)
         spec = factory.catalog.get(provider_id)
         is_local = resolve_local(spec, model_id)
+        if is_local:
+            with self._lock:
+                self._touched_local.add((provider_id, model_id))
         chosen_thinking = thinking if thinking not in (None, "") else (record.get("thinking") or None)
         profile = prompt_profile or record.get("prompt_profile") or "text"
         system_prompt = None
@@ -395,6 +399,7 @@ class AgentRuntime:
                         raise ValueError(
                             f"Un modèle local différent est déjà actif ({pair[0]}/{pair[1]})."
                         )
+                self._touched_local.add((provider_id, model_id))
         chat = factory.build_session(
             f"{record['id']}-repair",
             provider=provider_id,
@@ -424,20 +429,53 @@ class AgentRuntime:
 
     # --- local resources ---
 
-    def release(self, provider: str | None = None) -> dict[str, Any]:
-        factory = self.factory()
+    def release(self, provider: str | None = None, *, all: bool = False) -> dict[str, Any]:
+        """Release local provider memory.
+
+        all=False (default, used on editor close and when a workflow consumes
+        the prompt) releases only local (provider, model) pairs actually used
+        by nexAgent: unload those Ollama models, stop owned managed servers.
+        all=True (explicit "Release local models" button) unloads all Ollama
+        models and stops all managed servers from settings.
+        """
         released_ollama: list[str] = []
         stopped: list[str] = []
-        for provider_id, spec in factory.catalog.providers.items():
+        if not all and not self._touched_local:
+            return {"release_ollama": released_ollama, "stopped_servers": stopped}
+        factory = self._factory or self.factory()
+        if all:
+            for provider_id, spec in factory.catalog.providers.items():
+                if provider is not None and provider_id != provider:
+                    continue
+                if spec.kind == "ollama-native":
+                    unloaded = provider_resources.release_ollama_models(spec.base_url)
+                    released_ollama.extend(f"{provider_id}:{name}" for name in unloaded)
+                elif spec.lifecycle == "managed":
+                    runtime = factory.runtime(provider_id)
+                    runtime.stop()
+                    stopped.append(provider_id)
+            self._touched_local.clear()
+            return {"release_ollama": released_ollama, "stopped_servers": stopped}
+        pairs = sorted(self._touched_local)
+        for provider_id, model_id in pairs:
             if provider is not None and provider_id != provider:
                 continue
+            try:
+                spec = factory.catalog.get(provider_id)
+            except ProviderConfigError:
+                continue
             if spec.kind == "ollama-native":
-                unloaded = provider_resources.release_ollama_models(spec.base_url)
-                released_ollama.extend(f"{provider_id}:{name}" for name in unloaded)
+                if provider_resources.release_ollama_model(spec.base_url, model_id):
+                    released_ollama.append(f"{provider_id}:{model_id}")
             elif spec.lifecycle == "managed":
                 runtime = factory.runtime(provider_id)
                 runtime.stop()
-                stopped.append(provider_id)
+                if provider_id not in stopped:
+                    stopped.append(provider_id)
+        self._touched_local = {
+            pair for pair in self._touched_local
+            if provider is not None and pair[0] == provider
+        }
         return {"release_ollama": released_ollama, "stopped_servers": stopped}
 
 
@@ -451,3 +489,14 @@ def default_runtime() -> AgentRuntime:
         if _DEFAULT_RUNTIME is None:
             _DEFAULT_RUNTIME = AgentRuntime()
         return _DEFAULT_RUNTIME
+
+
+def release_local_resources() -> dict[str, Any]:
+    """Release nexAgent-held local resources without creating a runtime/settings load."""
+    runtime = _DEFAULT_RUNTIME
+    if runtime is None:
+        return {"release_ollama": [], "stopped_servers": []}
+    try:
+        return runtime.release(all=False)
+    except Exception:
+        return {"release_ollama": [], "stopped_servers": []}

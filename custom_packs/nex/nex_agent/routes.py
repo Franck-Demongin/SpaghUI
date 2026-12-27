@@ -133,7 +133,8 @@ async def agent_release(request):
     try:
         data = await _body(request)
         provider = data.get("provider") or None
-        return web.json_response(get_runtime().release(provider))
+        all_resources = data.get("all") is True
+        return web.json_response(get_runtime().release(provider, all=all_resources))
     except _ERRORS as exc:
         return _error(str(exc))
 

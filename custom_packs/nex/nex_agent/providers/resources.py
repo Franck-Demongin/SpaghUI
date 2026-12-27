@@ -192,8 +192,24 @@ def switch_polystrata_model(chat_url: str, model: str, token: str | None = None,
         ) from exc
 
 
+def release_ollama_model(base_url: str, model: str, *, timeout: float = 2.0) -> bool:
+    """Unload one specific Ollama model (keep_alive: 0), best-effort."""
+    name = str(model or "").strip()
+    if not name:
+        return False
+    generate_url = derive_url(base_url, "/api/generate")
+    if not generate_url:
+        return False
+    payload = request_json(
+        generate_url,
+        data={"model": name, "prompt": "", "stream": False, "keep_alive": 0},
+        timeout=timeout,
+    )
+    return payload is not None
+
+
 def release_ollama_models(base_url: str, *, timeout: float = 2.0) -> list[str]:
-    """Unload Ollama models to free VRAM (keep_alive: 0), best-effort."""
+    """Unload all loaded Ollama models to free VRAM (keep_alive: 0), best-effort."""
     ps_url = derive_url(base_url, "/api/ps")
     ps_payload = request_json(ps_url, timeout=timeout) if ps_url else None
     if not isinstance(ps_payload, dict):
@@ -208,16 +224,4 @@ def release_ollama_models(base_url: str, *, timeout: float = 2.0) -> list[str]:
         name = entry.get("name") or entry.get("model")
         if isinstance(name, str) and name.strip() and name.strip() not in names:
             names.append(name.strip())
-    unloaded: list[str] = []
-    generate_url = derive_url(base_url, "/api/generate")
-    if not generate_url:
-        return []
-    for name in names:
-        payload = request_json(
-            generate_url,
-            data={"model": name, "prompt": "", "stream": False, "keep_alive": 0},
-            timeout=timeout,
-        )
-        if payload is not None:
-            unloaded.append(name)
-    return unloaded
+    return [name for name in names if release_ollama_model(base_url, name, timeout=timeout)]

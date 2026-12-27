@@ -116,6 +116,21 @@ class OllamaReleaseTests(unittest.TestCase):
             self.assertEqual(data["prompt"], "")
             self.assertFalse(data["stream"])
 
+    def test_release_one_model_sends_empty_generate_keep_alive_zero(self):
+        calls = []
+
+        def fake_request(url, *, data=None, token=None, timeout=2.0, headers=None):
+            calls.append((url, data))
+            return {"done": True}
+
+        with mock.patch.object(R, "request_json", fake_request):
+            ok = R.release_ollama_model("http://127.0.0.1:11434/v1", "qwen3:8b")
+        self.assertTrue(ok)
+        self.assertEqual(calls[0][0], "http://127.0.0.1:11434/api/generate")
+        self.assertEqual(calls[0][1], {"model": "qwen3:8b", "prompt": "", "stream": False, "keep_alive": 0})
+        with mock.patch.object(R, "request_json", fake_request):
+            self.assertFalse(R.release_ollama_model("http://127.0.0.1:11434/v1", " "))
+
     def test_release_unavailable_returns_empty(self):
         with mock.patch.object(R, "request_json", return_value=None):
             self.assertEqual(R.release_ollama_models("http://127.0.0.1:11434/v1"), [])
