@@ -2,7 +2,7 @@
 
 - Référence : PRD-010
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : validé
+- État : terminé
 - Date d'ouverture : 2026-12-27
 - Validé par l'utilisateur le : 2026-12-27
 - Branche : aucune PR — implémentation locale directe sur `main` (précédent
@@ -12,8 +12,8 @@
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-010/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2026-12-27. Les
-> tickets restent `à faire` jusqu'à leur exécution.
+> **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2026-12-27, tous les
+> tickets exécutés et validés ; PRD terminé.
 
 ## 1. Contexte et objectif
 
@@ -166,11 +166,11 @@ Faits/contraintes vérifiés :
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Capacité vision explicite des providers](tickets/TICKET-01-capacite-vision.md) | — | à faire |
-| T02 | [Transport multimodal et normalisation](tickets/TICKET-02-transport-normalisation.md) | T01 | à faire |
-| T03 | [Sessions, tours et historique avec images](tickets/TICKET-03-sessions-tours-images.md) | T02 | à faire |
-| T04 | [Sélecteur et pièces jointes dans l'éditeur](tickets/TICKET-04-ui-selecteur-images.md) | T03 | à faire |
-| T05 | [Prompt image, docs, runtime, smoke et IRL](tickets/TICKET-05-prompt-integration-irl.md) | T01–T04 | à faire |
+| T01 | [Capacité vision explicite des providers](tickets/TICKET-01-capacite-vision.md) | — | validé |
+| T02 | [Transport multimodal et normalisation](tickets/TICKET-02-transport-normalisation.md) | T01 | validé |
+| T03 | [Sessions, tours et historique avec images](tickets/TICKET-03-sessions-tours-images.md) | T02 | validé |
+| T04 | [Sélecteur et pièces jointes dans l'éditeur](tickets/TICKET-04-ui-selecteur-images.md) | T03 | validé |
+| T05 | [Prompt image, docs, runtime, smoke et IRL](tickets/TICKET-05-prompt-integration-irl.md) | T01–T04 | validé |
 
 ### Vérification finale du PRD
 
@@ -182,11 +182,16 @@ Faits/contraintes vérifiés :
       mockés.
 - [x] Payloads OpenAI/Ollama natifs avec data URI/base64 ; rejeu historique
       complet ; normalisation taille/poids sans ratio ; tests Pack/cœur/JS.
-- [ ] Sélecteur navigateur/OS (pas Tkinter), pas de port nœud ; prompt
+- [x] Sélecteur navigateur/OS (pas Tkinter), pas de port nœud ; prompt
       `system/agent.md` mis à jour ; docs/runtime/smoke/IRL.
 
 ## 8. Validation et clôture
 
-Validé le 2026-12-27 — T01–T04 livrés, T05 intégration technique faite ; smoke
-headless + validation IRL utilisateur en attente (serveur géré par
-l'utilisateur).
+Validé et terminé le 2026-12-27 : T01–T05 livrés (capacité vision explicite,
+transport multimodal + normalisation 2048 px/4 MiB, sessions/historique avec
+images, sélecteur éditeur 1–4 images, blocage modèle non vision, prompt image
+anglais), gates vertes (146 tests pack, 168 tests cœur, JS, check_install
+CUDA), validation IRL utilisateur confirmée. Ajustement post-IRL : ellipsis des
+noms de vignettes. Incident PolyStrata 4 images/VRAM : diagnostic côté profil
+PolyStrata (`vision.gpu=false` recommandé), aucune modification du serveur par
+l'agent.

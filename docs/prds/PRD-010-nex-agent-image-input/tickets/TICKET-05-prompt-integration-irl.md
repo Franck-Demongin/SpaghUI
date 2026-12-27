@@ -1,7 +1,7 @@
 # TICKET-05 — Prompt image, documentation, runtime et validation IRL
 
 - PRD : PRD-010-nex-agent-image-input
-- Statut : en cours
+- Statut : validé
 - Dépend de : TICKET-01, TICKET-02, TICKET-04, TICKET-03
 - Dernière maj : 2026-12-27
 
@@ -42,11 +42,11 @@ gestion du serveur SpaghUI.
 
 ## Critères d'acceptation
 
-- [ ] PRD validé et tickets vérifiés (date).
-- [ ] Socle prompt anglais mis à jour ; docs/runtime à jour.
-- [ ] Smoke/gates verts ; validation IRL utilisateur ; commit
+- [x] PRD validé et tickets vérifiés (date).
+- [x] Socle prompt anglais mis à jour ; docs/runtime à jour.
+- [x] Smoke/gates verts ; validation IRL utilisateur ; commit
       `[PRD-010/TICKET-05]`.
 
 ## Notes / décisions
 
-Intégration technique faite : règle images ajoutée à `prompts/system/agent.md` (anglais), README/settings example/CHANGELOG/STATUS, runtime recopié dans `data/custom_nodes/nex/` (serveur non redémarré, à la charge de l'utilisateur), gates vertes (146 tests pack, 168 tests cœur, JS OK, check_install CUDA OK). Reste smoke headless + validation IRL après redémarrage du serveur par l'utilisateur.
+Intégration technique faite : règle images ajoutée à `prompts/system/agent.md` (anglais), README/settings example/CHANGELOG/STATUS, runtime recopié dans `data/custom_nodes/nex/`, gates vertes (146 tests pack, 168 tests cœur, JS OK, check_install CUDA OK). Ajustement post-IRL : ellipsis automatique des noms de vignettes (`04bdf99`). Validation IRL utilisateur confirmée le 2026-12-27 (« c'est validé, tout est fonctionnel ») ; incident PolyStrata 4 images/VRAM diagnostiqué côté profil (vision GPU → CPU recommandé), sans modification du serveur par l'agent. T05/PRD-010 clôturés.

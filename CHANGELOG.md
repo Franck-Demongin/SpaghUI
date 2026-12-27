@@ -20,7 +20,9 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   `vision` local, Ollama `/api/tags`, OpenCode), badge UI, blocage explicite
   UI/serveur des modèles sans vision (message et historique avec images).
   Tests pack sans réseau/GPU ; runtime à recopier, redémarrage SpaghUI à la
-  charge de l'utilisateur.
+  charge de l'utilisateur. Validé IRL 2026-12-27 (ellipsis des noms de
+  vignettes ajouté ; erreur VRAM PolyStrata avec 4 images diagnostiquée côté
+  profil, vision GPU → CPU recommandée).
 
 - **`nexAgent` — output FIBO 2.0 / VGL** : ajout du profil `fibo2_vgl`
   (`outputs/fibo2_vgl.md`, `schemas/fibo2_vgl.schema.json`) au manifeste des
