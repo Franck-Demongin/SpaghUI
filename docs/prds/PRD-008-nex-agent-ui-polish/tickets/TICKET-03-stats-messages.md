@@ -5,67 +5,96 @@
 - Dépend de : —
 - Dernière maj : 2026-12-27
 
-> **Prérequis (C-003)** : ne pas exécuter ce ticket avant validation explicite
-> du PRD-008 par l'utilisateur. Statut initial : `à faire`.
+> **Prérequis (C-003)** : ne pas exécuter ce ticket avant validation du PRD-008
+> et vérification des tickets par l'utilisateur. Statut initial : `à faire`.
 
 ## Objectif (atomique)
 
-Chaque réponse LLM affiche ses statistiques (durée `H:m:s.ms`, tokens
-entrée/sortie, tokens/s en génération) issues du socle providers et persistées
-dans la session.
+Chaque réponse LLM affiche sous sa bulle ses statistiques (durée
+`H:m:s.ms`, tokens entrée/sortie, tokens/s en génération) issues du socle
+providers et persistées dans la session.
 
 ## Périmètre
 
-- Providers (`contracts.py`, `client.py`, `ollama_native.py`) :
-  - compléter `ChatStats` si besoin (fenêtre de génération post-TTFT / dernier
-    token, durée `generation_s`, source des tokens `usage` vs fallback) ; les
-    transports mesurent déjà `ttft_s`/`total_s` et lisent `usage`/compteurs
-    Ollama ; exploiter `eval_duration` Ollama si pertinent ;
-  - ne pas inventer de tokens : fallback clairement distingué/limité.
-- Runtime (`runtime.py`) :
-  - recopier `chat.last_stats` dans l'état du tour (`/poll`) en fin de tour ;
-  - persister un objet `stats` optionnel dans le message assistant de session
-    (rétrocompatible) ; ne pas casser le format existant.
-- UI (`web/nex_agent/index.js`) :
-  - afficher sous chaque bulle assistant (live terminée + messages persistés)
-    une ligne discrète : durée `H:m:s.ms`, `in X / out Y tokens`,
-    `Z tok/s` (génération) ; « — » si absent ;
-  - formatage durée exact (H:m:s.ms), arrondis tok/s cohérents ; pas
-    d'affichage pendant le stream avant stats disponibles (ou `…`).
-- Tests sans GPU/réseau : stats Ollama/OpenAI mockés (usage présent/absent,
-  tok/s post-TTFT vs fallback), persistance session, non-régression payload ;
-  JS syntaxe + smoke headless si possible.
-- Documentation : README (source des chiffres, limites par provider).
+- `custom_packs/nex/nex_agent/providers/contracts.py` :
+  - compléter `ChatStats` pour la mesure de génération : conserver
+    `prompt_tokens`, `completion_tokens`, `ttft_s`, `total_s` ; ajouter
+    `generation_s` (ou propriété calculée `total_s - ttft_s` si > 0) et
+    `completion_estimated: bool = False` (tokens estimés par chunks faute de
+    `usage`) ;
+  - `completion_tokens_per_s` = `completion_tokens / generation_s` si
+    mesurable, sinon `completion_tokens / total_s`, sinon `nan`.
+- `providers/client.py` (OpenAI-compatible/OpenCode/PolyStrata) :
+  - conserver la lecture `usage` (`prompt_tokens`/`completion_tokens`) déjà en
+    place ; marquer `completion_estimated=True` quand seul le comptage de
+    chunks est disponible ; mesurer `first_token_at`/`last_token_at` (ou
+    `total_s - ttft_s`) pour la fenêtre de génération.
+- `providers/ollama_native.py` : idem avec `prompt_eval_count`/`eval_count`
+  (et exploiter `eval_duration` du chunk `done` s'il est présent) ; sinon
+  fallback borné/timestamps, jamais de plantage.
+- `custom_packs/nex/nex_agent/runtime.py` :
+  - après le stream, extraire un dict `stats` normalisé depuis
+    `chat.last_stats` : `duration_s`, `prompt_tokens`, `completion_tokens`,
+    `ttft_s`, `generation_s`, `tokens_per_s`, `completion_estimated` (valeurs
+    nulles conservées) ; le mettre dans l'état du tour (`/poll`) et dans le
+    message assistant persisté (`SessionStore.append_message(..., stats=...)`) ;
+  - rétrocompatibilité : messages/sessions existants sans `stats` lisibles ;
+    tour en erreur/arrêté → stats si disponibles sinon absentes.
+- `custom_packs/nex/nex_agent/sessions.py` : `append_message(..., stats=None)`
+  n'écrit le champ `stats` que s'il est fourni (format JSON inchangé sinon).
+- `custom_packs/nex/web/nex_agent/index.js` :
+  - `formatDuration(seconds)` → `H:m:s.ms` (ex. `0:00:02.350`) ;
+  - sous chaque bulle assistant (message persisté et éventuellement live
+    terminé) : ligne discrète `.nxa-stats` avec durée, `entrée X tok`,
+    `sortie Y tok`, `Z tok/s` (génération) ; valeurs manquantes → `—` ;
+    mention `(estimé)` si `completion_estimated` ;
+  - pas de stats inventées ; pas d'affichage pendant le stream avant
+    disponibilité (ou `…`), mise à jour à la fin/rechargement.
+- `custom_packs/nex/nex_agent/README.md` : documenter les champs, la source des
+  chiffres par provider (usage vs estimation) et les limites.
+- Tests sans réseau/GPU :
+  - `ChatStats` / transports mockés : usage complet, usage absent (estimation),
+    tok/s génération excluant TTFT vs fallback total, `H:m:s.ms` côté JS ;
+  - runtime : `turn.stats` dans `/poll`, message assistant persisté avec
+    `stats`, relecture session, non-régression payload sans stats ;
+  - JS syntaxe + smoke headless (stats visibles sous une réponse, valeurs
+    formatées, fallback `—`).
 
-Hors périmètre : coûts monétaires, cache tokens, stats globales de session,
-providers supplémentaires.
+Hors périmètre : coûts monétaires, cache tokens, stats agrégées de session,
+providers supplémentaires, stats pour les appels de reformatage (non affichés
+comme message).
 
 ## Plan d'attaque
 
-- Faits : `ChatStats(prompt_tokens, completion_tokens, ttft_s, total_s)` ;
-  `client.py` remplit via `usage` SSE + timestamps (`first_token_at` seul
-  actuellement) ; `ollama_native.py` via `prompt_eval_count`/`eval_count` ;
-  `runtime._commit_turn` n'ajoute que `content`/`reasoning` ; `/poll` renvoie
-  `turn` sans stats.
+- Faits observés :
+  - `ChatStats` existe dans `providers/contracts.py` ; `client.py` et
+    `ollama_native.py` remplissent `last_stats` en fin de stream ;
+  - `completion_tokens_per_s` actuel utilise `total_s` (TTFT inclus) ;
+  - `runtime._run_turn` ne recopie pas `chat.last_stats` ; `_commit_turn` ne
+    stocke que `content`/`reasoning` ; `SessionStore.append_message` idem ;
+  - `/api/nex_agent/poll` renvoie le dict `turn` sans stats.
 - Étapes :
-  1. Mesurer `last_token_at`/durée de génération dans les transports et
-     exposer les champs dans `ChatStats` (nullable) ;
-  2. Copier les stats dans `turn` (fin de tour) et dans le message assistant
-     persisté ;
-  3. Rendu JS formaté sous la bulle assistant ; masquer/— si absent ;
-  4. Tests Python et JS/headless ; doc.
-- Vérification prévue : `unittest` pack, JS check, smoke headless, IRL borné
-  Ollama/OpenCode/PolyStrata (stats réelles ou « — » documenté).
+  1. Étendre `ChatStats` (propriété `generation_s`, `completion_estimated`,
+     `completion_tokens_per_s`) et ajuster les transports/estimations ;
+  2. Sérialiser `stats` dans `turn` et dans les messages persistés ;
+  3. Rendre la ligne de stats en JS (formatage durée/tokens/tok/s) ;
+  4. Tests Python/JS + smoke headless ; documenter README.
+- Vérification prévue : gates pack + cœur, JS check, smoke headless ; IRL
+  borné Ollama/OpenCode/PolyStrata (si un provider n'expose pas `usage`,
+  vérifier l'affichage `—`/estimé).
 
 ## Critères d'acceptation
 
-- [ ] PRD parent validé par l'utilisateur (date) avant exécution.
-- [ ] Durée, tokens entrée/sortie et tok/s génération affichés sous les
-      réponses LLM, avec fallback « — ».
-- [ ] Stats persistées dans la session et réaffichées après rechargement.
-- [ ] Non-régression streaming/Valider/sessions ; tests + JS verts.
-- [ ] Traces : ticket, PRD, `STATUS.md` ; commit
-      `[PRD-008/TICKET-03]`.
+- [ ] PRD parent validé et tickets vérifiés par l'utilisateur (date).
+- [ ] Les 4 transports/chemins (`client` OpenAI-compatible, OpenCode,
+      PolyStrata, Ollama natif) produisent des stats cohérentes ou `None` ;
+      tok/s génération post-TTFT quand mesurable, fallback documenté sinon.
+- [ ] `stats` exposé dans `/poll`, persisté dans les messages assistant,
+      réaffiché après rechargement ; sessions existantes compatibles.
+- [ ] Affichage : durée `H:m:s.ms`, tokens entrée/sortie, tokens/s génération,
+      `—` si absent, `(estimé)` si fallback.
+- [ ] Tests sans GPU/JS verts ; gates pack + cœur au vert.
+- [ ] Traces : ticket, PRD, `STATUS.md` ; commit `[PRD-008/TICKET-03]`.
 
 ## Notes / décisions
 

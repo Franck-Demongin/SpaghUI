@@ -25,7 +25,7 @@ de nature `process` (méthode, outillage, harness, skills, brain) vivent dans
 | PRD-005 | Optimisation du KSampler Krea 2 FP8 scaled (`nex_ksampler`) | feat | suspendu (remplacé par PRD-006, exploration négative) | 2026-12-26 |
 | PRD-006 | Matmul FP8 natif pour Krea 2 FP8 scaled (`nex_ksampler`) | feat | terminé (validé IRL 2026-12-26) | 2026-12-26 |
 | PRD-007 | `nexAgent` minimal : PoC de système agentique en custom node | feat | terminé, validé IRL (2026-12-27) | 2026-12-27 |
-| PRD-008 | `nexAgent` : entrées prompt/instructions, polish UI et statistiques | feat | brouillon (attente validation utilisateur) | 2026-12-27 |
+| PRD-008 | `nexAgent` : entrées prompt/instructions, polish UI et statistiques | feat | validé (tickets à vérifier avant exécution) | 2026-12-27 |
 
 <!-- Une ligne par PRD au lancement, état tenu à jour (brouillon / validé /
      en cours / terminé / mergé). Le détail des tickets reste dans le dossier. -->

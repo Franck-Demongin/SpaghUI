@@ -2,9 +2,9 @@
 
 - Référence : PRD-008
 - Nature : `feat` (destination : `docs/prds/`) — amélioration locale du fork
-- État : brouillon
+- État : validé
 - Date d'ouverture : 2026-12-27
-- Validé par l'utilisateur le : —
+- Validé par l'utilisateur le : 2026-12-27 (PRD + décisions §5 ; tickets à vérifier avant exécution)
 - Branche : aucune PR — implémentation locale directe sur `main` (précédent
   PRD-003/004/006/007, pack custom local)
 - Point de reprise global : `STATUS.md` (racine du dépôt)
@@ -12,9 +12,9 @@
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-008/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : ce PRD est à l'état `brouillon` — c'est une
-> **proposition**. Aucune branche, aucun code et aucun commit de ticket avant
-> passage à `validé` par accord explicite de l'utilisateur.
+> **Gate PRD (C-003)** : PRD validé le 2026-12-27 par l'utilisateur (décisions
+> §5 tranchées). Les tickets sont détaillés ci-dessous pour vérification avant
+> exécution ; aucun code avant engagement de l'exécution.
 
 ## 1. Contexte et objectif
 
@@ -174,16 +174,17 @@ Faits observés (code actuel) :
 | 3 | UI boutons | tranché (utilisateur) | Fusionner Send et Stop en un bouton à état, icônes si possible. | 2026-12-27 |
 | 4 | UI saisie | tranché (utilisateur) | 3 lignes min/par défaut, extensible jusqu'à 10 lignes vers le haut, puis scroll. | 2026-12-27 |
 | 5 | Stats | tranché (utilisateur) | Sous le message LLM : durée `H:m:s.ms`, tokens entrée/sortie, tokens/s en génération (adapté par provider). | 2026-12-27 |
-| 6 | Nommage des entrées | proposition | Clés `source_prompt` (label « Prompt à améliorer ») et `instructions` ; conserver `prompt` = prompt validé (paramètre + sortie) pour ne pas casser l'existant. Alternative : port d'entrée nommé `prompt` + renommage de la sortie/paramètre validé (migration requise). | 2026-12-27 |
-| 7 | Nature des entrées | proposition | Champs texte persistés dans le nœud **et** sockets d'entrée texte optionnels (câblables dans le WF ; valeur câblée prioritaire résolue dans l'éditeur) ; affichés/éditables dans la modale. Alternative : champs d'éditeur seulement (non câblables). | 2026-12-27 |
-| 8 | Injection dans le prompt | proposition | `instructions` concaténées au system prompt du profil (chat + reformatage) ; `source_prompt` ajouté comme bloc de contexte « Prompt to improve » dans le system prompt (ou message de contexte) ; vide = comportement actuel inchangé. | 2026-12-27 |
-| 9 | Resize saisie | proposition | Redimensionnement manuel vertical (poignée) borné 3→10 lignes, scroll interne au-delà ; alternative auto-grow au fil de la frappe. | 2026-12-27 |
-| 10 | Stats persistées | proposition | Stocker `stats` (durée, tokens, tok/s, source/fallback) dans le message assistant de la session ; rétrocompatible (messages anciens sans `stats`). | 2026-12-27 |
-| 11 | tok/s génération | proposition | `completion_tokens / (total_s - ttft_s)` si mesurable, sinon `completion_tokens / total_s` avec mention/fallback ; mesurer aussi le dernier token pour les providers SSE/Ollama. | 2026-12-27 |
-| 12 | Historique sessions | pour info | État actuel : 50 sessions max (purge mtime), 20 messages max/session, fichiers `data/nex_agent/sessions/`, sélecteur header + suppression. Aucun changement sauf demande utilisateur. | 2026-12-27 |
-| 13 | Branche | proposition | Implémentation locale directe sur `main`, commits `[PRD-008/TICKET-NN]` (précédent pack `nex`). | 2026-12-27 |
+| 6 | Nommage des entrées | tranché (validé) | Clés `source_prompt` (label « Prompt à améliorer ») et `instructions` ; conserver `prompt` = prompt validé (paramètre + sortie) pour ne pas casser l'existant. Alternative : port d'entrée nommé `prompt` + renommage de la sortie/paramètre validé (migration requise). | 2026-12-27 |
+| 7 | Nature des entrées | tranché (validé) | Champs texte persistés dans le nœud **et** sockets d'entrée texte optionnels (câblables dans le WF ; valeur câblée prioritaire résolue dans l'éditeur) ; affichés/éditables dans la modale. Alternative : champs d'éditeur seulement (non câblables). | 2026-12-27 |
+| 8 | Injection dans le prompt | tranché (validé) | `instructions` concaténées au system prompt du profil (chat + reformatage) ; `source_prompt` ajouté comme bloc de contexte « Prompt to improve » dans le system prompt (ou message de contexte) ; vide = comportement actuel inchangé. | 2026-12-27 |
+| 9 | Resize saisie | tranché (validé) | Redimensionnement manuel vertical (poignée) borné 3→10 lignes, scroll interne au-delà ; alternative auto-grow au fil de la frappe. | 2026-12-27 |
+| 10 | Stats persistées | tranché (validé) | Stocker `stats` (durée, tokens, tok/s, source/fallback) dans le message assistant de la session ; rétrocompatible (messages anciens sans `stats`). | 2026-12-27 |
+| 11 | tok/s génération | tranché (validé) | `completion_tokens / (total_s - ttft_s)` si mesurable, sinon `completion_tokens / total_s` avec mention/fallback ; mesurer aussi le dernier token pour les providers SSE/Ollama. | 2026-12-27 |
+| 12 | Historique sessions | tranché (validé) | État actuel : 50 sessions max (purge mtime), 20 messages max/session, fichiers `data/nex_agent/sessions/`, sélecteur header + suppression. Aucun changement sauf demande utilisateur. | 2026-12-27 |
+| 13 | Branche | tranché (validé) | Implémentation locale directe sur `main`, commits `[PRD-008/TICKET-NN]` (précédent pack `nex`). | 2026-12-27 |
 
-Points à confirmer à la validation : #6–#11, #13.
+Décisions #6–#13 validées par l'utilisateur le 2026-12-27 (les propositions
+sont retenues telles quelles).
 
 ## 6. Plan d'attaque
 
