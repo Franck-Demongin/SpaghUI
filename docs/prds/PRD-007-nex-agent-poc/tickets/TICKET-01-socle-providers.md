@@ -1,7 +1,7 @@
 # TICKET-01 — Socle providers pack-local
 
 - PRD : PRD-007-nex-agent-poc
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2026-12-27
 
@@ -66,17 +66,30 @@ et UI (T03), profils de prompts (T04), dépendances externes.
 
 ## Critères d'acceptation
 
-- [ ] PRD parent validé par l'utilisateur (date) avant exécution.
-- [ ] Les 4 kinds (`openai-chat`, `ollama-native`, `opencode`, `polystrata`)
+- [x] PRD parent validé par l'utilisateur (2026-12-27) avant exécution.
+- [x] Les 4 kinds (`openai-chat`, `ollama-native`, `opencode`, `polystrata`)
       se chargent depuis TOML avec leurs défauts et capacités.
-- [ ] Secrets lus uniquement par variable d'environnement nommée ; aucune clé
+- [x] Secrets lus uniquement par variable d'environnement nommée ; aucune clé
       dans les erreurs/sérialisations.
-- [ ] Modèles non éligibles (sans streaming/tools/usage) filtrés/exclus des
+- [x] Modèles non éligibles (sans streaming/tools/usage) filtrés/exclus des
       inventaires.
-- [ ] Tests sans réseau/GPU ajoutés et verts ; gate pack + cœur au vert.
+- [x] Tests sans réseau/GPU ajoutés et verts ; gate pack + cœur au vert.
 - [ ] Traces : ticket, PRD, `STATUS.md` ; commit atomique
       `[PRD-007/TICKET-01]`.
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+- Implémenté sous `custom_packs/nex/agent/providers/` : `config.py` (TOML
+  fail-fast, `CapabilitiesSpec`/`ThinkingSpec`/`ProviderSpec`, chemin
+  `data/nex_agent/settings.toml` surchargeable par `NEX_AGENT_SETTINGS`),
+  `thinking.py` (dialectes et sondes), `http.py`, `env.py` (process env >
+  `.env` racine), `contracts/client/ollama_native` (SSE + NDJSON normalisés,
+  events reasoning/content/tool_call), `adapters.py` (4 kinds, registre
+  statique), `factory.py` (résolution, clés, dégradations, sessions, thinking,
+  inventaires, concurrency/lifecycle de base). Licence MIT AI_Studio conservée
+  (`providers/LICENSE-AI_Studio.txt`).
+- Tests : `custom_packs/tests/test_nex_agent_providers.py` (18 tests) ;
+  `custom_packs/tests` 47/47, cœur 168/168.
+- Écart assumé vs AI_Studio : pas d'images/vision (PoC), pas d'adaptateur
+  Anthropic, pas de console SSE ; `ProviderRuntime.start_managed` minimal
+  (T02 complète les garde-fous et le cycle PolyStrata upstream).

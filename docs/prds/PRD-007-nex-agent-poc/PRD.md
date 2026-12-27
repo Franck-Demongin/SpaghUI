@@ -195,7 +195,7 @@ Aucun point bloquant restant pour ouvrir les tickets après validation.
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Socle providers pack-local](tickets/TICKET-01-socle-providers.md) | — | à faire |
+| T01 | [Socle providers pack-local](tickets/TICKET-01-socle-providers.md) | — | validé |
 | T02 | [Garde-fous ressources locales / VRAM](tickets/TICKET-02-ressources-vram.md) | T01 | à faire |
 | T03 | [Nœud `nex_agent`, routes et chat multi-tour](tickets/TICKET-03-noeud-chat.md) | T01, T02 | à faire |
 | T04 | [Profils de prompts et injection dans un nœud](tickets/TICKET-04-prompts-injection.md) | T03 | à faire |

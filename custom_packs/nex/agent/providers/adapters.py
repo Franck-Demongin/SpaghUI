@@ -1,0 +1,606 @@
+"""Provider adapter contract, static registry and per-kind adapters.
+
+Adapted from AI Studio core/providers_adapters.py (MIT, same author).
+"""
+from __future__ import annotations
+
+import urllib.parse
+from abc import ABC, abstractmethod
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, field
+from typing import Any, ClassVar
+
+from .client import send_events
+from .config import (
+    ADAPTER_KINDS,
+    OPENCODE_CONSOLE_MODELS_URL,
+    CapabilitiesSpec,
+    ProviderConfigError,
+    ProviderSpec,
+    ProviderUnavailableError,
+    ThinkingSpec,
+    resolve_capabilities,
+    resolve_local,
+)
+from .contracts import ChatSession
+from .http import derive_url, request_json
+from .ollama_native import stream_ollama_native
+from .thinking import (
+    _thinking_from_polystrata_props,
+    thinking_from_opencode_entry,
+    thinking_from_ollama_show,
+)
+
+
+@dataclass(frozen=True)
+class InventoryError:
+    kind: str
+    message: str
+
+
+@dataclass(frozen=True)
+class ModelDescriptor:
+    id: str
+    name: str
+    capabilities: CapabilitiesSpec
+    thinking: ThinkingSpec
+    local: bool
+    source: str = "config"
+    loaded: bool = False
+    current: bool = False
+    eligible_agent: bool = True
+    error: str | None = None
+
+    def as_dict(self) -> dict[str, Any]:
+        from .config import thinking_to_dict
+        return {
+            "id": self.id,
+            "name": self.name,
+            "local": self.local,
+            "eligible_agent": self.eligible_agent,
+            "source": self.source,
+            "thinking": thinking_to_dict(self.thinking),
+            "capabilities": {
+                "streaming": self.capabilities.streaming,
+                "tools": self.capabilities.tools,
+                "usage": self.capabilities.usage,
+                "seed": self.capabilities.seed,
+                "temperature": self.capabilities.temperature,
+            },
+        }
+
+
+@dataclass(frozen=True)
+class InventoryResult:
+    models: list[ModelDescriptor] = field(default_factory=list)
+    error: InventoryError | None = None
+
+
+@dataclass
+class AdapterContext:
+    token_for: Callable[[ProviderSpec], str | None]
+    probe_ok: Callable[[str], bool]
+    request_json: Callable[..., dict[str, Any] | None]
+    models_probe: Callable[[str, str | None], list[str] | None]
+    loaded_model_probe: Callable[[str, str | None], str | None]
+    capacity_probe: Callable[[str], int | None]
+    upstream_list: Callable[[str], list[dict[str, Any]]]
+    release_local_models: Callable[[ProviderSpec], Any]
+    release_competing: Callable[[str], None]
+    record_effective_model: Callable[[str, str, str], None]
+    model_override: str | None = None
+
+
+def eligible_agent(caps: CapabilitiesSpec) -> bool:
+    return bool(caps.streaming and caps.tools and caps.usage)
+
+
+def config_descriptor(adapter: "ProviderAdapter", spec: ProviderSpec, model: str) -> ModelDescriptor:
+    caps = resolve_capabilities(spec, model)
+    return ModelDescriptor(
+        id=model, name=model, capabilities=caps,
+        thinking=adapter.describe_thinking(spec, model),
+        local=resolve_local(spec, model), source="config",
+        eligible_agent=eligible_agent(caps),
+    )
+
+
+@dataclass(frozen=True)
+class AdapterDefaults:
+    base_url: str | None = None
+    lifecycle: str = "remote"
+    probe_path: str | None = None
+    capacity_path: str | None = None
+    check_models: bool = True
+    local: bool | None = None
+    session_header: str | None = None
+    capabilities: CapabilitiesSpec = field(default_factory=CapabilitiesSpec)
+
+
+class ProviderAdapter(ABC):
+    kind: ClassVar[str]
+    defaults: ClassVar[AdapterDefaults] = AdapterDefaults()
+    shared_defaults_supported: ClassVar[bool] = False
+    current_model_supported: ClassVar[bool] = False
+    can_hot_switch: ClassVar[bool] = False
+
+    @abstractmethod
+    def stream(self, spec: ProviderSpec, session: ChatSession, user_text: str | None, *, images: list[Any] | None = None) -> Iterator[Any]:
+        ...
+
+    @abstractmethod
+    def describe_thinking(self, spec: ProviderSpec, model: str) -> ThinkingSpec:
+        ...
+
+    @abstractmethod
+    def probe_thinking(self, spec: ProviderSpec, model: str, token: str | None = None, *, fetch: Callable[..., dict[str, Any] | None] | None = None, timeout: float = 2.0) -> ThinkingSpec | None:
+        ...
+
+    @abstractmethod
+    def list_models(self, spec: ProviderSpec, ctx: AdapterContext) -> InventoryResult:
+        ...
+
+    def describe_model(self, spec: ProviderSpec, model: str, ctx: AdapterContext) -> ModelDescriptor:
+        result = self.list_models(spec, ctx)
+        for descriptor in result.models:
+            if descriptor.id == model:
+                return descriptor
+        base = config_descriptor(self, spec, model)
+        if result.error is not None:
+            from dataclasses import replace
+            return replace(base, error=result.error.message)
+        return base
+
+    @abstractmethod
+    def probe_ready(self, spec: ProviderSpec, ctx: AdapterContext) -> bool:
+        ...
+
+    @abstractmethod
+    def probe_capacity(self, spec: ProviderSpec, ctx: AdapterContext) -> int | None:
+        ...
+
+    @abstractmethod
+    def probe_loaded_model(self, spec: ProviderSpec, token: str | None, ctx: AdapterContext) -> str | None:
+        ...
+
+    @abstractmethod
+    def ensure_ready(self, spec: ProviderSpec, runtime: Any, *, desired_model: str | None, allow_model_switch: bool, ctx: AdapterContext) -> None:
+        ...
+
+    def release_competing_resources(self, spec: ProviderSpec, ctx: AdapterContext) -> None:
+        return None
+
+
+class OpenAIChatAdapter(ProviderAdapter):
+    """OpenAI Chat Completions family (SSE, /models inventory)."""
+
+    kind = "openai-chat"
+    defaults = AdapterDefaults(lifecycle="remote", capabilities=CapabilitiesSpec())
+
+    def stream(self, spec, session, user_text, *, images=None):
+        return send_events(session, user_text, images=images)
+
+    def describe_thinking(self, spec, model):
+        caps = resolve_capabilities(spec, model)
+        if caps.thinking is not None:
+            return caps.thinking
+        default_thinking = self.defaults.capabilities.thinking
+        if default_thinking is not None:
+            return default_thinking
+        return ThinkingSpec(supported=False, source="default")
+
+    def probe_thinking(self, spec, model, token=None, *, fetch=None, timeout=2.0):
+        return None
+
+    def list_models(self, spec, ctx):
+        token = ctx.token_for(spec)
+        payload = ctx.request_json(spec.models_url, token=token, timeout=2.5)
+        if payload is None:
+            return InventoryResult([], InventoryError(
+                "unavailable", f"provider {spec.provider_id!r} injoignable ou inventaire illisible"))
+        entries = payload.get("data")
+        if not isinstance(entries, list):
+            entries = payload.get("models")
+        if not isinstance(entries, list):
+            return InventoryResult([], InventoryError(
+                "format", f"inventaire illisible pour {spec.provider_id!r}"))
+        models: list[ModelDescriptor] = []
+        seen: set[str] = set()
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            ident = entry.get("id") or entry.get("name")
+            if not isinstance(ident, str) or not ident.strip():
+                continue
+            ident = ident.strip()
+            if ident in seen:
+                continue
+            seen.add(ident)
+            caps = resolve_capabilities(spec, ident)
+            models.append(ModelDescriptor(
+                id=ident, name=ident, capabilities=caps,
+                thinking=self.describe_thinking(spec, ident),
+                local=resolve_local(spec, ident), source="probe",
+                eligible_agent=eligible_agent(caps),
+            ))
+        return InventoryResult(models)
+
+    def probe_ready(self, spec, ctx):
+        probe_url = spec.probe_url or derive_url(spec.base_url, "/health") or spec.models_url
+        return ctx.probe_ok(probe_url)
+
+    def probe_capacity(self, spec, ctx):
+        if spec.capacity_url is None:
+            return None
+        return ctx.capacity_probe(spec.capacity_url)
+
+    def probe_loaded_model(self, spec, token, ctx):
+        return ctx.loaded_model_probe(spec.models_url, token)
+
+    def ensure_ready(self, spec, runtime, *, desired_model, allow_model_switch, ctx):
+        if runtime.ensured:
+            return
+        if spec.lifecycle == "remote":
+            if spec.api_key_env is not None and ctx.token_for(spec) is None:
+                raise ProviderConfigError(
+                    f"clé API absente : variable {spec.api_key_env} requise pour le provider {spec.provider_id!r}")
+            runtime.mark_ready()
+            return
+        if spec.lifecycle == "external":
+            probe = spec.probe_url or derive_url(spec.base_url, "/health") or spec.models_url
+            if not ctx.probe_ok(probe):
+                raise ProviderUnavailableError(
+                    f"provider {spec.provider_id!r} indisponible (sonde {probe}) — démarrer le service manuellement")
+            runtime.mark_ready()
+            return
+        # managed: reuse an already running server, otherwise launch a owned one
+        probe = spec.probe_url or derive_url(spec.base_url, "/health") or spec.models_url
+        if ctx.probe_ok(probe):
+            runtime.mark_ready()
+            return
+        ctx.release_competing(spec.provider_id)
+        runtime.start_managed(spec)
+        if not ctx.probe_ok(probe):
+            runtime.stop()
+            raise ProviderUnavailableError(
+                f"provider {spec.provider_id!r} lancé mais injoignable (sonde {probe})")
+
+
+class OllamaNativeAdapter(OpenAIChatAdapter):
+    """Ollama local family: native /api/chat and /api/tags."""
+
+    kind = "ollama-native"
+    defaults = AdapterDefaults(
+        base_url="http://127.0.0.1:11434/v1",
+        lifecycle="external",
+        probe_path="/api/tags",
+        local=True,
+        capabilities=CapabilitiesSpec(
+            seed=True,
+            temperature=True,
+            thinking=ThinkingSpec(
+                supported=True, values=("off", "on"),
+                request_param="think", response_field="reasoning", source="config"),
+        ),
+    )
+
+    def stream(self, spec, session, user_text, *, images=None):
+        from .ollama_native import native_chat_url
+        return stream_ollama_native(native_chat_url(spec.base_url), session, user_text, images=images)
+
+    def probe_thinking(self, spec, model, token=None, *, fetch=None, timeout=2.0):
+        fetch_fn = fetch or (lambda url, **kw: request_json(url, token=token, timeout=timeout, **kw))
+        payload = fetch_fn(
+            derive_url(spec.base_url, "/api/show") or "",
+            data={"model": model}, token=None,
+        )
+        return thinking_from_ollama_show(payload) if isinstance(payload, dict) else None
+
+    def list_models(self, spec, ctx):
+        token = ctx.token_for(spec)
+        url = spec.probe_url or derive_url(spec.base_url, "/api/tags") or ""
+        payload = ctx.request_json(url, token=token, timeout=2.5)
+        if payload is None:
+            return InventoryResult([], InventoryError(
+                "unavailable", f"provider {spec.provider_id!r} injoignable ou inventaire illisible"))
+        entries = payload.get("models")
+        if not isinstance(entries, list):
+            return InventoryResult([], InventoryError(
+                "format", f"inventaire illisible pour {spec.provider_id!r}"))
+        models: list[ModelDescriptor] = []
+        seen: set[str] = set()
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            ident = entry.get("name") or entry.get("model")
+            if not isinstance(ident, str) or not ident.strip():
+                continue
+            ident = ident.strip()
+            raw_caps = entry.get("capabilities")
+            caps_list = raw_caps if isinstance(raw_caps, list) else []
+            if "completion" not in caps_list or "tools" not in caps_list:
+                continue
+            base = resolve_capabilities(spec, ident)
+            thinking_cap = "thinking" in caps_list
+            thinking = ThinkingSpec(
+                supported=thinking_cap,
+                values=("off", "on") if thinking_cap else (),
+                request_param="think" if thinking_cap else None,
+                response_field="reasoning", source="probe",
+            )
+            caps = CapabilitiesSpec(
+                streaming=base.streaming, tools=True, usage=base.usage,
+                seed=base.seed, temperature=base.temperature, thinking=thinking,
+            )
+            if ident in seen:
+                continue
+            seen.add(ident)
+            models.append(ModelDescriptor(
+                id=ident, name=ident, capabilities=caps, thinking=thinking,
+                local=resolve_local(spec, ident), source="probe",
+                eligible_agent=eligible_agent(caps),
+            ))
+        return InventoryResult(models)
+
+    def release_competing_resources(self, spec, ctx):
+        ctx.release_local_models(spec)
+
+
+class PolystrataAdapter(OpenAIChatAdapter):
+    """PolyStrata family: OpenAI chat + upstream managed server, /props."""
+
+    kind = "polystrata"
+    shared_defaults_supported = True
+    current_model_supported = True
+    can_hot_switch = True
+    defaults = AdapterDefaults(
+        base_url="http://127.0.0.1:8080/v1",
+        lifecycle="managed",
+        probe_path="/health",
+        capacity_path="/props",
+        check_models=False,
+        local=True,
+        capabilities=CapabilitiesSpec(
+            seed=True,
+            temperature=True,
+            thinking=ThinkingSpec(
+                supported=True, values=("off", "low", "medium", "high", "xhigh"),
+                default="high", request_param="reasoning_effort",
+                response_field="reasoning_content", source="default"),
+        ),
+    )
+
+    def probe_thinking(self, spec, model, token=None, *, fetch=None, timeout=2.0):
+        fetch_fn = fetch or (lambda url, **kw: request_json(url, token=token, timeout=timeout, **kw))
+        url = spec.capacity_url or derive_url(spec.base_url, "/props") or ""
+        payload = fetch_fn(url, data=None, token=token)
+        return _thinking_from_polystrata_props(payload) if isinstance(payload, dict) else None
+
+    def list_models(self, spec, ctx):
+        if spec.directory:
+            try:
+                entries = ctx.upstream_list(spec.directory)
+            except ProviderUnavailableError as exc:
+                return InventoryResult([], InventoryError("unavailable", str(exc)))
+            models: list[ModelDescriptor] = []
+            seen: set[str] = set()
+            for entry in entries:
+                if not isinstance(entry, dict) or entry.get("component_status") != "present":
+                    continue
+                ident = entry.get("name") or entry.get("id")
+                if not isinstance(ident, str) or not ident.strip():
+                    continue
+                ident = ident.strip()
+                if ident in seen:
+                    continue
+                seen.add(ident)
+                caps = resolve_capabilities(spec, ident)
+                models.append(ModelDescriptor(
+                    id=ident, name=ident, capabilities=caps,
+                    thinking=self.describe_thinking(spec, ident),
+                    local=resolve_local(spec, ident), source="probe",
+                    eligible_agent=eligible_agent(caps),
+                ))
+            if not models:
+                return InventoryResult([], InventoryError(
+                    "config", f"aucun modèle installé pour le provider {spec.provider_id!r}"))
+            return InventoryResult(models)
+        return super().list_models(spec, ctx)
+
+    def ensure_ready(self, spec, runtime, *, desired_model, allow_model_switch, ctx):
+        if spec.lifecycle == "managed" and spec.command is None and spec.directory is not None:
+            self._ensure_upstream(spec, runtime, desired_model, allow_model_switch=allow_model_switch, ctx=ctx)
+            return
+        super().ensure_ready(
+            spec, runtime, desired_model=desired_model,
+            allow_model_switch=allow_model_switch, ctx=ctx)
+
+    def _ensure_upstream(self, spec, runtime, desired, *, allow_model_switch, ctx):
+        if runtime.ensured:
+            return
+        from .resources import select_upstream_model, launch_upstream
+        token = ctx.token_for(spec)
+        probe = spec.probe_url or derive_url(spec.base_url, "/health") or ""
+        if ctx.probe_ok(probe):
+            loaded = ctx.loaded_model_probe(spec.models_url, token)
+            if loaded and desired and desired != loaded:
+                if allow_model_switch:
+                    from .resources import switch_polystrata_model
+                    switch_polystrata_model(spec.chat_url, desired, token)
+                    switched = ctx.loaded_model_probe(spec.models_url, token)
+                    if switched is not None and switched != desired:
+                        raise ProviderConfigError(
+                            f"polystrata : bascule demandée vers {desired!r} mais le serveur sert {switched!r}")
+                else:
+                    ctx.record_effective_model(spec.provider_id, desired, loaded)
+            runtime.mark_ready()
+            return
+        target = (desired or spec.default_model or "").strip()
+        if not target:
+            raise ProviderConfigError(
+                "polystrata : définir `default_model` dans [providers.polystrata] (ou un `model` d'agent)")
+        ctx.release_competing(spec.provider_id)
+        launch_upstream(spec, runtime, target)
+        loaded = ctx.loaded_model_probe(spec.models_url, token)
+        if loaded is not None and loaded != target:
+            runtime.stop()
+            raise ProviderConfigError(
+                f"polystrata : le serveur lancé sert {loaded!r}, attendu {target!r}")
+
+
+def _opencode_console_key(spec: ProviderSpec) -> str:
+    parts = urllib.parse.urlsplit(spec.base_url)
+    return "opencode-go" if "/go/" in (parts.path or "") else "opencode"
+
+
+def _opencode_entry(entry: dict[str, Any]):
+    ident = entry.get("id")
+    if not isinstance(ident, str) or not ident.strip():
+        return None
+    if entry.get("type") != "chat":
+        return None
+    api = entry.get("api")
+    if not isinstance(api, dict) or "chat-completions" not in api:
+        return None
+    raw_caps = entry.get("capabilities")
+    if not isinstance(raw_caps, dict):
+        raw_caps = {}
+    tools_raw = raw_caps.get("tools")
+    tools = bool(tools_raw.get("supported") if isinstance(tools_raw, dict) else tools_raw)
+    if not tools:
+        return None
+    temperature_raw = raw_caps.get("temperature")
+    temperature = bool(temperature_raw) if temperature_raw is not None else False
+    caps = CapabilitiesSpec(
+        streaming=True, tools=True, usage=True, seed=False,
+        temperature=temperature, thinking=thinking_from_opencode_entry(entry),
+    )
+    label = entry.get("name")
+    name = str(label).strip() if isinstance(label, str) and label.strip() else ident.strip()
+    return ident.strip(), name, caps
+
+
+class OpencodeAdapter(OpenAIChatAdapter):
+    """OpenCode family: OpenAI-compatible chat + console model catalogue."""
+
+    kind = "opencode"
+    defaults = AdapterDefaults(
+        lifecycle="remote",
+        local=False,
+        session_header="x-opencode-session",
+        capabilities=CapabilitiesSpec(seed=False, temperature=False),
+    )
+
+    def probe_thinking(self, spec, model, token=None, *, fetch=None, timeout=2.0):
+        fetch_fn = fetch or (lambda url, **kw: request_json(url, token=token, timeout=timeout, **kw))
+        payload = fetch_fn(OPENCODE_CONSOLE_MODELS_URL, data=None, token=token)
+        if not isinstance(payload, dict):
+            return None
+        provider = payload.get(_opencode_console_key(spec))
+        models = provider.get("models") if isinstance(provider, dict) else None
+        entry = models.get(model) if isinstance(models, dict) else None
+        return thinking_from_opencode_entry(entry) if isinstance(entry, dict) else None
+
+    def list_models(self, spec, ctx):
+        token = ctx.token_for(spec)
+        payload = ctx.request_json(OPENCODE_CONSOLE_MODELS_URL, token=token, timeout=2.5)
+        entries: list[Any] | None = None
+        strict = False
+        if isinstance(payload, dict):
+            provider = payload.get(_opencode_console_key(spec))
+            models = provider.get("models") if isinstance(provider, dict) else None
+            if isinstance(models, dict):
+                entries = list(models.values())
+                strict = True
+        if entries is None:
+            payload = ctx.request_json(spec.models_url, token=token, timeout=2.5)
+            if payload is None:
+                return InventoryResult([], InventoryError(
+                    "unavailable", f"provider {spec.provider_id!r} injoignable ou inventaire illisible"))
+            raw_entries = payload.get("data")
+            if not isinstance(raw_entries, list):
+                raw_entries = payload.get("models")
+            if not isinstance(raw_entries, list):
+                return InventoryResult([], InventoryError(
+                    "format", f"inventaire illisible pour {spec.provider_id!r}"))
+            entries = raw_entries
+            strict = any(
+                isinstance(entry, dict) and isinstance(entry.get("api"), dict)
+                and "chat-completions" in entry["api"] for entry in entries)
+        models_out: list[ModelDescriptor] = []
+        seen: set[str] = set()
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            if strict:
+                parsed = _opencode_entry(entry)
+                if parsed is None:
+                    continue
+                ident, name, caps = parsed
+                if ident in seen:
+                    continue
+                seen.add(ident)
+                models_out.append(ModelDescriptor(
+                    id=ident, name=name, capabilities=caps,
+                    thinking=caps.thinking or self.describe_thinking(spec, ident),
+                    local=resolve_local(spec, ident), source="probe",
+                    eligible_agent=eligible_agent(caps),
+                ))
+                continue
+            simple_id = entry.get("id") or entry.get("name")
+            if not isinstance(simple_id, str) or not simple_id.strip():
+                continue
+            simple_id = simple_id.strip()
+            if simple_id in seen:
+                continue
+            seen.add(simple_id)
+            caps = resolve_capabilities(spec, simple_id)
+            models_out.append(ModelDescriptor(
+                id=simple_id, name=simple_id, capabilities=caps,
+                thinking=self.describe_thinking(spec, simple_id),
+                local=resolve_local(spec, simple_id), source="probe",
+                eligible_agent=eligible_agent(caps),
+            ))
+        return InventoryResult(models_out)
+
+
+_ADAPTERS: dict[str, ProviderAdapter] = {}
+
+
+def register_adapter(adapter: ProviderAdapter) -> None:
+    if adapter.kind not in ADAPTER_KINDS:
+        raise ProviderConfigError(
+            f"kind d'adaptateur inconnu {adapter.kind!r} — attendus : {list(ADAPTER_KINDS)}")
+    if adapter.kind in _ADAPTERS:
+        raise ProviderConfigError(f"adaptateur déjà enregistré pour le kind {adapter.kind!r}")
+    _ADAPTERS[adapter.kind] = adapter
+
+
+def get_adapter(spec: ProviderSpec) -> ProviderAdapter:
+    adapter = _ADAPTERS.get(spec.kind)
+    if adapter is None:
+        raise ProviderConfigError(
+            f"kind de provider non implémenté : {spec.kind!r} (implémentés : {sorted(_ADAPTERS)})")
+    return adapter
+
+
+def registered_kinds() -> tuple[str, ...]:
+    return tuple(sorted(_ADAPTERS))
+
+
+def adapter_defaults(kind: str) -> AdapterDefaults:
+    if kind not in ADAPTER_KINDS:
+        raise ProviderConfigError(f"kind inconnu {kind!r} — attendus : {list(ADAPTER_KINDS)}")
+    adapter = _ADAPTERS.get(kind)
+    if adapter is None:
+        raise ProviderConfigError(f"kind de provider non implémenté : {kind!r}")
+    return adapter.defaults
+
+
+for _adapter in (
+    OpenAIChatAdapter(),
+    OllamaNativeAdapter(),
+    PolystrataAdapter(),
+    OpencodeAdapter(),
+):
+    register_adapter(_adapter)
