@@ -1,7 +1,7 @@
 # TICKET-02 — Garde-fous ressources locales / VRAM
 
 - PRD : PRD-007-nex-agent-poc
-- Statut : à faire
+- Statut : validé
 - Dépend de : TICKET-01
 - Dernière maj : 2026-12-27
 
@@ -66,15 +66,28 @@ durant les tests, modification du cœur.
 
 ## Critères d'acceptation
 
-- [ ] PRD parent validé par l'utilisateur (date) avant exécution.
-- [ ] Plus d'un couple local distinct → erreur explicite testée.
-- [ ] Déchargement Ollama (`keep_alive: 0`) implémenté et testé sur mocks.
-- [ ] Cycle de vie PolyStrata `managed`/`external`/`remote` couvert par tests
+- [x] PRD parent validé par l'utilisateur (2026-12-27) avant exécution.
+- [x] Plus d'un couple local distinct → erreur explicite testée.
+- [x] Déchargement Ollama (`keep_alive: 0`) implémenté et testé sur mocks.
+- [x] Cycle de vie PolyStrata `managed`/`external`/`remote` couvert par tests
       (sans lancer de serveur en test).
-- [ ] Aucun téléchargement/chargement de modèle en test ; aucun accès réseau.
+- [x] Aucun téléchargement/chargement de modèle en test ; aucun accès réseau.
 - [ ] Traces : ticket, PRD, `STATUS.md` ; commit atomique
       `[PRD-007/TICKET-02]`.
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+- `custom_packs/nex/agent/providers/resources.py` : `release_ollama_models`
+  (`/api/ps` puis `/api/generate` vide `keep_alive: 0`), inventaire/selection
+  upstream PolyStrata (`strata.py models list --installed --output json`),
+  `upstream_command` (`strata.py serve --profile ... --port ... --parallel ...
+  --quiet`), `switch_polystrata_model` (`/api/models/load`), `launch_upstream`.
+- Garde-fous : `check_local_exclusivity` (un seul couple local distinct),
+  `resolve_local` (override modèle > suffixe `cloud` > provider > défaut local),
+  `concurrency_limit` (`max_concurrent` > sonde `/props` > 1), libération des
+  ressources concurrentes avant lancement `managed` (Ollama déchargé), arrêt du
+  serveur possédé si le modèle servi ne correspond pas.
+- Tests : `custom_packs/tests/test_nex_agent_resources.py` (11 tests, mocks
+  uniquement, aucun sous-processus réel ni réseau). Pack 58/58 ; cœur 168/168.
+- Limite v0 documentée (T05) : aucune éviction des caches de diffusion
+  SpaghUI ; seuls les providers locaux sont coordonnés.

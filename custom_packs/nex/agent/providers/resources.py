@@ -1,0 +1,223 @@
+"""Local resource guardrails: Ollama release and PolyStrata upstream lifecycle.
+
+Adapted from AI Studio core/providers_upstream.py (MIT, same author).
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import urllib.error
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
+
+from .config import ProviderConfigError, ProviderSpec, ProviderUnavailableError
+from .http import api_root, derive_url, request_json
+
+
+def _resolve_terminal_dir(directory: str) -> Path:
+    """Locate the PolyStrata terminal directory (strata.py)."""
+    base = Path(directory).expanduser()
+    if (base / "terminal" / "strata.py").is_file() or (base / "terminal" / "setup.py").is_file():
+        return base / "terminal"
+    if (base / "strata.py").is_file():
+        return base
+    candidate = base / "terminal"
+    if candidate.is_dir():
+        return candidate
+    raise ProviderUnavailableError(
+        f"installation PolyStrata introuvable dans {base} (ni terminal/strata.py ni strata.py)"
+    )
+
+
+def _resolve_terminal_python(terminal_dir: Path) -> Path:
+    """PolyStrata interpreter (embedded python or terminal venv)."""
+    candidates = (
+        terminal_dir / "python" / "bin" / "python3",
+        terminal_dir / ".venv" / "bin" / "python",
+        terminal_dir.parent / "python" / "bin" / "python3",
+        terminal_dir.parent / ".venv" / "bin" / "python",
+    )
+    for candidate in candidates:
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return candidate
+    raise ProviderUnavailableError(
+        f"interpréteur du Terminal PolyStrata introuvable sous {terminal_dir} (python embarqué ou .venv)"
+    )
+
+
+def list_upstream_models(directory: str) -> list[dict[str, Any]]:
+    """Inventory installed models (read-only strata.py models list)."""
+    terminal_dir = _resolve_terminal_dir(directory)
+    python = _resolve_terminal_python(terminal_dir)
+    strata_py = terminal_dir / "strata.py"
+    if not strata_py.is_file():
+        raise ProviderUnavailableError(f"strata.py introuvable dans {terminal_dir}")
+    command = [
+        str(python), str(strata_py), "models", "list",
+        "--installed", "--install-dir", str(terminal_dir),
+        "--output", "json", "--quiet",
+    ]
+    try:
+        result = subprocess.run(
+            command, cwd=str(terminal_dir), capture_output=True, text=True,
+            encoding="utf-8", errors="replace", timeout=20.0, check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise ProviderUnavailableError(
+            f"inventaire des modèles polystrata illisible (strata models list) : {exc}"
+        ) from exc
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout or "").strip()[:300]
+        raise ProviderUnavailableError(
+            f"strata models list en échec (code {result.returncode})"
+            + (f" : {detail}" if detail else "")
+        )
+    try:
+        payload = json.loads(result.stdout)
+    except ValueError as exc:
+        raise ProviderUnavailableError("strata models list : sortie JSON illisible") from exc
+    models = payload.get("models") if isinstance(payload, dict) else None
+    if not isinstance(models, list):
+        raise ProviderUnavailableError("strata models list : réponse inattendue (champ models absent)")
+    return [item for item in models if isinstance(item, dict)]
+
+
+def select_upstream_model(directory: str, model: str) -> Path:
+    """Pick the run config of an installed model (presence verified)."""
+    entries = list_upstream_models(directory)
+    present: dict[str, Path] = {}
+    known: dict[str, dict[str, Any]] = {}
+    for entry in entries:
+        name = entry.get("name")
+        config = entry.get("source_config")
+        if not isinstance(name, str) or not name:
+            continue
+        known[name] = entry
+        if entry.get("component_status") != "present":
+            continue
+        if not isinstance(config, str) or not config:
+            continue
+        path = Path(config)
+        if path.is_file():
+            present[name] = path
+    config_path = present.get(model)
+    if config_path is not None:
+        return config_path
+    installed = sorted(present)
+    shown = ", ".join(installed) or "aucun"
+    extra = ""
+    status = known.get(model)
+    if status is not None:
+        missing = [
+            str(item.get("file"))
+            for item in (status.get("missing") or [])
+            if isinstance(item, dict) and item.get("file")
+        ]
+        detail = f" : {', '.join(missing)}" if missing else ""
+        extra = f" — run config présent ({status.get('id')}) mais composants manquants{detail}"
+    raise ProviderConfigError(
+        f"modèle {model!r} absent des modèles installés de polystrata (présents : {shown}){extra} — "
+        "définir `default_model` sur un modèle présent, ou l'installer"
+    )
+
+
+def upstream_command(directory: str, model: str, base_url: str, *, parallel: int | None = None) -> tuple[Path, list[str]]:
+    """Build the PolyStrata managed server command for a model."""
+    import urllib.parse
+
+    terminal_dir = _resolve_terminal_dir(directory)
+    source_config = select_upstream_model(directory, model)
+    python = _resolve_terminal_python(terminal_dir)
+    command = [str(python), str(terminal_dir / "strata.py"), "serve", "--profile", str(source_config)]
+    port = urllib.parse.urlsplit(base_url).port
+    if port is not None:
+        command += ["--port", str(port)]
+    if parallel is not None:
+        command += ["--parallel", str(parallel)]
+    command.append("--quiet")
+    return terminal_dir, command
+
+
+def launch_upstream(spec: ProviderSpec, runtime: Any, target: str) -> None:
+    """Launch a managed PolyStrata server via the provider runtime."""
+    terminal_dir, command = upstream_command(
+        spec.directory or "", target, spec.base_url, parallel=spec.parallel
+    )
+    runtime.start_managed(replace(spec, command=tuple(command), directory=str(terminal_dir)))
+
+
+def switch_polystrata_model(chat_url: str, model: str, token: str | None = None, timeout: float = 180.0) -> None:
+    """Hot-switch the model served by a running PolyStrata server."""
+    if not api_root(chat_url):
+        raise ProviderConfigError(f"URL de serveur invalide : {chat_url!r}")
+    url = derive_url(chat_url, "/api/models/load")
+    body = json.dumps({"model": model}).encode("utf-8")
+    headers = {"Content-Type": "application/json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    import urllib.request
+
+    request = urllib.request.Request(url, data=body, headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            response.read()
+    except urllib.error.HTTPError as exc:
+        detail = ""
+        try:
+            raw = exc.read().decode("utf-8", "replace")
+            parsed = json.loads(raw)
+            err = parsed.get("error") if isinstance(parsed, dict) else None
+            if isinstance(err, dict) and isinstance(err.get("message"), str):
+                detail = err["message"]
+            elif isinstance(parsed, dict) and isinstance(parsed.get("message"), str):
+                detail = parsed["message"]
+            else:
+                detail = raw.strip()[:300]
+        except (OSError, ValueError):
+            detail = exc.reason if isinstance(exc.reason, str) else ""
+        if exc.code >= 500:
+            raise ProviderUnavailableError(
+                f"bascule du modèle {model!r} impossible (HTTP {exc.code})"
+                + (f" : {detail}" if detail else "")
+            ) from exc
+        raise ProviderConfigError(
+            f"bascule du modèle {model!r} refusée (HTTP {exc.code})"
+            + (f" : {detail}" if detail else "")
+        ) from exc
+    except (OSError, ValueError, urllib.error.URLError) as exc:
+        raise ProviderUnavailableError(
+            f"serveur polystrata injoignable pour basculer vers {model!r} : {exc}"
+        ) from exc
+
+
+def release_ollama_models(base_url: str, *, timeout: float = 2.0) -> list[str]:
+    """Unload Ollama models to free VRAM (keep_alive: 0), best-effort."""
+    ps_url = derive_url(base_url, "/api/ps")
+    ps_payload = request_json(ps_url, timeout=timeout) if ps_url else None
+    if not isinstance(ps_payload, dict):
+        return []
+    entries = ps_payload.get("models")
+    if not isinstance(entries, list):
+        return []
+    names: list[str] = []
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        name = entry.get("name") or entry.get("model")
+        if isinstance(name, str) and name.strip() and name.strip() not in names:
+            names.append(name.strip())
+    unloaded: list[str] = []
+    generate_url = derive_url(base_url, "/api/generate")
+    if not generate_url:
+        return []
+    for name in names:
+        payload = request_json(
+            generate_url,
+            data={"model": name, "prompt": "", "stream": False, "keep_alive": 0},
+            timeout=timeout,
+        )
+        if payload is not None:
+            unloaded.append(name)
+    return unloaded
