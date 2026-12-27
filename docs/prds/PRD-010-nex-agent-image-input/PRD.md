@@ -70,7 +70,7 @@ Faits/contraintes vérifiés :
 | 1 | Ingestion | **Sélecteur uniquement dans l'éditeur** : `<input type="file">` navigateur/OS (et glisser-déposer optionnel), upload via `POST /api/assets` ; **pas** de widget Tkinter `/api/assets/pick`, pas de port image sur le nœud en v1. |
 | 2 | Quantité / historique | **1 à 4 images par message** ; **toutes conservées dans l'historique** de conversation (soumises à la limite existante de 20 messages/session). |
 | 3 | Capacité vision | **Explicite et obligatoire** : chaque provider/modèle expose `vision` dans `/api/nex_agent/providers` ; badge UI ; la sélection d'un modèle sans vision produit un **message d'erreur bloquant** (impossible d'envoyer/jointre une image) et le serveur refuse aussi une requête avec images sur un modèle non vision. |
-| 4 | Formats / normalisation | Formats image standards (PNG/JPEG/WebP acceptés ; décodage Pillow), **normalisation** (orientation EXIF, conversion RGB/RGBA → PNG/JPEG, redimensionnement) **sans contrainte de ratio** ; limites de **taille** et de **poids** max. Constantes proposées : côté max **1568 px**, poids max encodé **4 MiB** par image. |
+| 4 | Formats / normalisation | Formats image standards (PNG/JPEG/WebP acceptés ; décodage Pillow), **normalisation** (orientation EXIF, conversion RGB/RGBA → PNG/JPEG, redimensionnement) **sans contrainte de ratio** ; limites de **taille** et de **poids** max. Constantes retenues : côté max **2048 px**, poids max encodé **4 MiB** par image. |
 | 5 | Périmètre v1 | Chat + persistance + réinjection manuelle uniquement ; capture automatique de rendus et port image nœud = plus tard. |
 
 ## 3. Périmètre
@@ -96,8 +96,9 @@ Faits/contraintes vérifiés :
    base64 dans sessions/workflows) ; reconstruction d'historique avec images ;
    asset manquant = erreur explicite ; messages assistant inchangés.
 4. **UI éditeur** (T04) : barre de pièces jointes au-dessus de la composition ;
-   bouton fichier navigateur/OS (`input[type=file]`, `accept="image/*"`) +
-   glisser-déposer ; vignettes/retrait ; limite 4 ; envoi avec message ;
+   bouton « Ajouter une image » **sous le champ de saisie** ouvrant le sélecteur
+   navigateur/OS (`input[type=file]`, `accept="image/*"`) + glisser-déposer ;
+   barre de vignettes/retrait sous le champ ; limite 4 ; envoi avec message ;
    affichage des vignettes dans les messages utilisateur (historique rechargé
    inclus) ; badge `vision: yes/no` ; erreur bloquante persistante et envoi/
    ajout désactivés si modèle sélectionné sans vision ; bouton global/états
@@ -126,9 +127,9 @@ Faits/contraintes vérifiés :
   images sur modèle non vision ; erreurs provider lisibles ; pas de nouvel
   appel réseau dans les tests (mocks).
 - Limites : 4 images/message, toutes conservées dans l'historique (limite
-  20 messages/session) ; normalisation côté pack (Pillow déjà présent) ;
-  proposition : côté max 1568 px, poids encodé max 4 MiB/image, formats
-  PNG/JPEG/WebP.
+  20 messages/session) ; normalisation côté pack (Pillow déjà présent) :
+  côté max **2048 px**, poids encodé max **4 MiB/image**, formats
+  PNG/JPEG/WebP, sans contrainte de ratio.
 - Tests `unittest` pack + cœur, JS check, smoke headless avec providers/LLM
   mockés ou sans réseau ; pas de GPU pour les tests ; gates `check_install`
   inchangées.
@@ -155,9 +156,12 @@ Faits/contraintes vérifiés :
 - **Décidé** : modèle non vision = erreur bloquante à la sélection + refus
   serveur (les images existantes de l'historique restent visibles, l'envoi
   exige un modèle vision).
-- **À confirmer** : bornes de normalisation (point #1) — proposition : côté max
-  **1568 px**, poids encodé max **4 MiB/image**, PNG/JPEG/WebP acceptés,
-  alpha → PNG sinon JPEG, aucune contrainte de ratio.
+- **Décidé** : bornes de normalisation — côté max **2048 px**, poids encodé max
+  **4 MiB/image**, PNG/JPEG/WebP acceptés, alpha → PNG sinon JPEG, aucune
+  contrainte de ratio.
+- **Décidé (emplacement UI)** : le bouton « Ajouter une image » et la barre de
+  vignettes se placent **sous le champ de saisie** (colonne gauche de
+  `.nxa-compose`), pas dans l'en-tête ; bouton d'envoi conservé à droite.
 
 ## 7. Plan d'attaque
 

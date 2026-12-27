@@ -26,7 +26,7 @@ normalisées en taille/poids sans contrainte de ratio.
 - Module pack-local `images.py` (inspiré AI Studio `core/images.py`, MIT,
   notice si repris) : validation ID asset `[a-f0-9]{64}`, lecture asset
   SpaghUI, formats PNG/JPEG/WebP, orientation EXIF, normalisation RGB/RGBA,
-  redimensionnement côté max 1568 px sans contrainte de ratio, poids encodé
+  redimensionnement côté max 2048 px sans contrainte de ratio, poids encodé
   max 4 MiB (boucle qualité/redimensionnement si nécessaire), encodage data
   URI ; aucun base64 écrit sur disque.
 - Tests sans réseau/GPU : payload OpenAI et Ollama natif mocké (assert data

@@ -16,9 +16,11 @@ si le modèle sélectionné n'a pas la vision.
 
 ## Périmètre
 
-- `web/nex_agent/index.js` : barre de pièces jointes dans la modale ; bouton
-  fichier `<input type="file" accept="image/*" multiple>` (dialogue
-  navigateur/OS, **pas** `/api/assets/pick` Tkinter) + glisser-déposer ;
+- `web/nex_agent/index.js` : sous le champ de saisie (colonne gauche de
+  `.nxa-compose`), bouton « Ajouter une image » ouvrant
+  `<input type="file" accept="image/*" multiple>` (dialogue navigateur/OS,
+  **pas** `/api/assets/pick` Tkinter) + barre de vignettes et glisser-déposer ;
+  bouton Envoyer/Arrêter conservé à droite ;
   upload `POST /api/assets` ; vignettes (`/api/assets/<id>/preview`), nom,
   retrait, limite 4, badge compteur ; envoi avec `attachments` dans `/chat` ;
   vider les pièces jointes après envoi ; affichage des vignettes dans les
