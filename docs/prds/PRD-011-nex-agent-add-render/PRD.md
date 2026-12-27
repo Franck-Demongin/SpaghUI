@@ -2,9 +2,9 @@
 
 - Référence : PRD-011
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon
+- État : validé
 - Date d'ouverture : 2026-12-27
-- Validé par l'utilisateur le : —
+- Validé par l'utilisateur le : 2026-12-27
 - Branche : aucune PR — implémentation locale directe sur `main` (précédent
   pack `nex`)
 - Point de reprise global : `STATUS.md` (racine du dépôt)
@@ -12,9 +12,8 @@
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-011/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : ce PRD est à l'état `brouillon` — proposition.
-> Aucune branche, aucun code et aucun commit de ticket avant validation
-> explicite de l'utilisateur.
+> **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2026-12-27. Les
+> tickets restent `à faire` jusqu'à leur exécution.
 
 ## 1. Contexte et objectif
 
@@ -130,7 +129,7 @@ Faits observés dans le cœur SpaghUI (aucune modification du cœur prévue) :
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
+- [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2026-12-27).
 - [ ] Bouton « Ajouter le rendu » à côté de « Ajouter une image », inactif sans
       rendu, actif avec preview/viewer du dernier run de l'onglet actif.
 - [ ] Clic : asset créé, vignette ajoutée, retrait possible, envoi avec message
@@ -140,4 +139,4 @@ Faits observés dans le cœur SpaghUI (aucune modification du cœur prévue) :
 
 ## 6. Validation et clôture
 
-Non implémenté — PRD en `brouillon`.
+Validé le 2026-12-27 — implémentation en cours par tickets T01–T02.
