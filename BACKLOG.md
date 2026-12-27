@@ -73,6 +73,19 @@ full_encoder_small_decoder, Z-Image ControlNet dans model_patches) ne sont pas
 reconnus comme variantes. Étudier les alias/associations sûrs (bytes/sha256)
 ou laisser la sélection manuelle. Suite suggérée : étude préalable.
 
+### Libération à la demande de la VRAM et de la RAM — feat — 2026-12-27
+
+SpaghUI n'a aucun moyen global de rendre la VRAM/RAM des modèles et caches sans
+redémarrer : la libération est faite nœud par nœud selon la famille/le backend,
+et les caches CPU persistent entre les runs (backing DynamicVRAM Krea 2
+~12,8 Gio mmap, copie CPU Z-Image ~11,7 Gio anonyme, caches de prompts,
+`CACHE` graphe, lru Spandrel/TensorRT). Tests bornés, inventaire des hooks et
+limites dans `brain/notes/memoire-vram-ram-workflows.md` ; envisager un bouton
+« Libérer la mémoire » (release global + route POST + option fin de job) à la
+méthode de ComfyUI (`unload_all_models` + `soft_empty_cache`).
+Suite suggérée : **étude préalable** (périmètre des hooks, UX/API, garde run
+actif) puis PRD/PR local.
+
 ### Tests et CI du fork — process — 2026-12-23
 
 Le fork n'a pas de CI ; les gates locales sont `unittest` (43 tests) et

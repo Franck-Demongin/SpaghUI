@@ -4,7 +4,7 @@ title: Chargement quantifié des modèles de diffusion
 summary: Formats quantifiés (BF16, INT8 ConvRot, NVFP4, W4A8, FP8) et chemins de chargement par backend.
 tags: [quantification, nvfp4, convrot, diffusion, dynamic-vram]
 created: 2026-12-23
-updated: 2026-12-23
+updated: 2026-12-27
 sources: [raw/2026-12-23-fibo2-nvfp4.md]
 ---
 
@@ -44,3 +44,8 @@ projection. Voir [fibo2-nvfp4](fibo2-nvfp4-limites.md).
   ordinaires déplaçables.
 - Les noyaux NVFP4 dépendent du matériel (tensor cores FP4 = Blackwell) ; hors
   de là, le fallback déquantifie avant la multiplication.
+
+## Relations
+
+- [memoire-vram-ram-workflows](memoire-vram-ram-workflows.md) — cycle de vie
+  mémoire (chargement paresseux, libération par famille, caches persistants).

@@ -1,7 +1,7 @@
 # INDEX — second cerveau (brain/)
 
 > Catalogue généré par `.agents/skills/documentaliste/scripts/index.py` — ne pas éditer à la main.
-> Généré le 2026-12-27 00:16 — 10 note(s).
+> Généré le 2026-12-27 10:36 — 11 note(s).
 
 ## Entités
 
@@ -15,6 +15,7 @@
 ## Concepts
 
 - [Chargement quantifié des modèles de diffusion](notes/chargement-quantifie-diffusion.md) — Formats quantifiés (BF16, INT8 ConvRot, NVFP4, W4A8, FP8) et chemins de chargement par backend. — quantification · nvfp4 · convrot · diffusion · dynamic-vram
+- [Cycle de vie mémoire des workflows (VRAM/RAM)](notes/memoire-vram-ram-workflows.md) — Libération par nœud/famille ; caches CPU et VRAM persistants entre les runs. — memoire · vram · ram · dynamic-vram · workflow · runtime
 - [Format de prompt JSON VGL de FIBO 2.0](notes/fibo2-prompt-vgl.md) — Prompts FIBO 2.0 : texte libre et JSON VGL structuré (édition, text_render, références, limites). — fibo2 · prompt · vgl · json · format · conditionnement
 - [Procédure PR amont propre (worktree + garde-fou)](notes/procedure-pr-amont.md) — Procédure de PR amont propre : worktree dédié, branche depuis upstream/main, garde-fou et checklist. — git · github · pull-request · fork · workflow · worktree
 

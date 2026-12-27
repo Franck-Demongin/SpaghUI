@@ -143,3 +143,23 @@ Grille 7 critères : périmètre ciblé, pas de doublon (note unique), pas de
 contradiction, liens vers source brute et nex-loader/fork, utilité actionnable
 (chiffres, pièges, fallback), summary fidèle, limites explicites. Aucun
 bloquant ; `lint.py` 0 erreur.
+
+## [2026-12-27] ingest | Mémoire VRAM/RAM des workflows (tests bornés)
+
+Prospection avant étude : aucun hook de libération en fin de run ; libération
+par nœud/phase selon la famille (`release_after` Krea 2, phases scopées
+FIBO/Ideogram/ERNIE/LTX/H3/Wan/SDXL) ; `QwenRuntime` réutilise les composants
+entre runs et `park_inactive` déplace le transformer Z-Image en copie CPU
+anonyme (~11,7 GiB). Mesures Krea 2 / Z-Image Turbo (RSS, VRAM processus,
+logs) et inventaire des hooks. Sources `raw/2026-12-27-tests-memoire-workflows.md` ;
+note `memoire-vram-ram-workflows.md` ; lien depuis
+`chargement-quantifie-diffusion.md` ; `index.py` régénéré.
+
+## [2026-12-27] revise | Relecture post-ingestion — mémoire VRAM/RAM workflows
+
+Grille 7 critères : périmètre cohérent (cycle de vie mémoire, mesures), pas de
+doublon (distinct de chargement-quantifie), aucune contradiction, lien entrant
+ajouté depuis chargement-quantifie, utilité actionnable (hooks, chiffres,
+limites), summary fidèle, traçabilité vers la source brute. Correction
+appliquée : précision « Release model » limitée aux nœuds tiled/pixel shift.
+Aucun bloquant ; `lint.py` 0 erreur.
