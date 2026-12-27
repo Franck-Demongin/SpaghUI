@@ -7,8 +7,8 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
-- **`nexAgent` — PoC de système agentique en custom node (PRD-007, T01–T04
-  validés/révisés, T05 en cours)** : nœud `nex_agent` du pack `nex` (nom
+- **`nexAgent` — PoC de système agentique en custom node (PRD-007, terminé,
+  validé IRL 2026-12-27)** : nœud `nex_agent` du pack `nex` (nom
   affiché `nexAgent`) avec chat multi-tour multi-providers sans exécuter le
   workflow global, socle providers pack-local adapté d'AI Studio (MIT,
   stdlib : `settings.toml` validé fail-fast, kinds `openai-chat`,

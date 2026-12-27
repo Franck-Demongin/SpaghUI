@@ -38,17 +38,10 @@
 
 ## Prochaine action
 
-1. **PRD-007 — `nexAgent` minimal (PoC)** : chat + providers/modèles validés
-   IRL ; flux révisé implémenté (sortie unique `prompt` stockée dans le nœud,
-   bouton **Valider**, validation stricte Pydantic-style + reformatage LLM,
-   éditeur ouvert uniquement via Open APP ou au run si sortie reliée + `prompt`
-   vide, injection MCP retirée) → **tester IRL** : ajout/redraw n'ouvrent rien,
-   Open APP, run sortie non reliée vs reliée + prompt vide (échec explicite +
-   auto-open unique), Valider texte/JSON (erreurs Pydantic + reformatage),
-   sortie `prompt` utilisée dans un WF ; puis clôturer T05/PRD-007.
 1. **ETUDE-001 — Système agentique dans un custom node** : R1 (socle providers
-   AI_Studio) fait et consigné (§2.1) ; l'étude reste ouverte pour la version
-   finale → dérouler R2–R9 point par point.
+   AI_Studio) fait et consigné (§2.1), premier PoC livré et validé via
+   **PRD-007 terminé** → poursuivre R2–R9 point par point pour la version
+   finale (outils agentiques, MCP/custom nodes, backlog PRD-007).
 1. **PRD-004 — `nex_ksampler`** : T01/T02 validés, T03 technique OK, run IRL
    réussi (image Krea 2 FP8 scaled validée par l'utilisateur) → reste clôture
    formelle T03/PRD.
@@ -67,7 +60,7 @@
 | PRD-005 | Optimisation `nex_ksampler` (Krea 2 FP8) | suspendu (remplacé par PRD-006) | `docs/prds/PRD-005-optimisation-nex-ksampler/` |
 | PRD-006 | Matmul FP8 natif `nex_ksampler` (Krea 2 FP8) | terminé, validé IRL (2026-12-26) | `docs/prds/PRD-006-matmul-fp8-natif-krea2/` |
 | ETUDE-001 | Système agentique encapsulé dans un custom node | brouillon — recherches R1–R9 à dérouler | `docs/etudes/ETUDE-001-agent-custom-node/` |
-| PRD-007 | `nexAgent` minimal : PoC système agentique custom node | en cours (chat/providers validés IRL ; flux Valider révisé à tester IRL) | `docs/prds/PRD-007-nex-agent-poc/` |
+| PRD-007 | `nexAgent` minimal : PoC système agentique custom node | terminé, validé IRL (2026-12-27) | `docs/prds/PRD-007-nex-agent-poc/` |
 
 ## Comment reprendre
 

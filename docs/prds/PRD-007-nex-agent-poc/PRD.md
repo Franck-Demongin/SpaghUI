@@ -2,7 +2,7 @@
 
 - Référence : PRD-007
 - Nature : `feat` (destination : `docs/prds/`) — fonctionnalité locale du fork
-- État : en cours
+- État : terminé
 - Date d'ouverture : 2026-12-27
 - Validé par l'utilisateur le : 2026-12-27 (PRD + mode autonomie pour les tickets)
 - Branche : aucune PR — implémentation locale directe sur `main` (décision #12
@@ -234,34 +234,43 @@ portage MIT AI_Studio, etc.).
 | T02 | [Garde-fous ressources locales / VRAM](tickets/TICKET-02-ressources-vram.md) | T01 | validé |
 | T03 | [Nœud `nex_agent`, routes et chat multi-tour](tickets/TICKET-03-noeud-chat.md) | T01, T02 | validé |
 | T04 | [Profils de prompts et validation stricte](tickets/TICKET-04-prompts-injection.md) | T03 | validé (révisé 2026-12-27) |
-| T05 | [Intégration pack `nex`, docs et validation IRL](tickets/TICKET-05-integration-irl.md) | T01–T04 | en cours |
+| T05 | [Intégration pack `nex`, docs et validation IRL](tickets/TICKET-05-integration-irl.md) | T01–T04 | validé |
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
-- [x] T01–T04 validés (gates au vert, commits référencés) ; T05 technique OK.
+- [x] PRD validé par l'utilisateur avant l'exécution des tickets (2026-12-27).
+- [x] T01–T05 validés (gates au vert, commits référencés).
 - [x] IRL validé par l'utilisateur : chat UI multi-providers (Ollama,
-      opencode-go, PolyStrata) et gestion providers/modèles.
-- [ ] Critères de réussite après révision du flux (T03/T04 révisés) : tests
-      pack + cœur au vert ; IRL : ajout/déplacement/redraw n'ouvrent jamais
-      l'éditeur ; Open APP l'ouvre ; run avec sortie non reliée → rien ;
-      run avec sortie reliée + `prompt` vide → échec explicite + ouverture
-      auto unique de l'éditeur ; Valider (texte et JSON avec erreurs Pydantic
-      + reformatage) écrit `prompt`, ferme l'éditeur, et le run suivant utilise
-      la sortie `prompt` ; aucune modification hors périmètre.
+      opencode-go, PolyStrata), gestion providers/modèles, flux Valider
+      (prompt stocké, sortie unique `prompt`), auto-open uniquement au run si
+      sortie reliée + `prompt` vide, libération mémoire (Ollama ciblé +
+      Polystrata `/api/models/unload`), mort du serveur managé avec SpaghUI,
+      migration des sessions navigateur legacy.
+- [x] Critères de réussite après révision du flux : tests pack (95/95) + cœur
+      (168/168) au vert ; JS validé ; aucune modification hors
+      `custom_packs/nex/`, `custom_packs/tests/`, docs et runtime `data/`.
 - [x] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`, READMEs du pack et
       du nœud, PRD, exemple `settings.example.toml`).
-- [ ] Merge vers la branche stable après accord explicite (ici `main` locale,
-      selon décision #12).
+- [x] Intégration locale directe sur `main` (décision #12), validée par
+      l'utilisateur (2026-12-27).
 
 ## 7. Validation et clôture
 
 Exécution en mode autonomie lancée le 2026-12-27 après validation du PRD.
 
-État au 2026-12-27 : T01–T04 validés puis **T03/T04 révisés** (sortie unique
-`prompt` stockée dans le nœud, validation stricte déterministe + reformatage
-LLM avec erreurs Pydantic-style, retrait de l'injection MCP, auto-open si
-`prompt` vide). Chat et gestion providers/modèles validés IRL par
-l'utilisateur. **En attente du test IRL du nouveau flux Valider** (texte et
-JSON) et de l'utilisation de la sortie `prompt` dans un WF. PRD non cloturé
-avant ce retour.
+**PRD-007 terminé et validé IRL par l'utilisateur le 2026-12-27.**
+
+Livré : pack `nex` + nœud `nexAgent` (chat multi-tour multi-providers sans
+toucher au cœur), socle providers pack-local adapté d'AI Studio (`settings.toml`,
+capacités/thinking, 4 kinds, secrets via env/`.env` AI Studio), garde-fous
+VRAM/ressources locales avec libération douce (Ollama ciblé + PolyStrata
+`/api/models/unload`, serveur managé lié à SpaghUI par parentwatch), session
+managée PolyStrata attendue prête avant requête, profils `text` /
+`ideogram46_json` avec validation stricte déterministe façon Pydantic et un
+reformatage LLM sur échec, bouton **Valider** stockant `prompt` dans le nœud
+(sortie unique `prompt`, déterministe au run ; `text`/`messages_json` et
+l'injection MCP retirés), éditeur ouvert uniquement via Open APP ou au run si
+sortie reliée + `prompt` vide, migration des sessions navigateur legacy.
+Tests : 95 tests pack (cœur 168/168). Backlog : gestion complète du serveur
+PolyStrata, adaptateur Anthropic, profil FIBO VGL, vision, outils agentiques
+MCP/custom nodes (ETUDE-001 R2–R9).

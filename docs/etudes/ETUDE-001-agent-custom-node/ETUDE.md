@@ -324,10 +324,11 @@ conditionnée à la validation explicite de l'étude (§4–§5).
 
 - Poursuivre les recherches R1–R9 puis valider §4–§5.
 - **R1 a suffi pour ouvrir un premier PRD de PoC** : `PRD-007-nex-agent-poc`
-  (brouillon) — nœud `nex_agent` minimal (providers, chat, garde-fous
-  VRAM/ressources locales, profils de prompts + injection). Les axes R2–R9
-  restent à dérouler pour la version finale (outils agentiques, MCP, custom
-  nodes).
+  **terminé et validé IRL le 2026-12-27** — nœud `nex_agent` minimal (providers,
+  chat, garde-fous VRAM/ressources locales, profils de prompts validés ;
+  injection MCP retirée du PoC et renvoyée au backlog agentique). Les axes
+  R2–R9 restent à dérouler pour la version finale (outils agentiques, MCP,
+  custom nodes).
 - À l'issue de l'étude : PRD (ou PRD par lots) pour l'implémentation du pack,
   avec gates `unittest` sans GPU pour providers/prompts/outils et tests bornés
   pour le pilotage de workflows.

@@ -1,7 +1,7 @@
 # TICKET-05 — Intégration pack `nex`, documentation et validation IRL
 
 - PRD : PRD-007-nex-agent-poc
-- Statut : en cours
+- Statut : validé
 - Dépend de : TICKET-01, TICKET-02, TICKET-03, TICKET-04
 - Dernière maj : 2026-12-27
 
@@ -71,20 +71,26 @@ performance long, téléchargement de modèle.
 ## Critères d'acceptation
 
 - [x] PRD parent validé par l'utilisateur (2026-12-27) avant exécution.
-- [ ] Pack chargé au démarrage sans erreur ; `nex_agent` visible dans la
+- [x] Pack chargé au démarrage sans erreur ; `nex_agent` visible dans la
       bibliothèque de nœuds.
-- [ ] Smoke IRL consigné : chat multi-tour, au moins Ollama local + un second
-      provider ou mention explicite du non-testé (clé/installation absente).
-- [ ] Libération Ollama observée (ou limites documentées) ; aucune régression
-      des nœuds `nex_loader`/`nex_ksampler`.
-- [ ] Flux Valider validé (texte + JSON valide/invalide/reformaté + sortie
+- [x] Smoke IRL consigné : chat multi-tour Ollama local, OpenCode Go et
+      PolyStrata validé par l'utilisateur.
+- [x] Libération Ollama ciblée + déchargement PolyStrata doux observés ;
+      aucune régression `nex_loader`/`nex_ksampler`.
+- [x] Flux Valider validé (texte + JSON valide/invalide/reformaté + sortie
       `prompt` utilisée dans un WF) ; ajout/déplacement/redraw n'ouvrent jamais
       l'éditeur ; auto-open unique au run si sortie reliée + `prompt` vide ;
       pas d'auto-open si sortie non reliée ; plus d'injection MCP.
-- [x] Gates vertes : tests pack (84/84) + cœur (168/168) ; aucune modification hors périmètre.
+- [x] Gates vertes : tests pack (95/95) + cœur (168/168) ; aucune modification
+      hors périmètre.
 - [x] Traces mises à jour ; commit atomique `[PRD-007/TICKET-05]`.
 
 ## Notes / décisions
+
+Clôture T05/PRD-007 (2026-12-27) : validation IRL utilisateur de l'ensemble du
+flux (« tout fonctionne ») — chat/providers, Valider/sortie `prompt`, auto-open
+au run, libération mémoire et sortie propre du serveur managé ; session
+navigateur migrée. Gates finales : pack 95/95, cœur 168/168, JS valide.
 
 Migration session navigateur (2026-12-27, incident IRL) : « Could not restore the
 preserved session. Autosave is paused » + app vierge à chaque rechargement.
