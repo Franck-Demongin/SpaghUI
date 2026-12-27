@@ -1,0 +1,27 @@
+# Exemple de configuration nexAgent — copier vers data/nex_agent/settings.toml
+# Les secrets ne vont jamais ici : renseigner le NOM d'une variable d'env
+# (api_key_env), définie dans l'environnement ou dans .env à la racine.
+
+[providers]
+default = "ollama"
+
+[providers.ollama]
+kind = "ollama-native"
+default_model = "lfm3-omni:latest"
+
+# [providers.polystrata]
+# kind = "polystrata"
+# directory = "~/Dev/PolyStrata"
+# default_model = "qwen4-35b-a3b-ud-iq4_xs"
+# parallel = 2
+
+# [providers."opencode-go"]
+# kind = "opencode"
+# base_url = "https://opencode.ai/inference/go/openai/v1"
+# api_key_env = "OPENCODE_API_KEY"
+# default_model = "deepseek-v4.1-flash-fast"
+
+# [providers."local-openai"]
+# kind = "openai-chat"
+# base_url = "http://127.0.0.1:9000/v1"
+# default_model = "my-local-model"

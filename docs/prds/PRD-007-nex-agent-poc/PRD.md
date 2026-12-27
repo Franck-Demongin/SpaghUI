@@ -2,7 +2,7 @@
 
 - Référence : PRD-007
 - Nature : `feat` (destination : `docs/prds/`) — fonctionnalité locale du fork
-- État : validé
+- État : en cours
 - Date d'ouverture : 2026-12-27
 - Validé par l'utilisateur le : 2026-12-27 (PRD + mode autonomie pour les tickets)
 - Branche : aucune PR — implémentation locale directe sur `main` (décision #12
@@ -199,22 +199,30 @@ Aucun point bloquant restant pour ouvrir les tickets après validation.
 | T02 | [Garde-fous ressources locales / VRAM](tickets/TICKET-02-ressources-vram.md) | T01 | validé |
 | T03 | [Nœud `nex_agent`, routes et chat multi-tour](tickets/TICKET-03-noeud-chat.md) | T01, T02 | validé |
 | T04 | [Profils de prompts et injection dans un nœud](tickets/TICKET-04-prompts-injection.md) | T03 | validé |
-| T05 | [Intégration pack `nex`, docs et validation IRL](tickets/TICKET-05-integration-irl.md) | T01–T04 | à faire |
+| T05 | [Intégration pack `nex`, docs et validation IRL](tickets/TICKET-05-integration-irl.md) | T01–T04 | en cours |
 
 ### Vérification finale du PRD
 
 - [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
-- [ ] Tous les tickets validés (gate au vert, commit référencé).
-- [ ] Critères de réussite observés : tests pack + cœur au vert ; démonstration
-      IRL bornée (chat multi-tour avec au moins Ollama local + un second
-      provider, libération Ollama, injection prompt avec undo) ; aucune
-      modification hors `custom_packs/nex/`, `custom_packs/tests/`, docs et
-      runtime `data/`.
-- [ ] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`, README du pack et
-      du nœud, PRD, `brain/` si connaissance durable).
+- [x] T01–T04 validés (gates au vert, commits référencés) ; T05 technique OK.
+- [ ] Critères de réussite observés : tests pack (84/84) + cœur (168/168) au
+      vert ; IRL borné fait sans redémarrage (Ollama réel `lfm3-omni:latest` →
+      `OK`, libération Ollama vérifiée, bridge lecture seule OK) ; reste IRL
+      live avec l'utilisateur (redémarrage, modale, chat UI, injection + undo,
+      repli copie, second provider si clé) ; aucune modification hors
+      `custom_packs/nex/`, `custom_packs/tests/`, docs et runtime `data/`.
+- [x] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`, READMEs du pack et
+      du nœud, PRD, exemple `settings.example.toml`).
 - [ ] Merge vers la branche stable après accord explicite (ici `main` locale,
       selon décision #12).
 
 ## 7. Validation et clôture
 
 Exécution en mode autonomie lancée le 2026-12-27 après validation du PRD.
+
+État au 2026-12-27 : T01–T04 validés ; T05 technique et documentation terminés
+(copie runtime, exemple `data/nex_agent/settings.toml`, import pack runtime
+vérifié, IRL borné Ollama + libération + bridge lecture seule). **En attente de
+validation IRL live avec l'utilisateur** : redémarrage de SpaghUI, test de la
+modale et du chat depuis l'UI, injection `Apply to node` + undo, repli copie,
+second provider si clé disponible. PRD non cloturé avant ce retour.

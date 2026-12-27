@@ -25,7 +25,7 @@
   drop-in + Krea 2 FP8 scaled + matmul FP8 natif) ; source `custom_packs/nex/` (un sous-dossier
   par nœud), doc `custom_packs/README.md` + READMEs, runtime
   `data/custom_nodes/nex/` activé dans `data/custom_nodes_manager.json`.
-- **Gates** : `unittest` cœur 168/168 ; `custom_packs/tests` 9/9 ;
+- **Gates** : `unittest` cœur 168/168 ; `custom_packs/tests` 84/84 ;
   `check_install.py --mode cuda --require-cuda` OK (CUDA 13.2, RTX 5080
   Laptop, kernel INT8 ConvRot OK, 370 types hors pack custom) ; lint brain
   9 notes, 0 erreur. `tesseract` absent du PATH (OCR indisponible, non
@@ -38,8 +38,11 @@
 
 ## Prochaine action
 
-1. **PRD-007 — `nexAgent` minimal (PoC)** : PRD + 5 tickets en `brouillon`
-   → attend la validation explicite de l'utilisateur avant tout code.
+1. **PRD-007 — `nexAgent` minimal (PoC)** : T01–T04 validés, T05 technique et
+   docs OK (runtime copié, `data/nex_agent/settings.toml` créé) → **tester IRL
+   avec l'utilisateur** : redémarrer SpaghUI, vérifier `[Custom Nodes] nex
+   ... [OK]`, modale/chat UI, injection `Apply to node` + undo, repli copie,
+   puis clôturer T05/PRD-007.
 1. **ETUDE-001 — Système agentique dans un custom node** : R1 (socle providers
    AI_Studio) fait et consigné (§2.1) ; l'étude reste ouverte pour la version
    finale → dérouler R2–R9 point par point.
@@ -61,7 +64,7 @@
 | PRD-005 | Optimisation `nex_ksampler` (Krea 2 FP8) | suspendu (remplacé par PRD-006) | `docs/prds/PRD-005-optimisation-nex-ksampler/` |
 | PRD-006 | Matmul FP8 natif `nex_ksampler` (Krea 2 FP8) | terminé, validé IRL (2026-12-26) | `docs/prds/PRD-006-matmul-fp8-natif-krea2/` |
 | ETUDE-001 | Système agentique encapsulé dans un custom node | brouillon — recherches R1–R9 à dérouler | `docs/etudes/ETUDE-001-agent-custom-node/` |
-| PRD-007 | `nexAgent` minimal : PoC système agentique custom node | brouillon (attente validation) | `docs/prds/PRD-007-nex-agent-poc/` |
+| PRD-007 | `nexAgent` minimal : PoC système agentique custom node | en cours (T01–T04 validés, T05 technique OK, IRL live à tester) | `docs/prds/PRD-007-nex-agent-poc/` |
 
 ## Comment reprendre
 

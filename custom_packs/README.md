@@ -36,7 +36,7 @@ nœuds, installation runtime, limites).
 
 | Pack | Nœuds | Documentation |
 |---|---|---|
-| `nex` | `nex_loader` (« nexLoader ») — chargement d'image MCP + masque ; `nex_ksampler` (« nexKSampler ») — KSampler + Krea 2 FP8 scaled | [`nex/README.md`](nex/README.md) |
+| `nex` | `nex_loader` (« nexLoader ») — chargement d'image MCP + masque ; `nex_ksampler` (« nexKSampler ») — KSampler + Krea 2 FP8 scaled ; `nex_agent` (« nexAgent ») — chat multi-providers, prompts/injection, garde-fous VRAM | [`nex/README.md`](nex/README.md) |
 
 ## Convention d'un pack
 

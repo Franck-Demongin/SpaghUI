@@ -1,0 +1,151 @@
+# nex_agent — nexAgent (pack `nex`)
+
+Nœud custom SpaghUI minimal pour un **chat multi-tour multi-providers**,
+l'amélioration de prompts (profils `text` / `ideogram46_json`), l'injection
+dans un nœud du workflow actif et des garde-fous de ressources locales (VRAM).
+
+> 100 % dans le custom node : aucune modification du cœur. Le socle providers
+> est adapté d'AI Studio (MIT, même auteur — voir
+> `providers/LICENSE-AI_Studio.txt`), en bibliothèque standard uniquement
+> (`urllib`, `tomllib`, `dataclasses`).
+
+## Installation
+
+```bash
+cd /home/franck/Dev/SpaghUI
+rm -rf data/custom_nodes/nex
+cp -r custom_packs/nex data/custom_nodes/nex
+```
+
+Le pack `nex` doit être activé dans `data/custom_nodes_manager.json`
+(`"enabled": ["nex"]`) ; **redémarrage obligatoire** après copie ou mise à jour
+du pack. Vérifier au démarrage : `[Custom Nodes] nex ... [OK]`.
+
+Ajouter le nœud **nexAgent** (`nex_agent`) sur le canevas, puis **Open APP**
+pour ouvrir la modale de chat.
+
+## Configuration — `data/nex_agent/settings.toml`
+
+Fichier TOML éditable à la main (runtime ignoré par git ; chemin surchargeable
+par la variable d'environnement `NEX_AGENT_SETTINGS`). Voir
+[`settings.example.toml`](settings.example.toml). La section `[providers]` est
+obligatoire, validée **fail-fast** (clé inconnue, type invalide, `kind` hors
+allowlist, capacité essentielle absente ⇒ erreur explicite).
+
+```toml
+[providers]
+default = "ollama"
+
+[providers.ollama]
+kind = "ollama-native"          # défauts : external, /api/tags, thinking off/on
+default_model = "lfm3-omni:latest"
+
+[providers."opencode-go"]
+kind = "opencode"               # remote, catalogue console, x-opencode-session
+base_url = "https://opencode.ai/inference/go/openai/v1"
+api_key_env = "OPENCODE_API_KEY"
+default_model = "deepseek-v4.1-flash-fast"
+
+[providers.polystrata]
+kind = "polystrata"             # managed, /health, /props, thinking high
+directory = "~/Dev/PolyStrata"
+default_model = "qwen4-35b-a3b-ud-iq4_xs"
+parallel = 2
+
+[providers."local-openai"]
+kind = "openai-chat"            # tout endpoint OpenAI Chat Completions
+base_url = "http://127.0.0.1:9000/v1"
+default_model = "my-local-model"
+```
+
+Clés utilisateur : `kind`, `base_url`, `api_key_env`, `default_model`,
+`default_thinking`, `max_concurrent`, `parallel`, `directory`, `command`.
+Overrides avancés : `lifecycle` (`managed|external|remote`), `probe_url`,
+`capacity_url`, `check_models`, `local`, `session_header`, `capabilities`,
+`models.<nom>` (`local`, `capabilities`).
+
+Kinds disponibles dans le PoC : `openai-chat`, `ollama-native`, `polystrata`,
+`opencode` (couvre `opencode-go`). `anthropic-messages` est en backlog.
+
+### Secrets
+
+Jamais dans `settings.toml` : référencer **le nom** d'une variable
+d'environnement via `api_key_env`. Lue depuis le processus puis le `.env` à la
+racine du projet (déjà ignoré par git). L'API ne renvoie qu'un booléen
+`key_present`, jamais la clé, et aucune clé n'est écrite dans les sessions, les
+workflows ou les logs.
+
+### Capacités et modèles
+
+Capacités essentielles : `streaming`, `tools`, `usage` (refus au chargement si
+absentes). Optionnelles : `seed`, `temperature` (dégradation tracée),
+`thinking` (descripteur `values`/`default`/`request_param`/`response_field`).
+Seuls les modèles éligibles agent (`streaming & tools & usage`) sont proposés.
+L'inventaire Ollama filtre sur `completion` + `tools` ; OpenCode filtre sur le
+catalogue console (`api.chat-completions` + tools).
+
+## Utilisation
+
+- **Chat multi-tour** : modale « Open APP » (sélection provider/modèle/
+  thinking/profil, badges capacités, envoyer/arrêter, sessions persistées sous
+  `data/nex_agent/sessions/`, bornées à 20 messages / 50 sessions). Le chat
+  n'exécute **pas** le workflow global.
+- **Sorties du nœud** : `text` (dernier message assistant de la session),
+  `messages_json` (historique borné, sans secrets).
+- **Profils de prompts** :
+  - `text` : réponse libre (prompt générique ou chat) ;
+  - `ideogram46_json` : JSON Ideogram 4.6 strict, validé avant usage
+    (`high_level_description` + `compositional_deconstruction.background` +
+    `elements` `obj|text`, `text` requis pour `type = "text"`).
+- **Injection dans un nœud** : bouton **Apply to node** (écrit le dernier
+  message assistant dans le champ texte sélectionné de l'onglet actif via le
+  bridge éditeur `edit_tab`, révision + undo). Prérequis : **MCP Live activé**
+  et un éditeur SpaghUI ouvert. Sinon, **Copy prompt** (repli presse-papiers).
+  Un profil `ideogram46_json` valide le JSON avant toute écriture ; en cas de
+  JSON invalide ou de révision obsolète, le graphe n'est pas modifié.
+
+## Ressources locales / VRAM (v0)
+
+- **Un seul couple local distinct actif à la fois** entre tours de chat ; deux
+  providers locaux différents en parallèle ⇒ erreur explicite.
+- **Ollama** : bouton **Release local models** → déchargement des modèles
+  chargés (`/api/ps` puis `/api/generate` vide avec `keep_alive: 0`).
+- **PolyStrata `managed`** : lancement local via `strata.py serve --profile ...
+  --port ... --parallel ...`, sondes `/health` et `/props`, arrêt via le même
+  bouton ; un serveur déjà lancé n'est jamais tué.
+- **Limites connues** : le PoC **n'évince pas** les caches des modèles de
+  diffusion de SpaghUI. SpaghUI n'a pas de hook de libération en fin de run :
+  les caches VRAM/RAM persistent entre les runs (voir
+  `brain/notes/memoire-vram-ram-workflows.md`). Libérer les modèles locaux du
+  provider avant un run lourd de diffusion, ou relancer l'app.
+
+## Routes du pack
+
+- `GET /api/nex/agent/providers` — providers, modèles éligibles, capacités,
+  `key_present`, profils (aucune clé).
+- `GET /api/nex/agent/sessions`, `GET /api/nex/agent/session?id=…`,
+  `POST /api/nex/agent/session/new|reset|delete`.
+- `POST /api/nex/agent/chat` (démarre un tour en tâche de fond),
+  `GET /api/nex/agent/poll?turn_id=…`, `POST /api/nex/agent/stop`.
+- `POST /api/nex/agent/release` — libère les modèles Ollama / serveurs managés.
+- `GET /api/nex/agent/targets`, `POST /api/nex/agent/apply` — bridge éditeur.
+
+## Tests
+
+```bash
+.venv/bin/python -m unittest discover -s custom_packs/tests
+```
+
+Tests sans GPU ni réseau (sondes/streams/bridge mockés) : socle providers,
+garde-fous ressources, routes/sessions/chat, profils/injection.
+
+## Dépannage
+
+- `settings absent (...)` : créer `data/nex_agent/settings.toml` (voir exemple).
+- `clé API absente` : exporter la variable ou la mettre dans `.env`.
+- `MCP access is disabled` / `No shared SpaghUI editor` : activer MCP Live dans
+  SpaghUI et ouvrir un onglet avant « Refresh targets ».
+- `target not editable` : le champ choisi n'est pas un champ texte modifiable
+  par `edit_tab` (nom protégé ou valeur non textuelle).
+- `Modèle local différent déjà actif` : arrêter l'autre tour local ou attendre
+  sa fin.

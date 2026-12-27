@@ -7,6 +7,21 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` — PoC de système agentique en custom node (PRD-007, T01–T04
+  validés, T05 technique OK, IRL live à tester)** : nœud `nex_agent` du pack
+  `nex` (nom affiché `nexAgent`) avec chat multi-tour multi-providers sans
+  exécuter le workflow global, socle providers pack-local adapté d'AI Studio
+  (MIT, stdlib : `settings.toml` validé fail-fast, kinds `openai-chat`,
+  `ollama-native`, `polystrata`, `opencode`, capacités/thinking, inventaire des
+  modèles éligibles), garde-fous ressources locales/VRAM (exclusivité locale,
+  déchargement Ollama `keep_alive: 0`, cycle PolyStrata `managed`, libération à
+  la demande), profils de prompts `text` / `ideogram46_json` validés, injection
+  dans un nœud via le bridge éditeur (`edit_tab` + undo, repli copie), modale
+  web « Open APP » et 12 routes `/api/nex/agent/*` ; 84 tests pack (dont 66
+  nouveaux) sans GPU/réseau, IRL borné Ollama validé (`OK` en 10,18 s,
+  déchargement vérifié). Runtime copié dans `data/custom_nodes/nex/` +
+  `data/nex_agent/settings.toml` ; redémarrage SpaghUI requis pour le charger.
+
 - **Matmul FP8 natif dans `nex_ksampler` (PRD-006, terminé, validé IRL
   2026-12-26)** : `Fp8MatmulLinear` remplace le GEMM BF16 par `torch._scaled_mm`
   (quantification d'activation per-tensor, reshape ND, fallback BF16 exact,

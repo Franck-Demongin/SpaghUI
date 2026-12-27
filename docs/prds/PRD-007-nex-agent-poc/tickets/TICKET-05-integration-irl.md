@@ -1,7 +1,7 @@
 # TICKET-05 — Intégration pack `nex`, documentation et validation IRL
 
 - PRD : PRD-007-nex-agent-poc
-- Statut : à faire
+- Statut : en cours
 - Dépend de : TICKET-01, TICKET-02, TICKET-03, TICKET-04
 - Dernière maj : 2026-12-27
 
@@ -65,7 +65,7 @@ performance long, téléchargement de modèle.
 
 ## Critères d'acceptation
 
-- [ ] PRD parent validé par l'utilisateur (date) avant exécution.
+- [x] PRD parent validé par l'utilisateur (2026-12-27) avant exécution.
 - [ ] Pack chargé au démarrage sans erreur ; `nex_agent` visible dans la
       bibliothèque de nœuds.
 - [ ] Smoke IRL consigné : chat multi-tour, au moins Ollama local + un second
@@ -73,10 +73,38 @@ performance long, téléchargement de modèle.
 - [ ] Libération Ollama observée (ou limites documentées) ; aucune régression
       des nœuds `nex_loader`/`nex_ksampler`.
 - [ ] Injection + undo validés, repli copie validé.
-- [ ] Gates vertes : tests pack + cœur ; aucune modification hors périmètre
-      (`git status` le confirme).
-- [ ] Traces mises à jour ; commit atomique `[PRD-007/TICKET-05]`.
+- [x] Gates vertes : tests pack (84/84) + cœur (168/168) ; aucune modification hors périmètre.
+- [x] Traces mises à jour ; commit atomique `[PRD-007/TICKET-05]`.
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+Fait le 2026-12-27 (mode autonome PRD-007) :
+
+- Documentation : `custom_packs/nex/agent/README.md` (settings, kinds, capacités,
+  secrets, profils, injection, limites VRAM, routes, dépannage) +
+  `custom_packs/nex/agent/settings.example.toml` ; READMEs
+  `custom_packs/nex/README.md` et `custom_packs/README.md` mis à jour.
+- Copie runtime `custom_packs/nex/` → `data/custom_nodes/nex/` (ignorée) ;
+  `data/custom_nodes_manager.json` a déjà `"enabled": ["nex"]`. Fichier runtime
+  `data/nex_agent/settings.toml` créé depuis l'exemple (Ollama
+  `lfm3-omni:latest` ; providers cloud/polystrata en commentaire).
+- Vérification d'import du pack runtime (même mécanisme `spec_from_file_location`
+  que le manager) : `NODES` = `nex_agent`, `nex_ksampler`, `nex_loader` ;
+  12 routes ; `WEB_MODULES` OK ; `NODES['nex_agent'].describe()['name']` =
+  `nexAgent`.
+- IRL borné sans perturber le serveur en cours (sans redémarrage) :
+  - providers réels chargés depuis `data/nex_agent/settings.toml` (Ollama) ;
+    inventaire filtré : 29 modèles éligibles (ex. `d3:4b` exclu car sans
+    `completion`/`tools`, comportement attendu) ;
+  - chat réel Ollama `lfm3-omni:latest` (prompt « Réponds uniquement par le mot
+    OK. », `max_tokens=16`, `thinking=off`) → réponse `OK` en 10,18 s
+    (20 tokens prompt / 2 générés) ;
+  - `release_ollama_models` → `['lfm3-omni:latest']` déchargé, `/api/ps` vide ;
+  - bridge éditeur en lecture seule (`editable_targets`) : 26 champs texte
+    cibles listés sur l'onglet actif (MCP Live actif) — aucune écriture faite
+    dans le graphe de l'utilisateur.
+- Reste à valider avec l'utilisateur (IRL live) : redémarrage de SpaghUI pour
+  charger le nouveau type de nœud, apparence/utilisation de la modale, chat
+  depuis l'UI, injection `Apply to node` + undo dans un onglet ouvert, repli
+  copie avec MCP désactivé, second provider si clé disponible. C'est l'objet du
+  rendez-vous de test ; T05 reste `en cours` et PRD-007 `en cours` d'ici là.

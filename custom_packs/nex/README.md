@@ -16,9 +16,22 @@ custom_packs/nex/
 ├── nex_loader/            # un sous-dossier par nœud
 │   ├── __init__.py        # Node + process
 │   └── README.md          # doc du nœud
+├── nex_ksampler/          # KSampler drop-in + Krea 2 FP8 scaled
+├── agent/                 # nex_agent : socle providers, runtime, routes, prompts
+│   ├── __init__.py        # Node nex_agent + process
+│   ├── providers/         # socle providers (adapté AI Studio, MIT)
+│   ├── sessions.py        # stockage sessions (data/nex_agent/sessions)
+│   ├── runtime.py         # tours de chat, catalogue, libération locale
+│   ├── routes.py          # /api/nex/agent/*
+│   ├── prompts.py         # profils text / ideogram46_json + validation
+│   ├── bridge.py          # client bridge éditeur (injection)
+│   ├── settings.example.toml
+│   └── README.md          # doc du nœud
 └── web/                   # assets web servis par SpaghUI
-    └── nex_loader/
-        └── index.js       # panneau du nœud
+    ├── nex_loader/
+    │   └── index.js       # panneau du nœud
+    └── nex_agent/
+        └── index.js       # panneau + modale chat/injection
 ```
 
 ## Nœuds
@@ -27,6 +40,7 @@ custom_packs/nex/
 |---|---|---|
 | `nex_loader` | nexLoader | [`nex_loader/README.md`](nex_loader/README.md) |
 | `nex_ksampler` | nexKSampler | [`nex_ksampler/README.md`](nex_ksampler/README.md) |
+| `nex_agent` | nexAgent | [`agent/README.md`](agent/README.md) |
 
 ## Installation locale (runtime ignoré par git)
 
@@ -45,6 +59,10 @@ Enable ; redémarrage requis), ou ajouter `"nex"` dans `enabled` de
 ```
 
 Vérifier au démarrage : `[Custom Nodes] nex ... [OK]`.
+
+Pour `nexAgent`, créer ensuite `data/nex_agent/settings.toml` (exemple :
+[`agent/settings.example.toml`](agent/settings.example.toml)) — voir
+[`agent/README.md`](agent/README.md).
 
 ## Tests
 
