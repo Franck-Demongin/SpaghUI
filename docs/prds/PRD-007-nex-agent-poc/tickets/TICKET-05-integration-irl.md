@@ -78,6 +78,12 @@ performance long, téléchargement de modèle.
 
 ## Notes / décisions
 
+Bug URL chat/completions corrigé (2026-12-27, test IRL) : `chat_url()` utilisait
+`derive_url()` qui retire le suffixe `/v1` → opencode-go et polystrata
+appelaient `/chat/completions` au lieu de `/v1/chat/completions` (HTTP 404) ;
+Ollama natif n'était pas touché car il dérive `/api/chat` explicitement.
+Aligné sur AI_Studio (`base_url + "/chat/completions"`), tests ajoutés.
+
 Réutilisation config AI Studio (2026-12-27, retour test IRL) : `data/nex_agent/
 settings.toml` reprend désormais la section `[providers]` d'AI Studio (ollama,
 polystrata, polystrata-4, opencode-go) ; le chargeur `.env` lit aussi

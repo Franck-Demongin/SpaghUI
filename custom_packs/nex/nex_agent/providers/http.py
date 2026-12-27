@@ -75,12 +75,11 @@ def derive_url(base_url: str, path: str) -> str:
 
 
 def chat_url(base_url: str) -> str:
-    """Full chat/completions endpoint (a complete URL is kept as-is)."""
+    """Full chat/completions endpoint (base_url already carries /v1 if needed)."""
     base = base_url.strip().rstrip("/")
     if base.endswith("/chat/completions"):
         return base
-    derived = derive_url(base, "/chat/completions")
-    return derived or base
+    return f"{base}/chat/completions"
 
 
 def models_url(base_url: str) -> str:

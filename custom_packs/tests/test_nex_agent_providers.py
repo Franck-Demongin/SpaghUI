@@ -250,6 +250,41 @@ class EnvAndSettingsPathTests(unittest.TestCase):
                     self.assertEqual(config_module.default_settings_path(), override)
 
 
+class EndpointUrlTests(unittest.TestCase):
+    def test_chat_url_keeps_v1_and_complete_urls(self):
+        from custom_packs.nex.nex_agent.providers.http import chat_url, models_url
+
+        self.assertEqual(
+            chat_url("https://opencode.ai/inference/go/openai/v1"),
+            "https://opencode.ai/inference/go/openai/v1/chat/completions",
+        )
+        self.assertEqual(
+            chat_url("http://127.0.0.1:8080/v1"),
+            "http://127.0.0.1:8080/v1/chat/completions",
+        )
+        self.assertEqual(
+            chat_url("http://127.0.0.1:8080/v1/chat/completions"),
+            "http://127.0.0.1:8080/v1/chat/completions",
+        )
+        self.assertEqual(models_url("http://127.0.0.1:8080/v1"), "http://127.0.0.1:8080/v1/models")
+        self.assertEqual(models_url("https://x.test/v1/chat/completions"), "https://x.test/v1/models")
+
+    def test_session_urls_per_kind(self):
+        with tempfile.TemporaryDirectory() as folder:
+            catalog = P.load_providers_config(_write_settings(Path(folder), BASE_TOML))
+        factory = P.ProviderFactory(
+            catalog, env={"OPENCODE_API_KEY": "k"}, probe_thinking_enabled=False,
+        )
+        opencode = factory.build_session("a", provider="opencode-go")
+        self.assertEqual(opencode.url, "https://opencode.ai/inference/go/openai/v1/chat/completions")
+        poly = factory.build_session("b", provider="polystrata")
+        self.assertEqual(poly.url, "http://127.0.0.1:8080/v1/chat/completions")
+        ollama = factory.build_session("c", provider="ollama")
+        self.assertEqual(ollama.url, "http://127.0.0.1:11434/v1/chat/completions")
+        local = factory.build_session("d", provider="local-openai")
+        self.assertEqual(local.url, "http://127.0.0.1:9000/v1/chat/completions")
+
+
 class FactoryTests(unittest.TestCase):
     def _catalog(self, text=BASE_TOML):
         with tempfile.TemporaryDirectory() as folder:
