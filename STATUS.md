@@ -38,9 +38,8 @@
 
 ## Prochaine action
 
-1. **PRD-009 — `nexAgent` : prompts externalisés, hiérarchie, finalisation** (validé, prêt pour T01)
-   : PRD + 5 tickets en `brouillon` → attend la validation explicite de
-   l'utilisateur (points ouverts §5) avant tout code.
+1. **PRD-009 — `nexAgent` : prompts externalisés, hiérarchie, finalisation** (validé le 2026-12-27)
+   : 5 tickets `à faire` → prêt pour T01 (aucun code encore).
 1. **ETUDE-001 — Système agentique dans un custom node** : R1 (socle providers
    AI_Studio) fait et consigné (§2.1), premier PoC livré et validé via
    **PRD-007/008 terminés** → poursuivre R2–R9 point par point pour la version
