@@ -84,6 +84,14 @@ performance long, téléchargement de modèle.
 
 ## Notes / décisions
 
+Implémentation du flux révisé (2026-12-27) : sortie unique `prompt` stockée
+dans le nœud, bouton **Valider** dans l'éditeur, validation stricte
+déterministe façon Pydantic + un reformatage LLM sur échec structuré,
+auto-open si `prompt` vide, suppression de l'injection MCP (`bridge.py`,
+`/targets`, `/apply`) ; tests pack 90/90, JS valide, runtime recopié. Reste le
+smoke IRL du nouveau flux (Valider texte + Ideogram JSON + sortie prompt dans
+un WF) après redémarrage SpaghUI.
+
 Révision du flux (2026-12-27, retour utilisateur) : l'injection MCP « Apply to
 node » est retirée du PoC (fragile/compliquée/contre-productive). Nouveau flux :
 chat → **Valider** → validation stricte déterministe (erreurs Pydantic-style) →

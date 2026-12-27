@@ -104,23 +104,26 @@ catalogue console (`api.chat-completions` + tools).
 
 ## Utilisation
 
-- **Chat multi-tour** : modale « Open APP » (sélection provider/modèle/
-  thinking/profil, badges capacités, envoyer/arrêter, sessions persistées sous
-  `data/nex_agent/sessions/`, bornées à 20 messages / 50 sessions). Le chat
+- **Éditeur / chat** : la modale s'ouvre **automatiquement** quand `prompt` est
+  vide (ou via **Open APP**). Chat multi-tour, choix provider/modèle/thinking/
+  profil, badges capacités, envoyer/arrêter ; sessions persistées sous
+  `data/nex_agent/sessions/` (bornées à 20 messages / 50 sessions). Le chat
   n'exécute **pas** le workflow global.
-- **Sorties du nœud** : `text` (dernier message assistant de la session),
-  `messages_json` (historique borné, sans secrets).
-- **Profils de prompts** :
-  - `text` : réponse libre (prompt générique ou chat) ;
-  - `ideogram46_json` : JSON Ideogram 4.6 strict, validé avant usage
-    (`high_level_description` + `compositional_deconstruction.background` +
-    `elements` `obj|text`, `text` requis pour `type = "text"`).
-- **Injection dans un nœud** : bouton **Apply to node** (écrit le dernier
-  message assistant dans le champ texte sélectionné de l'onglet actif via le
-  bridge éditeur `edit_tab`, révision + undo). Prérequis : **MCP Live activé**
-  et un éditeur SpaghUI ouvert. Sinon, **Copy prompt** (repli presse-papiers).
-  Un profil `ideogram46_json` valide le JSON avant toute écriture ; en cas de
-  JSON invalide ou de révision obsolète, le graphe n'est pas modifié.
+- **Valider** : écrit le dernier message assistant dans le paramètre `prompt`
+  du nœud (stocké dans le workflow) et ferme l'éditeur. La carte du nœud
+  affiche le prompt validé, prêt pour le run.
+  - profil `text` : dernier message assistant (trim) ;
+  - profil `ideogram46_json` : validation **stricte et déterministe** locale
+    (JSON Ideogram 4.6 : `high_level_description` +
+    `compositional_deconstruction.background` + `elements` `obj|text`, `text`
+    requis pour `type = "text"`). En cas d'échec, les erreurs sont affichées au
+    format **Pydantic** et un **seul appel LLM de reformatage** est tenté avec
+    la réponse précédente + le message d'erreur, puis re-validation
+    déterministe. Si toujours invalide : erreurs affichées, éditeur ouvert,
+    `prompt` inchangé.
+- **Sortie unique `prompt`** (text) : `process()` renvoie le `prompt` stocké
+  dans le nœud — déterministe, aucun appel LLM ni lecture de session au run.
+- Aucune injection MCP dans un autre nœud (retirée du PoC).
 
 ## Ressources locales / VRAM (v0)
 
@@ -146,7 +149,8 @@ catalogue console (`api.chat-completions` + tools).
 - `POST /api/nex_agent/chat` (démarre un tour en tâche de fond),
   `GET /api/nex_agent/poll?turn_id=…`, `POST /api/nex_agent/stop`.
 - `POST /api/nex_agent/release` — libère les modèles Ollama / serveurs managés.
-- `GET /api/nex_agent/targets`, `POST /api/nex_agent/apply` — bridge éditeur.
+- `POST /api/nex_agent/validate` — validation stricte (Pydantic-style) +
+  reformatage LLM unique si nécessaire ; aucune écriture côté serveur.
 
 ## Tests
 
@@ -154,16 +158,14 @@ catalogue console (`api.chat-completions` + tools).
 .venv/bin/python -m unittest discover -s custom_packs/tests
 ```
 
-Tests sans GPU ni réseau (sondes/streams/bridge mockés) : socle providers,
-garde-fous ressources, routes/sessions/chat, profils/injection.
+Tests sans GPU ni réseau (sondes/streams/LLM mockés) : socle providers,
+garde-fous ressources, routes/sessions/chat, profils/validation/reformatage.
 
 ## Dépannage
 
 - `settings absent (...)` : créer `data/nex_agent/settings.toml` (voir exemple).
 - `clé API absente` : exporter la variable ou la mettre dans `.env`.
-- `MCP access is disabled` / `No shared SpaghUI editor` : activer MCP Live dans
-  SpaghUI et ouvrir un onglet avant « Refresh targets ».
-- `target not editable` : le champ choisi n'est pas un champ texte modifiable
-  par `edit_tab` (nom protégé ou valeur non textuelle).
+- `validation error for Ideogram46Prompt …` : réponse non conforme ; corrige
+  le message ou relance l'assistant puis re-clique **Valider**.
 - `Modèle local différent déjà actif` : arrêter l'autre tour local ou attendre
   sa fin.

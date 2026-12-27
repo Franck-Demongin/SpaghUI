@@ -2,6 +2,7 @@
 export const replaceFields = true;
 
 const MODALS = new Map();
+const AUTO_OPENED = new Set();
 
 function ensureStyle() {
   if (document.getElementById("nex-agent-style")) return;
@@ -54,6 +55,12 @@ function ensureStyle() {
     .nxa-status.error { color:#fca5a5; }
     .nxa-row { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
     .nxa-sessions { max-width:200px; }
+    .nxa-mini-prompt { font-size:11px; color:#b9c7d6; max-height:48px; overflow:hidden;
+      white-space:pre-wrap; overflow-wrap:anywhere; }
+    .nxa-validation-errors { margin:0; padding:8px 12px; max-height:180px; overflow:auto;
+      background:#2a1717; border-top:1px solid #7f4343; color:#fca5a5;
+      font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px;
+      white-space:pre-wrap; overflow-wrap:anywhere; }
   `;
   document.head.appendChild(style);
 }
@@ -95,9 +102,11 @@ export function render(panel, context) {
       <button type="button" class="nxa-btn nxa-open">Open APP</button>
     </div>
     <div class="nxa-muted nxa-mini-status">No session yet.</div>
+    <div class="nxa-mini-prompt"></div>
   `;
   panel.append(mini);
   const miniStatus = mini.querySelector(".nxa-mini-status");
+  const miniPrompt = mini.querySelector(".nxa-mini-prompt");
   const openBtn = mini.querySelector(".nxa-open");
   function updateMini() {
     const sid = params.session_id || "";
@@ -106,6 +115,10 @@ export function render(panel, context) {
     miniStatus.textContent = sid
       ? `${prov}${mod ? " / " + mod : ""} · session ${sid.slice(0, 10)}…`
       : `Provider: ${prov} · no session yet`;
+    const prompt = String(params.prompt || "").trim();
+    miniPrompt.textContent = prompt
+      ? `[${params.prompt_profile || "text"}] ${prompt}`
+      : "Aucun prompt validé — ouvre l'éditeur.";
   }
   updateMini();
 
@@ -154,24 +167,14 @@ export function render(panel, context) {
           <label class="nxa-field">Prompt profile <select class="nxa-profile"></select></label>
         </div>
         <div class="nxa-badges nxa-badges"></div>
-        <div class="nxa-row nxa-apply-row" style="padding:0 12px 8px">
-          <span class="nxa-field" style="flex:1;min-width:180px">Target node field
-            <select class="nxa-target"></select>
-          </span>
-          <button type="button" class="nxa-btn primary nxa-apply" title="Write the last assistant answer into the selected node field (undoable)">Apply to node</button>
-          <button type="button" class="nxa-btn nxa-copy" title="Copy the last assistant answer">Copy prompt</button>
-          <button type="button" class="nxa-btn nxa-targets-refresh" title="Refresh editable targets (requires MCP Live and an open editor)">Refresh targets</button>
-        </div>
-        <div class="nxa-muted nxa-target-help" style="padding:0 12px 8px;font-size:11px">
-          Cible = champ texte d'un nœud de l'onglet actif (MCP Live activé). Choisis le champ, puis « Apply to node »
-          écrit la dernière réponse dans ce champ (undo possible) ; « Copy prompt » copie dans le presse-papiers.
-        </div>
         <div class="nxa-msgs nxa-msgs"></div>
+        <pre class="nxa-validation-errors" hidden></pre>
         <div class="nxa-compose">
           <textarea class="nxa-input" placeholder="Ask nexAgent… (Ctrl+Enter to send)"></textarea>
           <div class="nxa-row">
             <button type="button" class="nxa-btn primary nxa-send">Send</button>
             <button type="button" class="nxa-btn danger nxa-stop" disabled>Stop</button>
+            <button type="button" class="nxa-btn primary nxa-validate" title="Valider la dernière réponse et l'écrire dans le nœud">Valider</button>
           </div>
         </div>
         <div class="nxa-status nxa-status" role="status"></div>
@@ -191,13 +194,10 @@ export function render(panel, context) {
       input: backdrop.querySelector(".nxa-input"),
       send: backdrop.querySelector(".nxa-send"),
       stop: backdrop.querySelector(".nxa-stop"),
+      validate: backdrop.querySelector(".nxa-validate"),
+      errors: backdrop.querySelector(".nxa-validation-errors"),
       status: backdrop.querySelector(".nxa-status"),
       sessions: backdrop.querySelector(".nxa-sessions"),
-      target: backdrop.querySelector(".nxa-target"),
-      apply: backdrop.querySelector(".nxa-apply"),
-      copy: backdrop.querySelector(".nxa-copy"),
-      targetsRefresh: backdrop.querySelector(".nxa-targets-refresh"),
-      targetHelp: backdrop.querySelector(".nxa-target-help"),
       newBtn: backdrop.querySelector(".nxa-new"),
       deleteBtn: backdrop.querySelector(".nxa-delete-session"),
       refreshBtn: backdrop.querySelector(".nxa-refresh"),
@@ -345,34 +345,6 @@ export function render(panel, context) {
         setStatus(error.message || String(error), true);
       }
     }
-    async function refreshTargets(showErrors = false) {
-      try {
-        const data = await fetchJSON("/api/nex_agent/targets");
-        const targets = data.targets || [];
-        const previous = els.target.value;
-        els.target.innerHTML = `<option value="">Choose a target field…</option>` + targets.map(item => {
-          const value = JSON.stringify([item.node_id, item.param]);
-          const label = `${item.name} (${item.type}) · ${item.param}`;
-          return `<option value="${esc(value)}">${esc(label)}</option>`;
-        }).join("");
-        if (targets.length && !previous) els.target.selectedIndex = 1;
-        else if (targets.some(item => JSON.stringify([item.node_id, item.param]) === previous)) {
-          els.target.value = previous;
-        }
-        els.targetHelp.textContent = targets.length
-          ? `${targets.length} champ(s) texte éditable(s) dans l'onglet actif. « Apply to node » écrit la dernière réponse dans le champ sélectionné.`
-          : "Aucun champ texte éditable dans l'onglet actif. Ouvre un workflow contenant un nœud texte (ex. Text ou un prompt), active MCP Live, puis clique « Refresh targets ».";
-        if (showErrors) {
-          setStatus(targets.length
-            ? `${targets.length} editable target field(s) in the active tab.`
-            : "No editable text field in the active tab.");
-        }
-      } catch (error) {
-        els.target.innerHTML = `<option value="">Targets unavailable</option>`;
-        els.targetHelp.textContent = `Cibles indisponibles : ${error.message || error}`;
-        if (showErrors) setStatus(error.message || String(error), true);
-      }
-    }
     function lastAssistantText() {
       const messages = state.session?.messages || [];
       for (let i = messages.length - 1; i >= 0; i -= 1) {
@@ -380,35 +352,55 @@ export function render(panel, context) {
       }
       return state.turn?.content || "";
     }
-    async function applyToNode() {
+    async function validatePrompt() {
       const text = lastAssistantText().trim();
-      if (!text) { setStatus("No assistant answer to apply yet.", true); return; }
-      if (!els.target.value) { setStatus("Choose a target node field first (Refresh targets).", true); return; }
-      let nodeId, param;
-      try { [nodeId, param] = JSON.parse(els.target.value); } catch { setStatus("Invalid target.", true); return; }
-      setStatus("Applying prompt…");
+      if (!text) { setStatus("Aucune réponse assistant à valider.", true); return; }
+      if (!params.session_id) { setStatus("Aucune session de chat.", true); return; }
+      const provider = els.provider.value;
+      const model = els.model.value;
+      const thinking = els.thinking.value;
+      const profile = els.profile.value;
+      els.validate.disabled = true;
+      els.send.disabled = true;
+      els.errors.hidden = true;
+      els.errors.textContent = "";
+      setStatus(profile === "ideogram46_json"
+        ? "Validation stricte puis reformatage LLM éventuel…"
+        : "Validation…");
       try {
-        const result = await postJSON("/api/nex_agent/apply", {
-          node_id: nodeId, param, text, prompt_profile: els.profile.value,
+        const result = await postJSON("/api/nex_agent/validate", {
+          session_id: params.session_id, text, prompt_profile: profile,
         });
-        setStatus(`Applied to ${result.node_id}.${result.param} (undo available${result.revision ? " · revision " + result.revision.slice(0, 8) : ""}).`);
-      } catch (error) {
-        setStatus((error.message || String(error)) + " — use Copy prompt as fallback.", true);
-      }
-    }
-    async function copyPrompt() {
-      const text = lastAssistantText().trim();
-      if (!text) { setStatus("No assistant answer to copy yet.", true); return; }
-      try {
-        if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
-        else {
-          const area = document.createElement("textarea");
-          area.value = text; document.body.appendChild(area); area.select();
-          document.execCommand("copy"); area.remove();
+        if (!document.body.contains(backdrop)) return;
+        if (!result.ok) {
+          els.errors.textContent = result.errors || "Validation failed.";
+          els.errors.hidden = false;
+          const note = result.repair_error
+            ? `Reformatage impossible : ${result.repair_error}`
+            : (result.repaired ? "Validation échouée après reformatage automatique." : "Validation échouée.");
+          setStatus(note + " Corrige la réponse ou renvoie un message.", true);
+          els.validate.disabled = false;
+          els.send.disabled = false;
+          return;
         }
-        setStatus("Prompt copied.");
+        const changes = {
+          prompt: result.prompt,
+          prompt_profile: profile,
+          provider,
+          model,
+          thinking: thinking || "",
+        };
+        params = { ...params, ...changes };
+        context.setParams(changes);
+        updateMini();
+        setStatus(result.repaired ? "Prompt validé après reformatage." : "Prompt validé.");
+        close();
       } catch (error) {
-        setStatus("Copy failed: " + (error.message || error), true);
+        els.errors.textContent = error.message || String(error);
+        els.errors.hidden = false;
+        setStatus(error.message || String(error), true);
+        els.validate.disabled = false;
+        els.send.disabled = false;
       }
     }
     async function refresh({ reloadSession = true } = {}) {
@@ -436,8 +428,10 @@ export function render(panel, context) {
         const turn = await fetchJSON(`/api/nex_agent/poll?turn_id=${encodeURIComponent(state.turn.turn_id)}`);
         if (!document.body.contains(backdrop)) return;
         state.turn = turn;
-        els.stop.disabled = !(turn.status === "running" || turn.status === "stopping");
-        els.send.disabled = (turn.status === "running" || turn.status === "stopping");
+        const busy = (turn.status === "running" || turn.status === "stopping");
+        els.stop.disabled = !busy;
+        els.send.disabled = busy;
+        els.validate.disabled = busy;
         renderMessages();
         if (turn.status === "running" || turn.status === "stopping") {
           state.polling = setTimeout(poll, 200);
@@ -459,6 +453,7 @@ export function render(panel, context) {
       } catch (error) {
         state.polling = null;
         els.send.disabled = false;
+        els.validate.disabled = false;
         els.stop.disabled = true;
         setStatus(error.message || String(error), true);
       }
@@ -474,7 +469,10 @@ export function render(panel, context) {
       if (!model) { setStatus("No eligible model selected for this provider.", true); return; }
       setParams({ provider, model, thinking, prompt_profile: profile });
       els.send.disabled = true;
+      els.validate.disabled = true;
       els.stop.disabled = false;
+      els.errors.hidden = true;
+      els.errors.textContent = "";
       setStatus("Sending…");
       try {
         const started = await postJSON("/api/nex_agent/chat", {
@@ -502,6 +500,7 @@ export function render(panel, context) {
         state.polling = setTimeout(poll, 120);
       } catch (error) {
         els.send.disabled = false;
+        els.validate.disabled = false;
         els.stop.disabled = true;
         setStatus(error.message || String(error), true);
       }
@@ -615,9 +614,7 @@ export function render(panel, context) {
     els.deleteBtn.addEventListener("click", deleteSession);
     els.refreshBtn.addEventListener("click", () => refresh({ reloadSession: false }));
     els.releaseBtn.addEventListener("click", releaseLocal);
-    els.apply.addEventListener("click", applyToNode);
-    els.copy.addEventListener("click", copyPrompt);
-    els.targetsRefresh.addEventListener("click", () => refreshTargets(true));
+    els.validate.addEventListener("click", validatePrompt);
     els.closeBtn.addEventListener("click", close);
     backdrop.addEventListener("mousedown", event => { if (event.target === backdrop) close(); });
     els.input.addEventListener("keydown", event => {
@@ -635,6 +632,11 @@ export function render(panel, context) {
   openBtn.addEventListener("click", openApp);
   const existingModal = MODALS.get(nodeId);
   if (existingModal && document.body.contains(existingModal.backdrop)) existingModal.show();
+  else if (!String(params.prompt || "").trim() && !AUTO_OPENED.has(nodeId)) {
+    // First render of a node without a validated prompt: open the editor once.
+    AUTO_OPENED.add(nodeId);
+    openApp();
+  }
 
   // The modal lives in document.body and survives canvas redraws: do not stop
   // its polling here, otherwise a param commit during Send freezes the turn.

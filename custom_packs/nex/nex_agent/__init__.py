@@ -1,17 +1,13 @@
 """nexAgent — minimal agentic assistant custom node (pack nex, local fork).
 
-Chat multi-tour multi-providers, prompt profiles and editor injection live in
-pack-local routes/UI; the node itself exposes the last message and history.
+Chat multi-tour multi-providers, prompt profiles and strict validation live in
+pack-local routes/UI; the node stores the validated prompt (`prompt` parameter,
+written by the editor's Validate action) and exposes it as its single output so
+workflow runs stay deterministic (no LLM call, no session dependency).
 """
 from __future__ import annotations
 
-import json
-
 from nodes import Node
-
-from .providers import ProviderConfigError
-from .runtime import default_runtime
-from .sessions import SESSION_ID
 
 NODE_ID = "nex_agent"
 
@@ -23,36 +19,24 @@ def _field(kind: str, label: str, default: str, **extra) -> dict:
 
 
 def process(params, *, node_context=None):
-    """Return the last assistant text and bounded history of the session."""
-    session_id = str(params.get("session_id", "") or "").strip()
-    if not session_id:
-        return {"text": "", "messages_json": "[]"}
-    if not SESSION_ID.fullmatch(session_id):
-        raise ValueError("Invalid nexAgent session id.")
-    try:
-        record = default_runtime().get_session(session_id)
-    except (ValueError, ProviderConfigError):
-        return {"text": "", "messages_json": "[]"}
-    messages = record.get("messages") or []
-    text = ""
-    for message in reversed(messages):
-        if isinstance(message, dict) and message.get("role") == "assistant":
-            text = str(message.get("content") or "")
-            break
+    """Return the validated prompt stored in the node (deterministic)."""
+    prompt = params.get("prompt", "")
+    if prompt is None:
+        prompt = ""
+    if not isinstance(prompt, str):
+        raise ValueError("nexAgent prompt must be a string.")
     if node_context is not None:
-        node_context.save({"session_id": session_id, "messages": len(messages)})
-    return {
-        "text": text,
-        "messages_json": json.dumps(messages, ensure_ascii=False, indent=2),
-    }
+        node_context.save({"prompt": prompt[:500]})
+    return {"prompt": prompt}
 
 
 NODE = Node(
     "nexAgent", "◉", "nex", process,
     ports=(),
-    outputs=(("text", "Text"), ("messages_json", "Messages JSON")),
-    output_types={"text": "text", "messages_json": "text"},
+    outputs=(("prompt", "Prompt"),),
+    output_types={"prompt": "text"},
     fields={
+        "prompt": _field("text", "Prompt", "", multiline=True, maximumLength=65536),
         "session_id": _field("text", "Session", "", maximumLength=64),
         "provider": _field("text", "Provider", "", maximumLength=64),
         "model": _field("text", "Model", "", maximumLength=256),
@@ -61,8 +45,9 @@ NODE = Node(
                                  options=[list(item) for item in PROFILES]),
     },
     uses_node_context=True,
-    description="Minimal agent chat node (pack nex): multi-turn chat through local or "
-                "cloud providers, prompt profiles and injection. Configure providers in "
-                "data/nex_agent/settings.toml. No workflow execution; chat lives in the "
-                "node panel and routes.",
+    description="Minimal agent chat node (pack nex): chat in the editor, then Validate to store "
+                "the last assistant answer in the node's prompt (strict profile validation, "
+                "Pydantic-style errors, one LLM reformat on failure). The single prompt output "
+                "is what workflows use; no LLM call or MCP injection at run. Configure providers "
+                "in data/nex_agent/settings.toml.",
 )

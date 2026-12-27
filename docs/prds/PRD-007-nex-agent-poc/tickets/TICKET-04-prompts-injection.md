@@ -104,7 +104,26 @@ outils MCP complets (run/inspect/status), pièces jointes vision.
 Révision du 2026-12-27 (retour test UI) : l'ancien flux « Apply to node » via
 bridge MCP est supprimé (fragile/compliqué/contre-productif) ; le prompt validé
 est stocké dans le nœud (`prompt`) et exposé par la sortie unique `prompt`.
-Validation stricte/déterministe locale formatée façon Pydantic avant toute
-relance LLM ; en cas d'échec structuré, un seul appel LLM de reformatage avec
-le message d'erreur puis re-validation. Détails d'implémentation et tests
-consignés dans l'historique git du ticket.
+
+Implémentation (2026-12-27) :
+- `prompts.py` : `ValidationIssue`/`PromptValidationError`, rendu façon
+  Pydantic v2 (`N validation error(s) for Ideogram46Prompt` + chemin + `msg` +
+  `[type, input_value, input_type]`), validation Ideogram 4.6 accumulant
+  toutes les erreurs (JSON invalide, champs manquants, types, `literal_error`,
+  `string_too_short`), normalisation compacte, `repair_prompt_text`.
+- `runtime.py` : `last_assistant()` et `repair_prompt()` (session temporaire
+  non persistée, même provider/modèle/thinking, `max_tokens=2048`, garde
+  exclusivité locale).
+- `routes.py` : `POST /api/nex_agent/validate` (validation déterministe
+  d'abord, un reformatage LLM seulement si profil structuré invalide, puis
+  re-validation ; `{ok,prompt,repaired,errors}` ; aucune écriture si `ok=false`) ;
+  suppression de `/targets`, `/apply` et de `bridge.py`.
+- Nœud : champ `prompt` (stocké dans le workflow), sortie unique `prompt`,
+  `process()` déterministe ; `text`/`messages_json` supprimés.
+- UI : bouton **Valider**, zone d'erreurs Pydantic, fermeture après succès,
+  auto-open si `prompt` vide, aperçu du prompt dans la carte ; toute l'UI
+  d'injection (cibles/Apply/Copy/Refresh targets) retirée.
+- Tests : `test_nex_agent_prompts.py` (validation déterministe + Pydantic,
+  route validate, reformatage succès/échec/erreur) et
+  `test_nex_agent_routes.py` (process déterministe, `repair_prompt`) ; pack
+  90/90 ; JS `node --input-type=module --check` OK.

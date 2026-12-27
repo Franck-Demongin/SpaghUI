@@ -366,6 +366,62 @@ class AgentRuntime:
                 break
             self._turns.pop(tid, None)
 
+    def last_assistant(self, session_id: str) -> str:
+        """Return the last assistant message of a persisted session."""
+        record = self.store.require(session_id)
+        for item in reversed(record.get("messages", [])):
+            if isinstance(item, dict) and item.get("role") == "assistant":
+                return str(item.get("content") or "")
+        raise ValueError("No assistant message in this session.")
+
+    def repair_prompt(self, session_id: str, profile: str, text: str, errors: str) -> str:
+        """One bounded LLM repair call fed with Pydantic-style validation errors.
+
+        Uses the same provider/model/thinking as the chat session; the repair
+        exchange is not appended to the persisted conversation history.
+        """
+        from . import prompts
+
+        factory = self.factory()
+        record = self.store.require(session_id)
+        provider_id, model_id = factory.resolve(
+            provider=record.get("provider") or None, model=record.get("model") or None
+        )
+        spec = factory.catalog.get(provider_id)
+        if resolve_local(spec, model_id):
+            with self._lock:
+                for pair in self._active_local.values():
+                    if pair != (provider_id, model_id):
+                        raise ValueError(
+                            f"Un modèle local différent est déjà actif ({pair[0]}/{pair[1]})."
+                        )
+        chat = factory.build_session(
+            f"{record['id']}-repair",
+            provider=provider_id,
+            model=model_id,
+            system_prompt=prompts.system_prompt_for(profile),
+            thinking=record.get("thinking") or None,
+            max_history=2,
+            max_tokens=2048,
+        )
+        factory.ensure_ready([provider_id], models_by_provider={provider_id: model_id})
+        parts: list[str] = []
+        stream = factory.stream_fn(provider_id)(
+            chat, prompts.repair_prompt_text(profile, text, errors)
+        )
+        try:
+            for event in stream:
+                if event.phase == "content":
+                    parts.append(event.text)
+        finally:
+            close = getattr(stream, "close", None)
+            if callable(close):
+                try:
+                    close()
+                except Exception:
+                    pass
+        return "".join(parts).strip()
+
     # --- local resources ---
 
     def release(self, provider: str | None = None) -> dict[str, Any]:

@@ -3,14 +3,13 @@ from __future__ import annotations
 
 from node_extensions import Routes, web
 
-from . import bridge, prompts
+from . import prompts
 from .providers import ProviderConfigError, ProviderUnavailableError
 from .runtime import AgentRuntime, default_runtime
 
 ROUTES = Routes()
 
-_ERRORS = (ValueError, OSError, RuntimeError, ProviderConfigError, ProviderUnavailableError,
-           bridge.BridgeError)
+_ERRORS = (ValueError, OSError, RuntimeError, ProviderConfigError, ProviderUnavailableError)
 
 
 def get_runtime() -> AgentRuntime:
@@ -139,26 +138,47 @@ async def agent_release(request):
         return _error(str(exc))
 
 
-@ROUTES.get("/api/nex_agent/targets")
-async def agent_targets(request):
-    try:
-        return web.json_response(bridge.editable_targets())
-    except _ERRORS as exc:
-        return _error(str(exc))
-
-
-@ROUTES.post("/api/nex_agent/apply")
-async def agent_apply(request):
+@ROUTES.post("/api/nex_agent/validate")
+async def agent_validate(request):
+    """Validate the last answer; one LLM repair on structured failure only."""
     try:
         data = await _body(request)
+        runtime = get_runtime()
         profile = str(data.get("prompt_profile") or "text")
-        text = prompts.validate_prompt(profile, data.get("text"))
-        result = bridge.apply_prompt(
-            str(data.get("node_id") or ""),
-            str(data.get("param") or ""),
-            text,
-        )
-        result["prompt_profile"] = profile
-        return web.json_response(result)
+        prompts.get_profile(profile)
+        session_id = str(data.get("session_id") or "")
+        text = data.get("text")
+        if text is None:
+            text = runtime.last_assistant(session_id)
+        try:
+            normalized = prompts.validate_prompt(profile, text)
+        except prompts.PromptValidationError as first_error:
+            if profile == "text":
+                return web.json_response({
+                    "ok": False, "errors": str(first_error), "repaired": False,
+                })
+            if not session_id:
+                return web.json_response({
+                    "ok": False, "errors": str(first_error), "repaired": False,
+                })
+            try:
+                repaired = runtime.repair_prompt(session_id, profile, text, str(first_error))
+            except Exception as exc:
+                return web.json_response({
+                    "ok": False, "errors": str(first_error),
+                    "repair_error": str(exc), "repaired": False,
+                })
+            try:
+                normalized = prompts.validate_prompt(profile, repaired)
+            except prompts.PromptValidationError as second_error:
+                return web.json_response({
+                    "ok": False, "errors": str(second_error),
+                    "first_errors": str(first_error), "repaired": True,
+                })
+            return web.json_response({
+                "ok": True, "prompt": normalized,
+                "repaired": True, "first_errors": str(first_error),
+            })
+        return web.json_response({"ok": True, "prompt": normalized, "repaired": False})
     except _ERRORS as exc:
         return _error(str(exc))

@@ -106,12 +106,12 @@ class FakeFactory:
         return pid, mid
 
     def build_session(self, handle, *, provider=None, model=None, system_prompt=None,
-                      max_history=20, thinking=None, **kwargs):
+                      max_history=20, thinking=None, max_tokens=None, **kwargs):
         pid, mid = self.resolve(provider=provider, model=model)
         spec = self.catalog.get(pid)
         return ChatSession(
             url=spec.chat_url, model=mid, system_prompt=system_prompt,
-            max_history=max_history, thinking=thinking,
+            max_history=max_history, thinking=thinking, max_tokens=max_tokens,
         )
 
     def ensure_ready(self, provider_ids, *, models_by_provider=None, allow_model_switch=False):
@@ -270,6 +270,34 @@ class TurnTests(unittest.TestCase):
                 time.sleep(0.005)
             self.assertEqual(rt.turn_state(first["turn_id"])["status"], "completed")
 
+    def test_repair_prompt_uses_session_provider_without_touching_history(self):
+        with tempfile.TemporaryDirectory() as folder:
+            catalog = load_providers_config(_settings_file(Path(folder)))
+            streamed = []
+
+            def repair_stream(session, message):
+                streamed.append((session, message))
+                yield StreamEvent("content", json.dumps({"fixed": True}))
+
+            rt = _make_runtime(Path(folder), fake_factory=FakeFactory(catalog, stream_factory=repair_stream))
+            record = rt.new_session(provider="ollama", model="qwen3:8b", thinking="off",
+                                    prompt_profile="ideogram46_json")
+            rt.store.append_message(record, "user", "q")
+            rt.store.append_message(record, "assistant", "bad")
+            rt.store.save(record)
+            result = rt.repair_prompt(record["id"], "ideogram46_json", "bad", "1 validation error for Ideogram46Prompt")
+            self.assertEqual(result, json.dumps({"fixed": True}))
+            self.assertEqual(len(streamed), 1)
+            chat, message = streamed[0]
+            self.assertIn("v4 JSON composer", chat.system_prompt)
+            self.assertIn("1 validation error for Ideogram46Prompt", message)
+            self.assertIn("bad", message)
+            self.assertEqual(chat.max_tokens, 2048)
+            # Repair must not mutate persisted chat history.
+            self.assertEqual([m["content"] for m in rt.get_session(record["id"])["messages"]],
+                             ["q", "bad"])
+            self.assertEqual(rt.fake_factory.ensured[0][0], ["ollama"])
+
     def test_release_calls_ollama_and_managed_stop(self):
         with tempfile.TemporaryDirectory() as folder:
             rt = _make_runtime(Path(folder))
@@ -303,36 +331,30 @@ class TurnTests(unittest.TestCase):
 
 
 class NodeAndRouteTests(unittest.TestCase):
-    def test_node_registered_and_process_reads_session(self):
+    def test_node_registered_and_process_returns_validated_prompt(self):
         self.assertIn("nex_agent", NODES)
         self.assertEqual(WEB_MODULES["nex_agent"], "nex_agent/index.js")
         description = NODE.describe()
         self.assertEqual(description["name"], "nexAgent")
+        self.assertIn("prompt", description["fields"])
         self.assertIn("session_id", description["fields"])
-        self.assertEqual([key for key, _ in description["outputs"]], ["text", "messages_json"])
-        with tempfile.TemporaryDirectory() as folder:
-            store = SessionStore(Path(folder))
-            record = store.new_session(provider="ollama", model="m")
-            store.append_message(record, "user", "q")
-            store.append_message(record, "assistant", "answer")
-            store.save(record)
+        self.assertEqual([key for key, _ in description["outputs"]], ["prompt"])
+        self.assertEqual(description["outputTypes"], {"prompt": "text"})
 
-            class Ctx:
-                saved = None
-                def save(self, ui):
-                    self.saved = ui
+        class Ctx:
+            saved = None
+            def save(self, ui):
+                self.saved = ui
 
-            with mock.patch("custom_packs.nex.nex_agent.default_runtime",
-                            return_value=AgentRuntime(store, env={})):
-                ctx = Ctx()
-                result = process({"session_id": record["id"]}, node_context=ctx)
-        self.assertEqual(result["text"], "answer")
-        self.assertEqual([m["role"] for m in json.loads(result["messages_json"])],
-                         ["user", "assistant"])
-        self.assertEqual(ctx.saved["session_id"], record["id"])
-        self.assertEqual(process({"session_id": "absent"})["text"], "")
+        ctx = Ctx()
+        result = process({"prompt": "validated prompt"}, node_context=ctx)
+        self.assertEqual(result, {"prompt": "validated prompt"})
+        self.assertEqual(ctx.saved, {"prompt": "validated prompt"})
+        # Deterministic: no session/store lookup at all.
+        self.assertEqual(process({"session_id": "absent"}), {"prompt": ""})
+        self.assertEqual(process({"prompt": None}), {"prompt": ""})
         with self.assertRaises(ValueError):
-            process({"session_id": "../bad"})
+            process({"prompt": 123})
 
     def test_routes_end_to_end_with_mocked_runtime(self):
         with tempfile.TemporaryDirectory() as folder:

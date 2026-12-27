@@ -1,11 +1,9 @@
-"""T04 tests: prompt profiles, validation and editor bridge injection (no network)."""
+"""T04 tests: prompt profiles, strict deterministic validation, repair, validate route."""
 import asyncio
-import io
 import json
 import sys
 import tempfile
 import unittest
-import urllib.error
 from pathlib import Path
 from unittest import mock
 
@@ -15,7 +13,6 @@ for entry in (ROOT, ROOT / "spaghui_app"):
         sys.path.insert(0, str(entry))
 
 from node_extensions import Request  # noqa: E402
-from custom_packs.nex.nex_agent import bridge as B  # noqa: E402
 from custom_packs.nex.nex_agent import prompts as PR  # noqa: E402
 from custom_packs.nex.nex_agent import routes as routes_module  # noqa: E402
 
@@ -32,7 +29,7 @@ VALID_IDEOGRAM = {
 }
 
 
-class PromptProfileTests(unittest.TestCase):
+class PromptValidationTests(unittest.TestCase):
     def test_profiles_payload_and_system_prompts(self):
         profiles = PR.profiles_payload()
         self.assertEqual([p["id"] for p in profiles], ["text", "ideogram46_json"])
@@ -43,14 +40,17 @@ class PromptProfileTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             PR.system_prompt_for("missing")
 
-    def test_text_profile_validation(self):
+    def test_text_profile_validation_and_pydantic_error(self):
         self.assertEqual(PR.validate_prompt("text", "  a cat  "), "a cat")
-        with self.assertRaises(ValueError):
+        with self.assertRaises(PR.PromptValidationError) as ctx:
             PR.validate_prompt("text", "   ")
-        with self.assertRaises(ValueError):
-            PR.validate_prompt("text", None)
+        message = str(ctx.exception)
+        self.assertIn("1 validation error for TextPrompt", message)
+        self.assertIn("[type=string_too_short", message)
+        self.assertIn("input_type=str", message)
+        self.assertEqual(str(ctx.exception), ctx.exception.formatted)
 
-    def test_ideogram_validation_accepts_fenced_and_normalizes(self):
+    def test_ideogram_valid_is_normalized(self):
         raw = "Here is the prompt:\n```json\n" + json.dumps(VALID_IDEOGRAM) + "\n```\nDone."
         normalized = PR.validate_prompt("ideogram46_json", raw)
         data = json.loads(normalized)
@@ -59,221 +59,167 @@ class PromptProfileTests(unittest.TestCase):
         elements = data["compositional_deconstruction"]["elements"]
         self.assertEqual(elements[0], {"type": "obj", "desc": "a red armchair", "color_palette": ["#aa0000"]})
         self.assertEqual(elements[1]["text"], "READ")
-        # normalisation is compact and idempotent
         self.assertEqual(PR.validate_prompt("ideogram46_json", normalized), normalized)
 
-    def test_ideogram_validation_rejects_invalid_shapes(self):
-        cases = [
-            "not json at all",
-            json.dumps({"high_level_description": "x"}),
-            json.dumps({"high_level_description": "x", "compositional_deconstruction": {
-                "background": "", "elements": []}}),
-            json.dumps({"high_level_description": "x", "compositional_deconstruction": {
-                "background": "b", "elements": [{"type": "text", "desc": "sign"}]}}),
-            json.dumps({"high_level_description": "x", "compositional_deconstruction": {
-                "background": "b", "elements": [{"type": "bad", "desc": "d"}]}}),
-            '{"high_level_description": "x", "compositional_deconstruction": {"background": "b", "elements": [',
-        ]
-        for raw in cases:
-            with self.subTest(raw=raw[:40]):
-                with self.assertRaises(ValueError):
-                    PR.validate_prompt("ideogram46_json", raw)
-
-    def test_ideogram_skips_malformed_first_object(self):
-        raw = "{broken} " + json.dumps(VALID_IDEOGRAM)
-        data = json.loads(PR.validate_prompt("ideogram46_json", raw))
-        self.assertEqual(data["high_level_description"], "A cozy reading room")
-
-
-class BridgeTests(unittest.TestCase):
-    def test_command_posts_local_without_origin(self):
-        captured = {}
-
-        def fake_urlopen(request, timeout=15.0):
-            captured["url"] = request.full_url
-            captured["headers"] = {k.lower(): v for k, v in request.header_items()}
-            captured["body"] = json.loads(request.data.decode("utf-8"))
-            return io.BytesIO(json.dumps({"ok": True}).encode())
-
-        with mock.patch.object(B.urllib.request, "urlopen", fake_urlopen):
-            result = B.command({"action": "list_tabs"}, port=1234)
-        self.assertEqual(result, {"ok": True})
-        self.assertEqual(captured["url"], "http://127.0.0.1:1234/api/mcp/editor/command")
-        self.assertEqual(captured["headers"]["x-spaghui-editor"], "1")
-        self.assertNotIn("origin", captured["headers"])
-        self.assertEqual(captured["body"]["action"], "list_tabs")
-
-    def test_command_rejects_unknown_action_before_http(self):
-        with self.assertRaises(B.BridgeError):
-            B.command({"action": "shell"})
-
-    def test_command_maps_http_errors(self):
-        def http_error(code, message):
-            def raise_it(request, timeout=15.0):
-                raise urllib.error.HTTPError(
-                    request.full_url, code, "err", {},
-                    io.BytesIO(json.dumps({"error": message}).encode()),
-                )
-            return raise_it
-
-        with mock.patch.object(B.urllib.request, "urlopen", http_error(403, "forbidden")):
-            with self.assertRaises(B.BridgeError) as ctx:
-                B.command({"action": "list_tabs"}, port=1)
-        self.assertIn("MCP access is disabled", str(ctx.exception))
-        with mock.patch.object(B.urllib.request, "urlopen", http_error(409, "No shared SpaghUI editor is connected.")):
-            with self.assertRaises(B.BridgeError) as ctx:
-                B.command({"action": "list_tabs"}, port=1)
-        self.assertIn("editor", str(ctx.exception).lower())
-
-    def test_saved_port_reads_hint_file(self):
-        with tempfile.TemporaryDirectory() as folder:
-            hint = Path(folder) / "server.json"
-            hint.write_text(json.dumps({"port": 45678}), encoding="utf-8")
-            with mock.patch.object(B, "SERVER_HINT", hint):
-                self.assertEqual(B.saved_port(), 45678)
-            hint.write_text("not json", encoding="utf-8")
-            with mock.patch.object(B, "SERVER_HINT", hint):
-                self.assertEqual(B.saved_port(), B.DEFAULT_PORT)
-
-    def test_editable_targets_filters_fields_and_own_node(self):
-        inspect_result = {
-            "tab_id": "tab-1", "revision": "rev-1",
-            "nodes": [
-                {"id": "n1", "type": "text", "name": "Text", "cluster_path": "",
-                 "params": {"text": "hello", "count": 3}},
-                {"id": "n2", "type": "nex_agent", "name": "nexAgent", "params": {"session_id": "s", "text": "x"}},
-                {"id": "n3", "type": "fibo", "name": "FIBO", "cluster_path": "c1",
-                 "params": {"prompt": "a cat", "json": "{}"}},
-            ],
+    def test_ideogram_errors_are_deterministic_and_pydantic_style(self):
+        bad = {
+            "high_level_description": "x",
+            "compositional_deconstruction": {
+                "background": "",
+                "elements": [
+                    {"type": "text", "desc": "sign without text"},
+                    {"type": "bad", "desc": "d"},
+                ],
+            },
         }
-        def fake_command(payload, **kwargs):
-            if payload["action"] == "list_editors":
-                return {"editors": [{"editor_id": "ed-1", "title": "SpaghUI", "visible": True, "focused": True}]}
-            return inspect_result
+        raw = json.dumps(bad)
+        texts = []
+        for _ in range(2):
+            with self.assertRaises(PR.PromptValidationError) as ctx:
+                PR.validate_prompt("ideogram46_json", raw)
+            texts.append(str(ctx.exception))
+        self.assertEqual(texts[0], texts[1])
+        message = texts[0]
+        self.assertIn("validation errors for Ideogram46Prompt", message)
+        self.assertIn("compositional_deconstruction.background", message)
+        self.assertIn("[type=string_too_short", message)
+        self.assertIn("compositional_deconstruction.elements.0.text", message)
+        self.assertIn("compositional_deconstruction.elements.1.type", message)
+        self.assertIn("Input should be 'obj' or 'text'", message)
+        self.assertIn("[type=literal_error", message)
 
-        with mock.patch.object(B, "command", fake_command):
-            result = B.editable_targets(port=1)
-        self.assertEqual(result["editor_id"], "ed-1")
-        self.assertEqual(result["tab_id"], "tab-1")
-        self.assertEqual(result["revision"], "rev-1")
-        keys = [(t["node_id"], t["param"]) for t in result["targets"]]
-        self.assertEqual(keys, [("n1", "text"), ("n3", "prompt"), ("n3", "json")])
-        self.assertEqual(result["targets"][1]["cluster_path"], "c1")
+    def test_ideogram_missing_and_invalid_json(self):
+        with self.assertRaises(PR.PromptValidationError) as ctx:
+            PR.validate_prompt("ideogram46_json", json.dumps({"high_level_description": "x"}))
+        message = str(ctx.exception)
+        self.assertIn("compositional_deconstruction", message)
+        self.assertIn("[type=missing", message)
+        with self.assertRaises(PR.PromptValidationError) as ctx:
+            PR.validate_prompt("ideogram46_json", "not json")
+        self.assertIn("[type=json_invalid", str(ctx.exception))
+        with self.assertRaises(PR.PromptValidationError) as ctx:
+            PR.validate_prompt("ideogram46_json", '{"high_level_description": "x"')
+        self.assertIn("[type=json_invalid", str(ctx.exception))
 
-    def test_apply_prompt_uses_edit_tab_set_operation(self):
-        inspect_result = {
-            "tab_id": "tab-1", "revision": "rev-1",
-            "nodes": [{"id": "n1", "type": "text", "name": "Text", "cluster_path": "",
-                       "params": {"text": "old"}}],
-        }
-        calls = []
-
-        def fake_command(payload, **kwargs):
-            calls.append(payload)
-            if payload["action"] == "list_editors":
-                return {"editors": [{"editor_id": "ed-1", "title": "SpaghUI", "visible": True, "focused": True}]}
-            if payload["action"] == "inspect_tab":
-                return inspect_result
-            return {"revision": "rev-2", "changed": True}
-
-        with mock.patch.object(B, "command", fake_command):
-            result = B.apply_prompt("n1", "text", "new prompt", port=1)
-        self.assertEqual(result["revision"], "rev-2")
-        self.assertTrue(result["ok"])
-        edit = [call for call in calls if call["action"] == "edit_tab"][0]
-        self.assertEqual(edit["editor_id"], "ed-1")
-        self.assertEqual(edit["action"], "edit_tab")
-        self.assertEqual(edit["tab_id"], "tab-1")
-        self.assertEqual(edit["revision"], "rev-1")
-        self.assertEqual(edit["operations"], [{"op": "set", "id": "n1", "params": {"text": "new prompt"}}])
-
-    def test_apply_prompt_rejects_unknown_target_without_edit(self):
-        inspect_result = {
-            "tab_id": "tab-1", "revision": "rev-1",
-            "nodes": [{"id": "n1", "type": "text", "name": "Text", "cluster_path": "",
-                       "params": {"count": 3}}],
-        }
-        def fake_command(payload, **kwargs):
-            if payload["action"] == "list_editors":
-                return {"editors": [{"editor_id": "ed-1", "title": "SpaghUI"}]}
-            return inspect_result
-
-        with mock.patch.object(B, "command", side_effect=fake_command) as cmd:
-            with self.assertRaises(ValueError):
-                B.apply_prompt("n1", "text", "x", port=1)
-        self.assertEqual([call.args[0]["action"] for call in cmd.call_args_list],
-                         ["list_editors", "inspect_tab"])
-
-    def test_multiple_editors_picks_focused_and_rejects_ambiguity(self):
-        editors = [
-            {"editor_id": "ed-1", "title": "A", "visible": True, "focused": False},
-            {"editor_id": "ed-2", "title": "B", "visible": True, "focused": True},
-        ]
-        with mock.patch.object(B, "command", return_value={"editors": editors}):
-            self.assertEqual(B.select_editor(port=1), "ed-2")
-        ambiguous = [
-            {"editor_id": "ed-1", "title": "A", "visible": True, "focused": True},
-            {"editor_id": "ed-2", "title": "B", "visible": True, "focused": True},
-        ]
-        with mock.patch.object(B, "command", return_value={"editors": ambiguous}):
-            with self.assertRaises(B.BridgeError) as ctx:
-                B.select_editor(port=1)
-        self.assertIn("Plusieurs fenêtres", str(ctx.exception))
-        with mock.patch.object(B, "command", return_value={"editors": []}):
-            with self.assertRaises(B.BridgeError) as ctx:
-                B.select_editor(port=1)
-        self.assertIn("No shared SpaghUI editor", str(ctx.exception))
+    def test_repair_prompt_text_contains_errors_and_previous(self):
+        text = PR.repair_prompt_text("ideogram46_json", "bad answer", "1 validation error for Ideogram46Prompt")
+        self.assertIn("1 validation error for Ideogram46Prompt", text)
+        self.assertIn("bad answer", text)
+        self.assertIn("JSON", text)
 
 
-class InjectionRouteTests(unittest.TestCase):
-    def _call(self, method, path, body=None):
-        path_only = path.split("?", 1)[0]
-        found = routes_module.ROUTES.match(method, path_only)
+class ValidateRouteTests(unittest.TestCase):
+    def _call(self, body):
+        path = "/api/nex_agent/validate"
+        found = routes_module.ROUTES.match("POST", path)
         self.assertIsNotNone(found)
         callback, info = found
-        raw = json.dumps(body).encode("utf-8") if body is not None else b""
-        result = callback(Request(path, raw, info, headers={}))
+        request = Request(path, json.dumps(body).encode("utf-8"), info, headers={})
+        result = callback(request)
         if asyncio.iscoroutine(result):
             result = asyncio.run(result)
         return result.status, json.loads(result.body.decode("utf-8"))
 
-    def test_targets_route(self):
-        with mock.patch.object(routes_module.bridge, "editable_targets",
-                               return_value={"tab_id": "t", "revision": "r", "targets": []}):
-            status, payload = self._call("GET", "/api/nex_agent/targets")
+    def test_valid_text_route_no_repair(self):
+        stub = mock.Mock()
+        with mock.patch.object(routes_module, "get_runtime", return_value=stub):
+            status, payload = self._call({
+                "session_id": "s", "text": "  hello  ", "prompt_profile": "text",
+            })
         self.assertEqual(status, 200)
-        self.assertEqual(payload["tab_id"], "t")
+        self.assertEqual(payload, {"ok": True, "prompt": "hello", "repaired": False})
+        stub.repair_prompt.assert_not_called()
 
-    def test_apply_route_validates_before_bridge(self):
-        with mock.patch.object(routes_module.bridge, "apply_prompt") as apply:
-            status, payload = self._call("POST", "/api/nex_agent/apply", {
-                "node_id": "n1", "param": "prompt", "text": "not json",
+    def test_empty_text_route_does_not_repair(self):
+        stub = mock.Mock()
+        with mock.patch.object(routes_module, "get_runtime", return_value=stub):
+            status, payload = self._call({
+                "session_id": "s", "text": "   ", "prompt_profile": "text",
+            })
+        self.assertEqual(status, 200)
+        self.assertFalse(payload["ok"])
+        self.assertIn("1 validation error for TextPrompt", payload["errors"])
+        stub.repair_prompt.assert_not_called()
+
+    def test_valid_ideogram_route_no_repair(self):
+        stub = mock.Mock()
+        with mock.patch.object(routes_module, "get_runtime", return_value=stub):
+            status, payload = self._call({
+                "session_id": "s", "text": json.dumps(VALID_IDEOGRAM),
                 "prompt_profile": "ideogram46_json",
             })
-        self.assertEqual(status, 400)
-        self.assertIn("Ideogram", payload["error"])
-        apply.assert_not_called()
+        self.assertEqual(status, 200)
+        self.assertTrue(payload["ok"])
+        self.assertFalse(payload["repaired"])
+        stub.repair_prompt.assert_not_called()
 
-    def test_apply_route_normalizes_and_forwards(self):
-        with mock.patch.object(routes_module.bridge, "apply_prompt",
-                               return_value={"ok": True, "revision": "rev-2"}) as apply:
-            status, payload = self._call("POST", "/api/nex_agent/apply", {
-                "node_id": "n1", "param": "prompt",
-                "text": json.dumps(VALID_IDEOGRAM), "prompt_profile": "ideogram46_json",
+    def test_invalid_ideogram_repairs_once_and_succeeds(self):
+        stub = mock.Mock()
+        stub.repair_prompt.return_value = json.dumps(VALID_IDEOGRAM)
+        with mock.patch.object(routes_module, "get_runtime", return_value=stub):
+            status, payload = self._call({
+                "session_id": "s", "text": '{"high_level_description": "x"}',
+                "prompt_profile": "ideogram46_json",
             })
         self.assertEqual(status, 200)
-        self.assertEqual(payload["prompt_profile"], "ideogram46_json")
-        forwarded = apply.call_args.args[2]
-        self.assertEqual(json.loads(forwarded)["high_level_description"], "A cozy reading room")
+        self.assertTrue(payload["ok"])
+        self.assertTrue(payload["repaired"])
+        self.assertIn("first_errors", payload)
+        self.assertEqual(json.loads(payload["prompt"])["high_level_description"], "A cozy reading room")
+        stub.repair_prompt.assert_called_once()
+        call = stub.repair_prompt.call_args.args
+        self.assertEqual(call[0], "s")
+        self.assertEqual(call[1], "ideogram46_json")
+        self.assertIn("validation error", call[3])
 
-    def test_apply_route_reports_bridge_failure(self):
-        with mock.patch.object(routes_module.bridge, "apply_prompt",
-                               side_effect=routes_module.bridge.BridgeError("MCP access is disabled")):
-            status, payload = self._call("POST", "/api/nex_agent/apply", {
-                "node_id": "n1", "param": "prompt", "text": "hello", "prompt_profile": "text",
+    def test_invalid_ideogram_after_repair_still_invalid(self):
+        stub = mock.Mock()
+        stub.repair_prompt.return_value = "still not valid"
+        with mock.patch.object(routes_module, "get_runtime", return_value=stub):
+            status, payload = self._call({
+                "session_id": "s", "text": '{"high_level_description": "x"}',
+                "prompt_profile": "ideogram46_json",
+            })
+        self.assertEqual(status, 200)
+        self.assertFalse(payload["ok"])
+        self.assertTrue(payload["repaired"])
+        self.assertNotIn("prompt", payload)
+        self.assertIn("Ideogram46Prompt", payload["errors"])
+        stub.repair_prompt.assert_called_once()
+
+    def test_repair_error_returns_first_validation_errors(self):
+        stub = mock.Mock()
+        stub.repair_prompt.side_effect = RuntimeError("provider down")
+        with mock.patch.object(routes_module, "get_runtime", return_value=stub):
+            status, payload = self._call({
+                "session_id": "s", "text": '{"high_level_description": "x"}',
+                "prompt_profile": "ideogram46_json",
+            })
+        self.assertEqual(status, 200)
+        self.assertFalse(payload["ok"])
+        self.assertFalse(payload["repaired"])
+        self.assertIn("provider down", payload["repair_error"])
+        self.assertIn("Ideogram46Prompt", payload["errors"])
+
+    def test_missing_text_uses_last_assistant(self):
+        stub = mock.Mock()
+        stub.last_assistant.return_value = "last answer"
+        with mock.patch.object(routes_module, "get_runtime", return_value=stub):
+            status, payload = self._call({
+                "session_id": "s", "prompt_profile": "text",
+            })
+        self.assertEqual(status, 200)
+        self.assertEqual(payload["prompt"], "last answer")
+        stub.last_assistant.assert_called_once_with("s")
+
+    def test_unknown_profile_is_rejected(self):
+        stub = mock.Mock()
+        with mock.patch.object(routes_module, "get_runtime", return_value=stub):
+            status, payload = self._call({
+                "session_id": "s", "text": "x", "prompt_profile": "nope",
             })
         self.assertEqual(status, 400)
-        self.assertIn("MCP access is disabled", payload["error"])
+        self.assertIn("Unknown prompt profile", payload["error"])
 
 
 if __name__ == "__main__":
