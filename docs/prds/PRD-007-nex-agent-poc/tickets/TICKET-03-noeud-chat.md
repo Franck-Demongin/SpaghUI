@@ -1,7 +1,7 @@
 # TICKET-03 — Nœud `nex_agent`, routes et chat multi-tour
 
 - PRD : PRD-007-nex-agent-poc
-- Statut : à faire
+- Statut : validé
 - Dépend de : TICKET-01, TICKET-02
 - Dernière maj : 2026-12-27
 
@@ -74,16 +74,40 @@ outils agentiques, streaming token par token.
 
 ## Critères d'acceptation
 
-- [ ] PRD parent validé par l'utilisateur (date) avant exécution.
-- [ ] `nex_agent` enregistré dans `NODES` du pack, `describe()` valide.
-- [ ] Chat multi-tour fonctionnel via routes/polling sur fabrique mockée ;
+- [x] PRD parent validé par l'utilisateur (2026-12-27) avant exécution.
+- [x] `nex_agent` enregistré dans `NODES` du pack, `describe()` valide.
+- [x] Chat multi-tour fonctionnel via routes/polling sur fabrique mockée ;
       aucune exécution du workflow global.
-- [ ] Sessions persistées/reprises bornées, sans secrets.
-- [ ] Aucune clé API renvoyée par une route ou écrite dans un fichier/log.
-- [ ] Tests ajoutés/verts ; gates pack + cœur au vert.
+- [x] Sessions persistées/reprises bornées, sans secrets.
+- [x] Aucune clé API renvoyée par une route ou écrite dans un fichier/log.
+- [x] Tests ajoutés/verts ; gates pack + cœur au vert.
 - [ ] Traces : ticket, PRD, `STATUS.md` ; commit atomique
       `[PRD-007/TICKET-03]`.
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+- `custom_packs/nex/agent/__init__.py` : `NODE` `nex_agent` (nom `nexAgent`,
+  champs `session_id`/`provider`/`model`/`thinking`/`prompt_profile`, sorties
+  `text`/`messages_json`), `process` lit la session persistée (aucune exécution
+  de workflow, aucun appel LLM au run).
+- `custom_packs/nex/agent/sessions.py` : stockage JSON borné sous
+  `data/nex_agent/sessions/` (20 messages, 50 sessions, écriture atomique,
+  identifiants validés, aucun secret).
+- `custom_packs/nex/agent/runtime.py` : fabrique mise en cache (rechargée si
+  `settings.toml` change), tours en tâche de fond (thread par tour), polling
+  d'état, arrêt coopératif, garde-fou local inter-tours, libération
+  Ollama/serveurs managés, sessions.
+- `custom_packs/nex/agent/routes.py` : `GET providers/sessions/session/poll`,
+  `POST session/new|reset|delete`, `chat`, `stop`, `release` ; erreurs JSON
+  explicites, jamais de clé renvoyée (`key_present` booléen seulement).
+- `custom_packs/nex/web/nex_agent/index.js` : mini-panneau + modale « Open APP »
+  (chat, sélecteurs provider/modèle/thinking/profil, badges capacités, polling
+  200 ms, send/stop, sessions, release local models) ; JS vanilla.
+- `custom_packs/nex/__init__.py` exporte `ROUTES`, `NODES` (+`nex_agent`) et
+  `WEB_MODULES` (`nex_agent/index.js`) ; test existant `test_nex_loader`
+  ajusté pour le nouveau module web.
+- Tests : `custom_packs/tests/test_nex_agent_routes.py` (10 tests) ; pack
+  68/68 ; JS validé `node --input-type=module --check`.
+- Écart assumé : le polling renvoie l'état accumulé (`content`/`reasoning`/
+  `status`) plutôt qu'une liste d'évènements ; T04 ajoute les profils et
+  l'injection.

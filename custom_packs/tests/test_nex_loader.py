@@ -100,7 +100,10 @@ class NexLoaderTests(unittest.TestCase):
         definition = NODE.describe()
         self.assertEqual(definition["name"], "nexLoader")
         self.assertEqual(NODE.preview_provider, True)
-        self.assertEqual(WEB_MODULES, {"nex_loader": "nex_loader/index.js"})
+        self.assertEqual(WEB_MODULES, {
+            "nex_loader": "nex_loader/index.js",
+            "nex_agent": "nex_agent/index.js",
+        })
         self.assertEqual(set(definition["fields"]), {"source", "label"})
         self.assertEqual(definition["fields"]["source"]["kind"], "text")
         self.assertEqual(definition["fields"]["source"]["default"], "demo")

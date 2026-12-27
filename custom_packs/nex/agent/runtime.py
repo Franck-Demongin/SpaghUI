@@ -1,0 +1,397 @@
+"""nexAgent runtime: provider catalog, background chat turns, sessions.
+
+No workflow execution: conversations live outside the graph engine.
+"""
+from __future__ import annotations
+
+import threading
+import time
+import uuid
+from collections.abc import Callable, Mapping
+from pathlib import Path
+from typing import Any
+
+from .providers import (
+    ChatMessage,
+    ProviderConfigError,
+    ProviderFactory,
+    default_settings_path,
+    load_providers_config,
+    resolve_local,
+    thinking_to_dict,
+)
+from .providers import resources as provider_resources
+from .sessions import SessionStore, agent_root
+
+MAX_MESSAGE_CHARS = 32768
+TURN_TTL_S = 300.0
+
+
+class AgentRuntime:
+    """Owns the provider factory cache, turn registry and session store."""
+
+    def __init__(
+        self,
+        store: SessionStore | None = None,
+        *,
+        settings_path_fn: Callable[[], Path] | None = None,
+        env: Mapping[str, str] | None = None,
+        factory_kwargs: Mapping[str, Any] | None = None,
+        turn_runner: Callable[..., None] | None = None,
+    ) -> None:
+        self.store = store or SessionStore()
+        self._settings_path_fn = settings_path_fn or default_settings_path
+        self._env = env
+        self._factory_kwargs = dict(factory_kwargs or {})
+        self._turn_runner = turn_runner
+        self._lock = threading.RLock()
+        self._factory: ProviderFactory | None = None
+        self._signature: tuple[Any, ...] | None = None
+        self._turns: dict[str, dict[str, Any]] = {}
+        self._cancel: dict[str, threading.Event] = {}
+        self._active_local: dict[str, tuple[str, str]] = {}
+        self._threads: dict[str, threading.Thread] = {}
+
+    # --- settings / factory ---
+
+    def settings_path(self) -> Path:
+        return Path(self._settings_path_fn())
+
+    def _signature_for(self, path: Path) -> tuple[Any, ...]:
+        try:
+            stat = path.stat()
+        except OSError:
+            return (str(path), None, None)
+        return (str(path), stat.st_mtime_ns, stat.st_size)
+
+    def factory(self) -> ProviderFactory:
+        path = self.settings_path()
+        signature = self._signature_for(path)
+        with self._lock:
+            if self._factory is not None and self._signature == signature:
+                return self._factory
+            old = self._factory
+            catalog = load_providers_config(path, env=self._env)
+            kwargs: dict[str, Any] = {
+                "default_model": "",
+                "require_api_keys": True,
+                "env": self._env,
+                "probe_thinking_enabled": False,
+            }
+            kwargs.update(self._factory_kwargs)
+            factory = ProviderFactory(catalog, **kwargs)
+            if old is not None:
+                old.stop()
+            self._factory = factory
+            self._signature = signature
+            return factory
+
+    def providers_payload(self) -> dict[str, Any]:
+        path = self.settings_path()
+        factory = self.factory()
+        catalog = factory.catalog
+        items: list[dict[str, Any]] = []
+        for provider_id in sorted(catalog.providers):
+            spec = catalog.get(provider_id)
+            entry: dict[str, Any] = {
+                "id": provider_id,
+                "is_default": provider_id == catalog.default,
+                "kind": spec.kind,
+                "lifecycle": spec.lifecycle,
+                "local": spec.local,
+                "default_model": spec.default_model,
+                "session_header": spec.session_header,
+                "key_required": bool(spec.lifecycle == "remote" and spec.api_key_env),
+                "api_key_env": spec.api_key_env,
+                "key_present": factory.token_present(provider_id),
+                "models": [],
+                "error": None,
+                "error_kind": None,
+            }
+            try:
+                result = factory.inventory_models(provider_id)
+            except ProviderConfigError as exc:
+                entry["error"] = str(exc)
+                entry["error_kind"] = "key_missing" if "clé API absente" in str(exc) else "config"
+            except Exception as exc:  # inventory must not break the whole catalogue
+                entry["error"] = str(exc)
+                entry["error_kind"] = "unavailable"
+            else:
+                if result.error is not None:
+                    entry["error"] = result.error.message
+                    entry["error_kind"] = result.error.kind
+                else:
+                    entry["models"] = [
+                        descriptor.as_dict()
+                        for descriptor in result.models
+                        if descriptor.eligible_agent
+                    ]
+            items.append(entry)
+        payload = {
+            "settings_path": str(path),
+            "default_provider": catalog.default,
+            "providers": items,
+            "prompt_profiles": [],
+        }
+        try:
+            from .prompts import profiles_payload
+            payload["prompt_profiles"] = profiles_payload()
+        except ImportError:
+            pass
+        return payload
+
+    # --- sessions ---
+
+    def list_sessions(self) -> list[dict[str, Any]]:
+        return self.store.list()
+
+    def new_session(self, *, provider: str = "", model: str = "",
+                    thinking: str = "", prompt_profile: str = "text") -> dict[str, Any]:
+        return self.store.new_session(
+            provider=provider, model=model, thinking=thinking, prompt_profile=prompt_profile
+        )
+
+    def get_session(self, session_id: str) -> dict[str, Any]:
+        return self.store.require(session_id)
+
+    def reset_session(self, session_id: str) -> dict[str, Any]:
+        return self.store.reset(session_id)
+
+    def delete_session(self, session_id: str) -> bool:
+        with self._lock:
+            for turn in self._turns.values():
+                if turn.get("session_id") == session_id and turn.get("status") == "running":
+                    raise ValueError("Cannot delete a session with a running turn.")
+        return self.store.delete(session_id)
+
+    # --- turns ---
+
+    def start_turn(
+        self,
+        session_id: str | None,
+        message: str,
+        *,
+        provider: str | None = None,
+        model: str | None = None,
+        thinking: str | None = None,
+        prompt_profile: str | None = None,
+    ) -> dict[str, Any]:
+        if not isinstance(message, str) or not message.strip():
+            raise ValueError("Message is required.")
+        if len(message) > MAX_MESSAGE_CHARS:
+            raise ValueError(f"Message is limited to {MAX_MESSAGE_CHARS} characters.")
+        factory = self.factory()
+        if session_id:
+            record = self.store.require(session_id)
+        else:
+            record = self.new_session(
+                provider=provider or "", model=model or "",
+                thinking=thinking or "", prompt_profile=prompt_profile or "text",
+            )
+        chosen_provider = provider if provider is not None and str(provider).strip() else (record.get("provider") or None)
+        chosen_model = model if model is not None and str(model).strip() else (record.get("model") or None)
+        provider_id, model_id = factory.resolve(provider=chosen_provider, model=chosen_model)
+        spec = factory.catalog.get(provider_id)
+        is_local = resolve_local(spec, model_id)
+        chosen_thinking = thinking if thinking not in (None, "") else (record.get("thinking") or None)
+        profile = prompt_profile or record.get("prompt_profile") or "text"
+        system_prompt = None
+        try:
+            from .prompts import system_prompt_for
+            system_prompt = system_prompt_for(profile)
+        except ImportError:
+            pass
+        chat = factory.build_session(
+            record["id"], provider=provider_id, model=model_id,
+            thinking=chosen_thinking, system_prompt=system_prompt,
+            max_history=self.store.max_messages,
+        )
+        for item in record.get("messages", []):
+            if (isinstance(item, dict) and item.get("role") in {"user", "assistant"}
+                    and isinstance(item.get("content"), str)):
+                chat.history.append(ChatMessage(item["role"], item["content"]))
+        turn_id = "t_" + uuid.uuid4().hex[:16]
+        turn = {
+            "turn_id": turn_id,
+            "session_id": record["id"],
+            "status": "running",
+            "content": "",
+            "reasoning": "",
+            "tool_calls": [],
+            "error": None,
+            "provider": provider_id,
+            "model": model_id,
+            "thinking": chosen_thinking or "",
+            "prompt_profile": profile,
+            "created_at": time.time(),
+            "updated_at": time.time(),
+        }
+        cancel = threading.Event()
+        with self._lock:
+            if is_local:
+                for active_turn, pair in self._active_local.items():
+                    if active_turn != turn_id and pair != (provider_id, model_id):
+                        raise ValueError(
+                            f"Un modèle local différent est déjà actif ({pair[0]}/{pair[1]}). "
+                            f"Arrêtez-le ou attendez sa fin avant {provider_id}/{model_id}."
+                        )
+                self._active_local[turn_id] = (provider_id, model_id)
+            self._turns[turn_id] = turn
+            self._cancel[turn_id] = cancel
+            self._prune_turns()
+        record["provider"] = provider_id
+        record["model"] = model_id
+        record["thinking"] = chosen_thinking or ""
+        record["prompt_profile"] = profile
+        self.store.save(record)
+        runner = self._turn_runner or self._run_turn
+        if self._turn_runner is None:
+            thread = threading.Thread(
+                target=self._run_turn,
+                args=(turn, factory, provider_id, chat, record, message, cancel),
+                name=f"nex-agent-{turn_id}", daemon=True,
+            )
+            with self._lock:
+                self._threads[turn_id] = thread
+            thread.start()
+        else:
+            runner(turn, factory, provider_id, chat, record, message, cancel)
+        return {
+            "turn_id": turn_id,
+            "session_id": record["id"],
+            "status": turn["status"],
+        }
+
+    def _run_turn(self, turn, factory, provider_id, chat, record, message, cancel) -> None:
+        stopped = False
+        try:
+            factory.ensure_ready([provider_id], models_by_provider={provider_id: chat.model})
+            stream = factory.stream_fn(provider_id)(chat, message)
+            try:
+                for event in stream:
+                    if cancel.is_set():
+                        stopped = True
+                        close = getattr(stream, "close", None)
+                        if callable(close):
+                            close()
+                        break
+                    with self._lock:
+                        if event.phase == "reasoning":
+                            turn["reasoning"] += event.text
+                        elif event.phase == "content":
+                            turn["content"] += event.text
+                        elif event.phase == "tool_call":
+                            turn["tool_calls"].append({"name": event.name or "", "arguments": event.text})
+                        turn["updated_at"] = time.time()
+            finally:
+                close = getattr(stream, "close", None)
+                if callable(close):
+                    try:
+                        close()
+                    except Exception:
+                        pass
+            if stopped:
+                turn["status"] = "stopped"
+            else:
+                turn["status"] = "completed"
+        except Exception as exc:
+            turn["error"] = str(exc)
+            turn["status"] = "error"
+        finally:
+            with self._lock:
+                if turn["status"] in {"completed", "stopped"}:
+                    self._commit_turn(record, message, turn)
+                elif turn["status"] == "error" and turn["content"]:
+                    self._commit_turn(record, message, turn)
+                self._active_local.pop(turn["turn_id"], None)
+                self._cancel.pop(turn["turn_id"], None)
+                self._threads.pop(turn["turn_id"], None)
+                turn["updated_at"] = time.time()
+
+    def _commit_turn(self, record: dict[str, Any], message: str, turn: dict[str, Any]) -> None:
+        try:
+            self.store.append_message(record, "user", message)
+            self.store.append_message(
+                record, "assistant", turn["content"], reasoning=turn.get("reasoning", "")
+            )
+            record["provider"] = turn["provider"]
+            record["model"] = turn["model"]
+            record["thinking"] = turn["thinking"]
+            record["prompt_profile"] = turn["prompt_profile"]
+            self.store.save(record)
+        except Exception as exc:  # persistence must not crash the worker
+            turn["error"] = f"Session save failed: {exc}"
+            turn["status"] = "error"
+
+    def turn_state(self, turn_id: str) -> dict[str, Any]:
+        with self._lock:
+            turn = self._turns.get(turn_id)
+            if turn is None:
+                raise ValueError("Turn not found.")
+            return dict(turn)
+
+    def stop_turn(self, *, turn_id: str | None = None, session_id: str | None = None) -> dict[str, Any]:
+        with self._lock:
+            targets = []
+            if turn_id:
+                if turn_id not in self._turns:
+                    raise ValueError("Turn not found.")
+                targets.append(turn_id)
+            elif session_id:
+                for tid, turn in self._turns.items():
+                    if turn.get("session_id") == session_id and turn.get("status") == "running":
+                        targets.append(tid)
+                if not targets:
+                    raise ValueError("No running turn for this session.")
+            else:
+                raise ValueError("Provide a turn_id or session_id.")
+            for tid in targets:
+                event = self._cancel.get(tid)
+                if event is not None:
+                    event.set()
+                turn = self._turns.get(tid)
+                if turn is not None and turn.get("status") == "running":
+                    turn["status"] = "stopping"
+            return dict(self._turns[targets[0]])
+
+    def _prune_turns(self) -> None:
+        cutoff = time.time() - TURN_TTL_S
+        finished = [
+            tid for tid, turn in self._turns.items()
+            if turn.get("status") != "running" and turn.get("updated_at", 0) < cutoff
+            and tid not in self._threads
+        ]
+        for tid in sorted(finished, key=lambda key: self._turns[key].get("updated_at", 0)):
+            if len(self._turns) <= 100:
+                break
+            self._turns.pop(tid, None)
+
+    # --- local resources ---
+
+    def release(self, provider: str | None = None) -> dict[str, Any]:
+        factory = self.factory()
+        released_ollama: list[str] = []
+        stopped: list[str] = []
+        for provider_id, spec in factory.catalog.providers.items():
+            if provider is not None and provider_id != provider:
+                continue
+            if spec.kind == "ollama-native":
+                unloaded = provider_resources.release_ollama_models(spec.base_url)
+                released_ollama.extend(f"{provider_id}:{name}" for name in unloaded)
+            elif spec.lifecycle == "managed":
+                runtime = factory.runtime(provider_id)
+                runtime.stop()
+                stopped.append(provider_id)
+        return {"release_ollama": released_ollama, "stopped_servers": stopped}
+
+
+_DEFAULT_RUNTIME: AgentRuntime | None = None
+_DEFAULT_LOCK = threading.Lock()
+
+
+def default_runtime() -> AgentRuntime:
+    global _DEFAULT_RUNTIME
+    with _DEFAULT_LOCK:
+        if _DEFAULT_RUNTIME is None:
+            _DEFAULT_RUNTIME = AgentRuntime()
+        return _DEFAULT_RUNTIME
