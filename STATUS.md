@@ -38,9 +38,12 @@
 
 ## Prochaine action
 
+1. **PRD-009 — `nexAgent` : prompts externalisés, hiérarchie, finalisation**
+   : PRD + 5 tickets en `brouillon` → attend la validation explicite de
+   l'utilisateur (points ouverts §5) avant tout code.
 1. **ETUDE-001 — Système agentique dans un custom node** : R1 (socle providers
    AI_Studio) fait et consigné (§2.1), premier PoC livré et validé via
-   **PRD-007 terminé** → poursuivre R2–R9 point par point pour la version
+   **PRD-007/008 terminés** → poursuivre R2–R9 point par point pour la version
    finale (outils agentiques, MCP/custom nodes, backlog PRD-007).
 1. Sur accord explicite : lancer l'**ETUDE-002 — Support NVFP4 pour FIBO 2.0**
    (faisabilité : shapes packées, adaptateur de projection, budget DynamicVRAM,
@@ -59,6 +62,7 @@
 | ETUDE-001 | Système agentique encapsulé dans un custom node | brouillon — recherches R1–R9 à dérouler | `docs/etudes/ETUDE-001-agent-custom-node/` |
 | PRD-007 | `nexAgent` minimal : PoC système agentique custom node | terminé, validé IRL (2026-12-27) | `docs/prds/PRD-007-nex-agent-poc/` |
 | PRD-008 | `nexAgent` : entrées, polish UI et stats | terminé, validé IRL (2026-12-27) | `docs/prds/PRD-008-nex-agent-ui-polish/` |
+| PRD-009 | `nexAgent` : prompts externalisés, hiérarchie, finalisation | brouillon (attente validation) | `docs/prds/PRD-009-nex-agent-prompts-cleanup/` |
 
 ## Comment reprendre
 
