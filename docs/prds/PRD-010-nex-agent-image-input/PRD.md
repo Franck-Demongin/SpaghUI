@@ -144,13 +144,20 @@ Faits/contraintes vérifiés :
 | Attestation d'images / pièces jointes dans `repair`/`finalize` | backlog | Les étapes internes restent texte pour l'instant. |
 | Compression configurable (côté/poids) | backlog | Valeurs pack par défaut d'abord. |
 
-## 6. Points ouverts (à confirmer à la validation)
+## 6. Décisions et point ouvert
 
-| # | Sujet | Proposition |
-|---|---|---|
-| 1 | Bornes normalisation | côté max **1568 px**, poids encodé max **4 MiB/image**, PNG/JPEG/WebP acceptés, alpha → PNG sinon JPEG ; pas de contrainte de ratio. |
-| 2 | Polystrata sans serveur lancé | si `/props` injoignable : capacité déclarée `capabilities.vision` (défaut `false`) ; si serveur joignable : `modalities.vision` fait foi ; le pack ne modifie pas les profils PolyStrata (l'utilisateur active `--vision` via setup/`strata launch`). |
-| 3 | Modèle non vision | erreur bloquante à la sélection + refus serveur ; les images déjà dans l'historique restent visibles mais l'envoi exige un modèle vision. |
+- **Décidé** : PolyStrata expose la vision via `/props` (`modalities.vision`),
+  `/health` (`images`), `/v1/models` (`input_modalities`) ; `strata serve` n'a
+  pas de flag `--vision`, la section `vision`/`strata launch --vision` du run
+  config l'active. Politique : si serveur joignable `/props` fait foi ; sinon
+  capacité déclarée `capabilities.vision` (défaut `false`) ; le pack ne modifie
+  pas les profils PolyStrata.
+- **Décidé** : modèle non vision = erreur bloquante à la sélection + refus
+  serveur (les images existantes de l'historique restent visibles, l'envoi
+  exige un modèle vision).
+- **À confirmer** : bornes de normalisation (point #1) — proposition : côté max
+  **1568 px**, poids encodé max **4 MiB/image**, PNG/JPEG/WebP acceptés,
+  alpha → PNG sinon JPEG, aucune contrainte de ratio.
 
 ## 7. Plan d'attaque
 

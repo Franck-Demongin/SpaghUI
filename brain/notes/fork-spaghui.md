@@ -4,7 +4,7 @@ title: Fork SpaghUI — topologie et règles locales
 summary: Topologie du fork SpaghUI : origin, upstream, main locale d'organisation et worktree PR dédié.
 tags: [fork, git, upstream, organisation, workflow]
 created: 2026-12-23
-updated: 2026-12-26
+updated: 2026-12-27
 sources: [raw/2026-12-23-fork-pr-amont.md]
 ---
 
@@ -33,7 +33,9 @@ de diffusion natif, voir [scripts-installation](scripts-installation-linux.md),
   survivre à `git merge upstream/main` (chemins modèles relatifs, assets
   `data/assets/` non versionnés).
 - Custom nodes maison : pack `nex` (`custom_packs/nex/`, préfixe `nex_`), voir
-  [nex-loader](nex-loader.md) et [krea2-fp8-scaled](krea2-fp8-scaled.md). Chaque pack est un petit projet autonome
+  [nex-loader](nex-loader.md) et [krea2-fp8-scaled](krea2-fp8-scaled.md).
+  Provider local PolyStrata : configuration/API de la vision dans
+  [polystrata-vision](polystrata-vision.md). Chaque pack est un petit projet autonome
   (`custom_packs/<pack>/README.md`, index dans `custom_packs/README.md`) ;
   sources suivies dans `custom_packs/`, copie runtime dans `data/custom_nodes/`,
   jamais de PR amont.
