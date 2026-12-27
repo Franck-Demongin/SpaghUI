@@ -132,9 +132,10 @@ function ensureStyle() {
     .nxa-attachments { display:flex; flex-wrap:wrap; align-items:center; gap:6px; min-height:26px; }
     .nxa-attachment { display:inline-flex; align-items:center; gap:4px; padding:2px 4px 2px 2px;
       border:1px solid #3c4d63; border-radius:5px; background:#0f1620; color:#b9c7d6;
-      font-size:10px; max-width:170px; }
+      font-size:10px; max-width:170px; min-width:0; }
     .nxa-attachment img { width:24px; height:24px; object-fit:cover; border-radius:3px; flex:0 0 auto; }
-    .nxa-attachment-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .nxa-attachment-name { min-width:0; flex:1 1 auto; max-width:112px; overflow:hidden;
+      text-overflow:ellipsis; white-space:nowrap; }
     .nxa-attachment-remove { border:0; background:transparent; color:#fca5a5; cursor:pointer;
       font-size:12px; line-height:1; padding:0 2px; }
     .nxa-attachment-remove:disabled { opacity:.4; cursor:default; }
