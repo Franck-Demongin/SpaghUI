@@ -29,3 +29,12 @@ structured = true
 strict = true
 format = "json"
 schema = "schemas/ideogram46.schema.json"
+[outputs.fibo2_vgl]
+label = "FIBO 2.0 / VGL"
+description = "FIBO 2.0 VGL structured caption JSON (permissive schema, diagnostics non bloquants)."
+file = "outputs/fibo2_vgl.md"
+model_name = "FIBOVGLPrompt"
+structured = true
+strict = false
+format = "json"
+schema = "schemas/fibo2_vgl.schema.json"

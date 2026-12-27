@@ -7,6 +7,15 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` — output FIBO 2.0 / VGL** : ajout du profil `fibo2_vgl`
+  (`outputs/fibo2_vgl.md`, `schemas/fibo2_vgl.schema.json`) au manifeste des
+  prompts ; schéma JSON permissif (clés canoniques VGL, `text_render` ≤ 128,
+  `edit_instruction`/`structured_caption`, `additionalProperties` autorisés)
+  et `strict = false` (avertissements non bloquants), testé avec `jsonschema`,
+  `finalize_prompt` et le skill `fibo2-prompt/scripts/validate.py` (6 tests
+  dédiés). Runtime pack à recopier ; redémarrage SpaghUI à la charge de
+  l'utilisateur.
+
 - **`nexAgent` — prompts externalisés, hiérarchie et finalisation (PRD-009,
   tickets T01–T05)** : prompts `.md` (texte libre) externalisés dans
   `custom_packs/nex/nex_agent/prompts/` avec manifeste TOML validé (source de

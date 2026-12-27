@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "nex-agent/fibo2_vgl.schema.json",
+  "title": "FIBOVGLPrompt",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "short_description": {"type": "string"},
+    "objects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "description": {"type": "string"},
+          "location": {"type": "string"},
+          "relative_size": {"type": "string"},
+          "pose": {"type": "string"},
+          "expression": {"type": "string"},
+          "action": {"type": "string"},
+          "clothing": {"type": "string"},
+          "orientation": {"type": "string"},
+          "relationship": {"type": "string"},
+          "shape_and_color": {"type": "string"},
+          "texture": {"type": "string"}
+        }
+      }
+    },
+    "background_setting": {"type": "string"},
+    "lighting": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "conditions": {"type": "string"},
+        "direction": {"type": "string"},
+        "shadows": {"type": "string"}
+      }
+    },
+    "aesthetics": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "composition": {"type": "string"},
+        "color_scheme": {"type": "string"},
+        "mood_atmosphere": {"type": "string"}
+      }
+    },
+    "photographic_characteristics": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "depth_of_field": {"type": "string"},
+        "focus": {"type": "string"},
+        "camera_angle": {"type": "string"},
+        "lens_focal_length": {"type": "string"}
+      }
+    },
+    "style_medium": {"type": "string"},
+    "context": {"type": "string"},
+    "artistic_style": {"type": "string"},
+    "text_render": {
+      "type": "array",
+      "maxItems": 128,
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": ["text"],
+        "properties": {
+          "text": {"type": "string", "minLength": 1, "maxLength": 4096, "pattern": "\\S"}
+        }
+      }
+    },
+    "edit_instruction": {"type": "string", "minLength": 1, "pattern": "\\S"},
+    "structured_caption": {
+      "oneOf": [
+        {"type": "string", "minLength": 1, "pattern": "\\S"},
+        {"$ref": "#/$defs/caption"}
+      ]
+    }
+  },
+  "$defs": {
+    "caption": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "short_description": {"type": "string"},
+        "objects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {
+              "description": {"type": "string"},
+              "location": {"type": "string"},
+              "relative_size": {"type": "string"},
+              "pose": {"type": "string"},
+              "expression": {"type": "string"},
+              "action": {"type": "string"},
+              "clothing": {"type": "string"},
+              "orientation": {"type": "string"},
+              "relationship": {"type": "string"},
+              "shape_and_color": {"type": "string"},
+              "texture": {"type": "string"}
+            }
+          }
+        },
+        "background_setting": {"type": "string"},
+        "lighting": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "conditions": {"type": "string"},
+            "direction": {"type": "string"},
+            "shadows": {"type": "string"}
+          }
+        },
+        "aesthetics": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "composition": {"type": "string"},
+            "color_scheme": {"type": "string"},
+            "mood_atmosphere": {"type": "string"}
+          }
+        },
+        "photographic_characteristics": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "depth_of_field": {"type": "string"},
+            "focus": {"type": "string"},
+            "camera_angle": {"type": "string"},
+            "lens_focal_length": {"type": "string"}
+          }
+        },
+        "style_medium": {"type": "string"},
+        "context": {"type": "string"},
+        "artistic_style": {"type": "string"},
+        "text_render": {
+          "type": "array",
+          "maxItems": 128,
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": ["text"],
+            "properties": {
+              "text": {"type": "string", "minLength": 1, "maxLength": 4096, "pattern": "\\S"}
+            }
+          }
+        }
+      }
+    }
+  },
+  "anyOf": [
+    {"required": ["edit_instruction"]},
+    {"required": ["short_description"]},
+    {"required": ["objects"]},
+    {"required": ["background_setting"]},
+    {"required": ["lighting"]},
+    {"required": ["aesthetics"]},
+    {"required": ["photographic_characteristics"]},
+    {"required": ["style_medium"]},
+    {"required": ["context"]},
+    {"required": ["artistic_style"]},
+    {"required": ["text_render"]},
+    {"required": ["structured_caption"]}
+  ]
+}

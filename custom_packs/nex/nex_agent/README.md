@@ -175,6 +175,12 @@ catalogue console (`api.chat-completions` + tools).
   prompt ; `tasks/repair.md` est un message d'instruction séparé. Les schémas
   JSON vivent dans `prompts/schemas/` et sont validés au chargement avec
   `jsonschema` (`Draft202012Validator.check_schema`).
+- **Outputs livrés** : `text` (prompt libre), `ideogram46_json` (JSON Ideogram
+  4.6 strict, `strict = true`), `fibo2_vgl` (JSON VGL FIBO 2.0 permissif,
+  schéma `schemas/fibo2_vgl.schema.json`, `strict = false` : clés inconnues
+  tolérées, `text_render`, `edit_instruction` + `structured_caption` ; erreurs
+  de schéma en avertissements non bloquants ; validable aussi via le skill
+  `.agents/skills/fibo2-prompt/scripts/validate.py`).
 - **Overrides utilisateur** : `data/nex_agent/prompts/` (ou
   `NEX_AGENT_PROMPTS`) ; un `.md` au même chemin relatif remplace le prompt
   défaut sans manifeste ; un `manifest.toml` utilisateur optionnel fusionne

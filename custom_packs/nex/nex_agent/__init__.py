@@ -14,7 +14,11 @@ from .runtime import release_local_resources
 NODE_ID = "nex_agent"
 EMPTY_PROMPT_MARKER = "NEX_AGENT_EMPTY_PROMPT"
 
-PROFILES = (("text", "Text"), ("ideogram46_json", "Ideogram 4.6 JSON"))
+try:
+    from .prompts import profiles_payload as _profiles_payload
+    PROFILES = tuple((item["id"], item["label"]) for item in _profiles_payload())
+except Exception:
+    PROFILES = (("text", "Text"), ("ideogram46_json", "Ideogram 4.6 JSON"), ("fibo2_vgl", "FIBO 2.0 / VGL"))
 
 
 def _field(kind: str, label: str, default: str, **extra) -> dict:
