@@ -251,12 +251,22 @@ class AgentRuntime:
         chosen_provider = provider if provider is not None and str(provider).strip() else ((record or {}).get("provider") or None)
         chosen_model = model if model is not None and str(model).strip() else ((record or {}).get("model") or None)
         provider_id, model_id = factory.resolve(provider=chosen_provider, model=chosen_model)
-        if attachment_specs:
+        history_has_images = bool(record and any(
+            isinstance(item, dict) and item.get("role") == "user"
+            and isinstance(item.get("attachments"), list) and item.get("attachments")
+            for item in record.get("messages", [])
+        ))
+        if attachment_specs or history_has_images:
             capable = getattr(factory, "vision_capable", None)
             if callable(capable) and not capable(provider_id, model_id):
+                if attachment_specs:
+                    raise ValueError(
+                        f"Model {provider_id}/{model_id} does not support vision; "
+                        "select a vision-capable model or remove the images."
+                    )
                 raise ValueError(
-                    f"Model {provider_id}/{model_id} does not support vision; "
-                    "select a vision-capable model or remove the images."
+                    f"Model {provider_id}/{model_id} does not support vision; this conversation "
+                    "contains images — select a vision-capable model or start a new session."
                 )
         normalized_current = [
             normalize_asset(item["asset"], label=item["label"]) for item in attachment_specs

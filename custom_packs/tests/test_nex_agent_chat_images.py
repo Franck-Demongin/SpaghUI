@@ -194,6 +194,24 @@ class AttachmentRuntimeTests(unittest.TestCase):
             finally:
                 IMG.ASSETS = old_assets
 
+    def test_non_vision_model_rejected_when_history_contains_images(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            old_assets = IMG.ASSETS
+            IMG.ASSETS = root / "assets"
+            try:
+                asset = _asset(IMG.ASSETS)
+                rt, fake = _runtime(root)
+                started = rt.start_turn(None, "Image", provider="ollama",
+                                        attachments=[{"asset": asset}])
+                _wait(rt, started["turn_id"])
+                fake.vision = False
+                with self.assertRaises(ValueError) as ctx:
+                    rt.start_turn(started["session_id"], "Suite texte")
+                self.assertIn("conversation contains images", str(ctx.exception))
+            finally:
+                IMG.ASSETS = old_assets
+
     def test_missing_historical_asset_fails_explicitly(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
