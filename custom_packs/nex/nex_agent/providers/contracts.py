@@ -27,11 +27,17 @@ class ChatError(Exception):
 class ChatMessage:
     role: str
     content: str
+    images: list[str] = field(default_factory=list)
     tool_calls: list[dict[str, Any]] | None = None
     tool_call_id: str | None = None
 
     def to_payload(self) -> dict[str, Any]:
-        payload: dict[str, Any] = {"role": self.role, "content": self.content}
+        content: Any = self.content
+        if self.images:
+            content = [{"type": "text", "text": self.content}]
+            for url in self.images:
+                content.append({"type": "image_url", "image_url": {"url": url}})
+        payload: dict[str, Any] = {"role": self.role, "content": content}
         if self.tool_calls:
             payload["tool_calls"] = self.tool_calls
         if self.tool_call_id:

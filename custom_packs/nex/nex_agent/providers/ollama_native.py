@@ -168,13 +168,11 @@ def stream_ollama_native(
     images: list[Any] | None = None,
 ) -> Generator[StreamEvent, None, None]:
     """Send one turn through Ollama native POST /api/chat (NDJSON streaming)."""
-    if images:
-        raise ChatError("Les pièces jointes image ne sont pas prises en charge par ce PoC.")
     session.last_tool_calls = []
     session.last_finish_reason = None
     session.last_reasoning = ""
     if user_text is not None:
-        session.history.append(ChatMessage("user", user_text))
+        session.history.append(ChatMessage("user", user_text, images=list(images or [])))
     payload = build_native_payload(session)
     headers = {"Content-Type": "application/json"}
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8")

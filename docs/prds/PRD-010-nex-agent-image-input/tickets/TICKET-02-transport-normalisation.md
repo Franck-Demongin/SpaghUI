@@ -1,7 +1,7 @@
 # TICKET-02 — Transport multimodal et normalisation des images
 
 - PRD : PRD-010-nex-agent-image-input
-- Statut : à faire
+- Statut : validé
 - Dépend de : TICKET-01
 - Dernière maj : 2026-12-27
 
@@ -57,4 +57,4 @@ avec images.
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+Implémenté : `ChatMessage.images` + contenu multimodal OpenAI (client) et `images` natif Ollama ; module `images.py` (assets `[a-f0-9]{64}`, PNG/JPEG/WebP, EXIF, max 2048 px, max 4 MiB, alpha→PNG sinon JPEG, sans ratio, data URI) ; tests `test_nex_agent_images.py` (7 tests).

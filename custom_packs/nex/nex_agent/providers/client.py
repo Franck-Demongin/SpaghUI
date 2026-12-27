@@ -32,13 +32,11 @@ def send_events(
     images: list[Any] | None = None,
 ) -> Generator[StreamEvent, None, None]:
     """Run one chat/completions turn and yield normalized events."""
-    if images:
-        raise ChatError("Les pièces jointes image ne sont pas prises en charge par ce PoC.")
     session.last_tool_calls = []
     session.last_finish_reason = None
     session.last_reasoning = ""
     if user_text is not None:
-        session.history.append(ChatMessage("user", user_text))
+        session.history.append(ChatMessage("user", user_text, images=list(images or [])))
     payload = session.request_payload(stream=True)
     started = time.perf_counter()
     content_parts: list[str] = []
