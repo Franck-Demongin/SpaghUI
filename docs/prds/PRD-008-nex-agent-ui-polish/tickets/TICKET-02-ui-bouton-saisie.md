@@ -76,6 +76,15 @@ supplémentaires, framework/build Node, changement du flux Valider.
 
 ## Notes / décisions
 
+Ajustements post-test utilisateur (2026-12-27) : la zone de saisie passe en
+**auto-grow** (3 lignes min, grandit avec le contenu jusqu'à 10 lignes puis
+`overflow-y:auto`, `resize:none`) au lieu du resize manuel ; bascule des icônes
+corrigée via `toggleAttribute("hidden")` (SVGElement `.hidden` JS n'écrit pas
+l'attribut : l'icône Envoyer restait affichée) ; bloc d'entrées rendu
+**repliable** (`<details>` réduit par défaut, compteur d'entrées actives) ;
+badges allégés (9 px, fond transparent, bord discret) avec 8 px d'espacement
+au-dessus.
+
 - Bouton unique `.nxa-action` (SVG inline Envoyer/Arrêter) : `syncControls`
   pilote `dataset.state`, `aria-label`/title, icônes visibles et disabled ;
   clic dispatch `sendMessage`/`stopTurn` selon l'état ; `stopTurn` passe

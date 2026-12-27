@@ -98,6 +98,10 @@ comme message).
 
 ## Notes / décisions
 
+Ajustements post-test utilisateur (2026-12-27) : durée adaptative sans
+composantes nulles (`2.118 s`, `1:02.350`, `1:02:03.350`) ; ligne compactée en
+`durée … · E/S 74/271 tokens · 130.6 tok/s` (`(estimé)` conservé si fallback).
+
 - `ChatStats` étendu : `completion_estimated`, propriété `generation_s`
   (`total_s - ttft_s` si > 0, sinon `total_s`), `completion_tokens_per_s`
   calculé sur `generation_s` (NaN si tokens/durée absents).

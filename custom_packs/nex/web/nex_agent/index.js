@@ -86,7 +86,12 @@ function ensureStyle() {
     .nxa-field { display:grid; gap:3px; font-size:11px; color:#a8b8ca; }
     .nxa-field select { background:#0f1620; color:#e2e8f2; border:1px solid #3c4d63;
       border-radius:4px; padding:5px 6px; font-size:12px; min-width:0; }
-    .nxa-inputs { display:grid; gap:8px; padding:10px 12px; border-bottom:1px solid #2a3849; }
+    .nxa-inputs { border-bottom:1px solid #2a3849; }
+    .nxa-inputs-summary { cursor:pointer; padding:7px 12px; font-size:11px; color:#a8b8ca;
+      user-select:none; }
+    .nxa-inputs-summary:hover { color:#e2e8f2; }
+    .nxa-inputs-count { color:#7f90a3; font-size:10px; margin-left:4px; }
+    .nxa-inputs-body { display:grid; gap:8px; padding:0 12px 10px; }
     .nxa-field-label { display:flex; justify-content:space-between; align-items:center; gap:6px; }
     .nxa-linked { font-style:normal; color:var(--accent,#84efd5); font-size:10px; }
     .nxa-inputs textarea { background:#0f1620; color:#e2e8f2; border:1px solid #3c4d63;
@@ -94,10 +99,11 @@ function ensureStyle() {
       min-height:44px; max-height:110px; overflow-y:auto; resize:vertical;
       font-family:inherit; white-space:pre-wrap; }
     .nxa-inputs textarea:disabled { opacity:.65; cursor:default; }
-    .nxa-badges { display:flex; gap:5px; flex-wrap:wrap; padding:0 12px 8px; font-size:10px; }
-    .nxa-badge { padding:2px 6px; border-radius:10px; background:#22303f; border:1px solid #344559; }
-    .nxa-badge.ok { border-color:#2f7a68; color:#9ef0dc; }
-    .nxa-badge.off { opacity:.55; }
+    .nxa-badges { display:flex; gap:4px; flex-wrap:wrap; padding:8px 12px; font-size:9px; }
+    .nxa-badge { padding:1px 5px; border-radius:8px; background:transparent; border:1px solid #2a3a4c;
+      color:#7f90a3; opacity:.8; }
+    .nxa-badge.ok { border-color:#2c4c45; color:#7cc9ba; }
+    .nxa-badge.off { opacity:.38; }
     .nxa-msgs { flex:1; overflow:auto; padding:12px; display:grid; gap:8px; align-content:start; }
     .nxa-msg { max-width:86%; padding:8px 10px; border-radius:8px; white-space:pre-wrap;
       overflow-wrap:anywhere; font-size:13px; line-height:1.4; }
@@ -114,7 +120,7 @@ function ensureStyle() {
       align-items:flex-end; }
     .nxa-compose textarea { flex:1; box-sizing:border-box; line-height:18px; font-size:13px;
       font-family:inherit; min-height:calc(3 * 18px + 18px); max-height:calc(10 * 18px + 18px);
-      overflow-y:auto; resize:vertical; background:#0f1620;
+      overflow-y:hidden; resize:none; background:#0f1620;
       color:#e2e8f2; border:1px solid #3c4d63; border-radius:5px; padding:7px 8px; }
     .nxa-action { display:inline-flex; align-items:center; justify-content:center; min-width:34px; }
     .nxa-action .nxa-icon { width:14px; height:14px; display:block; }
@@ -338,8 +344,8 @@ function syncControls(state) {
   els.action.disabled = Boolean(state.starting || state.validating || stopping);
   els.action.title = turnBusy ? "Arrêter la génération" : "Envoyer (Ctrl+Entrée)";
   els.action.setAttribute("aria-label", turnBusy ? "Arrêter" : "Envoyer");
-  els.iconSend.hidden = turnBusy;
-  els.iconStop.hidden = !turnBusy;
+  els.iconSend.toggleAttribute("hidden", turnBusy);
+  els.iconStop.toggleAttribute("hidden", !turnBusy);
   els.validate.disabled = busy;
 }
 
@@ -375,12 +381,19 @@ function syncInputFields(state) {
     field.disabled = linked;
     badge.hidden = !linked;
   }
+  const active = [];
+  if (state.linked?.source_prompt) active.push("prompt lié");
+  else if (String(state.inputValues?.source_prompt ?? state.params.source_prompt ?? "").trim()) active.push("prompt");
+  if (state.linked?.instructions) active.push("instructions liées");
+  else if (String(state.inputValues?.instructions ?? state.params.instructions ?? "").trim()) active.push("instructions");
+  if (els.inputsCount) els.inputsCount.textContent = active.length ? `(${active.join(", ")})` : "";
 }
 
 function bindInputField(state, field, key) {
   let timer = null;
   field.addEventListener("input", () => {
     state.inputValues[key] = field.value;
+    syncInputFields(state);
     if (state.linked?.[key]) return;
     clearTimeout(timer);
     timer = setTimeout(() => setParams(state, { [key]: field.value }), 250);
@@ -487,12 +500,14 @@ function appendReasoning(container, text) {
 function formatDuration(seconds) {
   if (!Number.isFinite(seconds) || seconds < 0) return "";
   const totalMs = Math.round(seconds * 1000);
-  const ms = totalMs % 1000;
+  const ms = String(totalMs % 1000).padStart(3, "0");
   const totalS = Math.floor(totalMs / 1000);
   const s = totalS % 60;
   const m = Math.floor(totalS / 60) % 60;
   const h = Math.floor(totalS / 3600);
-  return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${String(ms).padStart(3, "0")}`;
+  if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${ms}`;
+  if (m > 0) return `${m}:${String(s).padStart(2, "0")}.${ms}`;
+  return `${s}.${ms} s`;
 }
 
 function statsLine(stats) {
@@ -500,14 +515,26 @@ function statsLine(stats) {
   const parts = [];
   if (Number.isFinite(stats.duration_s)) parts.push(`durée ${formatDuration(stats.duration_s)}`);
   const input = stats.prompt_tokens;
-  parts.push(`entrée ${input === null || input === undefined ? "—" : input} tok`);
   const output = stats.completion_tokens;
-  let out = `sortie ${output === null || output === undefined ? "—" : output} tok`;
-  if (stats.completion_estimated) out += " (estimé)";
-  parts.push(out);
+  let tokens = `E/S ${input === null || input === undefined ? "—" : input}/${output === null || output === undefined ? "—" : output} tokens`;
+  if (stats.completion_estimated) tokens += " (estimé)";
+  parts.push(tokens);
   const rate = Number.isFinite(stats.tokens_per_s) ? Number(stats.tokens_per_s).toFixed(1) : "—";
   parts.push(`${rate} tok/s`);
   return parts.join(" · ");
+}
+
+function autoGrowInput(state) {
+  const el = state.modal?.els?.input;
+  if (!el) return;
+  const styles = getComputedStyle(el);
+  const min = parseFloat(styles.minHeight) || 0;
+  const max = parseFloat(styles.maxHeight) || 0;
+  el.style.height = "auto";
+  const borders = el.offsetHeight - el.clientHeight;
+  const desired = Math.max(min, Math.min(max, el.scrollHeight + borders));
+  el.style.height = `${desired}px`;
+  el.style.overflowY = el.scrollHeight + borders > max ? "auto" : "hidden";
 }
 
 function renderMessages(state) {
@@ -656,6 +683,7 @@ async function sendMessage(state) {
       setParams(state, { session_id: started.session_id });
     }
     els.input.value = "";
+    autoGrowInput(state);
     state.starting = false;
     state.turn = {
       turn_id: started.turn_id, session_id: started.session_id,
@@ -819,16 +847,19 @@ function createModal(state) {
         <label class="nxa-field">Thinking <select class="nxa-thinking"></select></label>
         <label class="nxa-field">Prompt profile <select class="nxa-profile"></select></label>
       </div>
-      <div class="nxa-inputs">
-        <label class="nxa-field">
-          <span class="nxa-field-label">Prompt à améliorer <em class="nxa-linked nxa-source-linked" hidden>connecté au graphe</em></span>
-          <textarea class="nxa-source-prompt" rows="2" placeholder="Prompt de départ à améliorer (optionnel)…"></textarea>
-        </label>
-        <label class="nxa-field">
-          <span class="nxa-field-label">Instructions <em class="nxa-linked nxa-instructions-linked" hidden>connecté au graphe</em></span>
-          <textarea class="nxa-instructions" rows="2" placeholder="Instructions spécifiques ajoutées au prompt système (optionnel)…"></textarea>
-        </label>
-      </div>
+      <details class="nxa-inputs">
+        <summary class="nxa-inputs-summary">Prompt à améliorer &amp; instructions <span class="nxa-inputs-count"></span></summary>
+        <div class="nxa-inputs-body">
+          <label class="nxa-field">
+            <span class="nxa-field-label">Prompt à améliorer <em class="nxa-linked nxa-source-linked" hidden>connecté au graphe</em></span>
+            <textarea class="nxa-source-prompt" rows="2" placeholder="Prompt de départ à améliorer (optionnel)…"></textarea>
+          </label>
+          <label class="nxa-field">
+            <span class="nxa-field-label">Instructions <em class="nxa-linked nxa-instructions-linked" hidden>connecté au graphe</em></span>
+            <textarea class="nxa-instructions" rows="2" placeholder="Instructions spécifiques ajoutées au prompt système (optionnel)…"></textarea>
+          </label>
+        </div>
+      </details>
       <div class="nxa-badges nxa-badges"></div>
       <div class="nxa-msgs nxa-msgs"></div>
       <pre class="nxa-validation-errors" hidden></pre>
@@ -858,6 +889,7 @@ function createModal(state) {
     instructions: backdrop.querySelector(".nxa-instructions"),
     sourceLinked: backdrop.querySelector(".nxa-source-linked"),
     instructionsLinked: backdrop.querySelector(".nxa-instructions-linked"),
+    inputsCount: backdrop.querySelector(".nxa-inputs-count"),
     badges: backdrop.querySelector(".nxa-badges"),
     msgs: backdrop.querySelector(".nxa-msgs"),
     input: backdrop.querySelector(".nxa-input"),
@@ -909,6 +941,8 @@ function createModal(state) {
   els.releaseBtn.addEventListener("click", () => releaseLocal(state));
   els.closeBtn.addEventListener("click", () => closeModal(state));
   backdrop.addEventListener("mousedown", event => { if (event.target === backdrop) closeModal(state); });
+  els.input.addEventListener("input", () => autoGrowInput(state));
+  autoGrowInput(state);
   els.input.addEventListener("keydown", event => {
     if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();

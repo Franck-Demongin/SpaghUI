@@ -110,13 +110,15 @@ catalogue console (`api.chat-completions` + tools).
   vide **et** que la sortie `prompt` est reliée en aval (le run échoue alors
   avec `NEX_AGENT_EMPTY_PROMPT` et l'éditeur s'ouvre une seule fois pour ce
   run ; pas d'auto-open si la sortie n'est reliée à rien). Chat multi-tour,
-  choix provider/modèle/thinking/profil, badges capacités ; **bouton unique
-  Envoyer/Arrêter** à icône (bascule selon l'état du tour) ; zone de saisie
-  3 lignes par défaut/min, extensible verticalement jusqu'à 10 lignes puis
-  scroll. Sessions persistées sous `data/nex_agent/sessions/` (voir
-  « Historique »). Le chat n'exécute **pas** le workflow global.
-- **Entrées `source_prompt` et `instructions`** (champs texte persistés dans le
-  nœud + sockets texte optionnels câblables) :
+  choix provider/modèle/thinking/profil, badges capacités discrets ; **bouton
+  unique Envoyer/Arrêter** à icône (bascule visible selon l'état du tour) ;
+  zone de saisie **auto-extensible** : 3 lignes par défaut/min, grandit avec
+  le contenu jusqu'à 10 lignes puis devient scrollable. Sessions persistées
+  sous `data/nex_agent/sessions/` (voir « Historique »). Le chat n'exécute
+  **pas** le workflow global.
+- **Entrées `source_prompt` et `instructions`** (bloc repliable, réduit par
+  défaut dans la modale ; champs texte persistés dans le nœud + sockets texte
+  optionnels câblables) :
   - `source_prompt` (label « Prompt à améliorer ») : prompt de départ transmis
     au modèle comme contexte (`Prompt to improve:` dans le system prompt) ;
   - `instructions` (label « Instructions ») : consignes complémentaires
@@ -127,7 +129,9 @@ catalogue console (`api.chat-completions` + tools).
     champ (affichée en lecture seule avec mention « connecté au graphe ») ;
     vides, elles laissent le system prompt strictement inchangé.
 - **Statistiques** : sous chaque réponse LLM (live et persistée) —
-  `durée H:m:s.ms · entrée N tok · sortie N tok · N.N tok/s`. Tokens issus du
+  `durée <format adaptatif> · E/S N/M tokens · N.N tok/s` ; durée sans
+  composante vide : `<s>.<ms> s` sous la minute, `m:ss.ms` sous l'heure,
+  `h:mm:ss.ms` au-delà. Tokens issus du
   `usage` provider (`ollama` : `prompt_eval_count`/`eval_count` ; OpenAI/
   OpenCode/PolyStrata : `usage` SSE) ; si un provider omet les tokens de
   sortie, estimation par chunks marquée `(estimé)` ; `tok/s` calculé sur la

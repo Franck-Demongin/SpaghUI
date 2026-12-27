@@ -213,7 +213,9 @@ sont retenues telles quelles).
 ## 7. Validation et clôture
 
 Exécution en mode autonomie (2026-12-27) : T01–T03 validés, T04 technique et
-documentation terminés (runtime copié, gates vertes, smoke headless : entrées
-liées/éditées, bouton unique Envoyer/Arrêter, textarea 3→10 lignes, stats
-affichées/persistées). **En attente du test/retour utilisateur et des
-ajustements avant clôture du PRD-008.**
+documentation terminés (runtime copié, gates vertes, smoke headless). Premier
+retour utilisateur intégré : auto-grow textarea 3→10 lignes, bascule
+icône Envoyer/Arrêter corrigée, format de durée adaptatif + `E/S x/y tokens`,
+badges allégés/espacés, bloc d'entrées repliable réduit par défaut.
+**En attente de la suite des tests/ajustements utilisateur avant clôture du
+PRD-008.**
