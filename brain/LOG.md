@@ -179,3 +179,22 @@ Grille 7 critères : périmètre complémentaire au format runtime existant, pas
 doublon (section dans la note unique), aucune contradiction (le schéma ne
 remplace pas `conditioning.caption`), traçabilité vers la source brute et le
 skill, limites de contexte explicitées. Aucun bloquant ; `lint.py` 0 erreur.
+
+## [2026-12-27] ingest | Vision dans PolyStrata
+
+Vérification dans `~/Dev/PolyStrata` (lecture seule) : `serve --profile` n'a
+pas de `--vision` ; la vision est dans la section `vision` du run config
+(`strata launch --vision`, setup `--vision yes|no|gpu|cpu`), `engine_args`
+ajoute `--vision`; exposition `/props` (`modalities.vision`), `/health`
+(`images`), `/v1/models` (`input_modalities`) ; profils locaux nemochonk /
+qwen4 iq4_xs avec mmproj, q3_k_xl sans mmproj. Source brute
+`raw/2026-12-27-polystrata-vision.md` ; note `polystrata-vision.md` ;
+`index.py` régénéré.
+
+## [2026-12-27] revise | Relecture post-ingestion — vision PolyStrata
+
+Grille 7 critères : périmètre unique (configuration + API vision PolyStrata),
+pas de doublon, aucune contradiction, liens entrants via `fibo2-prompt-vgl` et
+`catalogue-modeles-model-manager`, utilité actionnable (sondes et limites),
+summary fidèle, traçabilité vers la source brute. Aucun bloquant ; `lint.py`
+0 erreur.
