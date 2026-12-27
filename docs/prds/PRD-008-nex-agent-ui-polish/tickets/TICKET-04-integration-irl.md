@@ -66,6 +66,14 @@ des limites de sessions sans décision, outils agentiques.
 
 ## Notes / décisions
 
+Correctif post-clôture (2026-12-27) : un champ lié pouvait rester vide avec le
+badge « connecté au graphe » lorsque `/api/node-parameters/resolve` échouait
+(ex. serveur en attente de redémarrage → HTTP 409) : l'erreur était avalée
+silencieusement. `resolveInputs` mémorise désormais l'erreur, le badge indique
+« connecté — résolution impossible », le statut affiche l'erreur et Envoyer /
+Valider s'arrêtent au lieu d'envoyer des entrées vides. Serveur redémarré
+ensuite ; vérifié en headless (instructions liées résolues).
+
 Technique OK (2026-12-27, mode autonome) :
 - README nœud mis à jour (entrées `source_prompt`/`instructions`, bouton
   Envoyer/Arrêter, textarea 3→10 lignes, stats, historique 50/20, routes).

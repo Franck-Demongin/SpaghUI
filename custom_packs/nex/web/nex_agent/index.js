@@ -352,20 +352,26 @@ function syncControls(state) {
 async function resolveInputs(state) {
   const fields = ["source_prompt", "instructions"];
   let resolved = {};
+  let error = "";
   try {
     if (typeof state.context.resolveParams === "function") {
       resolved = await state.context.resolveParams(fields) || {};
     }
-  } catch {
+  } catch (caught) {
+    error = caught?.message || String(caught);
     resolved = {};
   }
+  state.inputError = error;
   for (const key of fields) {
     const connected = Boolean(state.context.isConnected?.(key));
     state.linked[key] = connected;
-    const value = connected ? (resolved[key] ?? state.params[key] ?? "") : (state.params[key] ?? state.inputValues?.[key] ?? "");
+    const value = connected
+      ? (error ? "" : (resolved[key] ?? state.params[key] ?? ""))
+      : (state.params[key] ?? state.inputValues?.[key] ?? "");
     state.inputValues[key] = String(value ?? "");
   }
   syncInputFields(state);
+  return error;
 }
 
 function syncInputFields(state) {
@@ -380,6 +386,9 @@ function syncInputFields(state) {
     const linked = Boolean(state.linked?.[key]);
     field.disabled = linked;
     badge.hidden = !linked;
+    const failed = Boolean(linked && state.inputError);
+    badge.textContent = failed ? "connecté — résolution impossible" : "connecté au graphe";
+    field.title = failed ? state.inputError : "";
   }
   const active = [];
   if (state.linked?.source_prompt) active.push("prompt lié");
@@ -615,10 +624,11 @@ async function refreshModal(state) {
     state.sessions = sessions.sessions || [];
     fillProviders(state);
     renderSessions(state);
-    await resolveInputs(state);
+    const inputError = await resolveInputs(state);
     if (state.params.session_id) await loadSession(state, state.params.session_id);
     else renderMessages(state);
-    setModalStatus(state, `Settings: ${providers.settings_path || ""}`);
+    if (inputError) setModalStatus(state, `Entrées liées non résolues : ${inputError}`, true);
+    else setModalStatus(state, `Settings: ${providers.settings_path || ""}`);
   } catch (error) {
     setModalStatus(state, error.message || String(error), true);
   }
@@ -666,6 +676,10 @@ async function sendMessage(state) {
   if (!provider) { setModalStatus(state, "Configure providers in data/nex_agent/settings.toml first.", true); return; }
   if (!model) { setModalStatus(state, "No eligible model selected for this provider.", true); return; }
   await resolveInputs(state);
+  if (state.inputError) {
+    setModalStatus(state, `Entrées liées non résolues : ${state.inputError}`, true);
+    return;
+  }
   const sourcePrompt = state.inputValues?.source_prompt ?? state.params.source_prompt ?? "";
   const instructions = state.inputValues?.instructions ?? state.params.instructions ?? "";
   setParams(state, { provider, model, thinking, prompt_profile: profile });
@@ -727,6 +741,10 @@ async function validatePrompt(state) {
   const thinking = els.thinking.value;
   const profile = els.profile.value;
   await resolveInputs(state);
+  if (state.inputError) {
+    setModalStatus(state, `Entrées liées non résolues : ${state.inputError}`, true);
+    return;
+  }
   const sourcePrompt = state.inputValues?.source_prompt ?? state.params.source_prompt ?? "";
   const instructions = state.inputValues?.instructions ?? state.params.instructions ?? "";
   state.validating = true;

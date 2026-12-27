@@ -7,6 +7,12 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` — correctif post-PRD-008 : résolution des entrées liées** :
+  une erreur de `/api/node-parameters/resolve` (ex. serveur en attente de
+  redémarrage) n'est plus avalée ; badge « connecté — résolution impossible »,
+  erreur en statut et blocage d'Envoi/Valider tant que la valeur liée n'est pas
+  résolue.
+
 - **`nexAgent` — polish éditeur/nœud (PRD-008, terminé, validé IRL
   2026-12-27)** : entrées `source_prompt`
   (« Prompt à améliorer ») et `instructions` (champs persistés + sockets texte
