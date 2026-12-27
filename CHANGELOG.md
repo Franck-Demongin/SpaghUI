@@ -7,6 +7,17 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` — polish éditeur/nœud (PRD-008, T01–T03 validés, T04
+  technique OK, ajustements utilisateur en attente)** : entrées `source_prompt`
+  (« Prompt à améliorer ») et `instructions` (champs persistés + sockets texte
+  optionnels, valeur câblée prioritaire), injectées dans le system prompt du
+  chat et du reformatage ; bouton unique Envoyer/Arrêter avec icônes SVG ;
+  textarea 3 lignes par défaut/min → 10 lignes max puis scroll ; statistiques
+  sous chaque message LLM (durée `H:m:s.ms`, tokens entrée/sortie, tok/s
+  génération post-TTFT, fallback estimé/`—`, persistées en session) ; doc
+  historique (50 sessions / 20 messages). Runtime recopié, 102 tests pack,
+  smoke headless OK ; SpaghUI restart + reload page requis.
+
 - **`nexAgent` — PoC de système agentique en custom node (PRD-007, terminé,
   validé IRL 2026-12-27)** : nœud `nex_agent` du pack `nex` (nom
   affiché `nexAgent`) avec chat multi-tour multi-providers sans exécuter le

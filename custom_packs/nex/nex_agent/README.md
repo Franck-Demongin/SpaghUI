@@ -110,9 +110,36 @@ catalogue console (`api.chat-completions` + tools).
   vide **et** que la sortie `prompt` est reliée en aval (le run échoue alors
   avec `NEX_AGENT_EMPTY_PROMPT` et l'éditeur s'ouvre une seule fois pour ce
   run ; pas d'auto-open si la sortie n'est reliée à rien). Chat multi-tour,
-  choix provider/modèle/thinking/profil, badges capacités, envoyer/arrêter ;
-  sessions persistées sous `data/nex_agent/sessions/` (bornées à 20 messages /
-  50 sessions). Le chat n'exécute **pas** le workflow global.
+  choix provider/modèle/thinking/profil, badges capacités ; **bouton unique
+  Envoyer/Arrêter** à icône (bascule selon l'état du tour) ; zone de saisie
+  3 lignes par défaut/min, extensible verticalement jusqu'à 10 lignes puis
+  scroll. Sessions persistées sous `data/nex_agent/sessions/` (voir
+  « Historique »). Le chat n'exécute **pas** le workflow global.
+- **Entrées `source_prompt` et `instructions`** (champs texte persistés dans le
+  nœud + sockets texte optionnels câblables) :
+  - `source_prompt` (label « Prompt à améliorer ») : prompt de départ transmis
+    au modèle comme contexte (`Prompt to improve:` dans le system prompt) ;
+  - `instructions` (label « Instructions ») : consignes complémentaires
+    ajoutées au system prompt (`Additional instructions:`), en plus des
+    instructions du profil (`text` / `ideogram46_json`), utilisées pour le chat
+    **et** le reformatage ;
+  - si une socket est câblée dans le graphe, sa valeur résolue prime sur le
+    champ (affichée en lecture seule avec mention « connecté au graphe ») ;
+    vides, elles laissent le system prompt strictement inchangé.
+- **Statistiques** : sous chaque réponse LLM (live et persistée) —
+  `durée H:m:s.ms · entrée N tok · sortie N tok · N.N tok/s`. Tokens issus du
+  `usage` provider (`ollama` : `prompt_eval_count`/`eval_count` ; OpenAI/
+  OpenCode/PolyStrata : `usage` SSE) ; si un provider omet les tokens de
+  sortie, estimation par chunks marquée `(estimé)` ; `tok/s` calculé sur la
+  fenêtre de génération post-TTFT (`total_s - ttft_s`, sinon `total_s`),
+  `—` si non mesurable. Stats persistées dans le message assistant de la
+  session (champ optionnel rétrocompatible).
+- **Historique** : fichiers JSON dans `data/nex_agent/sessions/` ; **50 sessions
+  max** (purge des plus anciennes par mtime), **20 messages max** par session ;
+  le sélecteur du header liste les sessions (provider/modèle + aperçu du
+  dernier message assistant, plus récentes d'abord) avec New session / Delete.
+  Aucun secret ; le `prompt` validé vit dans le nœud (workflow) et survit à la
+  purge de la session.
 - **Valider** : écrit le dernier message assistant dans le paramètre `prompt`
   du nœud (stocké dans le workflow) et ferme l'éditeur. La carte du nœud
   affiche le prompt validé, prêt pour le run.
@@ -167,11 +194,13 @@ catalogue console (`api.chat-completions` + tools).
   `key_present`, profils (aucune clé).
 - `GET /api/nex_agent/sessions`, `GET /api/nex_agent/session?id=…`,
   `POST /api/nex_agent/session/new|reset|delete`.
-- `POST /api/nex_agent/chat` (démarre un tour en tâche de fond),
-  `GET /api/nex_agent/poll?turn_id=…`, `POST /api/nex_agent/stop`.
+- `POST /api/nex_agent/chat` (démarre un tour en tâche de fond ; accepte
+  `source_prompt`/`instructions`), `GET /api/nex_agent/poll?turn_id=…` (état +
+  `stats` en fin de tour), `POST /api/nex_agent/stop`.
 - `POST /api/nex_agent/release` — libère les modèles Ollama / serveurs managés.
 - `POST /api/nex_agent/validate` — validation stricte (Pydantic-style) +
-  reformatage LLM unique si nécessaire ; aucune écriture côté serveur.
+  reformatage LLM unique si nécessaire (accepte `source_prompt`/`instructions`
+  pour composer le system prompt) ; aucune écriture côté serveur.
 
 ## Tests
 

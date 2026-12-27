@@ -1,7 +1,7 @@
 # TICKET-04 — Intégration runtime, documentation et validation IRL
 
 - PRD : PRD-008-nex-agent-ui-polish
-- Statut : à faire
+- Statut : en cours
 - Dépend de : TICKET-01, TICKET-02, TICKET-03
 - Dernière maj : 2026-12-27
 
@@ -58,13 +58,23 @@ des limites de sessions sans décision, outils agentiques.
 
 ## Critères d'acceptation
 
-- [ ] PRD parent validé et tickets vérifiés par l'utilisateur (date).
-- [ ] Runtime copié ; entrées/UI/stats opérationnels après restart/reload.
-- [ ] Smoke + IRL consignés ; streaming, Valider et sessions non régressés ;
-      migration/restauration des sessions existantes intacte.
-- [ ] Gates vertes (pack + cœur + JS) ; documentation et traces à jour.
+- [x] PRD parent validé et tickets vérifiés par l'utilisateur (2026-12-27).
+- [x] Runtime copié ; entrées/UI/stats opérationnels vérifiés en smoke headless (serveur test 8190).
+- [ ] IRL utilisateur consigné + ajustements ; clôture PRD.
+- [x] Gates vertes (pack 102/102 + cœur 168/168 + JS) ; documentation et traces à jour.
 - [ ] Validation IRL utilisateur ; commit `[PRD-008/TICKET-04]` ; clôture PRD.
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+Technique OK (2026-12-27, mode autonome) :
+- README nœud mis à jour (entrées `source_prompt`/`instructions`, bouton
+  Envoyer/Arrêter, textarea 3→10 lignes, stats, historique 50/20, routes).
+- Runtime recopié ; gates : pack 102/102, cœur 168/168, JS valide.
+- Smoke headless Firefox (serveur de test 8190, profil neuf) : entrées
+  persistées et transmises ; socket `source_prompt` câblée depuis un nœud
+  `text` → champ résolu/disabled + badge « connecté » ; bouton unique
+  send→stop→send + clic Arrêter (`Stopped.`) ; textarea rows=3, min 72px /
+  max 198px, `overflow:auto`, `resize:vertical` ; stats
+  `durée 0:00:06.102 · entrée 77 tok · sortie 482 tok · 128.8 tok/s`
+  conservées après fermeture/réouverture.
+- En attente : test/ajustements utilisateur avant clôture T04/PRD-008.

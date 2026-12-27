@@ -2,7 +2,7 @@
 
 - Référence : PRD-008
 - Nature : `feat` (destination : `docs/prds/`) — amélioration locale du fork
-- État : validé
+- État : en cours
 - Date d'ouverture : 2026-12-27
 - Validé par l'utilisateur le : 2026-12-27 (PRD + décisions §5 ; tickets à vérifier avant exécution)
 - Branche : aucune PR — implémentation locale directe sur `main` (précédent
@@ -193,13 +193,14 @@ sont retenues telles quelles).
 | T01 | [Entrées prompt à améliorer et instructions](tickets/TICKET-01-entrees-prompt-instructions.md) | — | validé |
 | T02 | [Bouton Envoyer/Arrêter et zone de saisie](tickets/TICKET-02-ui-bouton-saisie.md) | — | validé |
 | T03 | [Statistiques sous les messages LLM](tickets/TICKET-03-stats-messages.md) | — | validé |
-| T04 | [Intégration runtime, docs et validation IRL](tickets/TICKET-04-integration-irl.md) | T01–T03 | à faire |
+| T04 | [Intégration runtime, docs et validation IRL](tickets/TICKET-04-integration-irl.md) | T01–T03 | en cours (technique OK, IRL/ajustements utilisateur en attente) |
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
-- [ ] Tous les tickets validés (gate au vert, commit référencé).
-- [ ] Critères observables : entrées `source_prompt`/`instructions` éditables
+- [x] PRD validé par l'utilisateur avant l'exécution des tickets (2026-12-27).
+- [ ] Tous les tickets validés (T01–T03 validés ; T04 technique OK, attente
+      IRL/ajustements utilisateur).
+- [x] Critères observables : entrées `source_prompt`/`instructions` éditables
       (et câblables si décision #7) et injectées correctement dans le system
       prompt chat + reformatage ; bouton unique Envoyer/Arrêter à icône
       fonctionnel ; textarea 3→10 lignes/scroll ; stats affichées et persistées
@@ -211,4 +212,8 @@ sont retenues telles quelles).
 
 ## 7. Validation et clôture
 
-Non implémenté — PRD en `brouillon`.
+Exécution en mode autonomie (2026-12-27) : T01–T03 validés, T04 technique et
+documentation terminés (runtime copié, gates vertes, smoke headless : entrées
+liées/éditées, bouton unique Envoyer/Arrêter, textarea 3→10 lignes, stats
+affichées/persistées). **En attente du test/retour utilisateur et des
+ajustements avant clôture du PRD-008.**
