@@ -56,14 +56,26 @@ Faits observés (code actuel) :
 - **Prompts** : uniquement des fichiers `.md`, texte libre UTF-8 (Markdown
   éventuel, jamais vérifié : un `.md` sans syntaxe Markdown est du texte
   valide). Aucun front-matter, aucun en-tête obligatoire.
-- **Manifeste obligatoire et validé** : `prompts/manifest.toml`. C'est la
-  **source de vérité** des prompts et des entrées affichées dans l'UI
-  (profils de sortie sélectionnables, libellés, descriptions). Le manifeste
-  n'est pas surchargeable par l'utilisateur en v0 ; les overrides portent sur
-  les fichiers `.md` déclarés.
-- **Overrides utilisateur** : `data/nex_agent/prompts/<même chemin relatif>.md`
-  remplace le `.md` par défaut correspondant. Un fichier utilisateur non
-  déclaré par le manifeste est ignoré (pas de nouveau profil en v0).
+- **Un manifeste par racine, pas un par prompt** :
+  - défaut obligatoire : `custom_packs/nex/nex_agent/prompts/manifest.toml` ;
+  - utilisateur optionnel : `data/nex_agent/prompts/manifest.toml`.
+  Chaque manifeste est validé fail-fast et décrit les prompts de sa racine
+  (type, id, libellé, fichier `.md`, options de sortie structurée).
+- **Découverte** : le loader lit le manifeste défaut, puis le manifeste
+  utilisateur s'il existe ; les entrées sont fusionnées par **id** (une entrée
+  utilisateur de même id remplace l'entrée par défaut, une nouvelle id
+  s'ajoute). Les listes UI (outputs sélectionnables, libellés, descriptions)
+  sont dérivées du manifeste fusionné ; aucun fichier `.md` n'est découvert par
+  balayage sauvage : seuls les fichiers déclarés comptent.
+- **Overrides utilisateur** : pour un prompt déclaré par le manifeste défaut,
+  un simple `.md` utilisateur au même chemin relatif
+  (`data/nex_agent/prompts/<file>.md`) remplace son contenu sans recopier le
+  manifeste. Pour ajouter un nouveau prompt/output (ou changer ses
+  métadonnées/schema/validateur), l'utilisateur crée une entrée dans son
+  manifeste. Un fichier `.md` utilisateur non déclaré et sans entrée par défaut
+  correspondante est ignoré (signalé dans le diagnostic).
+- **Source de vérité UI** : manifeste fusionné validé ; les sorties
+  structurées y déclarent schéma + validateur.
 - **Validation structurelle uniquement** : chemin confiné, fichier `.md`
   existant, UTF-8, non vide, taille ≤ 256 Kio, placeholders autorisés déclarés
   dans le manifeste. Aucun contrôle de style, langue, titres ou « qualité » du
@@ -82,12 +94,17 @@ custom_packs/nex/nex_agent/prompts/
   tasks/cleanup.md             # prompt d'étape (nettoyage/finalisation LLM éventuel)
   schemas/ideogram46.schema.json
 
-data/nex_agent/prompts/        # overrides utilisateur (même arborescence, .md seuls)
-  system/agent.md
+data/nex_agent/prompts/        # racine utilisateur optionnelle
+  manifest.toml                # optionnel : ajouts/remplacements par id
+  system/agent.md              # override simple par même chemin relatif
   outputs/ideogram46_json.md
+  outputs/fibo2_vgl.md
+  schemas/fibo2_vgl.schema.json
 ```
 
 ### 2.3 Manifeste (structure proposée)
+
+Manifeste défaut (`custom_packs/nex/nex_agent/prompts/manifest.toml`) :
 
 ```toml
 version = 1
@@ -119,6 +136,22 @@ structured = true
 format = "json"
 schema = "schemas/ideogram46.schema.json"
 validator = "ideogram46_json"
+```
+
+Manifeste utilisateur optionnel (`data/nex_agent/prompts/manifest.toml`) :
+
+```toml
+version = 1
+
+# Exemple : ajouter un output ou remplacer les métadonnées d'un id existant
+[outputs.fibo2_vgl]
+label = "FIBO 2.0 / VGL"
+description = "Caption JSON FIBO 2.0"
+file = "outputs/fibo2_vgl.md"
+structured = true
+format = "json"
+schema = "schemas/fibo2_vgl.schema.json"
+validator = "fibo2_vgl"
 ```
 
 - `outputs` remplace les « profils » dans le manifeste/UI : un output ne porte
@@ -245,7 +278,7 @@ d'étape ne sont pas ajoutés à l'historique de session.
 | 3 | Nettoyage final | à trancher | Déterministe seul, LLM seul, ou hybride déterministe + LLM optionnel borné (proposition) ? | 2026-12-27 |
 | 4 | Actions par réponse | tranché (utilisateur) | Pied de chaque réponse assistant aligné à droite : **Copier** puis **Utiliser/Valider** ; suppression du bouton global. | 2026-12-27 |
 | 5 | Hiérarchie | tranché (utilisateur) | `socle agent` (toujours, overridable) → `instructions` utilisateur → instructions de sortie spécifiques → `source_prompt` (données) ; tâches repair/cleanup comme prompts d'étape ; conflits tranchés par le format/validateur. | 2026-12-27 |
-| 6 | Format prompts + manifeste | tranché (utilisateur) | Prompts `.md` texte libre (Markdown non vérifié) ; manifeste TOML obligatoire, validé, source de vérité UI ; overrides `.md` même arborescence ; erreur explicite si override invalide. | 2026-12-27 |
+| 6 | Format prompts + manifeste | tranché (utilisateur) | Prompts `.md` texte libre (Markdown non vérifié) ; un manifeste TOML par racine (défaut obligatoire + utilisateur optionnel), fusion par id, source de vérité UI ; override de contenu par même chemin relatif ; erreur explicite si invalide. | 2026-12-27 |
 | 7 | Sorties structurées | proposition | Manifeste : `structured = true`, `format = "json"`, `schema = "schemas/<id>.schema.json"`, `validator = "<id>"` ; schéma JSON Schema documenté + validateur déterministe Pydantic-style. | 2026-12-27 |
 | 8 | Déclencheur LLM nettoyage | proposition | Option par nœud/output (désactivée par défaut ?) ou bouton ; le LLM reçoit `tasks/cleanup.md`, sortie re-validée ; échec ⇒ rien d'écrit. | 2026-12-27 |
 | 9 | Copier | proposition | Copie le **contenu brut** de la réponse (sans reasoning/stats), même si non valide pour l'output. | 2026-12-27 |

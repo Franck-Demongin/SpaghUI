@@ -16,26 +16,33 @@ validé (source de vérité UI), avec overrides utilisateur `.md` dans
 
 ## Périmètre
 
-- `prompts/manifest.toml` : `version`, `[system] base`, `[tasks.repair]`,
-  `[tasks.cleanup]`, `[outputs.<id>]` (`label`, `description`, `file`,
-  `structured`, et pour les structures `format`, `schema`, `validator`),
-  `variables` autorisées par prompt ; identifiants inconnus/refs invalides ⇒
-  erreur fail-fast.
+- Manifeste par racine : défaut obligatoire
+  `custom_packs/nex/nex_agent/prompts/manifest.toml`, utilisateur optionnel
+  `data/nex_agent/prompts/manifest.toml` ; schéma `version`, `[system] base`,
+  `[tasks.repair]`, `[tasks.cleanup]`, `[outputs.<id>]` (`label`,
+  `description`, `file`, `structured`, et pour les structures `format`,
+  `schema`, `validator`), `variables` autorisées par prompt ; identifiants
+  inconnus/refs invalides ⇒ erreur fail-fast. Fusion par id : entrée
+  utilisateur même id remplace le défaut, nouvelle id s'ajoute.
 - Fichiers `.md` par défaut : `system/agent.md` (socle), `outputs/text.md`,
   `outputs/ideogram46_json.md`, `tasks/repair.md`, `tasks/cleanup.md` ;
   schémas JSON dans `prompts/schemas/` (`ideogram46.schema.json`).
 - Loader (`prompt_store.py` ou extension de `prompts.py`) : défauts + overrides
-  `data/nex_agent/prompts/<même chemin>.md`, priorité utilisateur > défaut,
-  chemins confinés, `.md` seuls, UTF-8, non vide, ≤ 256 Kio, placeholders
-  bornés aux `variables` déclarées, aucun contrôle Markdown/sémantique ;
-  relecture par mtime/à l'usage ; erreurs explicites (fichier + raison, pas de
-  repli silencieux) ; payload UI des outputs depuis le manifeste.
+  `data/nex_agent/prompts/<même chemin>.md` pour les prompts déclarés au
+  manifeste défaut, priorité utilisateur > défaut, chemins confinés, `.md`
+  seuls, UTF-8, non vide, ≤ 256 Kio, placeholders bornés aux `variables`
+  déclarées, aucun contrôle Markdown/sémantique ; manifeste utilisateur
+  optionnel fusionné par id (remplacement/ajout) ; fichiers `.md` non
+  déclarés ignorés avec diagnostic ; relecture par mtime/à l'usage ; erreurs
+  explicites (fichier + raison, pas de repli silencieux) ; payload UI des
+  outputs depuis le manifeste fusionné.
 - Remplacement des constantes en dur (`TEXT_SYSTEM`, `IDEOGRAM_SYSTEM`,
   `PROFILES`, gabarits de composition/réparation) ; `prompts.py` ne garde que
   logique/validation.
-- Tests sans GPU : chargement défauts, override, fichier absent/vide/non-UTF-8/
-  trop gros, traversée refusée, `.md` imposé, manifeste invalide, rechargement,
-  schéma/validateur cohérents sur fixtures.
+- Tests sans GPU : chargement défauts, override de contenu par chemin,
+  manifeste utilisateur (même id remplacé, nouvelle id ajoutée), fichier
+  absent/vide/non-UTF-8/trop gros, traversée refusée, `.md` imposé, manifeste
+  invalide, rechargement, schéma/validateur cohérents sur fixtures.
 
 Hors périmètre : hiérarchie complète (T02), nettoyage (T03), UI (T04),
 édition UI des prompts, nouveaux outputs.
@@ -56,8 +63,9 @@ Hors périmètre : hiérarchie complète (T02), nettoyage (T03), UI (T04),
 
 - [ ] PRD validé et tickets vérifiés (date).
 - [ ] Aucun prompt LLM codé en dur restant dans le Python du nœud.
-- [ ] Manifeste validé = source de vérité UI ; overrides `.md` prioritaires ;
-      aucun contrôle de contenu Markdown ; erreurs explicites sans repli.
+- [ ] Manifestes défaut + utilisateur fusionnés par id = source de vérité UI ;
+      overrides `.md` prioritaires ; fichiers non déclarés ignorés ; aucun
+      contrôle Markdown ; erreurs explicites sans repli.
 - [ ] Rechargement sans redémarrage ; tests sans GPU verts ; gates pack + cœur.
 - [ ] Traces : ticket, PRD, `STATUS.md` ; commit `[PRD-009/TICKET-01]`.
 
