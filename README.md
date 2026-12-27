@@ -1,4 +1,4 @@
-# SpaghUI · 0.1.9 dev
+# SpaghUI · 0.1.9-dev
 
 <img width="2536" height="1300" alt="image" src="https://github.com/user-attachments/assets/e92cda1c-8145-4840-b02e-17090445ad7e" />
 
@@ -8,8 +8,18 @@ workflows locally. TensorRT is optional.
 
 [Install on Windows](#install-on-windows) · [Install on Linux](#install-on-linux) · [Try an upscale workflow](#using-pytorch-upscale-models) · [Set up MCP Live](docs/MCP.md) · [Releases](https://github.com/orion4d/SpaghUI/releases)
 
-## New in 0.1.9
-Fast mode for Moss (speed gain greater than 2x)
+## New in 0.1.9-dev
+
+Follow `main` to try the development version. The latest stable release is
+[SpaghUI 0.1.8](https://github.com/orion4d/SpaghUI/releases/tag/0.1.8).
+
+- **[MOSS Fast](nodes/image_models/README.md#moss-image-with-ksampler)** is an
+  optional CUDA acceleration mode for MOSS-Image INT8 ConvRot checkpoints.
+  Enable it in **Load Diffusion Model**. It is off by default and saved with
+  the workflow. The same seed can produce slightly different details.
+- In one RTX 4060 Ti test, KSampler time dropped from **101.95 s to 42.68 s**
+  (2.39× faster) at 1152 × 896, 40 steps, Euler / Simple and CFG 3. This
+  measurement excludes initial model loading, prompt encoding and VAE decoding.
 
 ## New in 0.1.8
 

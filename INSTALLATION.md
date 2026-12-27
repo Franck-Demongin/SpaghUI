@@ -1,7 +1,8 @@
-# Installer SpaghUI 0.1.8 — Windows x64
+# Installer SpaghUI — Windows x64
 
-Un clone Git suit la branche `main` et permet de recevoir les nouveautés
-entre deux versions. Pour installer précisément la **0.1.8**, utiliser
+Un clone Git suit la branche `main`, actuellement en **0.1.9-dev**, et permet
+de recevoir les nouveautés entre deux versions. Pour installer la version
+stable **0.1.8**, utiliser
 [l’archive Windows x64](https://github.com/orion4d/SpaghUI/releases/tag/0.1.8).
 
 Pour mettre à jour une installation existante, ouvrir **Settings → Updates**.
