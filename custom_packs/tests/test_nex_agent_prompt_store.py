@@ -192,6 +192,41 @@ class PromptStoreTests(unittest.TestCase):
             with self.assertRaises(PromptStoreError):
                 PromptStore(default, Path(folder) / "user").bundle()
 
+
+    def test_default_system_prompts_are_english_with_user_language_rule(self):
+        bundle = PromptStore(DEFAULT_PROMPTS_ROOT, Path(tempfile.mkdtemp())).bundle()
+        self.assertIn("Language rules", bundle.system_base)
+        self.assertIn("language of their message", bundle.system_base)
+        self.assertIn("write the prompt itself in English", bundle.system_base)
+        self.assertIn("Output profile", bundle.outputs["text"].text)
+        self.assertIn("Output profile", bundle.outputs["ideogram46_json"].text)
+
+    def test_override_output_keeps_hierarchy_order(self):
+        with tempfile.TemporaryDirectory() as folder:
+            user = Path(folder)
+            (user / "outputs").mkdir()
+            (user / "outputs" / "text.md").write_text("CUSTOM OUTPUT LAYER", encoding="utf-8")
+            store = PromptStore(DEFAULT_PROMPTS_ROOT, user)
+            text = PR.compose_system_prompt(
+                "text", instructions="User layer.", source_prompt="Data layer.", store=store
+            )
+            base = store.bundle().system_base
+            self.assertTrue(text.startswith(base))
+            self.assertLess(text.index("User layer."), text.index("CUSTOM OUTPUT LAYER"))
+            self.assertLess(text.index("CUSTOM OUTPUT LAYER"), text.index("Data layer."))
+
+    def test_repair_task_externalized_with_schema_and_single_pass_values(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = PromptStore(DEFAULT_PROMPTS_ROOT, Path(folder))
+            text = PR.repair_prompt_text(
+                "ideogram46_json", "previous {{errors}}", "1 validation error", store=store
+            )
+            self.assertIn("ideogram46_json", text)
+            self.assertIn("1 validation error", text)
+            self.assertIn("high_level_description", text)
+            self.assertIn("previous {{errors}}", text)
+            self.assertNotIn("Unknown placeholder", text)
+
     def test_render_template_single_pass_does_not_expand_values(self):
         rendered = render_template(
             "A={{a}} B={{b}}", {"a": "{{b}}", "b": "value"}

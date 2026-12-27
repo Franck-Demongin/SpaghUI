@@ -1,7 +1,7 @@
 # TICKET-01 — Prompt store externalisé et overrides utilisateur
 
 - PRD : PRD-009-nex-agent-prompts-cleanup
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2026-12-27
 
@@ -75,4 +75,4 @@ Hors périmètre : hiérarchie complète (T02), nettoyage (T03), UI (T04),
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+Implémenté (`dc7461b`) : `prompt_store.py` + `prompts/` (manifeste, socle anglais, outputs, templates, tâche repair, schéma Ideogram) + overrides `.md`/manifeste utilisateur fusionnés par id, validation `jsonschema` du schéma au chargement, rechargement par mtime, tests `test_nex_agent_prompt_store.py`.

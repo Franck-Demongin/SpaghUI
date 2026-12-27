@@ -1,7 +1,7 @@
 # TICKET-02 — Hiérarchie et composition des instructions
 
 - PRD : PRD-009-nex-agent-prompts-cleanup
-- Statut : à faire
+- Statut : validé
 - Dépend de : TICKET-01
 - Dernière maj : 2026-12-27
 
@@ -62,4 +62,4 @@ Hors périmètre : nettoyage (T03), UI (T04), nouveaux outputs.
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+Implémenté avec T01 : composition `socle → instructions utilisateur → output → source` via templates externalisés, tâche repair séparée avec placeholders, tests d'ordre/conflits/override dans `test_nex_agent_prompt_store.py` et `test_nex_agent_routes.py`.
