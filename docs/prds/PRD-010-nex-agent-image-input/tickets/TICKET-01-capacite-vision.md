@@ -1,7 +1,7 @@
 # TICKET-01 — Capacité vision explicite des providers
 
 - PRD : PRD-010-nex-agent-image-input
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2026-12-27
 
@@ -60,4 +60,4 @@ Hors périmètre : transport d'images (T02), upload/sessions (T03), UI complète
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+Implémenté : `CapabilitiesSpec.vision` (défaut false, config provider/modèle), descripteurs `/providers`, badge UI `vision`, sondes Ollama (`/api/tags`), PolyStrata (`/props.modalities.vision`, `/health.images`, fallback profil `vision` + mmproj), OpenCode (catalogue `capabilities.vision`), `openai-chat` déclaratif ; `factory.vision_capable` ; tests ajoutés.

@@ -489,6 +489,7 @@ function renderBadges(state) {
     ["usage", caps.usage !== false],
     ["seed", Boolean(caps.seed)],
     ["temperature", caps.temperature !== false],
+    ["vision", Boolean(caps.vision)],
     ["thinking", Boolean(model?.thinking?.supported)],
     ["key", provider.key_required ? Boolean(provider.key_present) : null],
   ].filter(([, value]) => value !== null);

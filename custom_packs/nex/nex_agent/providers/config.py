@@ -19,7 +19,7 @@ ADAPTER_KINDS = ("openai-chat", "ollama-native", "polystrata", "opencode")
 DEFAULT_ADAPTER_KIND = "openai-chat"
 
 ESSENTIAL_CAPABILITIES = ("streaming", "tools", "usage")
-OPTIONAL_CAPABILITIES = ("seed", "temperature")
+OPTIONAL_CAPABILITIES = ("seed", "temperature", "vision")
 
 CLOUD_MODEL_SUFFIX = "cloud"
 OPENCODE_CONSOLE_MODELS_URL = "https://opencode.ai/console/api/v1/models"
@@ -70,6 +70,7 @@ class CapabilitiesSpec:
     usage: bool = True
     seed: bool = False
     temperature: bool = True
+    vision: bool = False
     thinking: ThinkingSpec | None = None
 
 
@@ -327,6 +328,7 @@ def _parse_capabilities(table: Any, context: str, *, base: CapabilitiesSpec | No
         "usage": base_spec.usage,
         "seed": base_spec.seed,
         "temperature": base_spec.temperature,
+        "vision": base_spec.vision,
     }
     thinking = base_spec.thinking
     for key, raw in table.items():
@@ -336,7 +338,8 @@ def _parse_capabilities(table: Any, context: str, *, base: CapabilitiesSpec | No
         values[key] = _expect_bool(raw, f"{context}.{key}")
     spec = CapabilitiesSpec(
         streaming=values["streaming"], tools=values["tools"], usage=values["usage"],
-        seed=values["seed"], temperature=values["temperature"], thinking=thinking,
+        seed=values["seed"], temperature=values["temperature"], vision=values["vision"],
+        thinking=thinking,
     )
     missing = [name for name in ESSENTIAL_CAPABILITIES if not getattr(spec, name)]
     if missing:

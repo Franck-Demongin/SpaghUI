@@ -300,6 +300,99 @@ class ChatStatsTests(unittest.TestCase):
         self.assertTrue(math.isnan(P.ChatStats(completion_tokens=3, total_s=None).completion_tokens_per_s))
         self.assertTrue(math.isnan(P.ChatStats(total_s=2.0).completion_tokens_per_s))
 
+
+class VisionCapabilityTests(unittest.TestCase):
+    def test_vision_config_default_false_and_override(self):
+        text = BASE_TOML + """
+[providers."local-openai".capabilities]
+vision = true
+
+[providers.ollama.models."qwen3:8b".capabilities]
+vision = true
+"""
+        with tempfile.TemporaryDirectory() as folder:
+            catalog = P.load_providers_config(_write_settings(Path(folder), text))
+        self.assertFalse(P.CapabilitiesSpec().vision)
+        self.assertTrue(catalog.get("local-openai").capabilities.vision)
+        self.assertTrue(P.resolve_capabilities(catalog.get("ollama"), "qwen3:8b").vision)
+        self.assertFalse(P.resolve_capabilities(catalog.get("ollama"), "other").vision)
+        descriptor = P.ModelDescriptor(
+            id="x", name="x", capabilities=P.CapabilitiesSpec(vision=True),
+            thinking=P.ThinkingSpec(), local=False,
+        )
+        self.assertTrue(descriptor.as_dict()["capabilities"]["vision"])
+
+    def test_ollama_inventory_and_probe_vision(self):
+        with tempfile.TemporaryDirectory() as folder:
+            catalog = P.load_providers_config(_write_settings(Path(folder), BASE_TOML))
+        fetch = mock.Mock(return_value={"models": [
+            {"name": "qwen3:8b", "capabilities": ["completion", "tools", "vision"]},
+            {"name": "plain:1", "capabilities": ["completion", "tools"]},
+        ]})
+        factory = P.ProviderFactory(catalog, env={}, probe_thinking_enabled=False, fetch_json=fetch)
+        models = {m.id: m for m in factory.list_models("ollama")}
+        self.assertTrue(models["qwen3:8b"].capabilities.vision)
+        self.assertFalse(models["plain:1"].capabilities.vision)
+        self.assertTrue(factory.vision_capable("ollama", "qwen3:8b"))
+        self.assertFalse(factory.vision_capable("ollama", "plain:1"))
+
+    def test_polystrata_probe_props_and_health_and_profile_fallback(self):
+        with tempfile.TemporaryDirectory() as folder:
+            catalog = P.load_providers_config(_write_settings(Path(folder), BASE_TOML))
+        def fetch(url, **kwargs):
+            if url.endswith("/props"):
+                return {"modalities": {"vision": True}}
+            return None
+        factory = P.ProviderFactory(catalog, env={}, probe_thinking_enabled=False, fetch_json=fetch)
+        self.assertTrue(factory.vision_capable("polystrata", "qwen4-test"))
+        def fetch_false(url, **kwargs):
+            if url.endswith("/props"):
+                return {"modalities": {"vision": False}}
+            return None
+        factory = P.ProviderFactory(catalog, env={}, probe_thinking_enabled=False, fetch_json=fetch_false)
+        self.assertFalse(factory.vision_capable("polystrata", "qwen4-test"))
+        def fetch_health(url, **kwargs):
+            if url.endswith("/health"):
+                return {"images": True}
+            return None
+        factory = P.ProviderFactory(catalog, env={}, probe_thinking_enabled=False, fetch_json=fetch_health)
+        self.assertTrue(factory.vision_capable("polystrata", "qwen4-test"))
+        # Offline managed profile fallback: vision section with an existing mmproj.
+        with tempfile.TemporaryDirectory() as d:
+            base = Path(d)
+            exe = base / "strata-vision"
+            exe.write_bytes(b"x")
+            mmproj = base / "mmproj.gguf"
+            mmproj.write_bytes(b"x")
+            profile = base / "strata-model.json"
+            profile.write_text(__import__("json").dumps({"vision": {"exe": str(exe), "mmproj": str(mmproj)}}), encoding="utf-8")
+            factory = P.ProviderFactory(catalog, env={}, probe_thinking_enabled=False, fetch_json=lambda *a, **k: None)
+            with mock.patch("custom_packs.nex.nex_agent.providers.resources.select_upstream_model", return_value=profile):
+                self.assertTrue(factory.vision_capable("polystrata", "qwen4-test"))
+
+    def test_opencode_catalogue_vision_and_explicit_openai(self):
+        with tempfile.TemporaryDirectory() as folder:
+            catalog = P.load_providers_config(_write_settings(Path(folder), BASE_TOML + """
+[providers."local-openai".capabilities]
+vision = true
+"""))
+        catalogue = {"opencode-go": {"models": {
+            "deepseek-test": {
+                "id": "deepseek-test", "name": "DeepSeek Test", "type": "chat",
+                "api": {"chat-completions": {}},
+                "capabilities": {"tools": {"supported": True}, "vision": {"supported": True}},
+            }
+        }}}
+        fetch = mock.Mock(return_value=catalogue)
+        factory = P.ProviderFactory(
+            catalog, env={"OPENCODE_API_KEY": "k"}, probe_thinking_enabled=False, fetch_json=fetch,
+        )
+        models = factory.list_models("opencode-go")
+        self.assertTrue(models[0].capabilities.vision)
+        self.assertTrue(factory.vision_capable("opencode-go", "deepseek-test"))
+        self.assertTrue(factory.vision_capable("local-openai", "local-model"))
+
+
 class FactoryTests(unittest.TestCase):
     def _catalog(self, text=BASE_TOML):
         with tempfile.TemporaryDirectory() as folder:

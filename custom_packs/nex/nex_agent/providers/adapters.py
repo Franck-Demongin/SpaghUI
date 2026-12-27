@@ -8,7 +8,7 @@ import time
 import urllib.parse
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, ClassVar
 
 from .client import send_events
@@ -93,6 +93,7 @@ class ModelDescriptor:
                 "usage": self.capabilities.usage,
                 "seed": self.capabilities.seed,
                 "temperature": self.capabilities.temperature,
+                "vision": self.capabilities.vision,
             },
         }
 
@@ -193,6 +194,15 @@ class ProviderAdapter(ABC):
     @abstractmethod
     def ensure_ready(self, spec: ProviderSpec, runtime: Any, *, desired_model: str | None, allow_model_switch: bool, ctx: AdapterContext) -> None:
         ...
+
+    def probe_vision(self, spec: ProviderSpec, model: str, ctx: AdapterContext) -> bool | None:
+        """Optional provider probe; None means fall back to declared capability."""
+        return None
+
+    def describe_vision(self, spec: ProviderSpec, model: str, ctx: AdapterContext) -> bool:
+        caps = resolve_capabilities(spec, model)
+        probed = self.probe_vision(spec, model, ctx)
+        return bool(caps.vision or probed) if probed is not None else bool(caps.vision)
 
     def release_competing_resources(self, spec: ProviderSpec, ctx: AdapterContext) -> None:
         return None
@@ -358,7 +368,8 @@ class OllamaNativeAdapter(OpenAIChatAdapter):
             )
             caps = CapabilitiesSpec(
                 streaming=base.streaming, tools=True, usage=base.usage,
-                seed=base.seed, temperature=base.temperature, thinking=thinking,
+                seed=base.seed, temperature=base.temperature,
+                vision=base.vision or ("vision" in caps_list), thinking=thinking,
             )
             if ident in seen:
                 continue
@@ -369,6 +380,24 @@ class OllamaNativeAdapter(OpenAIChatAdapter):
                 eligible_agent=eligible_agent(caps),
             ))
         return InventoryResult(models)
+
+    def probe_vision(self, spec, model, ctx):
+        url = spec.probe_url or derive_url(spec.base_url, "/api/tags") or ""
+        payload = ctx.request_json(url, token=ctx.token_for(spec), timeout=2.5)
+        entries = payload.get("models") if isinstance(payload, dict) else None
+        if not isinstance(entries, list):
+            return None
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            name = entry.get("name") or entry.get("model")
+            if name != model:
+                continue
+            caps = entry.get("capabilities")
+            if isinstance(caps, list):
+                return "vision" in caps
+            return None
+        return None
 
     def release_competing_resources(self, spec, ctx):
         ctx.release_local_models(spec)
@@ -398,6 +427,65 @@ class PolystrataAdapter(OpenAIChatAdapter):
         ),
     )
 
+    @staticmethod
+    def _profile_vision(entry):
+        config = entry.get("source_config") if isinstance(entry, dict) else None
+        if not isinstance(config, str) or not config:
+            return False
+        try:
+            import json
+            from pathlib import Path
+            data = json.loads(Path(config).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return False
+        vision = data.get("vision") if isinstance(data, dict) else None
+        if not isinstance(vision, dict):
+            return False
+        mmproj = vision.get("mmproj")
+        if not isinstance(mmproj, str) or not mmproj or not Path(mmproj).is_file():
+            return False
+        exe = vision.get("exe")
+        if isinstance(exe, str) and exe and not Path(exe).is_file():
+            return False
+        return True
+
+    def _probe_vision(self, spec, model, ctx):
+        token = None
+        try:
+            token = ctx.token_for(spec)
+        except Exception:
+            token = None
+        props_url = spec.capacity_url or derive_url(spec.base_url, "/props") or ""
+        payload = ctx.request_json(props_url, token=token, timeout=1.0)
+        if isinstance(payload, dict):
+            modalities = payload.get("modalities")
+            if isinstance(modalities, dict) and isinstance(modalities.get("vision"), bool):
+                return modalities["vision"]
+        health_url = spec.probe_url or derive_url(spec.base_url, "/health") or ""
+        health = ctx.request_json(health_url, token=token, timeout=1.0)
+        if isinstance(health, dict) and isinstance(health.get("images"), bool):
+            return health["images"]
+        return None
+
+    def probe_vision(self, spec, model, ctx):
+        return self._probe_vision(spec, model, ctx)
+
+    def describe_vision(self, spec, model, ctx):
+        probed = self._probe_vision(spec, model, ctx)
+        if probed is not None:
+            return probed
+        caps = resolve_capabilities(spec, model)
+        if caps.vision:
+            return True
+        if spec.directory:
+            try:
+                from .resources import select_upstream_model
+                config = select_upstream_model(spec.directory, model)
+                return self._profile_vision({"source_config": str(config)})
+            except Exception:
+                pass
+        return False
+
     def probe_thinking(self, spec, model, token=None, *, fetch=None, timeout=2.0):
         fetch_fn = fetch or (lambda url, **kw: request_json(url, token=token, timeout=timeout, **kw))
         url = spec.capacity_url or derive_url(spec.base_url, "/props") or ""
@@ -423,6 +511,12 @@ class PolystrataAdapter(OpenAIChatAdapter):
                     continue
                 seen.add(ident)
                 caps = resolve_capabilities(spec, ident)
+                vision = self._profile_vision(entry) or bool(caps.vision)
+                probed = self._probe_vision(spec, ident, ctx)
+                if probed is not None:
+                    vision = probed
+                if vision != caps.vision:
+                    caps = replace(caps, vision=vision)
                 models.append(ModelDescriptor(
                     id=ident, name=ident, capabilities=caps,
                     thinking=self.describe_thinking(spec, ident),
@@ -520,9 +614,11 @@ def _opencode_entry(entry: dict[str, Any]):
         return None
     temperature_raw = raw_caps.get("temperature")
     temperature = bool(temperature_raw) if temperature_raw is not None else False
+    vision_raw = raw_caps.get("vision")
+    vision = bool(vision_raw.get("supported") if isinstance(vision_raw, dict) else vision_raw)
     caps = CapabilitiesSpec(
         streaming=True, tools=True, usage=True, seed=False,
-        temperature=temperature, thinking=thinking_from_opencode_entry(entry),
+        temperature=temperature, vision=vision, thinking=thinking_from_opencode_entry(entry),
     )
     label = entry.get("name")
     name = str(label).strip() if isinstance(label, str) and label.strip() else ident.strip()
@@ -549,6 +645,21 @@ class OpencodeAdapter(OpenAIChatAdapter):
         models = provider.get("models") if isinstance(provider, dict) else None
         entry = models.get(model) if isinstance(models, dict) else None
         return thinking_from_opencode_entry(entry) if isinstance(entry, dict) else None
+
+    def probe_vision(self, spec, model, ctx):
+        payload = ctx.request_json(OPENCODE_CONSOLE_MODELS_URL, token=ctx.token_for(spec), timeout=1.5)
+        if not isinstance(payload, dict):
+            return None
+        provider = payload.get(_opencode_console_key(spec))
+        models = provider.get("models") if isinstance(provider, dict) else None
+        entry = models.get(model) if isinstance(models, dict) else None
+        if not isinstance(entry, dict):
+            return None
+        caps = entry.get("capabilities")
+        if not isinstance(caps, dict) or "vision" not in caps:
+            return None
+        raw = caps.get("vision")
+        return bool(raw.get("supported") if isinstance(raw, dict) else raw)
 
     def list_models(self, spec, ctx):
         token = ctx.token_for(spec)

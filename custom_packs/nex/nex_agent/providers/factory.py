@@ -282,6 +282,11 @@ class ProviderFactory:
         self._token_for(spec)
         return get_adapter(spec).describe_model(spec, model_id, self._adapter_ctx)
 
+    def vision_capable(self, provider_id: str, model_id: str) -> bool:
+        spec = self.catalog.get(provider_id)
+        self._token_for(spec)
+        return bool(get_adapter(spec).describe_vision(spec, model_id, self._adapter_ctx))
+
     def apply_thinking(self, session: Any, provider_id: str, model_id: str, *, thinking: bool | str | None = None) -> str | None:
         decision = self.thinking_decision_for(provider_id, model_id, thinking=thinking)
         if decision.degraded:
