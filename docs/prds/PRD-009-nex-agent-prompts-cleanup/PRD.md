@@ -12,8 +12,8 @@
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-009/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2026-12-27. Les
-> tickets restent `à faire` jusqu'à leur exécution.
+> **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2026-12-27, tous les
+> tickets exécutés et validés ; PRD terminé.
 
 ## 1. Contexte et objectif
 
@@ -299,11 +299,11 @@ l'historique de session. Il n'y a **pas** de prompt de nettoyage LLM.
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Prompt store externalisé + overrides](tickets/TICKET-01-prompt-store.md) | — | à faire |
-| T02 | [Hiérarchie et composition des instructions](tickets/TICKET-02-hierarchie-instructions.md) | T01 | à faire |
-| T03 | [Finalisation/nettoyage du prompt](tickets/TICKET-03-nettoyage-final.md) | T01, T02 | à faire |
-| T04 | [Actions Copier/Utiliser par réponse](tickets/TICKET-04-ui-actions-reponses.md) | T03 | à faire |
-| T05 | [Intégration runtime, docs et validation IRL](tickets/TICKET-05-integration-irl.md) | T01–T04 | à faire |
+| T01 | [Prompt store externalisé + overrides](tickets/TICKET-01-prompt-store.md) | — | validé |
+| T02 | [Hiérarchie et composition des instructions](tickets/TICKET-02-hierarchie-instructions.md) | T01 | validé |
+| T03 | [Finalisation/nettoyage du prompt](tickets/TICKET-03-nettoyage-final.md) | T01, T02 | validé |
+| T04 | [Actions Copier/Utiliser par réponse](tickets/TICKET-04-ui-actions-reponses.md) | T03 | validé |
+| T05 | [Intégration runtime, docs et validation IRL](tickets/TICKET-05-integration-irl.md) | T01–T04 | validé |
 
 ### Vérification finale du PRD
 
@@ -325,3 +325,6 @@ manifestes/overrides, hiérarchie, finalisation `jsonschema` déterministe,
 boutons Copier/Utiliser par réponse, modal de progression), runtime copié,
 gates vertes (121 tests pack, 168 tests cœur, JS OK, `check_install` CUDA OK),
 smoke headless OK, validation IRL utilisateur confirmée.
+Extension directe post-clôture (demande utilisateur) : output `fibo2_vgl` +
+schéma JSON permissif (`strict = false`), 6 tests dédiés (pack à 127 tests),
+brain mis à jour.
