@@ -1,6 +1,8 @@
 # Exemple de configuration nexAgent — copier vers data/nex_agent/settings.toml
+# Réutilisation directe possible : NEX_AGENT_SETTINGS=~/.config/ai-studio/settings.toml
 # Les secrets ne vont jamais ici : renseigner le NOM d'une variable d'env
-# (api_key_env), définie dans l'environnement ou dans .env à la racine.
+# (api_key_env), définie dans l'environnement, .env racine/data/nex_agent ou
+# ~/.config/ai-studio/.env.
 
 [providers]
 default = "ollama"

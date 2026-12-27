@@ -26,11 +26,20 @@ pour ouvrir la modale de chat.
 
 ## Configuration — `data/nex_agent/settings.toml`
 
-Fichier TOML éditable à la main (runtime ignoré par git ; chemin surchargeable
-par la variable d'environnement `NEX_AGENT_SETTINGS`). Voir
-[`settings.example.toml`](settings.example.toml). La section `[providers]` est
-obligatoire, validée **fail-fast** (clé inconnue, type invalide, `kind` hors
-allowlist, capacité essentielle absente ⇒ erreur explicite).
+Fichier TOML éditable à la main (runtime ignoré par git). Ordre de résolution :
+
+1. `NEX_AGENT_SETTINGS` (chemin explicite, variable d'environnement du processus) ;
+2. `data/nex_agent/settings.toml` (runtime local, copié depuis AI Studio ici) ;
+3. `~/.config/ai-studio/settings.toml` (ou `$XDG_CONFIG_HOME/ai-studio/settings.toml`)
+   si le fichier local est absent.
+
+On peut donc **réutiliser directement la config AI Studio** (`export
+NEX_AGENT_SETTINGS=~/.config/ai-studio/settings.toml`) ou recopier sa section
+`[providers]` dans `data/nex_agent/settings.toml` (les autres sections comme
+`[sandbox]` sont ignorées). Voir [`settings.example.toml`](settings.example.toml).
+La section `[providers]` est obligatoire, validée **fail-fast** (clé inconnue,
+type invalide, `kind` hors allowlist, capacité essentielle absente ⇒ erreur
+explicite).
 
 ```toml
 [providers]
@@ -69,11 +78,20 @@ Kinds disponibles dans le PoC : `openai-chat`, `ollama-native`, `polystrata`,
 
 ### Secrets
 
-Jamais dans `settings.toml` : référencer **le nom** d'une variable
-d'environnement via `api_key_env`. Lue depuis le processus puis le `.env` à la
-racine du projet (déjà ignoré par git). L'API ne renvoie qu'un booléen
-`key_present`, jamais la clé, et aucune clé n'est écrite dans les sessions, les
-workflows ou les logs.
+**Aucun secret n'est stocké dans le custom node** : `settings.toml` ne contient
+que le **nom** de la variable (`api_key_env`, ex. `OPENCODE_API_KEY`). La valeur
+est lue au runtime ; ordre de précédence (du plus fort au plus faible) :
+
+1. variables d'environnement du processus ;
+2. `NEX_AGENT_ENV_FILE` puis `AI_STUDIO_ENV_FILE` (fichier explicite) ;
+3. `.env` à la racine de SpaghUI ;
+4. `.env` dans `data/nex_agent/` ;
+5. `.env` voisin du fichier `NEX_AGENT_SETTINGS` ;
+6. `~/.config/ai-studio/.env` (ou `$XDG_CONFIG_HOME/ai-studio/.env`) — les
+   secrets AI Studio existants sont donc réutilisés tels quels.
+
+L'API ne renvoie qu'un booléen `key_present`, jamais la clé ; aucune clé n'est
+écrite dans les sessions (`data/nex_agent/sessions/`), les workflows ou les logs.
 
 ### Capacités et modèles
 

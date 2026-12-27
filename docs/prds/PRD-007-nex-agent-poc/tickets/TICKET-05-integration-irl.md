@@ -78,6 +78,16 @@ performance long, téléchargement de modèle.
 
 ## Notes / décisions
 
+Réutilisation config AI Studio (2026-12-27, retour test IRL) : `data/nex_agent/
+settings.toml` reprend désormais la section `[providers]` d'AI Studio (ollama,
+polystrata, polystrata-4, opencode-go) ; le chargeur `.env` lit aussi
+`~/.config/ai-studio/.env` (précédence process > explicite > `.env` racine >
+`data/nex_agent/.env` > voisin `NEX_AGENT_SETTINGS` > AI Studio) ; chemin de
+settings avec repli sur `~/.config/ai-studio/settings.toml` si le fichier local
+est absent. Vérifié : `opencode-go` `key_present=True`, 21 modèles ; polystrata
+2 modèles ; 87 tests pack OK ; aucune clé dans le payload. Redémarrage SpaghUI
+requis pour charger le nouveau code env/config du pack.
+
 Bug UI corrigé (2026-12-27, test IRL) : le chat affichait « Sending… » sans
 réponse alors que le serveur avait répondu et persisté la session. Cause :
 `send()` appelait `context.setParams(...)` avant le POST, ce qui déclenchait un

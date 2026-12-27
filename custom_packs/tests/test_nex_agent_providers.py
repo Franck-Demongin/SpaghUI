@@ -169,6 +169,87 @@ class ThinkingTests(unittest.TestCase):
         self.assertEqual(poly_thinking.default, "high")
 
 
+class EnvAndSettingsPathTests(unittest.TestCase):
+    def _write(self, path: Path, text: str):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def test_env_precedence_chain_including_ai_studio(self):
+        from custom_packs.nex.nex_agent.providers import env as env_module
+        import os as _os
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            project = root / "project"
+            xdg = root / "xdg"
+            explicit = root / "explicit.env"
+            custom_settings = root / "custom" / "settings.toml"
+            custom_settings.parent.mkdir(parents=True)
+            custom_settings.write_text("", encoding="utf-8")
+            self._write(xdg / "ai-studio" / ".env", "KEY=ai\nAI_ONLY=1\n")
+            self._write(custom_settings.parent / ".env", "KEY=sibling\nSIBLING_ONLY=1\n")
+            self._write(project / "data" / "nex_agent" / ".env", "KEY=data\nDATA_ONLY=1\n")
+            self._write(project / ".env", "KEY=project\nPROJ_ONLY=1\n")
+            self._write(explicit, "KEY=explicit\nEXP_ONLY=1\n")
+            base_env = {"HOME": str(root), "XDG_CONFIG_HOME": str(xdg)}
+
+            def load(extra):
+                with mock.patch.object(env_module, "PROJECT_ROOT", project), \
+                        mock.patch.dict(_os.environ, {**base_env, **extra}, clear=True):
+                    return env_module.load_env()
+
+            merged = load({"NEX_AGENT_ENV_FILE": str(explicit),
+                           "NEX_AGENT_SETTINGS": str(custom_settings)})
+            self.assertEqual(merged["KEY"], "explicit")
+            for key in ("AI_ONLY", "SIBLING_ONLY", "DATA_ONLY", "PROJ_ONLY", "EXP_ONLY"):
+                self.assertEqual(merged[key], "1")
+            merged = load({"NEX_AGENT_SETTINGS": str(custom_settings)})
+            self.assertEqual(merged["KEY"], "project")
+            self.assertEqual(merged["SIBLING_ONLY"], "1")
+            (project / ".env").unlink()
+            self.assertEqual(load({"NEX_AGENT_SETTINGS": str(custom_settings)})["KEY"], "data")
+            (project / "data" / "nex_agent" / ".env").unlink()
+            self.assertEqual(load({"NEX_AGENT_SETTINGS": str(custom_settings)})["KEY"], "sibling")
+            (custom_settings.parent / ".env").unlink()
+            self.assertEqual(load({})["KEY"], "ai")
+            merged = load({"KEY": "process", "NEX_AGENT_ENV_FILE": str(explicit)})
+            self.assertEqual(merged["KEY"], "process")
+
+    def test_ai_studio_env_file_variable_used_as_explicit_fallback(self):
+        from custom_packs.nex.nex_agent.providers import env as env_module
+        import os as _os
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            explicit = root / "studio.env"
+            self._write(explicit, "KEY=studio\n")
+            with mock.patch.object(env_module, "PROJECT_ROOT", root / "project"), \
+                    mock.patch.dict(_os.environ, {"HOME": str(root), "XDG_CONFIG_HOME": str(root / "xdg"),
+                                                  "AI_STUDIO_ENV_FILE": str(explicit)}, clear=True):
+                self.assertEqual(env_module.load_env()["KEY"], "studio")
+
+    def test_default_settings_path_fallbacks(self):
+        from custom_packs.nex.nex_agent.providers import config as config_module
+        import os as _os
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            project = root / "project"
+            xdg = root / "xdg"
+            ai_settings = xdg / "ai-studio" / "settings.toml"
+            self._write(ai_settings, "[providers]\n[providers.a]\nkind=\"ollama-native\"\n")
+            with mock.patch.object(config_module, "PROJECT_ROOT", project), \
+                    mock.patch.dict(_os.environ, {"HOME": str(root), "XDG_CONFIG_HOME": str(xdg)}, clear=True):
+                self.assertEqual(config_module.default_settings_path(), ai_settings)
+                local = project / "data" / "nex_agent" / "settings.toml"
+                self._write(local, "")
+                self.assertEqual(config_module.default_settings_path(), local)
+                override = root / "override.toml"
+                with mock.patch.dict(_os.environ, {"HOME": str(root), "XDG_CONFIG_HOME": str(xdg),
+                                                   "NEX_AGENT_SETTINGS": str(override)}, clear=True):
+                    self.assertEqual(config_module.default_settings_path(), override)
+
+
 class FactoryTests(unittest.TestCase):
     def _catalog(self, text=BASE_TOML):
         with tempfile.TemporaryDirectory() as folder:

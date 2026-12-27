@@ -185,11 +185,24 @@ def resolve_local(provider: ProviderSpec, model: str) -> bool:
     return True
 
 
+def _ai_studio_settings_path() -> Path:
+    raw = os.environ.get("XDG_CONFIG_HOME", "").strip()
+    base = Path(raw).expanduser() if raw else Path.home() / ".config"
+    return base / "ai-studio" / "settings.toml"
+
+
 def default_settings_path() -> Path:
+    """Runtime settings path: env override, data/nex_agent, else AI Studio."""
     override = os.environ.get(SETTINGS_ENV_VAR, "").strip()
     if override:
         return Path(override).expanduser()
-    return PROJECT_ROOT / DEFAULT_SETTINGS_RELATIVE
+    local = PROJECT_ROOT / DEFAULT_SETTINGS_RELATIVE
+    if local.is_file():
+        return local
+    ai_studio = _ai_studio_settings_path()
+    if ai_studio.is_file():
+        return ai_studio
+    return local
 
 
 def settings_example() -> str:
