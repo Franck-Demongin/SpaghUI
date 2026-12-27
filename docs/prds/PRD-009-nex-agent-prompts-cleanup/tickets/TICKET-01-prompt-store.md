@@ -21,12 +21,13 @@ validé (source de vérité UI), avec overrides utilisateur `.md` dans
   `data/nex_agent/prompts/manifest.toml` ; schéma `version`, `[system] base`,
   `[tasks.repair]`, `[tasks.cleanup]`, `[outputs.<id>]` (`label`,
   `description`, `file`, `structured`, et pour les structures `format`,
-  `schema`, `validator`), `variables` autorisées par prompt ; identifiants
+  `schema`), `variables` autorisées par prompt ; identifiants
   inconnus/refs invalides ⇒ erreur fail-fast. Fusion par id : entrée
   utilisateur même id remplace le défaut, nouvelle id s'ajoute.
 - Fichiers `.md` par défaut : `system/agent.md` (socle), `outputs/text.md`,
   `outputs/ideogram46_json.md`, `tasks/repair.md`, `tasks/cleanup.md` ;
-  schémas JSON dans `prompts/schemas/` (`ideogram46.schema.json`).
+  schémas JSON externes dans `prompts/schemas/` (`ideogram46.schema.json`),
+  validés au chargement avec `jsonschema` (`Draft202012Validator.check_schema`).
 - Loader (`prompt_store.py` ou extension de `prompts.py`) : défauts + overrides
   `data/nex_agent/prompts/<même chemin>.md` pour les prompts déclarés au
   manifeste défaut, priorité utilisateur > défaut, chemins confinés, `.md`
@@ -42,7 +43,7 @@ validé (source de vérité UI), avec overrides utilisateur `.md` dans
 - Tests sans GPU : chargement défauts, override de contenu par chemin,
   manifeste utilisateur (même id remplacé, nouvelle id ajoutée), fichier
   absent/vide/non-UTF-8/trop gros, traversée refusée, `.md` imposé, manifeste
-  invalide, rechargement, schéma/validateur cohérents sur fixtures.
+  invalide, rechargement, validation JSON Schema et erreurs Pydantic-style.
 
 Hors périmètre : hiérarchie complète (T02), nettoyage (T03), UI (T04),
 édition UI des prompts, nouveaux outputs.

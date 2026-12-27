@@ -60,7 +60,8 @@ Faits observés (code actuel) :
   - défaut obligatoire : `custom_packs/nex/nex_agent/prompts/manifest.toml` ;
   - utilisateur optionnel : `data/nex_agent/prompts/manifest.toml`.
   Chaque manifeste est validé fail-fast et décrit les prompts de sa racine
-  (type, id, libellé, fichier `.md`, options de sortie structurée).
+  (type, id, libellé, fichier `.md`, options de sortie structurée et chemin du
+  schéma externe éventuel).
 - **Découverte** : le loader lit le manifeste défaut, puis le manifeste
   utilisateur s'il existe ; les entrées sont fusionnées par **id** (une entrée
   utilisateur de même id remplace l'entrée par défaut, une nouvelle id
@@ -135,7 +136,6 @@ file = "outputs/ideogram46_json.md"
 structured = true
 format = "json"
 schema = "schemas/ideogram46.schema.json"
-validator = "ideogram46_json"
 ```
 
 Manifeste utilisateur optionnel (`data/nex_agent/prompts/manifest.toml`) :
@@ -151,19 +151,26 @@ file = "outputs/fibo2_vgl.md"
 structured = true
 format = "json"
 schema = "schemas/fibo2_vgl.schema.json"
-validator = "fibo2_vgl"
 ```
 
 - `outputs` remplace les « profils » dans le manifeste/UI : un output ne porte
   **que** les instructions spécifiques au format/modèle, jamais le socle.
 - Un format structuré est **explicitement identifié** (`structured = true`,
-  `format = "json"`), avec son schéma JSON (`schema = "schemas/<id>.schema.json"`)
-  et son validateur déterministe (`validator = "<id>"`) enregistré dans le
-  pack. Le schéma est le contrat normatif (sous-ensemble JSON Schema Draft
-  2020-12 : types, `required`, `properties`, `additionalProperties`, `items`,
-  `enum`/`const`, bornes de longueur/liste, conditions `if/then`/`oneOf` si
-  nécessaire) ; le validateur produit les erreurs Pydantic-style et la
-  normalisation. Les tests alignent schéma et validateur sur des fixtures.
+  `format = "json"`) et **pointe vers un fichier de schéma séparé**
+  (`schema = "schemas/<id>.schema.json"`) : le manifeste reste un sommaire
+  lisible, jamais un gros schéma inline.
+- Le schéma est un JSON Schema Draft 2020-12 complet (fichier `.schema.json`
+  dans `prompts/schemas/`, overridable/ajoutable dans la racine utilisateur),
+  validé au chargement (`Draft202012Validator.check_schema`). La validation
+  utilise `jsonschema` (déjà dépendance de l'app : 4.26.0, avec Pydantic
+  2.14.4 également présent) et formate les erreurs en style Pydantic. Types,
+  champs requis/optionnels, propriétés, `additionalProperties`, `items`,
+  `enum`/`const`, bornes, `if/then`/`oneOf` sont supportés par le schéma.
+- `pydantic` reste une option interne si une normalisation ou des règles
+  croisées procédurales le justifient, mais le schéma externe JSON reste la
+  source de vérité : pas de modèle Python obligatoire par output, et un
+  utilisateur peut ajouter un output structuré avec seulement un `.md`, un
+  `.schema.json` et une entrée de manifeste.
 - FIBO 2.0/VGL est un futur output structuré (schéma séparé, backlog) — pas
   implémenté dans ce PRD.
 
@@ -279,7 +286,7 @@ d'étape ne sont pas ajoutés à l'historique de session.
 | 4 | Actions par réponse | tranché (utilisateur) | Pied de chaque réponse assistant aligné à droite : **Copier** puis **Utiliser/Valider** ; suppression du bouton global. | 2026-12-27 |
 | 5 | Hiérarchie | tranché (utilisateur) | `socle agent` (toujours, overridable) → `instructions` utilisateur → instructions de sortie spécifiques → `source_prompt` (données) ; tâches repair/cleanup comme prompts d'étape ; conflits tranchés par le format/validateur. | 2026-12-27 |
 | 6 | Format prompts + manifeste | tranché (utilisateur) | Prompts `.md` texte libre (Markdown non vérifié) ; un manifeste TOML par racine (défaut obligatoire + utilisateur optionnel), fusion par id, source de vérité UI ; override de contenu par même chemin relatif ; erreur explicite si invalide. | 2026-12-27 |
-| 7 | Sorties structurées | proposition | Manifeste : `structured = true`, `format = "json"`, `schema = "schemas/<id>.schema.json"`, `validator = "<id>"` ; schéma JSON Schema documenté + validateur déterministe Pydantic-style. | 2026-12-27 |
+| 7 | Sorties structurées | proposition | Manifeste : `structured = true`, `format = "json"`, `schema = "schemas/<id>.schema.json"` ; fichier JSON Schema externe validé au chargement et vérifié par `jsonschema` (déjà présent), erreurs formatées Pydantic-style ; Pydantic optionnel pour règles procédurales, pas de modèle obligatoire. | 2026-12-27 |
 | 8 | Déclencheur LLM nettoyage | proposition | Option par nœud/output (désactivée par défaut ?) ou bouton ; le LLM reçoit `tasks/cleanup.md`, sortie re-validée ; échec ⇒ rien d'écrit. | 2026-12-27 |
 | 9 | Copier | proposition | Copie le **contenu brut** de la réponse (sans reasoning/stats), même si non valide pour l'output. | 2026-12-27 |
 | 10 | Branche | proposition | Implémentation locale directe sur `main`, commits `[PRD-009/TICKET-NN]`. | 2026-12-27 |
