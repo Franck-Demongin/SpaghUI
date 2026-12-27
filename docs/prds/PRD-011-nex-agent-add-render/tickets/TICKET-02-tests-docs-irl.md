@@ -1,7 +1,7 @@
 # TICKET-02 — Tests, documentation, runtime et validation IRL
 
 - PRD : PRD-011-nex-agent-add-render
-- Statut : en cours
+- Statut : validé
 - Dépend de : TICKET-01
 - Dernière maj : 2026-12-27
 
@@ -37,13 +37,13 @@ Hors périmètre : modifications cœur, nouveau backend, capture `save_image`.
 
 ## Critères d'acceptation
 
-- [ ] PRD validé et tickets vérifiés (date).
-- [ ] Tests/gates verts ; docs/runtime à jour.
-- [ ] IRL utilisateur : lancer un workflow, ouvrir nexAgent, cliquer
+- [x] PRD validé et tickets vérifiés (date).
+- [x] Tests/gates verts ; docs/runtime à jour.
+- [x] IRL utilisateur : lancer un workflow, ouvrir nexAgent, cliquer
       « Ajouter le rendu », vérifier vignette/envoi/historique ; cas sans rendu
       et autre onglet.
-- [ ] Commit `[PRD-011/TICKET-02]` et clôture PRD.
+- [x] Commit `[PRD-011/TICKET-02]` et clôture PRD.
 
 ## Notes / décisions
 
-Tests statiques/JS et docs/CHANGELOG/README/STATUS faits, runtime JS copié ; gates vertes (147 tests pack, 168 tests cœur, JS OK, `check_install.py --mode cuda --require-cuda` OK). Reste smoke headless + validation IRL utilisateur (serveur géré par l'utilisateur).
+Tests statiques/JS et docs/CHANGELOG/README/STATUS faits, runtime JS copié ; gates vertes (147 tests pack, 168 tests cœur, JS OK, `check_install.py --mode cuda --require-cuda` OK). Validation IRL utilisateur confirmée le 2026-12-27 (« ça marche très bien ») ; T02/PRD-011 clôturés.

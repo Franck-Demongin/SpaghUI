@@ -28,7 +28,7 @@ de nature `process` (méthode, outillage, harness, skills, brain) vivent dans
 | PRD-008 | `nexAgent` : entrées prompt/instructions, polish UI et statistiques | feat | terminé, validé IRL (2026-12-27) | 2026-12-27 |
 | PRD-009 | `nexAgent` : prompts externalisés, hiérarchie des instructions et finalisation | feat | terminé | 2026-12-27 |
 | PRD-010 | `nexAgent` : ingestion d'images (sélecteur éditeur + capacité vision) | feat | terminé | 2026-12-27 |
-| PRD-011 | `nexAgent` : bouton « Ajouter le rendu » (dernier résultat image du workflow) | feat | en cours | 2026-12-27 |
+| PRD-011 | `nexAgent` : bouton « Ajouter le rendu » (dernier résultat image du workflow) | feat | terminé | 2026-12-27 |
 
 <!-- Une ligne par PRD au lancement, état tenu à jour (brouillon / validé /
      en cours / terminé / mergé). Le détail des tickets reste dans le dossier. -->

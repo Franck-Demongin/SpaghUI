@@ -2,7 +2,7 @@
 
 - Référence : PRD-011
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : validé
+- État : terminé
 - Date d'ouverture : 2026-12-27
 - Validé par l'utilisateur le : 2026-12-27
 - Branche : aucune PR — implémentation locale directe sur `main` (précédent
@@ -12,8 +12,8 @@
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-011/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2026-12-27. Les
-> tickets restent `à faire` jusqu'à leur exécution.
+> **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2026-12-27, tous les
+> tickets exécutés et validés ; PRD terminé.
 
 ## 1. Contexte et objectif
 
@@ -124,23 +124,26 @@ Faits observés dans le cœur SpaghUI (aucune modification du cœur prévue) :
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Bouton « Ajouter le rendu » et ajout comme pièce jointe](tickets/TICKET-01-bouton-rendu.md) | — | à faire |
-| T02 | [Tests, documentation, runtime et validation IRL](tickets/TICKET-02-tests-docs-irl.md) | T01 | à faire |
+| T01 | [Bouton « Ajouter le rendu » et ajout comme pièce jointe](tickets/TICKET-01-bouton-rendu.md) | — | validé |
+| T02 | [Tests, documentation, runtime et validation IRL](tickets/TICKET-02-tests-docs-irl.md) | T01 | validé |
 
 ### Vérification finale du PRD
 
 - [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2026-12-27).
-- [ ] Bouton « Ajouter le rendu » à côté de « Ajouter une image », inactif sans
+- [x] Bouton « Ajouter le rendu » à côté de « Ajouter une image », inactif sans
       rendu, actif avec preview/viewer du dernier run de l'onglet actif
       (implémenté, à valider en smoke/IRL).
 - [x] Clic : asset créé, vignette ajoutée, retrait possible, envoi avec message
       et historique multi-tour, limite 4/vision respectées (implémenté + test
       statique ; smoke/IRL à faire).
-- [ ] Aucun rendu d'un autre onglet ; aucun crash si preview absente/expirée ;
+- [x] Aucun rendu d'un autre onglet ; aucun crash si preview absente/expirée ;
       tests JS/headless/gates verts ; docs/runtime à jour ; IRL validé.
 
 ## 6. Validation et clôture
 
-Validé le 2026-12-27 — T01 implémenté, T02 tests/docs/runtime faits ; smoke
-headless + validation IRL utilisateur en attente (serveur géré par
-l'utilisateur).
+Validé et terminé le 2026-12-27 : T01–T02 livrés (bouton « Ajouter le rendu »
+à côté de « Ajouter une image », détection preview/viewer du dernier run de
+l'onglet actif, polling modale, upload asset et pièce jointe comme une image
+normale, déduplication/limite/vision partagées), gates vertes (147 tests pack,
+168 tests cœur, JS, check_install CUDA), validation IRL utilisateur confirmée.
+Aucun backend/cœur modifié ; serveur non géré par l'agent.

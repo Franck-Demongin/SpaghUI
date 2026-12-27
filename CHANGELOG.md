@@ -14,8 +14,7 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   ouverte). Le clic importe le rendu dans `data/assets` et l'ajoute aux pièces
   jointes (`rendu.png`/`rendu-<n>.png`, déduplication, limite 4 et vision
   partagées) comme une image sélectionnée ; aucun backend/cœur modifié.
-  Tests statiques/JS ; runtime à recopier, redémarrage/reload à la charge de
-  l'utilisateur.
+  Tests statiques/JS ; runtime recopié ; validé IRL 2026-12-27.
 
 - **`nexAgent` — images jointes et capacité vision (PRD-010)** : sélecteur
   d'images dans l'éditeur (bouton « + Ajouter une image » sous le champ de
