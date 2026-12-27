@@ -1,58 +1,67 @@
-# TICKET-03 — Finalisation/nettoyage du prompt
+# TICKET-03 — Finalisation/nettoyage déterministe du prompt
 
 - PRD : PRD-009-nex-agent-prompts-cleanup
 - Statut : à faire
 - Dépend de : TICKET-01, TICKET-02
 - Dernière maj : 2026-12-27
 
-> **Prérequis (C-003)** : ne pas exécuter avant validation du PRD-009.
+> **Prérequis (C-003)** : PRD-009 validé le 2026-12-27.
 
 ## Objectif (atomique)
 
-La sélection d'une réponse produit un prompt final nettoyé/validé (déterministe
-toujours, LLM optionnel borné si activé) avant écriture dans `prompt`.
+La sélection d'une réponse produit un prompt final par nettoyage **100 %
+déterministe** et validation `jsonschema` (aucun appel LLM de nettoyage) avant
+écriture dans `prompt`.
 
 ## Périmètre
 
-- Nettoyeur déterministe : trim, retrait fences/guillemets/préfixes méta
-  usuels, normalisation fins de ligne/espaces en préservant la mise en forme,
-  extraction + validation JSON des profils structurés ; erreurs Pydantic-style.
-- Étape LLM optionnelle (selon décision §5) : appel borné au provider/modèle
-  déjà chargé avec prompt de nettoyage externalisé, une tentative, non
-  persisté dans l'historique, puis re-validation déterministe ; aucune
-  écriture si échec.
+- Nettoyeur déterministe : trim, retrait d'un fence/guillemets englobants,
+  normalisation des fins de ligne/espaces en préservant la mise en forme,
+  extraction du premier objet JSON complet pour les outputs structurés ;
+  aucune invention de contenu.
+- Validation par `jsonschema` avec le schéma externe déclaré au manifeste ;
+  erreurs formatées style Pydantic pour l'UI ; `strict = true` (Ideogram 4.6)
+  bloque l'écriture en cas d'échec, `strict = false` renvoie des diagnostics
+  non bloquants et le texte nettoyé reste utilisable ; comportement existant
+  de réparation LLM après échec conservé (prompt `tasks/repair.md`), hors
+  nettoyage.
 - Route/API de finalisation (ex. `/api/nex_agent/finalize` ou extension de
-  `/validate`) prenant la réponse choisie + profil + entrées ; remplace le
-  flux « dernier message » pour l'écriture de `prompt`.
+  `/validate`) prenant la réponse **arbitraire** choisie + output + entrées ;
+  remplace le flux « dernier message » pour l'écriture de `prompt` ; réponse
+  `{ok, prompt, warnings?, errors?, repaired}`.
+- Suppression/remplacement du validateur Ideogram codé en dur (`validate_ideogram46`)
+  par le schéma JSON + `jsonschema` ; aucun import Pydantic.
 - Tests : nettoyage déterministe (fences, labels, espaces, JSON, cas
-  invalides), LLM mocké (succès/échec/désactivé), garanties de non-écriture,
-  non-régression reformatage existant.
+  invalides), schéma Ideogram valide/invalide/erreurs, `strict` vrai/faux,
+  réparation LLM mockée conservée, garanties de non-écriture, réponse
+  arbitraire.
 
-Hors périmètre : UI par message (T04), modification du validateur Pydantic
-lui-même, nouveaux profils.
+Hors périmètre : nettoyage LLM (backlog, réévaluation ultérieure), UI par
+message (T04), nouveaux outputs structurés, Pydantic.
 
 ## Plan d'attaque
 
-- Faits : `validate_prompt` + reformatage LLM existent ; `lastAssistantText`
-  choisit la dernière réponse côté UI ; `repair_prompt` fait déjà un appel LLM
-  borné re-validé.
+- Faits : `validate_prompt` + `validate_ideogram46` + réparation LLM existent ;
+  l'UI utilise `lastAssistantText` et `/validate` ; `jsonschema` 4.26.0 est
+  déjà dépendance de l'app.
 - Étapes :
-  1. Spécifier/implémenter le nettoyeur déterministe (fonctions pures,
-     testables).
-  2. Ajouter l'étape LLM optionnelle sur le même modèle/provider, prompt
-     externalisé, garde-fous budget.
-  3. Exposer le flux de finalisation pour une réponse arbitraire ; retour
-     `{ok, prompt, cleaned_by, errors}`.
+  1. Écrire `schemas/ideogram46.schema.json` + validation au chargement.
+  2. Implémenter le nettoyeur déterministe et le validateur générique
+     `jsonschema` avec formatage Pydantic-style.
+  3. Exposer le flux de finalisation pour une réponse arbitraire ; brancher
+     `strict` et conserver la réparation bornée.
   4. Tests et documentation.
-- Vérification prévue : `unittest` pack, tests cas réels/mockés.
+- Vérification prévue : `unittest` pack, cas réels/mockés.
 
 ## Critères d'acceptation
 
 - [ ] PRD validé et tickets vérifiés (date).
-- [ ] Nettoyage déterministe toujours appliqué et testé.
-- [ ] Étape LLM optionnelle bornée et re-validée (si décision validée) ;
-      aucune écriture silencieuse en cas d'échec.
-- [ ] API de finalisation prête pour une réponse arbitraire ; tests verts.
+- [ ] Nettoyage 100 % déterministe appliqué et testé ; aucun appel LLM de
+      nettoyage.
+- [ ] Validation schéma via `jsonschema` uniquement (aucun Pydantic) ;
+      `strict` respecté ; réparation LLM existante non régressée.
+- [ ] API de finalisation prête pour une réponse arbitraire ; aucune écriture
+      silencieuse en cas d'échec bloquant ; tests verts.
 - [ ] Traces : ticket, PRD, `STATUS.md` ; commit `[PRD-009/TICKET-03]`.
 
 ## Notes / décisions

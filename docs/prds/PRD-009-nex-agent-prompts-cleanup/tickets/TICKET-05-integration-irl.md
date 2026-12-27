@@ -19,12 +19,12 @@ est copié dans le runtime, documenté et validé par smoke/IRL avant clôture.
   redémarrage SpaghUI + reload page.
 - Documentation : `custom_packs/nex/nex_agent/README.md` (structure
   `prompts/`, overrides, manifeste, placeholders, hiérarchie, nettoyage
-  déterministe/LLM, boutons Copier/Utiliser par réponse), READMEs pack,
+  déterministe, `jsonschema`, boutons Copier/Utiliser par réponse), READMEs pack,
   `CHANGELOG.md`, `STATUS.md`, PRD/tickets, `docs/prds/README.md`.
 - Validation : smoke headless (override utilisateur pris en compte, réponse
   antérieure utilisée, Copier, erreurs), IRL borné (chat multi-tours, « merci »
   après bon prompt puis Utiliser la réponse antérieure, profil JSON valide/
-  invalide, nettoyage activé/désactivé), gates pack + cœur + JS.
+  invalide, Copier réponse brute), gates pack + cœur + JS.
 - Clôture T05/PRD-009 sur validation utilisateur.
 
 Hors périmètre : modification du cœur, nouveaux profils/outils, édition UI des

@@ -2,9 +2,9 @@
 
 - Référence : PRD-009
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon
+- État : validé
 - Date d'ouverture : 2026-12-27
-- Validé par l'utilisateur le : —
+- Validé par l'utilisateur le : 2026-12-27
 - Branche : aucune PR — implémentation locale directe sur `main` (précédent
   pack `nex`)
 - Point de reprise global : `STATUS.md` (racine du dépôt)
@@ -12,9 +12,8 @@
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-009/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : ce PRD est à l'état `brouillon` — proposition.
-> Aucune branche, aucun code et aucun commit de ticket avant validation
-> explicite de l'utilisateur.
+> **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2026-12-27. Les
+> tickets restent `à faire` jusqu'à leur exécution.
 
 ## 1. Contexte et objectif
 
@@ -47,7 +46,8 @@ Faits observés (code actuel) :
   bouton Copier ; messages persistés avec `content`, `reasoning`, `stats`.
 - Contraintes PRD-007/008 maintenues : custom node uniquement, pas de
   modification du cœur, pas d'injection MCP, sortie unique `prompt`,
-  `process()` déterministe, validation Pydantic-style, secrets hors workflows.
+  `process()` déterministe, validation avec erreurs au format Pydantic-style,
+secrets hors workflows.
 
 ## 2. Architecture des prompts (à valider)
 
@@ -91,8 +91,7 @@ custom_packs/nex/nex_agent/prompts/
   system/agent.md              # socle agent (toujours fourni, défaut obligatoire)
   outputs/text.md              # instructions de sortie spécifiques
   outputs/ideogram46_json.md
-  tasks/repair.md              # prompt d'étape (réparation)
-  tasks/cleanup.md             # prompt d'étape (nettoyage/finalisation LLM éventuel)
+  tasks/repair.md              # prompt d'étape (réparation après validation)
   schemas/ideogram46.schema.json
 
 data/nex_agent/prompts/        # racine utilisateur optionnelle
@@ -118,11 +117,6 @@ file = "tasks/repair.md"
 label = "Réparation"
 variables = ["previous", "errors", "schema"]
 
-[tasks.cleanup]
-file = "tasks/cleanup.md"
-label = "Nettoyage"
-variables = ["previous", "errors"]
-
 [outputs.text]
 label = "Text"
 description = "Free-form prompt or chat answer."
@@ -134,6 +128,7 @@ label = "Ideogram 4.6 JSON"
 description = "Strict Ideogram 4.6 caption JSON (validated before storing)."
 file = "outputs/ideogram46_json.md"
 structured = true
+strict = true
 format = "json"
 schema = "schemas/ideogram46.schema.json"
 ```
@@ -162,15 +157,20 @@ schema = "schemas/fibo2_vgl.schema.json"
 - Le schéma est un JSON Schema Draft 2020-12 complet (fichier `.schema.json`
   dans `prompts/schemas/`, overridable/ajoutable dans la racine utilisateur),
   validé au chargement (`Draft202012Validator.check_schema`). La validation
-  utilise `jsonschema` (déjà dépendance de l'app : 4.26.0, avec Pydantic
-  2.14.4 également présent) et formate les erreurs en style Pydantic. Types,
-  champs requis/optionnels, propriétés, `additionalProperties`, `items`,
+  des entrées/sorties utilise **`jsonschema`** (déjà dépendance de l'app :
+  4.26.0) et formate les erreurs en style Pydantic. Types, champs
+  requis/optionnels, propriétés, `additionalProperties`, `items`,
   `enum`/`const`, bornes, `if/then`/`oneOf` sont supportés par le schéma.
-- `pydantic` reste une option interne si une normalisation ou des règles
-  croisées procédurales le justifient, mais le schéma externe JSON reste la
-  source de vérité : pas de modèle Python obligatoire par output, et un
-  utilisateur peut ajouter un output structuré avec seulement un `.md`, un
-  `.schema.json` et une entrée de manifeste.
+- **Aucune dépendance à Pydantic** dans le pack : retiré de la stack (y compris
+  comme repli) ; on ne l'envisagera qu'en dernier recours si un besoin
+  spécifique survient. Le schéma externe JSON + `jsonschema` est la seule voie
+  de validation ; un utilisateur peut ajouter un output structuré avec
+  seulement un `.md`, un `.schema.json` et une entrée de manifeste.
+- **Blocage** : `strict = true` (Ideogram 4.6, comportement actuel conservé)
+  rend la validation bloquante avant écriture dans `prompt` ; pour les modèles
+  où le JSON est accepté comme texte, un output peut être `strict = false`
+  (validation/diagnostic non bloquant, le texte reste utilisable). Le champ
+  `strict` est déclaré dans le manifeste (défaut `false` ; Ideogram à `true`).
 - FIBO 2.0/VGL est un futur output structuré (schéma séparé, backlog) — pas
   implémenté dans ce PRD.
 
@@ -200,14 +200,14 @@ Ordre fixe du system prompt (couches 1→3 + données) :
 **Historique** : les messages de session (user/assistant) restent des messages
 de chat séparés du system prompt ; ils ne fusionnent pas dans les couches.
 
-**Prompts d'étape** (réparation, nettoyage/finalisation) : appels LLM
+**Prompts d'étape** (réparation après échec de validation) : appels LLM
 internes hors conversation persistée. Le system prompt reste `socle →
 instructions utilisateur → output spécifique` ; le prompt d'étape
-(`tasks/repair.md`, `tasks/cleanup.md`) est envoyé comme **message
-d'instruction** avec ses placeholders bornés (`{{previous}}`, `{{errors}}`,
-`{{schema}}`), donc après les instructions de sortie dans l'ordre de la
-requête ; il ne peut pas relâcher le contrat de format. Les échanges
-d'étape ne sont pas ajoutés à l'historique de session.
+(`tasks/repair.md`) est envoyé comme **message d'instruction** avec ses
+placeholders bornés (`{{previous}}`, `{{errors}}`, `{{schema}}`), donc après
+les instructions de sortie dans l'ordre de la requête ; il ne peut pas
+relâcher le contrat de format. Les échanges d'étape ne sont pas ajoutés à
+l'historique de session. Il n'y a **pas** de prompt de nettoyage LLM.
 
 **Résolution des conflits** (ordre explicite) :
 - format/validation (couche 3 + schéma/validateur) > prompt d'étape >
@@ -221,14 +221,16 @@ d'étape ne sont pas ajoutés à l'historique de session.
 
 ### 2.5 Finalisation/nettoyage
 
-- Le socle et les instructions de sortie demandent déjà un prompt brut sans
-  commentaire/fence/guillemets : le nettoyage déterministe est un filet de
-  sécurité simple (trim, fins de ligne, retrait d'un fence/guillemets
-  englobants, extraction + validation JSON pour les formats structurés) ;
-- étape LLM optionnelle bornée (même provider/modèle chargé, prompt
-  `tasks/cleanup.md`, une tentative, non persistée, re-validée
-  déterministe) — point #3 à confirmer ;
-- aucune écriture dans `prompt` sans validation finale réussie.
+- **100 % déterministe** (décision #3) : le socle et les instructions de
+  sortie demandent déjà un prompt brut sans commentaire/fence/guillemets ; le
+  nettoyeur fait trim, normalisation des fins de ligne, retrait d'un
+  fence/guillemets englobants, extraction + validation JSON via `jsonschema`
+  pour les outputs structurés ; aucune invention de contenu, aucun appel LLM.
+- Si insuffisant à l'usage, le nettoyage LLM sera réévalué dans un PRD
+  ultérieur (backlog), pas dans celui-ci.
+- Aucune écriture dans `prompt` sans validation finale réussie lorsque
+  l'output est `strict = true` ; pour `strict = false`, les erreurs de schéma
+  sont des diagnostics non bloquants et le texte nettoyé reste utilisable.
 
 ## 3. Périmètre
 
@@ -237,9 +239,9 @@ d'étape ne sont pas ajoutés à l'historique de session.
 1. **Prompt store** : `prompts/` + manifeste validé + overrides utilisateur
    `.md` (T01).
 2. **Hiérarchie** : socle + instructions utilisateur + sortie spécifique +
-   données, tâches repair/cleanup, composition et conflits (T02).
-3. **Finalisation déterministe** (et LLM optionnel si validé) d'une réponse
-   arbitraire (T03).
+   données, tâche repair, composition et conflits (T02).
+3. **Finalisation déterministe** d'une réponse arbitraire, validation
+   `jsonschema`, aucun nettoyage LLM (T03).
 4. **UI par réponse** : Copier + Utiliser/Valider alignés à droite dans chaque
    pied de réponse assistant, bouton global retiré (T04).
 5. **Docs, tests, runtime, IRL** (T05).
@@ -260,8 +262,8 @@ d'étape ne sont pas ajoutés à l'historique de session.
 - Chargement sans redémarrage (relecture par mtime/à l'usage) ; confinement
   des chemins ; manifeste validé fail-fast ; erreurs explicites.
 - Aucun secret dans les prompts/fichiers ; nettoyage déterministe sans
-  réseau ; appel LLM de nettoyage borné, même provider/modèle, une tentative,
-  non persisté, désactivable.
+  réseau ; aucun appel LLM de nettoyage ; `jsonschema` seul pour les schémas ;
+  `pydantic` non utilisé par le pack.
 - Compatibilité workflows/sessions existants ; sortie unique `prompt` et
   `process()` déterministes inchangés.
 - Tests `unittest` pack + cœur, JS `node --input-type=module --check`, smoke
@@ -273,7 +275,7 @@ d'étape ne sont pas ajoutés à l'historique de session.
 |---|---|---|
 | Éditeur/CRUD des prompts depuis la modale (v2) | backlog | Manifeste = source de vérité UI ; édition UI plus tard. |
 | Output structuré FIBO 2.0/VGL | backlog (ETUDE-001) | Schéma JSON + validateur dédiés via le même mécanisme. |
-| Nettoyage LLM systématique sans option | à trancher §6 | Le déterministe reste la base. |
+| Nettoyage LLM | backlog | Réévalué seulement si le déterministe s'avère insuffisant. |
 | Historique/version des prompts utilisateur | backlog | Fichiers locaux simples d'abord. |
 
 ## 6. Décisions et points ouverts
@@ -282,17 +284,14 @@ d'étape ne sont pas ajoutés à l'historique de session.
 |---|---|---|---|---|
 | 1 | Cadre | tranché (utilisateur) | PRD intercalé pour externaliser les prompts, hiérarchiser les instructions et définir le nettoyage final. | 2026-12-27 |
 | 2 | Externalisation | tranché (utilisateur) | Aucun prompt codé en dur ; `prompts/` du nœud + overrides `data/nex_agent/prompts/`. | 2026-12-27 |
-| 3 | Nettoyage final | à trancher | Déterministe seul, LLM seul, ou hybride déterministe + LLM optionnel borné (proposition) ? | 2026-12-27 |
+| 3 | Nettoyage final | tranché (utilisateur) | **Déterministe uniquement** ; réévaluation d'un nettoyage LLM seulement si insuffisant à l'usage. | 2026-12-27 |
 | 4 | Actions par réponse | tranché (utilisateur) | Pied de chaque réponse assistant aligné à droite : **Copier** puis **Utiliser/Valider** ; suppression du bouton global. | 2026-12-27 |
-| 5 | Hiérarchie | tranché (utilisateur) | `socle agent` (toujours, overridable) → `instructions` utilisateur → instructions de sortie spécifiques → `source_prompt` (données) ; tâches repair/cleanup comme prompts d'étape ; conflits tranchés par le format/validateur. | 2026-12-27 |
+| 5 | Hiérarchie | tranché (utilisateur) | `socle agent` (toujours, overridable) → `instructions` utilisateur → instructions de sortie spécifiques → `source_prompt` (données) ; tâche repair comme prompt d'étape ; conflits tranchés par le format/validateur. | 2026-12-27 |
 | 6 | Format prompts + manifeste | tranché (utilisateur) | Prompts `.md` texte libre (Markdown non vérifié) ; un manifeste TOML par racine (défaut obligatoire + utilisateur optionnel), fusion par id, source de vérité UI ; override de contenu par même chemin relatif ; erreur explicite si invalide. | 2026-12-27 |
-| 7 | Sorties structurées | proposition | Manifeste : `structured = true`, `format = "json"`, `schema = "schemas/<id>.schema.json"` ; fichier JSON Schema externe validé au chargement et vérifié par `jsonschema` (déjà présent), erreurs formatées Pydantic-style ; Pydantic optionnel pour règles procédurales, pas de modèle obligatoire. | 2026-12-27 |
-| 8 | Déclencheur LLM nettoyage | proposition | Option par nœud/output (désactivée par défaut ?) ou bouton ; le LLM reçoit `tasks/cleanup.md`, sortie re-validée ; échec ⇒ rien d'écrit. | 2026-12-27 |
-| 9 | Copier | proposition | Copie le **contenu brut** de la réponse (sans reasoning/stats), même si non valide pour l'output. | 2026-12-27 |
-| 10 | Branche | proposition | Implémentation locale directe sur `main`, commits `[PRD-009/TICKET-NN]`. | 2026-12-27 |
-
-Points à confirmer à la validation : #3, #6 (rechargement/`NEX_AGENT_PROMPTS`
-éventuel), #7–#10.
+| 7 | Sorties structurées | tranché (utilisateur) | Manifeste : `structured = true`, `strict`, `format = "json"`, `schema = "schemas/<id>.schema.json"` ; JSON Schema externe validé au chargement et vérifié par `jsonschema` uniquement ; **Pydantic retiré** (dernier recours seulement si besoin futur). | 2026-12-27 |
+| 8 | Déclencheur LLM nettoyage | tranché (utilisateur) | Sans objet : aucun nettoyage LLM dans ce PRD. | 2026-12-27 |
+| 9 | Copier | tranché (utilisateur) | Copie la **réponse brute du LLM**, sans traitement (ni reasoning/stats, ni trim/nettoyage). | 2026-12-27 |
+| 10 | Branche | tranché (utilisateur) | Implémentation locale directe sur `main`, commits `[PRD-009/TICKET-NN]`. | 2026-12-27 |
 
 ## 7. Plan d'attaque
 
@@ -306,7 +305,7 @@ Points à confirmer à la validation : #3, #6 (rechargement/`NEX_AGENT_PROMPTS`
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
+- [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2026-12-27).
 - [ ] Tous les tickets validés (gate au vert, commit référencé).
 - [ ] Critères observables : prompts 100 % externalisés + overrides effectifs ;
       socle agent toujours fourni + hiérarchie appliquée/testée ; sorties
@@ -319,4 +318,4 @@ Points à confirmer à la validation : #3, #6 (rechargement/`NEX_AGENT_PROMPTS`
 
 ## 8. Validation et clôture
 
-Non implémenté — PRD en `brouillon`.
+Validé le 2026-12-27 — implémentation à venir par tickets T01–T05.

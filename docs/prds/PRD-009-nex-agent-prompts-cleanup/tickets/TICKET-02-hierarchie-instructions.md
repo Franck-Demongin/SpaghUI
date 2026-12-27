@@ -11,8 +11,8 @@
 
 Composer les prompts selon la hiérarchie validée : **socle agent** (toujours)
 → **instructions utilisateur** → **instructions de sortie spécifiques** →
-**source_prompt** comme données ; les prompts d'étape repair/cleanup sont des
-messages d'instruction séparés ; l'historique reste hors system prompt.
+**source_prompt** comme données ; le prompt d'étape repair est un message
+d'instruction séparé ; l'historique reste hors system prompt.
 
 ## Périmètre
 
@@ -21,20 +21,20 @@ messages d'instruction séparés ; l'historique reste hors system prompt.
   fence/guillemets), overridable via les fichiers utilisateur.
 - `outputs/*.md` : uniquement les instructions propres au format/modèle ;
   plus aucun socle dans les outputs.
-- `tasks/repair.md` / `tasks/cleanup.md` : prompts d'étape externalisés avec
-  placeholders bornés (`{{previous}}`, `{{errors}}`, `{{schema}}`), envoyés
-  comme message d'instruction des appels internes, hors historique persisté.
+- `tasks/repair.md` : prompt d'étape externalisé avec placeholders bornés
+  (`{{previous}}`, `{{errors}}`, `{{schema}}`), envoyé comme message
+  d'instruction des appels internes de réparation, hors historique persisté
+  (aucun prompt de nettoyage LLM).
 - Composition (`compose_system_prompt` ou équivalent) : ordre fixe, sections
   délimitées, `source_prompt` présenté comme données sans autorité ; résolution
   des conflits explicite (format/validateur > tâche > instructions utilisateur
   > socle) ; vide = défauts inchangés sur le fond.
-- Branchement chat, réparation et préparation au nettoyage ; payload UI des
-  outputs depuis le manifeste.
+- Branchement chat et réparation ; payload UI des outputs depuis le manifeste.
 - Tests : ordre des couches, présence/absence instructions/source, conflits de
   format tranchés par le validateur, placeholders et contenus spéciaux,
   non-fuite des prompts d'étape dans l'historique.
 
-Hors périmètre : choix du nettoyage LLM (T03), UI (T04), nouveaux outputs.
+Hors périmètre : nettoyage (T03), UI (T04), nouveaux outputs.
 
 ## Plan d'attaque
 
@@ -44,7 +44,7 @@ Hors périmètre : choix du nettoyage LLM (T03), UI (T04), nouveaux outputs.
 - Étapes :
   1. Rédiger les `.md` socle/outputs/tâches et leurs délimiteurs.
   2. Implémenter la composition hiérarchique sûre.
-  3. Brancher chat/réparation/cleanup ; mettre à jour README.
+  3. Brancher chat et réparation ; mettre à jour README.
   4. Tests dédiés.
 - Vérification prévue : `unittest` pack/cœur, inspection du system prompt.
 

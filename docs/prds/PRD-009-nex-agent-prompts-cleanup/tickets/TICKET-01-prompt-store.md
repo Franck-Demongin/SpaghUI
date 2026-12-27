@@ -19,15 +19,17 @@ validé (source de vérité UI), avec overrides utilisateur `.md` dans
 - Manifeste par racine : défaut obligatoire
   `custom_packs/nex/nex_agent/prompts/manifest.toml`, utilisateur optionnel
   `data/nex_agent/prompts/manifest.toml` ; schéma `version`, `[system] base`,
-  `[tasks.repair]`, `[tasks.cleanup]`, `[outputs.<id>]` (`label`,
-  `description`, `file`, `structured`, et pour les structures `format`,
-  `schema`), `variables` autorisées par prompt ; identifiants
+  `[tasks.repair]`, `[outputs.<id>]` (`label`, `description`, `file`,
+  `structured`, `strict`, et pour les structures `format`, `schema`),
+  `variables` autorisées par prompt ; identifiants
   inconnus/refs invalides ⇒ erreur fail-fast. Fusion par id : entrée
   utilisateur même id remplace le défaut, nouvelle id s'ajoute.
 - Fichiers `.md` par défaut : `system/agent.md` (socle), `outputs/text.md`,
-  `outputs/ideogram46_json.md`, `tasks/repair.md`, `tasks/cleanup.md` ;
-  schémas JSON externes dans `prompts/schemas/` (`ideogram46.schema.json`),
-  validés au chargement avec `jsonschema` (`Draft202012Validator.check_schema`).
+  `outputs/ideogram46_json.md`, `tasks/repair.md` (pas de prompt de nettoyage
+  LLM) ; schémas JSON externes dans `prompts/schemas/`
+  (`ideogram46.schema.json`), validés au chargement avec `jsonschema`
+  (`Draft202012Validator.check_schema`) ; **aucun usage de Pydantic** dans le
+  pack.
 - Loader (`prompt_store.py` ou extension de `prompts.py`) : défauts + overrides
   `data/nex_agent/prompts/<même chemin>.md` pour les prompts déclarés au
   manifeste défaut, priorité utilisateur > défaut, chemins confinés, `.md`
@@ -63,7 +65,8 @@ Hors périmètre : hiérarchie complète (T02), nettoyage (T03), UI (T04),
 ## Critères d'acceptation
 
 - [ ] PRD validé et tickets vérifiés (date).
-- [ ] Aucun prompt LLM codé en dur restant dans le Python du nœud.
+- [ ] Aucun prompt LLM codé en dur restant dans le Python du nœud ; aucun
+      import/usage de Pydantic dans le pack.
 - [ ] Manifestes défaut + utilisateur fusionnés par id = source de vérité UI ;
       overrides `.md` prioritaires ; fichiers non déclarés ignorés ; aucun
       contrôle Markdown ; erreurs explicites sans repli.

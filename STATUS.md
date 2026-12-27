@@ -38,7 +38,7 @@
 
 ## Prochaine action
 
-1. **PRD-009 — `nexAgent` : prompts externalisés, hiérarchie, finalisation**
+1. **PRD-009 — `nexAgent` : prompts externalisés, hiérarchie, finalisation** (validé, prêt pour T01)
    : PRD + 5 tickets en `brouillon` → attend la validation explicite de
    l'utilisateur (points ouverts §5) avant tout code.
 1. **ETUDE-001 — Système agentique dans un custom node** : R1 (socle providers
@@ -62,7 +62,7 @@
 | ETUDE-001 | Système agentique encapsulé dans un custom node | brouillon — recherches R1–R9 à dérouler | `docs/etudes/ETUDE-001-agent-custom-node/` |
 | PRD-007 | `nexAgent` minimal : PoC système agentique custom node | terminé, validé IRL (2026-12-27) | `docs/prds/PRD-007-nex-agent-poc/` |
 | PRD-008 | `nexAgent` : entrées, polish UI et stats | terminé, validé IRL (2026-12-27) | `docs/prds/PRD-008-nex-agent-ui-polish/` |
-| PRD-009 | `nexAgent` : prompts externalisés, hiérarchie, finalisation | brouillon (attente validation) | `docs/prds/PRD-009-nex-agent-prompts-cleanup/` |
+| PRD-009 | `nexAgent` : prompts externalisés, hiérarchie, finalisation | validé (tickets à faire) | `docs/prds/PRD-009-nex-agent-prompts-cleanup/` |
 
 ## Comment reprendre
 
