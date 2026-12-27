@@ -4,6 +4,7 @@
   "license": "Apache-2.0; see LICENSE-MOSS",
   "adaptations": [
     "Step callback for SpaghUI progress and cancellation.",
-    "Floating activation dtype selection for packed quantized projections."
+    "Floating activation dtype selection for packed quantized projections.",
+    "Optional per-call block implementation for MOSS Fast CUDA inference."
   ]
 }

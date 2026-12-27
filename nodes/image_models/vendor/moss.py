@@ -140,7 +140,9 @@ class _Block(nn.Module):
         self.proj['ffn_up_gate'] = nn.Linear(dim, 2 * ffn_dim, bias=False)
         self.proj['ffn_down'] = nn.Linear(ffn_dim, dim, bias=False)
 
-    def forward(self, x, rope, modulation):
+    def forward(self, x, rope, modulation, *, fast=None):
+        if fast is not None:
+            return fast(self, x, rope, modulation)
         shift_a, scale_a, gate_a, shift_f, scale_f, gate_f = modulation.unbind(1)
         y = self.norm1(x) * (1 + scale_a[:, None]) + shift_a[:, None]
         dtype = _activation_dtype(self.proj['q'])
@@ -222,7 +224,7 @@ class MOSSImageTransformer(ModelMixin, ConfigMixin):
         return self.load_state_dict(state_dict, strict=True)
 
     def forward(self, hidden_states, timestep, encoder_hidden_states,
-                encoder_attention_mask=None, return_dict=True, skip_layers=None):
+                encoder_attention_mask=None, return_dict=True, skip_layers=None, *, fast=None):
         skip_layers = _validate_skip_layers(skip_layers, len(self.layers))
         if hidden_states.ndim != 4 or hidden_states.shape[1] != self.config.latent_channels:
             raise ValueError('hidden_states must be [B, latent_channels, H, W].')
@@ -255,9 +257,11 @@ class MOSSImageTransformer(ModelMixin, ConfigMixin):
             rope = self.rope(height, width, context.shape[1], hidden_states.device).to(video.dtype)
             text = self.text_embedder(context, rope[:, height * width:])
             x = torch.cat((video, text), 1)
+            if fast is not None:
+                rope = fast.rotary(rope)
             for layer_index, layer in enumerate(self.layers):
                 if layer_index not in skip_layers:
-                    x = layer(x, rope, mod[index:index + 1])
+                    x = layer(x, rope, mod[index:index + 1], fast=fast)
             x = self.final_norm_video(x[:, :height * width].to(self.final_norm_video.weight.dtype))
             x = x * (1 + head[index:index + 1, 1, None]) + head[index:index + 1, 0, None]
             x = self.final_linear_video(x.to(_activation_dtype(self.final_linear_video)))

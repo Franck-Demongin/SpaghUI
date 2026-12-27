@@ -77,6 +77,7 @@ class QwenCheckpoint:
     ram_gib: float
     loras: tuple[LoraAdapter, ...] = ()
     memory_mode: str = "dynamic"
+    moss_fast: bool = False
 
     @classmethod
     def from_path(cls, kind, filename, vram, ram, memory_mode="dynamic"):
