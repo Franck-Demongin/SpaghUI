@@ -16,9 +16,10 @@ d'instruction séparé ; l'historique reste hors system prompt.
 
 ## Périmètre
 
-- `system/agent.md` : socle incontournable (identité, langue de conversation,
-  anglais pour le prompt généré, discipline de sortie brute sans commentaire/
-  fence/guillemets), overridable via les fichiers utilisateur.
+- `system/agent.md` : socle incontournable **rédigé en anglais par défaut**
+  (identité, réponses directes dans la langue de l'utilisateur, anglais pour
+  le prompt généré, discipline de sortie brute sans commentaire/fence/
+  guillemets), overridable via les fichiers utilisateur.
 - `outputs/*.md` : uniquement les instructions propres au format/modèle ;
   plus aucun socle dans les outputs.
 - `tasks/repair.md` : prompt d'étape externalisé avec placeholders bornés

@@ -179,10 +179,12 @@ schema = "schemas/fibo2_vgl.schema.json"
 Ordre fixe du system prompt (couches 1→3 + données) :
 
 1. **Socle agent** — `system/agent.md`, **toujours fourni**, existant par
-   défaut et overridable par un fichier utilisateur. Il porte les règles
-   incontournables : identité, conversation dans la langue de l'utilisateur,
-   réponse/prompt généré en anglais (sauf exception du format), et **discipline
-   de formatage** (réponse brute, sans commentaire, ni préambule, ni fence, ni
+   défaut et overridable par un fichier utilisateur. **Les prompts système par
+   défaut sont rédigés en anglais** (plus efficaces indépendamment de la langue
+   de l'utilisateur). Ils portent les règles incontournables : identité,
+   **réponses directes (hors prompt généré) dans la langue de l'utilisateur**,
+   prompt généré en anglais sauf exception du format, et **discipline de
+   formatage** (réponse brute, sans commentaire, ni préambule, ni fence, ni
    guillemets). Il n'est pas supprimable, seulement surchargeable.
 2. **Instructions utilisateur** — champ/socket `instructions` du nœud, ajouté
    **après** le socle et **avant** les instructions de sortie spécifiques.
@@ -286,7 +288,7 @@ l'historique de session. Il n'y a **pas** de prompt de nettoyage LLM.
 | 2 | Externalisation | tranché (utilisateur) | Aucun prompt codé en dur ; `prompts/` du nœud + overrides `data/nex_agent/prompts/`. | 2026-12-27 |
 | 3 | Nettoyage final | tranché (utilisateur) | **Déterministe uniquement** ; réévaluation d'un nettoyage LLM seulement si insuffisant à l'usage. | 2026-12-27 |
 | 4 | Actions par réponse | tranché (utilisateur) | Pied de chaque réponse assistant aligné à droite : **Copier** puis **Utiliser/Valider** ; suppression du bouton global. | 2026-12-27 |
-| 5 | Hiérarchie | tranché (utilisateur) | `socle agent` (toujours, overridable) → `instructions` utilisateur → instructions de sortie spécifiques → `source_prompt` (données) ; tâche repair comme prompt d'étape ; conflits tranchés par le format/validateur. | 2026-12-27 |
+| 5 | Hiérarchie | tranché (utilisateur) | `socle agent` (toujours, overridable, rédigé en anglais par défaut) → `instructions` utilisateur → instructions de sortie spécifiques → `source_prompt` (données) ; tâche repair comme prompt d'étape ; conflits tranchés par le format/validateur ; réponses directes dans la langue de l'utilisateur, prompts générés en anglais par défaut. | 2026-12-27 |
 | 6 | Format prompts + manifeste | tranché (utilisateur) | Prompts `.md` texte libre (Markdown non vérifié) ; un manifeste TOML par racine (défaut obligatoire + utilisateur optionnel), fusion par id, source de vérité UI ; override de contenu par même chemin relatif ; erreur explicite si invalide. | 2026-12-27 |
 | 7 | Sorties structurées | tranché (utilisateur) | Manifeste : `structured = true`, `strict`, `format = "json"`, `schema = "schemas/<id>.schema.json"` ; JSON Schema externe validé au chargement et vérifié par `jsonschema` uniquement ; **Pydantic retiré** (dernier recours seulement si besoin futur). | 2026-12-27 |
 | 8 | Déclencheur LLM nettoyage | tranché (utilisateur) | Sans objet : aucun nettoyage LLM dans ce PRD. | 2026-12-27 |
