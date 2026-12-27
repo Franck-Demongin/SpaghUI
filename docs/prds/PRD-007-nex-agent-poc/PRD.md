@@ -2,11 +2,11 @@
 
 - Référence : PRD-007
 - Nature : `feat` (destination : `docs/prds/`) — fonctionnalité locale du fork
-- État : brouillon
+- État : validé
 - Date d'ouverture : 2026-12-27
-- Validé par l'utilisateur le : —
-- Branche : aucune PR — implémentation locale directe sur `main` (précédent
-  PRD-003/PRD-004/PRD-006, pack custom local ; à confirmer à la validation)
+- Validé par l'utilisateur le : 2026-12-27 (PRD + mode autonomie pour les tickets)
+- Branche : aucune PR — implémentation locale directe sur `main` (décision #12
+  validée, précédent PRD-003/PRD-004/PRD-006)
 - Point de reprise global : `STATUS.md` (racine du dépôt)
 
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
@@ -217,4 +217,4 @@ Aucun point bloquant restant pour ouvrir les tickets après validation.
 
 ## 7. Validation et clôture
 
-Non implémenté — PRD en `brouillon`.
+Exécution en mode autonomie lancée le 2026-12-27 après validation du PRD.
