@@ -163,3 +163,19 @@ ajouté depuis chargement-quantifie, utilité actionnable (hooks, chiffres,
 limites), summary fidèle, traçabilité vers la source brute. Correction
 appliquée : précision « Release model » limitée aux nœuds tiled/pixel shift.
 Aucun bloquant ; `lint.py` 0 erreur.
+
+## [2026-12-27] ingest | Schéma JSON FIBO 2.0 / VGL pour nexAgent
+
+Ajout du profil `fibo2_vgl` au pack `nex` : prompt externe, schéma JSON Schema
+Draft 2020-12 permissif (`additionalProperties` autorisés, `text_render` ≤
+128, `edit_instruction`/`structured_caption`, `strict = false`), tests dédiés
+et validation croisée avec le skill `fibo2-prompt/scripts/validate.py`. Source
+brute `raw/2026-12-27-nex-agent-fibo2-schema.md` ; section ajoutée à
+`fibo2-prompt-vgl.md` ; `index.py` régénéré.
+
+## [2026-12-27] revise | Relecture post-ingestion — schéma FIBO 2.0 nexAgent
+
+Grille 7 critères : périmètre complémentaire au format runtime existant, pas de
+doublon (section dans la note unique), aucune contradiction (le schéma ne
+remplace pas `conditioning.caption`), traçabilité vers la source brute et le
+skill, limites de contexte explicitées. Aucun bloquant ; `lint.py` 0 erreur.

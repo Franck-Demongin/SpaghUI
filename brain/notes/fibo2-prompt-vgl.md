@@ -2,10 +2,10 @@
 type: concept
 title: Format de prompt JSON VGL de FIBO 2.0
 summary: "Prompts FIBO 2.0 : texte libre et JSON VGL structuré (édition, text_render, références, limites)."
-tags: [fibo2, prompt, vgl, json, format, conditionnement]
+tags: [fibo2, prompt, vgl, json, format, conditionnement, nex-agent]
 created: 2026-12-26
-updated: 2026-12-26
-sources: [raw/2026-12-26-fibo2-prompt-vgl.md, raw/2026-12-26-fibo2-edit-reference-mcp.md]
+updated: 2026-12-27
+sources: [raw/2026-12-26-fibo2-prompt-vgl.md, raw/2026-12-26-fibo2-edit-reference-mcp.md, raw/2026-12-27-nex-agent-fibo2-schema.md]
 ---
 
 # Format de prompt JSON VGL de FIBO 2.0
@@ -131,6 +131,17 @@ pour le détail et les limites d'outillage MCP (vignette 1000 px, run ciblé
 La même session a validé le parcours complet T2I (16:9 puis A4 `210:297`,
 variantes à seeds fixes, `text_render`) puis l'édition avec référence et
 itérations JSON VGL (voir [source brute](../raw/2026-12-26-fibo2-edit-reference-mcp.md)).
+
+## Validation JSON Schema dans nexAgent (2026-12-27)
+
+Le pack `nex` expose désormais un output `fibo2_vgl` (`prompts/outputs/fibo2_vgl.md`
++ `prompts/schemas/fibo2_vgl.schema.json`, manifeste `[outputs.fibo2_vgl]`,
+`strict = false`) : schéma JSON permissif (`additionalProperties` autorisés)
+qui type les clés canoniques et les champs spéciaux (`text_render` ≤ 128,
+`edit_instruction`, `structured_caption`) sans remplacer le parsing runtime
+`conditioning.caption`. Les règles liées aux références (édition avec images)
+restent hors schéma et sont couvertes par le skill `fibo2-prompt` ; voir
+[source brute](../raw/2026-12-27-nex-agent-fibo2-schema.md).
 
 ## Relations
 
