@@ -32,7 +32,7 @@ VALID_IDEOGRAM = {
 class PromptValidationTests(unittest.TestCase):
     def test_profiles_payload_and_system_prompts(self):
         profiles = PR.profiles_payload()
-        self.assertEqual([p["id"] for p in profiles], ["text", "ideogram46_json"])
+        self.assertEqual([p["id"] for p in profiles], ["text", "ideogram46_json", "fibo2_vgl"])
         self.assertIn("JSON", PR.system_prompt_for("ideogram46_json"))
         self.assertTrue(PR.system_prompt_for("text"))
         with self.assertRaises(ValueError):
