@@ -2,7 +2,7 @@
 
 > **Point de reprise unique du projet** (C-005) : état courant + prochaine action.
 > Protocole : `AGENTS.md`, `docs/PROCESS.md`. Conventions : `CONVENTIONS.md`.
-> Vivier d'idées : `BACKLOG.md`. Dernière mise à jour : 2026-12-26.
+> Vivier d'idées : `BACKLOG.md`. Dernière mise à jour : 2026-12-27.
 >
 > **Règle de minceur** : ≤ ~150 lignes, pas d'historique (→ `git log`,
 > `CHANGELOG.md`, dossiers PRD/études, `brain/`).
@@ -38,10 +38,13 @@
 
 ## Prochaine action
 
+1. **ETUDE-001 — Système agentique dans un custom node** : étude en `brouillon`
+   (cadrage validé le 2026-12-27) → dérouler les recherches R1–R9 (§2) point par
+   point, en incluant les solutions d'AI_Studio (`~/Dev/python/AI_Studio`).
 1. **PRD-004 — `nex_ksampler`** : T01/T02 validés, T03 technique OK, run IRL
    réussi (image Krea 2 FP8 scaled validée par l'utilisateur) → reste clôture
    formelle T03/PRD.
-1. Sur accord explicite : lancer l'**ETUDE-001 — Support NVFP4 pour FIBO 2.0**
+1. Sur accord explicite : lancer l'**ETUDE-002 — Support NVFP4 pour FIBO 2.0**
    (faisabilité : shapes packées, adaptateur de projection, budget DynamicVRAM,
    qualité vs INT8 ConvRot, tests sans GPU + benchmark borné).
 
@@ -55,6 +58,7 @@
 | PRD-004 | Nœud `nex_ksampler` (Krea 2 FP8 scaled) | en cours (T01/T02 validés, T03 technique OK, IRL validée) | `docs/prds/PRD-004-nex-ksampler/` |
 | PRD-005 | Optimisation `nex_ksampler` (Krea 2 FP8) | suspendu (remplacé par PRD-006) | `docs/prds/PRD-005-optimisation-nex-ksampler/` |
 | PRD-006 | Matmul FP8 natif `nex_ksampler` (Krea 2 FP8) | terminé, validé IRL (2026-12-26) | `docs/prds/PRD-006-matmul-fp8-natif-krea2/` |
+| ETUDE-001 | Système agentique encapsulé dans un custom node | brouillon — recherches R1–R9 à dérouler | `docs/etudes/ETUDE-001-agent-custom-node/` |
 
 ## Comment reprendre
 
