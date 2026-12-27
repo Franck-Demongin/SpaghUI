@@ -106,3 +106,15 @@ Reproduit IRL le 2026-12-27 (onglet `nexAgent-Tests` : deux `secret_bus_set`
 « message » copiés, champs liés `source_prompt`/`instructions` non résolus).
 Suite suggérée : PR local court (ou PR amont si le comportement appartient au
 cœur).
+
+### Profil `nexAgent` FIBO 2.0 / VGL et schéma JSON — feat — 2026-12-27
+
+Ajouter un output `fibo2_vgl` à `nexAgent` (prompt VGL structuré + éventuelle
+édition avec références) et rédiger son schéma JSON externe à partir de
+`brain/notes/fibo2-prompt-vgl.md`, du skill `.agents/skills/fibo2-prompt`
+(`validate.py`) et de `spaghui_app/diffusion/fibo2/conditioning.py::caption`.
+Le runtime FIBO tolère les clés inconnues et nettoie les champs vides : le
+schéma doit rester permissif (pas de parité clé par clé avec le cœur), tester
+prompts valides/invalides (texte, `text_render`, `edit_instruction` selon
+références), puis consigner le schéma validé dans le brain et le manifeste des
+prompts. Suite suggérée : PRD court (ou ticket d'un PRD `nexAgent` ultérieur).
