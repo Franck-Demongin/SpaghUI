@@ -2,9 +2,9 @@
 
 - Référence : PRD-008
 - Nature : `feat` (destination : `docs/prds/`) — amélioration locale du fork
-- État : en cours
+- État : terminé
 - Date d'ouverture : 2026-12-27
-- Validé par l'utilisateur le : 2026-12-27 (PRD + décisions §5 ; tickets à vérifier avant exécution)
+- Validé par l'utilisateur le : 2026-12-27 (PRD + décisions §5) ; clôture validée le 2026-12-27 (« Je valide »)
 - Branche : aucune PR — implémentation locale directe sur `main` (précédent
   PRD-003/004/006/007, pack custom local)
 - Point de reprise global : `STATUS.md` (racine du dépôt)
@@ -193,29 +193,36 @@ sont retenues telles quelles).
 | T01 | [Entrées prompt à améliorer et instructions](tickets/TICKET-01-entrees-prompt-instructions.md) | — | validé |
 | T02 | [Bouton Envoyer/Arrêter et zone de saisie](tickets/TICKET-02-ui-bouton-saisie.md) | — | validé |
 | T03 | [Statistiques sous les messages LLM](tickets/TICKET-03-stats-messages.md) | — | validé |
-| T04 | [Intégration runtime, docs et validation IRL](tickets/TICKET-04-integration-irl.md) | T01–T03 | en cours (technique OK, IRL/ajustements utilisateur en attente) |
+| T04 | [Intégration runtime, docs et validation IRL](tickets/TICKET-04-integration-irl.md) | T01–T03 | validé |
 
 ### Vérification finale du PRD
 
 - [x] PRD validé par l'utilisateur avant l'exécution des tickets (2026-12-27).
-- [ ] Tous les tickets validés (T01–T03 validés ; T04 technique OK, attente
-      IRL/ajustements utilisateur).
+- [x] Tous les tickets validés (T01–T04).
 - [x] Critères observables : entrées `source_prompt`/`instructions` éditables
       (et câblables si décision #7) et injectées correctement dans le system
       prompt chat + reformatage ; bouton unique Envoyer/Arrêter à icône
       fonctionnel ; textarea 3→10 lignes/scroll ; stats affichées et persistées
       sous les réponses LLM avec fallback « — » ; sessions/workflows existants
       compatibles ; tests pack + cœur au vert ; JS valide.
-- [ ] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`, READMEs,
+- [x] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`, READMEs,
       `docs/prds/README.md`, PRD).
-- [ ] Validation IRL utilisateur finale.
+- [x] Validation IRL utilisateur finale (2026-12-27, « Je valide »).
 
 ## 7. Validation et clôture
 
-Exécution en mode autonomie (2026-12-27) : T01–T03 validés, T04 technique et
-documentation terminés (runtime copié, gates vertes, smoke headless). Premier
-retour utilisateur intégré : auto-grow textarea 3→10 lignes, bascule
-icône Envoyer/Arrêter corrigée, format de durée adaptatif + `E/S x/y tokens`,
-badges allégés/espacés, bloc d'entrées repliable réduit par défaut.
-**En attente de la suite des tests/ajustements utilisateur avant clôture du
-PRD-008.**
+**PRD-008 terminé et validé IRL par l'utilisateur le 2026-12-27.**
+
+Livré : entrées `source_prompt` (« Prompt à améliorer ») et `instructions`
+(champs persistés + sockets texte optionnels, valeur câblée prioritaire,
+bloc repliable réduit par défaut, injection dans le system prompt chat +
+reformatage) ; bouton unique Envoyer/Arrêter à icônes SVG ; textarea
+auto-extensible 3→10 lignes puis scroll ; badges allégés/espacés ;
+statistiques sous chaque message LLM (durée adaptative `s`/`m:ss`/`h:mm:ss`,
+`E/S x/y tokens`, tok/s génération post-TTFT, fallback `—`/`(estimé)`,
+persistées en session) ; documentation historique (50 sessions / 20 messages).
+Commits : `77291e3` (T01), `eab1f3f` (T02), `71da445` (T03), `6139b35`
+(ajustements post-test), `a076106` + clôture (T04). Tests : 102 pack,
+168 cœur, JS valide, smoke headless. Reste au backlog : modes
+enhancement/formatage dédiés, profil FIBO VGL, recherche/export/limites
+configurables des sessions, coûts/cache tokens.

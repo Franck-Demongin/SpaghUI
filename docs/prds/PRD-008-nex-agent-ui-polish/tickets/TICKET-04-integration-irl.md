@@ -1,7 +1,7 @@
 # TICKET-04 — Intégration runtime, documentation et validation IRL
 
 - PRD : PRD-008-nex-agent-ui-polish
-- Statut : en cours
+- Statut : validé
 - Dépend de : TICKET-01, TICKET-02, TICKET-03
 - Dernière maj : 2026-12-27
 
@@ -60,7 +60,7 @@ des limites de sessions sans décision, outils agentiques.
 
 - [x] PRD parent validé et tickets vérifiés par l'utilisateur (2026-12-27).
 - [x] Runtime copié ; entrées/UI/stats opérationnels vérifiés en smoke headless (serveur test 8190).
-- [ ] IRL utilisateur consigné + ajustements ; clôture PRD.
+- [x] IRL utilisateur consigné + ajustements intégrés (auto-grow, icônes, stats, badges, entrées repliables) ; validation finale 2026-12-27 (« Je valide »).
 - [x] Gates vertes (pack 102/102 + cœur 168/168 + JS) ; documentation et traces à jour.
 - [ ] Validation IRL utilisateur ; commit `[PRD-008/TICKET-04]` ; clôture PRD.
 
@@ -77,4 +77,8 @@ Technique OK (2026-12-27, mode autonome) :
   max 198px, `overflow:auto`, `resize:vertical` ; stats
   `durée 0:00:06.102 · entrée 77 tok · sortie 482 tok · 128.8 tok/s`
   conservées après fermeture/réouverture.
-- En attente : test/ajustements utilisateur avant clôture T04/PRD-008.
+- Retour utilisateur intégré (`6139b35`) : auto-grow textarea 3→10 lignes,
+  bascule d'icône Envoyer/Arrêter via `toggleAttribute` (SVG), durée adaptative
+  + `E/S x/y tokens`, badges allégés/espacés, `<details>` d'entrées replié par
+  défaut. Validation finale utilisateur 2026-12-27 (« Je valide ») : T04 et
+  PRD-008 clôturés.

@@ -38,10 +38,6 @@
 
 ## Prochaine action
 
-1. **PRD-008 — `nexAgent` : entrées prompt/instructions, polish UI et stats**
-   : T01–T03 validés, T04 technique/docs OK (runtime copié, gates 102/102 +
-   168/168, smoke headless OK) → **tester/ajuster avec l'utilisateur** puis
-   clôturer T04/PRD-008.
 1. **ETUDE-001 — Système agentique dans un custom node** : R1 (socle providers
    AI_Studio) fait et consigné (§2.1), premier PoC livré et validé via
    **PRD-007 terminé** → poursuivre R2–R9 point par point pour la version
@@ -62,7 +58,7 @@
 | PRD-006 | Matmul FP8 natif `nex_ksampler` (Krea 2 FP8) | terminé, validé IRL (2026-12-26) | `docs/prds/PRD-006-matmul-fp8-natif-krea2/` |
 | ETUDE-001 | Système agentique encapsulé dans un custom node | brouillon — recherches R1–R9 à dérouler | `docs/etudes/ETUDE-001-agent-custom-node/` |
 | PRD-007 | `nexAgent` minimal : PoC système agentique custom node | terminé, validé IRL (2026-12-27) | `docs/prds/PRD-007-nex-agent-poc/` |
-| PRD-008 | `nexAgent` : entrées, polish UI et stats | en cours (T01–T03 validés ; T04 technique OK, IRL/ajustements) | `docs/prds/PRD-008-nex-agent-ui-polish/` |
+| PRD-008 | `nexAgent` : entrées, polish UI et stats | terminé, validé IRL (2026-12-27) | `docs/prds/PRD-008-nex-agent-ui-polish/` |
 
 ## Comment reprendre
 
