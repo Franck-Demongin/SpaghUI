@@ -16,11 +16,10 @@ et sans exécuter le workflow global.
 
 ## Périmètre
 
-- `custom_packs/nex/agent/__init__.py` : `NODE` (`nex_agent`, champs
-  `session_id`, `provider`, `model`, `thinking`, `prompt_profile` ; sorties
-  `text`, `messages_json`) et `process` (retourne le dernier texte assistant et
-  l'historique borné sans secrets ; n'appelle pas le LLM au run sauf demande
-  explicite — le chat vit dans les routes/UI).
+- `custom_packs/nex/nex_agent/__init__.py` : `NODE` (`nex_agent`, champs
+  `prompt`, `session_id`, `provider`, `model`, `thinking`, `prompt_profile` ;
+  **sortie unique `prompt`**) et `process` (retourne le `prompt` stocké dans le
+  nœud ; déterministe, aucun appel LLM ni lecture de session au run).
 - Routes pack via `node_extensions.Routes` (`/api/nex_agent/*`) : catalogue
   providers/modèles (capacités, `local`, `key_present` seulement), lecture/écriture
   de config (sans clé), envoi d'un message (tâche de fond + polling), arrêt,
@@ -30,7 +29,8 @@ et sans exécuter le workflow global.
 - UI `custom_packs/nex/web/nex_agent/index.js` : modale « Open APP » (précédent
   MetaPrompt) — conversation, sélection provider/modèle/thinking/profil,
   indicateur capacités (tool calling/streaming/thinking, local/cloud), statut,
-  envoi/arrêt/reset, erreurs explicites ; JS vanilla.
+  envoi/arrêt/reset, erreurs explicites ; s'ouvre automatiquement si `prompt`
+  est vide ; affiche le prompt validé dans la carte ; JS vanilla.
 - `custom_packs/nex/__init__.py` : ajout `nex_agent` à `NODES` et
   `WEB_MODULES` (`nex_agent/index.js`).
 - Tests sans réseau/GPU : `custom_packs/tests/test_nex_agent_routes.py`
@@ -60,9 +60,9 @@ outils agentiques, streaming token par token.
   3. Routes : lister providers/modèles (via fabrique T01/T02), envoyer/arrêter/
      reset, charger/lister sessions ; valider toutes les entrées ; erreurs
      explicites (provider absent, clé manquante, provider injoignable).
-  4. Nœud `nex_agent` : `NODE` + `process` ; champs sans nom interdit par MCP
-     (`mcpCanSet`) si nécessaire pour une future édition ; sorties `text` /
-     `messages_json`.
+  4. Nœud `nex_agent` : `NODE` + `process` ; champ `prompt` (stocké dans le
+     workflow) + `session_id`/`provider`/`model`/`thinking`/`prompt_profile` ;
+     sortie unique `prompt` renvoyant `params.prompt` (révision 2026-12-27).
   5. UI modale : conversation, sélecteurs, badges capacités, poll ~200 ms,
      gestion d'erreurs, pas de dépendance externe.
   6. Tests : routes avec mocks (tour simulé, poll, stop, reset, session
@@ -86,10 +86,11 @@ outils agentiques, streaming token par token.
 
 ## Notes / décisions
 
-- `custom_packs/nex/agent/__init__.py` : `NODE` `nex_agent` (nom `nexAgent`,
-  champs `session_id`/`provider`/`model`/`thinking`/`prompt_profile`, sorties
-  `text`/`messages_json`), `process` lit la session persistée (aucune exécution
-  de workflow, aucun appel LLM au run).
+- `custom_packs/nex/nex_agent/__init__.py` : `NODE` `nex_agent` (nom
+  `nexAgent`, champs `prompt`/`session_id`/`provider`/`model`/`thinking`/
+  `prompt_profile`, sortie unique `prompt`), `process` renvoie `prompt` stocké
+  (révisé 2026-12-27 : plus de `text`/`messages_json`, plus de lecture de
+  session au run).
 - `custom_packs/nex/agent/sessions.py` : stockage JSON borné sous
   `data/nex_agent/sessions/` (20 messages, 50 sessions, écriture atomique,
   identifiants validés, aucun secret).
@@ -109,5 +110,6 @@ outils agentiques, streaming token par token.
 - Tests : `custom_packs/tests/test_nex_agent_routes.py` (10 tests) ; pack
   68/68 ; JS validé `node --input-type=module --check`.
 - Écart assumé : le polling renvoie l'état accumulé (`content`/`reasoning`/
-  `status`) plutôt qu'une liste d'évènements ; T04 ajoute les profils et
-  l'injection.
+  `status`) plutôt qu'une liste d'évènements ; T04 ajoute les profils, la
+  validation stricte et le stockage du prompt validé dans le nœud (révision
+  2026-12-27 : l'injection MCP est retirée).

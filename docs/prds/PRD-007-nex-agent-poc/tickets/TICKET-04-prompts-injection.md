@@ -1,7 +1,7 @@
-# TICKET-04 — Profils de prompts et injection dans un nœud
+# TICKET-04 — Profils de prompts et validation stricte
 
 - PRD : PRD-007-nex-agent-poc
-- Statut : validé
+- Statut : validé (révisé 2026-12-27 — l'injection MCP est retirée du PoC)
 - Dépend de : TICKET-03
 - Dernière maj : 2026-12-27
 
@@ -10,95 +10,101 @@
 
 ## Objectif (atomique)
 
-L'agent applique deux profils de prompts (`text` libre, `ideogram46_json`
-validé) et peut écrire le prompt obtenu dans le champ d'un nœud de l'onglet
-actif via le bridge éditeur, avec repli copie.
+Le nœud `nex_agent` stocke dans son paramètre `prompt` le dernier message
+assistant validé selon le profil choisi (`text` ou `ideogram46_json`), via une
+validation stricte et déterministe (erreurs façon Pydantic) suivie, en cas
+d'échec structuré, d'un appel LLM de reformatage puis re-validation ; le bouton
+**Valider** écrit `prompt` et ferme l'éditeur.
 
 ## Périmètre
 
-- `custom_packs/nex/agent/prompts.py` : définition des profils (`text`,
-  `ideogram46_json`), instruction de génération, validation de sortie avant
-  usage (JSON strict Ideogram 4.6 : parsing d'objet(s) JSON, schéma
-  `high_level_description` / `compositional_deconstruction` / `elements`,
-  édition si applicable — calqué sur
-  `spaghui_app/diffusion/ideogram46/magic_prompt.py`, sans importer le cœur).
-- Route/action `Apply to node` : découverte de l'onglet actif et des champs
-  texte éditables via le bridge éditeur (`action` `inspect_tab`), puis
-  écriture via `edit_tab` (révision + `undo_edit` conservé) ; repli copie
-  presse-papiers / affichage si bridge indisponible (MCP Live désactivé,
-  aucun éditeur, erreur) ; jamais de suppression/écrasement hors champ choisi.
-- UI : sélecteur de profil dans la modale (T03), bouton « Apply to node » avec
-  choix du nœud/champ et aperçu/validation.
+- `custom_packs/nex/nex_agent/prompts.py` :
+  - profils `text` et `ideogram46_json` (system prompts + libellés) ;
+  - validation **stricte et déterministe** locale (stdlib, pas de dépendance
+    Pydantic) avec accumulation d'erreurs et rendu façon Pydantic v2
+    (`N validation error(s) for <Modèle>`, chemin de champ, `msg`,
+    `[type=..., input_value=..., input_type=...]`) ;
+  - message de reformatage pour la relance LLM (réponse précédente + erreurs
+    Pydantic) ;
+  - normalisation du JSON Ideogram 4.6 valide (objet compact, champs retenus).
+- `custom_packs/nex/nex_agent/runtime.py` : `repair_prompt(session_id, profile,
+  text, errors)` — un seul appel LLM de reformatage (même provider/modèle/
+  thinking que la session, system prompt du profil, sortie non persistée dans
+  l'historique de chat), borné.
+- Route `POST /api/nex_agent/validate` : validation déterministe d'abord ;
+  profil structuré invalide → un reformatage LLM → re-validation ; réponse JSON
+  `{ok, prompt, repaired, errors}` ; aucune écriture si `ok=false`.
+- `custom_packs/nex/nex_agent/__init__.py` : champ `prompt` stocké dans le
+  workflow ; `process()` renvoie `{"prompt": params.prompt}` ; sortie unique
+  `prompt` (suppression de `text` et `messages_json`) ; plus aucun appel LLM au
+  run.
+- UI modale : suppression de toute l'UI d'injection MCP (cibles, « Apply to
+  node », « Copy prompt ») et du bridge ; ajout du bouton **Valider**, de la
+  zone d'erreurs Pydantic, fermeture de l'éditeur après succès ; ouverture
+  automatique de l'éditeur si `prompt` est vide ; prompt validé affiché dans la
+  carte du nœud.
+- Suppression de `custom_packs/nex/nex_agent/bridge.py` (plus utilisé par le
+  PoC).
 - Tests sans réseau/GPU : `custom_packs/tests/test_nex_agent_prompts.py`
-  (validation des profils et sorties ; client bridge mocké : succès, révision
-  obsolète, MCP désactivé → repli).
+  (validateur déterministe + format Pydantic, succès/échec, reformatage
+  LLM mocké succès/échec, route validate) ; mise à jour des tests nœud/routes.
 
-Hors périmètre : profil FIBO VGL, outils MCP complets (run/inspect/status),
-édition hors champs texte, écriture de workflows sauvegardés.
+Hors périmètre : profil FIBO VGL, injection MCP dans un autre nœud (backlog),
+outils MCP complets (run/inspect/status), pièces jointes vision.
 
 ## Plan d'attaque
 
 - Contexte / faits observés :
-  - `spaghui_app/mcp_editor.py` : `PREFIX = "/api/mcp/editor/"`, actions
-    `list_tabs`, `inspect_tab`, `edit_tab`, `undo_edit` ; `command` exige une
-    requête locale sans `Origin` + en-tête `X-SpaghUI-Editor: 1` (comme
-    `mcp_server.py`) ; l'éditeur doit être ouvert et « MCP Live » actif.
-  - `spaghui_app/web/mcp-live.js` : `inspect_tab` expose les nœuds/champs
-    modifiables ; `edit_tab` prend des opérations + `revision` et alimente
-    l'undo.
-  - `magic_prompt.py` (`parse_object`, `brief_text`, `clean_caption`,
-    `json_objects`) et `brain/notes/fibo2-prompt-vgl.md` pour les formats.
-  - Les routes pack ne connaissent pas leur port par défaut : vérifier
-    comment obtenir l'adresse locale du serveur (constante/launcher ou
-    paramètre de requête validé) avant d'implémenter le client bridge.
+  - `spaghui_app/diffusion/ideogram46/magic_prompt.py` documente le schéma
+    Ideogram 4.6 (`high_level_description`, `compositional_deconstruction`
+    `{background, elements[{type obj|text, text?, desc}]}`, `style_description`
+    optionnel) ; la validation est réimplémentée localement sans importer le
+    cœur.
+  - Décisions utilisateur : sortie unique `prompt` ; format selon le profil
+    choisi dans l'éditeur ; validation stricte/déterministe avant relance LLM
+    avec erreurs façon Pydantic ; Valider écrit dans le nœud et ferme
+    l'éditeur ; auto-open si `prompt` vide.
 - Étapes :
-  1. Définir les profils (id, cible, system/instruction, validateur) et les
-     exposer dans la modale ; la réponse assistant peut être affichée en
-     texte et/ou JSON formaté.
-  2. Valider strictement avant toute injection (Ideogram 4.6 : objet JSON
-     complet, champs requis, types ; message d'erreur explicite sinon).
-  3. Implémenter un petit client bridge côté pack (urllib localhost, timeout
-     court, sans exposer de secret) : lister onglets/nœuds, résoudre
-     nœud/champ, envoyer l'opération `edit_tab` avec la révision courante ;
-     en cas d'échec, ne pas modifier le document et proposer la copie.
-  4. UI : bouton d'injection avec sélection du nœud/champ compatible et
-     confirmation/aperçu ; message de succès indiquant l'undo disponible.
-  5. Tests : validateurs des deux profils (cas valides/invalides, JSON
-     tronqué, champs manquants) ; client bridge mocké (succès, 409 révision,
-     MCP désactivé) ; route d'injection.
-- Vérification prévue : tests pack ciblés + suite complète ; vérification
-  IRL de l'injection avec undo en T05 (ou dès que le runtime est à jour).
+  1. Réécrire `prompts.py` : `ValidationIssue`, `PromptValidationError`
+     (message Pydantic-style), validateur Ideogram 4.6 accumulant toutes les
+     erreurs, validateur `text`, `validate_prompt`, `repair_prompt_text`.
+  2. Ajouter `repair_prompt` au runtime (fabrique existante, session temporaire
+     non enregistrée, stream accumulé, `max_tokens` borné).
+  3. Ajouter la route `POST /api/nex_agent/validate` et supprimer
+     `/api/nex_agent/targets` + `/api/nex_agent/apply` + `bridge.py`.
+  4. Modifier le nœud : champ `prompt`, sortie unique `prompt`, `process()`
+     déterministe lisant `params.prompt`.
+  5. Modifier l'UI : sélecteur de profil, bouton Valider, zone d'erreurs
+     Pydantic, auto-open si `prompt` vide, aperçu du prompt validé dans la
+     carte ; suppression cibles/Apply/Copy.
+  6. Tests : format d'erreur Pydantic (1 et plusieurs erreurs, JSON invalide,
+     champs manquants/types), `text` vide, succès JSON normalisé, reformatage
+     LLM mocké (succès → `prompt`, échec → erreurs, aucun appel LLM si déjà
+     valide), route validate, `process()` renvoie `prompt`.
+- Vérification prévue : `.venv/bin/python -m unittest discover -s custom_packs/tests`
+  + `unittest discover -s spaghui_app/tests` ; JS `node --input-type=module
+  --check` ; IRL en T05 (texte + JSON valide/invalide/reformaté, sortie dans
+  un WF).
 
 ## Critères d'acceptation
 
 - [x] PRD parent validé par l'utilisateur (2026-12-27) avant exécution.
-- [x] Profils `text` et `ideogram46_json` disponibles et validés côté pack.
-- [x] « Apply to node » écrit dans le champ choisi via `edit_tab` (undo
-      disponible) ou bascule en copie sans modifier le graphe.
-- [x] Aucune écriture en cas de JSON invalide ou de révision obsolète.
+- [x] Profils `text` et `ideogram46_json` disponibles avec validation stricte
+      déterministe et erreurs façon Pydantic.
+- [x] Reformatage LLM unique en cas d'échec structuré, re-validation
+      déterministe, aucune écriture si toujours invalide.
+- [x] `prompt` stocké dans le nœud, sortie unique `prompt`, plus d'injection
+      MCP ni de `text`/`messages_json`.
 - [x] Tests sans réseau/GPU ajoutés et verts ; gates pack + cœur au vert.
-- [ ] Traces : ticket, PRD, `STATUS.md` ; commit atomique
+- [x] Traces : ticket, PRD, `STATUS.md` ; commit atomique
       `[PRD-007/TICKET-04]`.
 
 ## Notes / décisions
 
-- `custom_packs/nex/agent/prompts.py` : profils `text` et `ideogram46_json`
-  (`system_prompt_for` utilisé par les tours), validation stricte du JSON
-  Ideogram 4.6 (parsing d'objets complets, schéma
-  `high_level_description`/`compositional_deconstruction`/`elements`,
-  normalisation compacte, rejet des formes invalides) sans importer le cœur.
-- `custom_packs/nex/agent/bridge.py` : client local du bridge éditeur
-  (`POST /api/mcp/editor/command` sans `Origin`, en-tête
-  `X-SpaghUI-Editor: 1`, port lu dans `data/server.json`, repli 8189) ;
-  `editable_targets` liste les champs texte éditables de l'onglet actif
-  (hors `nex_agent` et champs internes) ; `apply_prompt` écrit via `edit_tab`
-  (`op: set`, révision courante, `cluster_path`) ; erreurs 403/409 mappées en
-  messages explicites.
-- Routes `GET /api/nex_agent/targets` et `POST /api/nex_agent/apply`
-  (validation du profil avant tout appel bridge, aucune écriture si invalide).
-- UI modale : sélection du champ cible, boutons « Apply to node »,
-  « Copy prompt » (repli), « Refresh targets ».
-- Tests : `custom_packs/tests/test_nex_agent_prompts.py` (16 tests) ; pack
-  84/84 ; JS validé `node --input-type=module --check`.
-- Validation IRL de l'injection + undo prévue en T05 (nécessite MCP Live et
-  un éditeur ouvert).
+Révision du 2026-12-27 (retour test UI) : l'ancien flux « Apply to node » via
+bridge MCP est supprimé (fragile/compliqué/contre-productif) ; le prompt validé
+est stocké dans le nœud (`prompt`) et exposé par la sortie unique `prompt`.
+Validation stricte/déterministe locale formatée façon Pydantic avant toute
+relance LLM ; en cas d'échec structuré, un seul appel LLM de reformatage avec
+le message d'erreur puis re-validation. Détails d'implémentation et tests
+consignés dans l'historique git du ticket.

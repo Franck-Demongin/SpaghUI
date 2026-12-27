@@ -12,15 +12,17 @@
 
 Le pack `nex` avec `nex_agent` est copié dans le runtime, documenté et validé
 par un smoke IRL borné (chat multi-tour multi-providers, libération locale,
-injection avec undo), gates vertes.
+flux **Valider** : profil texte et Ideogram JSON avec validation/reformatage,
+sortie `prompt` utilisée dans un WF), gates vertes.
 
 ## Périmètre
 
 - Documentation : `custom_packs/nex/README.md` (nœud ajouté),
   `custom_packs/nex/nex_agent/README.md` (configuration `settings.toml`, kinds,
   capacités, secrets, limites VRAM avec renvoi à
-  `brain/notes/memoire-vram-ram-workflows.md`, utilisation modale, dépannage
-  MCP Live, attribution MIT AI_Studio) ; exemple de configuration sans secrets.
+  `brain/notes/memoire-vram-ram-workflows.md`, utilisation modale (chat,
+  Valider, auto-open si `prompt` vide, erreurs Pydantic, reformatage),
+  attribution MIT AI_Studio) ; exemple de configuration sans secrets.
 - Copie runtime `custom_packs/nex/` → `data/custom_nodes/nex/` (ignorée) +
   activation déjà en place dans `data/custom_nodes_manager.json` ; rappel du
   restart obligatoire.
@@ -31,8 +33,11 @@ injection avec undo), gates vertes.
     disponible (sinon documenter comme non testé IRL) ; Polystrata si
     l'installation locale est prête ;
   - libération Ollama (`keep_alive: 0`) vérifiée via `/api/ps` avant/après ;
-  - injection d'un prompt Ideogram 4.6 valide dans un nœud texte d'un onglet
-    ouvert + undo, puis repli copie avec MCP Live désactivé.
+  - flux Valider : profil `text` → `prompt` stocké dans le nœud et visible
+    dans la carte/au run via la sortie unique `prompt` ; profil
+    `ideogram46_json` → succès direct si valide, erreur Pydantic affichée +
+    reformatage LLM si invalide, aucune écriture si toujours invalide ;
+    ouverture automatique de l'éditeur quand `prompt` est vide.
 - Traces : `STATUS.md`, `CHANGELOG.md`, PRD §7, `docs/prds/README.md`, notes
   éventuelles dans `brain/` si connaissance durable nouvelle (limites VRAM,
   contrat bridge).
@@ -72,11 +77,20 @@ performance long, téléchargement de modèle.
       provider ou mention explicite du non-testé (clé/installation absente).
 - [ ] Libération Ollama observée (ou limites documentées) ; aucune régression
       des nœuds `nex_loader`/`nex_ksampler`.
-- [ ] Injection + undo validés, repli copie validé.
+- [ ] Flux Valider validé (texte + JSON valide/invalide/reformaté + auto-open
+      + sortie `prompt` utilisée dans un WF) ; plus d'injection MCP.
 - [x] Gates vertes : tests pack (84/84) + cœur (168/168) ; aucune modification hors périmètre.
 - [x] Traces mises à jour ; commit atomique `[PRD-007/TICKET-05]`.
 
 ## Notes / décisions
+
+Révision du flux (2026-12-27, retour utilisateur) : l'injection MCP « Apply to
+node » est retirée du PoC (fragile/compliquée/contre-productive). Nouveau flux :
+chat → **Valider** → validation stricte déterministe (erreurs Pydantic-style) →
+si profil structuré invalide, un appel LLM de reformatage avec le message
+d'erreur puis re-validation → écriture de `prompt` dans le nœud et fermeture de
+l'éditeur ; auto-open si `prompt` vide ; sortie unique `prompt` utilisée au run
+sans LLM. Tests IRL du nouveau flux à refaire après implémentation.
 
 Cibles d'injection (2026-12-27, test UI) : l'onglet actif était vide ou
 plusieurs éditeurs partageaient MCP Live (`Multiple editors are sharing`) →
