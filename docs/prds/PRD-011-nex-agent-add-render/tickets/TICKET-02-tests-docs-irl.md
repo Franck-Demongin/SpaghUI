@@ -1,7 +1,7 @@
 # TICKET-02 — Tests, documentation, runtime et validation IRL
 
 - PRD : PRD-011-nex-agent-add-render
-- Statut : à faire
+- Statut : en cours
 - Dépend de : TICKET-01
 - Dernière maj : 2026-12-27
 
@@ -46,4 +46,4 @@ Hors périmètre : modifications cœur, nouveau backend, capture `save_image`.
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+Tests statiques/JS et docs/CHANGELOG/README/STATUS faits, runtime JS copié ; reste smoke headless + validation IRL utilisateur (serveur géré par l'utilisateur).

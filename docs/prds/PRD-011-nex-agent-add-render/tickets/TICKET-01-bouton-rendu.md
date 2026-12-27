@@ -1,7 +1,7 @@
 # TICKET-01 — Bouton « Ajouter le rendu » et ajout comme pièce jointe
 
 - PRD : PRD-011-nex-agent-add-render
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2026-12-27
 
@@ -60,4 +60,4 @@ docs/runtime (T02).
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+Implémenté dans `web/nex_agent/index.js` : bouton `.nxa-add-render` à côté de « Ajouter une image », détection `currentRender` (cacheId de l'onglet, `activeTab.previews` image du graphe, priorité au viewer, fallback viewer), polling 700 ms modale ouverte, upload `/api/assets` + ajout `state.attachments` (`rendu.png`/`rendu-<n>.png`, déduplication), titres/erreurs explicites, JS check OK, tests statiques complétés.

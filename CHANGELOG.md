@@ -7,6 +7,16 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` — bouton « Ajouter le rendu » (PRD-011)** : bouton adjacent à
+  « Ajouter une image » sous le champ de saisie, actif quand un résultat image
+  du dernier run du workflow actif est présent dans l'éditeur (previews du
+  graphe courant, priorité au viewer, fallback viewer ; polling léger modale
+  ouverte). Le clic importe le rendu dans `data/assets` et l'ajoute aux pièces
+  jointes (`rendu.png`/`rendu-<n>.png`, déduplication, limite 4 et vision
+  partagées) comme une image sélectionnée ; aucun backend/cœur modifié.
+  Tests statiques/JS ; runtime à recopier, redémarrage/reload à la charge de
+  l'utilisateur.
+
 - **`nexAgent` — images jointes et capacité vision (PRD-010)** : sélecteur
   d'images dans l'éditeur (bouton « + Ajouter une image » sous le champ de
   saisie, input fichier navigateur/OS PNG/JPEG/WebP ou drag-drop, pas de

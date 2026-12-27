@@ -139,7 +139,7 @@ function ensureStyle() {
     .nxa-attachment-remove { border:0; background:transparent; color:#fca5a5; cursor:pointer;
       font-size:12px; line-height:1; padding:0 2px; }
     .nxa-attachment-remove:disabled { opacity:.4; cursor:default; }
-    .nxa-add-image { font-size:11px; padding:2px 7px; }
+    .nxa-add-image, .nxa-add-render { font-size:11px; padding:2px 7px; }
     .nxa-file-input { display:none; }
     .nxa-compose.dragover { outline:2px dashed var(--accent,#84efd5); outline-offset:-4px; }
     .nxa-compose { display:flex; gap:8px; padding:10px 12px; border-top:1px solid #2a3849; background:#192331;
@@ -278,6 +278,7 @@ function autoRelease(state, keepalive = false) {
 
 function cleanupState(state) {
   stopWatcher(state);
+  stopRenderPolling(state);
   if (state.busyTimer) { clearInterval(state.busyTimer); state.busyTimer = null; }
   if (state.polling) { clearTimeout(state.polling); state.polling = null; }
   if (state.isOpen) autoRelease(state);
@@ -334,6 +335,7 @@ function closeModal(state) {
   const wasOpen = state.isOpen;
   hideBusy(state);
   state.isOpen = false;
+  stopRenderPolling(state);
   if (state.modal?.backdrop) state.modal.backdrop.style.display = "none";
   if (wasOpen) autoRelease(state);
   updateWatcher(state);
@@ -347,6 +349,7 @@ function openModal(state, { fromRun = false } = {}) {
   state.modal.backdrop.style.display = "flex";
   state.modal.els.panel.focus();
   updateWatcher(state);
+  startRenderPolling(state);
   syncControls(state);
   syncInputFields(state);
   renderAttachments(state);
@@ -410,6 +413,108 @@ function sessionHasImages(state) {
     message && message.role === "user" && Array.isArray(message.attachments) && message.attachments.length);
 }
 
+function currentEditorTab() {
+  try {
+    if (typeof activeTab !== "undefined" && activeTab && typeof activeTab === "object") return activeTab;
+  } catch {}
+  return null;
+}
+
+function currentRender(state) {
+  const tab = currentEditorTab();
+  if (!tab?.root || !tab.previews) return null;
+  if (state.context?.cacheId && tab.root.cacheId && tab.root.cacheId !== state.context.cacheId) return null;
+  let snapshot = null;
+  try { snapshot = state.context.getGraphSnapshot(); } catch {}
+  const ids = new Set((snapshot?.nodes || []).map(item => item.id));
+  if (!ids.size) return null;
+  const candidates = [];
+  for (const [nodeId, preview] of tab.previews) {
+    if (!ids.has(nodeId) || !preview || typeof preview.url !== "string" || !preview.url) continue;
+    if (preview.comparison || preview.audio || preview.empty || "value" in preview) continue;
+    candidates.push({ nodeId, url: preview.url });
+  }
+  const viewer = tab.viewer;
+  if (viewer?.image && typeof viewer.url === "string" && viewer.url) {
+    const preferred = candidates.find(item => item.nodeId === viewer.node);
+    if (preferred) return preferred;
+    if (!viewer.node || ids.has(viewer.node)) return { nodeId: viewer.node || "", url: viewer.url };
+  }
+  return candidates.length ? candidates[candidates.length - 1] : null;
+}
+
+function nextRenderLabel(state) {
+  const labels = new Set(state.attachments.map(item => item.label));
+  if (!labels.has("rendu.png")) return "rendu.png";
+  let index = 2;
+  while (labels.has(`rendu-${index}.png`)) index += 1;
+  return `rendu-${index}.png`;
+}
+
+function startRenderPolling(state) {
+  if (state.renderTimer) clearInterval(state.renderTimer);
+  state.renderTimer = setInterval(() => {
+    if (!state.isOpen) { stopRenderPolling(state); return; }
+    syncControls(state);
+  }, 700);
+}
+
+function stopRenderPolling(state) {
+  if (state.renderTimer) {
+    clearInterval(state.renderTimer);
+    state.renderTimer = null;
+  }
+}
+
+async function addRenderAttachment(state) {
+  if (state.uploading || state.validating) return;
+  if (!modelSupportsVision(state)) {
+    setModalStatus(state, "Ce modèle ne prend pas en charge les images (vision).", true);
+    return;
+  }
+  if (state.attachments.length >= 4) {
+    setModalStatus(state, "Maximum 4 images par message.", true);
+    return;
+  }
+  const render = currentRender(state);
+  if (!render) {
+    setModalStatus(state, "Aucun rendu image disponible — lancez le workflow.", true);
+    syncControls(state);
+    return;
+  }
+  state.uploading = true;
+  syncControls(state);
+  try {
+    setModalStatus(state, "Ajout du rendu…");
+    const response = await fetch(render.url, { cache: "no-store" });
+    if (!response.ok) throw new Error(`Rendu indisponible (HTTP ${response.status}).`);
+    const blob = await response.blob();
+    if (!blob.size) throw new Error("Le rendu image est vide.");
+    if (blob.type && !blob.type.startsWith("image/")) {
+      throw new Error("Le rendu sélectionné n'est pas une image.");
+    }
+    const data = await fetchJSON("/api/assets", {
+      method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: blob,
+    });
+    if (!data.asset) throw new Error("Import du rendu impossible.");
+    if (state.attachments.some(item => item.asset === data.asset)) {
+      setModalStatus(state, "Ce rendu est déjà joint.");
+      return;
+    }
+    state.attachments.push({
+      asset: data.asset, label: nextRenderLabel(state),
+      width: data.width || 0, height: data.height || 0,
+    });
+    renderAttachments(state);
+    setModalStatus(state, "Rendu ajouté aux pièces jointes.");
+  } catch (error) {
+    setModalStatus(state, error.message || String(error), true);
+  } finally {
+    state.uploading = false;
+    syncControls(state);
+  }
+}
+
 function syncControls(state) {
   const els = state.modal?.els;
   if (!els) return;
@@ -433,6 +538,16 @@ function syncControls(state) {
   const addDisabled = Boolean(busy || !vision || state.attachments.length >= 4);
   if (els.addImage) els.addImage.disabled = addDisabled;
   if (els.fileInput) els.fileInput.disabled = addDisabled;
+  if (els.addRender) {
+    const render = currentRender(state);
+    state.currentRender = render;
+    els.addRender.disabled = Boolean(addDisabled || !render);
+    els.addRender.title = !render
+      ? "Aucun rendu image disponible — lancez le workflow"
+      : (!vision ? "Modèle sans vision : rendu non pris en charge"
+        : (state.attachments.length >= 4 ? "Maximum 4 images par message"
+          : "Ajouter le résultat image du dernier run du workflow actif"));
+  }
   if (els.attachmentList) {
     els.attachmentList.querySelectorAll(".nxa-attachment-remove").forEach(button => {
       button.disabled = busy;
@@ -1145,6 +1260,7 @@ function createModal(state) {
           <textarea class="nxa-input" rows="3" placeholder="Ask nexAgent… (Ctrl+Enter to send)"></textarea>
           <div class="nxa-attachments">
             <button type="button" class="nxa-btn nxa-add-image" title="Ajouter une image (PNG, JPEG, WebP)">+ Ajouter une image</button>
+            <button type="button" class="nxa-btn nxa-add-render" title="Aucun rendu image disponible — lancez le workflow">+ Ajouter le rendu</button>
             <input type="file" class="nxa-file-input" accept="image/png,image/jpeg,image/webp" multiple>
             <span class="nxa-muted nxa-attachments-count"></span>
             <div class="nxa-attachment-list" style="display:contents"></div>
@@ -1190,6 +1306,7 @@ function createModal(state) {
     attachmentList: backdrop.querySelector(".nxa-attachment-list"),
     attachmentsCount: backdrop.querySelector(".nxa-attachments-count"),
     addImage: backdrop.querySelector(".nxa-add-image"),
+    addRender: backdrop.querySelector(".nxa-add-render"),
     fileInput: backdrop.querySelector(".nxa-file-input"),
     msgs: backdrop.querySelector(".nxa-msgs"),
     input: backdrop.querySelector(".nxa-input"),
@@ -1242,6 +1359,10 @@ function createModal(state) {
   els.addImage.addEventListener("click", () => {
     if (els.addImage.disabled) return;
     els.fileInput.click();
+  });
+  els.addRender.addEventListener("click", () => {
+    if (els.addRender.disabled) return;
+    addRenderAttachment(state);
   });
   els.fileInput.addEventListener("change", () => {
     uploadFiles(state, els.fileInput.files);

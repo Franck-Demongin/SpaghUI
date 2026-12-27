@@ -131,12 +131,16 @@ Faits observés dans le cœur SpaghUI (aucune modification du cœur prévue) :
 
 - [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2026-12-27).
 - [ ] Bouton « Ajouter le rendu » à côté de « Ajouter une image », inactif sans
-      rendu, actif avec preview/viewer du dernier run de l'onglet actif.
-- [ ] Clic : asset créé, vignette ajoutée, retrait possible, envoi avec message
-      et historique multi-tour, limite 4/vision respectées.
+      rendu, actif avec preview/viewer du dernier run de l'onglet actif
+      (implémenté, à valider en smoke/IRL).
+- [x] Clic : asset créé, vignette ajoutée, retrait possible, envoi avec message
+      et historique multi-tour, limite 4/vision respectées (implémenté + test
+      statique ; smoke/IRL à faire).
 - [ ] Aucun rendu d'un autre onglet ; aucun crash si preview absente/expirée ;
       tests JS/headless/gates verts ; docs/runtime à jour ; IRL validé.
 
 ## 6. Validation et clôture
 
-Validé le 2026-12-27 — implémentation en cours par tickets T01–T02.
+Validé le 2026-12-27 — T01 implémenté, T02 tests/docs/runtime faits ; smoke
+headless + validation IRL utilisateur en attente (serveur géré par
+l'utilisateur).
