@@ -10,47 +10,54 @@
 ## Objectif (atomique)
 
 Tous les prompts LLM par défaut vivent dans `custom_packs/nex/nex_agent/prompts/`
-et peuvent être surchargés dans `data/nex_agent/prompts/` via un chargeur
-validé, sans aucune chaîne de prompt codée en dur.
+sous forme de fichiers `.md`, décrits par un manifeste TOML obligatoire et
+validé (source de vérité UI), avec overrides utilisateur `.md` dans
+`data/nex_agent/prompts/` ; aucune chaîne de prompt codée en dur.
 
 ## Périmètre
 
-- `custom_packs/nex/nex_agent/prompts/` : manifeste (profils → fichiers,
-  validateurs) + prompts par défaut (profils `text`/`ideogram46_json`, étapes
-  réparation/nettoyage, gabarits de composition hiérarchique).
-- `prompt_store.py` (ou extension de `prompts.py`) : chargement des défauts et
-  overrides `data/nex_agent/prompts/` (même arborescence), résolution
-  utilisateur > défaut, confinement des chemins, validation UTF-8/taille,
-  rechargement (mtime/à l'usage), erreurs explicites, liste des profils pour
-  l'UI.
-- Remplacement des constantes codées en dur (`TEXT_SYSTEM`, `IDEOGRAM_SYSTEM`,
-  gabarits de composition/réparation) par la lecture des fichiers ; `prompts.py`
-  ne garde que logique/validation.
-- Tests sans GPU : chargement défauts, override, fichier absent/invalide,
-  traversée refusée, rechargement, manifeste invalide.
+- `prompts/manifest.toml` : `version`, `[system] base`, `[tasks.repair]`,
+  `[tasks.cleanup]`, `[outputs.<id>]` (`label`, `description`, `file`,
+  `structured`, et pour les structures `format`, `schema`, `validator`),
+  `variables` autorisées par prompt ; identifiants inconnus/refs invalides ⇒
+  erreur fail-fast.
+- Fichiers `.md` par défaut : `system/agent.md` (socle), `outputs/text.md`,
+  `outputs/ideogram46_json.md`, `tasks/repair.md`, `tasks/cleanup.md` ;
+  schémas JSON dans `prompts/schemas/` (`ideogram46.schema.json`).
+- Loader (`prompt_store.py` ou extension de `prompts.py`) : défauts + overrides
+  `data/nex_agent/prompts/<même chemin>.md`, priorité utilisateur > défaut,
+  chemins confinés, `.md` seuls, UTF-8, non vide, ≤ 256 Kio, placeholders
+  bornés aux `variables` déclarées, aucun contrôle Markdown/sémantique ;
+  relecture par mtime/à l'usage ; erreurs explicites (fichier + raison, pas de
+  repli silencieux) ; payload UI des outputs depuis le manifeste.
+- Remplacement des constantes en dur (`TEXT_SYSTEM`, `IDEOGRAM_SYSTEM`,
+  `PROFILES`, gabarits de composition/réparation) ; `prompts.py` ne garde que
+  logique/validation.
+- Tests sans GPU : chargement défauts, override, fichier absent/vide/non-UTF-8/
+  trop gros, traversée refusée, `.md` imposé, manifeste invalide, rechargement,
+  schéma/validateur cohérents sur fixtures.
 
 Hors périmètre : hiérarchie complète (T02), nettoyage (T03), UI (T04),
-édition UI des prompts.
+édition UI des prompts, nouveaux outputs.
 
 ## Plan d'attaque
 
 - Faits : `prompts.py` contient les prompts en dur ; `data/nex_agent/` existe
   (settings/sessions) ; pack source copié vers `data/custom_nodes/nex/`.
 - Étapes :
-  1. Définir l'arborescence + manifeste + placeholders (`{{instructions}}`,
-     `{{source_prompt}}`, `{{previous}}`, `{{errors}}`).
-  2. Implémenter le chargeur/override avec confinement/validation/cache.
-  3. Brancher profils et prompts d'étapes existants sur les fichiers ; retirer
-     les chaînes en dur.
-  4. Tests et README (structure, overrides, variables).
+  1. Définir arborescence, manifeste et schéma JSON Ideogram 4.6.
+  2. Implémenter le loader/overrides/confinement/validation/cache.
+  3. Brancher outputs/tâches existants sur les fichiers ; retirer les chaînes
+     en dur.
+  4. Tests et README (manifeste, overrides, variables, schémas).
 - Vérification prévue : `unittest` pack/cœur, tests dédiés loader.
 
 ## Critères d'acceptation
 
 - [ ] PRD validé et tickets vérifiés (date).
 - [ ] Aucun prompt LLM codé en dur restant dans le Python du nœud.
-- [ ] Overrides `data/nex_agent/prompts/` prioritaires sur les défauts ;
-      chemins confinés, manifeste/fichiers validés, erreurs explicites.
+- [ ] Manifeste validé = source de vérité UI ; overrides `.md` prioritaires ;
+      aucun contrôle de contenu Markdown ; erreurs explicites sans repli.
 - [ ] Rechargement sans redémarrage ; tests sans GPU verts ; gates pack + cœur.
 - [ ] Traces : ticket, PRD, `STATUS.md` ; commit `[PRD-009/TICKET-01]`.
 
