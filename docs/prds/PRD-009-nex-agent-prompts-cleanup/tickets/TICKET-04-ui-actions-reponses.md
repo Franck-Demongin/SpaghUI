@@ -1,7 +1,7 @@
 # TICKET-04 — Actions Copier et Utiliser/Valider par réponse
 
 - PRD : PRD-009-nex-agent-prompts-cleanup
-- Statut : à faire
+- Statut : validé
 - Dépend de : TICKET-03
 - Dernière maj : 2026-12-27
 
@@ -57,4 +57,4 @@ Hors périmètre : refonte visuelle globale, édition de prompt, historique.
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+Implémenté dans `web/nex_agent/index.js` : footer `.nxa-msg-footer` aligné à droite par réponse assistant (Copier + Utiliser), bouton global retiré, Copier = contenu brut sans traitement, Utiliser → `/api/nex_agent/finalize` sur la réponse choisie, boutons désactivés pendant stream/validation, erreurs/statuts gérés. JS check OK ; smoke headless en T05.

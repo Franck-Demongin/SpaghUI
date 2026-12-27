@@ -116,6 +116,12 @@ function ensureStyle() {
     .nxa-msg .nxa-reason-label { font-weight:600; color:#b9c7d6; margin-bottom:3px; }
     .nxa-msg .nxa-stats { margin-top:6px; padding-top:4px; border-top:1px dashed #2e3e52;
       font-size:10px; color:#7f90a3; white-space:normal; }
+    .nxa-msg-footer { display:flex; justify-content:flex-end; align-items:center; gap:6px;
+      margin-top:6px; padding-top:4px; border-top:1px dashed #2e3e52; white-space:normal; }
+    .nxa-msg-btn { padding:2px 7px; border:1px solid #3c4d63; border-radius:4px;
+      background:#141c27; color:#b9c7d6; cursor:pointer; font-size:10px; line-height:1.3; }
+    .nxa-msg-btn:hover { border-color:var(--accent,#84efd5); color:#e2e8f2; }
+    .nxa-msg-btn:disabled { opacity:.4; cursor:default; }
     .nxa-compose { display:flex; gap:8px; padding:10px 12px; border-top:1px solid #2a3849; background:#192331;
       align-items:flex-end; }
     .nxa-compose textarea { flex:1; box-sizing:border-box; line-height:18px; font-size:13px;
@@ -346,7 +352,9 @@ function syncControls(state) {
   els.action.setAttribute("aria-label", turnBusy ? "Arrêter" : "Envoyer");
   els.iconSend.toggleAttribute("hidden", turnBusy);
   els.iconStop.toggleAttribute("hidden", !turnBusy);
-  els.validate.disabled = busy;
+  els.panel.querySelectorAll(".nxa-msg-btn").forEach(button => {
+    button.disabled = busy;
+  });
 }
 
 async function resolveInputs(state) {
@@ -546,9 +554,30 @@ function autoGrowInput(state) {
   el.style.overflowY = el.scrollHeight + borders > max ? "auto" : "hidden";
 }
 
+async function copyRawResponse(content) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(content);
+      return true;
+    }
+  } catch {}
+  const area = document.createElement("textarea");
+  area.value = content;
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  document.body.appendChild(area);
+  area.select();
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch {}
+  area.remove();
+  return ok;
+}
+
 function renderMessages(state) {
   const els = modalEls(state);
   els.msgs.innerHTML = "";
+  const turnBusy = Boolean(state.turn && (state.turn.status === "running" || state.turn.status === "stopping"));
+  const buttonsDisabled = Boolean(turnBusy || state.starting || state.validating);
   for (const message of state.session?.messages || []) {
     const div = document.createElement("div");
     div.className = `nxa-msg ${message.role === "user" ? "user" : "assistant"}`;
@@ -560,10 +589,33 @@ function renderMessages(state) {
       stats.textContent = statsLine(message.stats);
       div.appendChild(stats);
     }
+    if (message.role !== "user") {
+      const raw = message.content || "";
+      const footer = document.createElement("div");
+      footer.className = "nxa-msg-footer";
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "nxa-msg-btn nxa-copy";
+      copyBtn.textContent = "Copier";
+      copyBtn.title = "Copier la réponse brute du LLM";
+      copyBtn.disabled = buttonsDisabled;
+      copyBtn.addEventListener("click", async () => {
+        const ok = await copyRawResponse(raw);
+        setModalStatus(state, ok ? "Réponse copiée." : "Copie impossible.", !ok);
+      });
+      const useBtn = document.createElement("button");
+      useBtn.type = "button";
+      useBtn.className = "nxa-msg-btn nxa-use";
+      useBtn.textContent = "Utiliser";
+      useBtn.title = "Valider cette réponse et l'écrire dans le nœud";
+      useBtn.disabled = buttonsDisabled;
+      useBtn.addEventListener("click", () => validatePrompt(state, raw));
+      footer.append(copyBtn, useBtn);
+      div.appendChild(footer);
+    }
     els.msgs.appendChild(div);
   }
-  const busy = state.turn && (state.turn.status === "running" || state.turn?.status === "stopping");
-  if (busy) {
+  if (turnBusy) {
     const live = document.createElement("div");
     live.className = "nxa-msg assistant";
     live.dataset.live = "1";
@@ -583,14 +635,6 @@ function renderSessions(state) {
   if (state.params.session_id && items.some(item => item.id === state.params.session_id)) {
     els.sessions.value = state.params.session_id;
   }
-}
-
-function lastAssistantText(state) {
-  const messages = state.session?.messages || [];
-  for (let i = messages.length - 1; i >= 0; i -= 1) {
-    if (messages[i].role === "assistant" && messages[i].content) return messages[i].content;
-  }
-  return state.turn?.content || "";
 }
 
 async function loadSession(state, id) {
@@ -731,10 +775,10 @@ async function stopTurn(state) {
   }
 }
 
-async function validatePrompt(state) {
+async function validatePrompt(state, content) {
   const els = modalEls(state);
-  const text = lastAssistantText(state).trim();
-  if (!text) { setModalStatus(state, "Aucune réponse assistant à valider.", true); return; }
+  const text = typeof content === "string" ? content : "";
+  if (!text || !text.trim()) { setModalStatus(state, "Aucune réponse assistant à valider.", true); return; }
   if (!state.params.session_id) { setModalStatus(state, "Aucune session de chat.", true); return; }
   const provider = els.provider.value;
   const model = els.model.value;
@@ -751,9 +795,9 @@ async function validatePrompt(state) {
   syncControls(state);
   setValidationErrors(state, "");
   setModalStatus(state, profile === "ideogram46_json"
-    ? "Validation stricte puis reformatage LLM éventuel…" : "Validation…");
+    ? "Validation puis reformatage LLM éventuel…" : "Validation…");
   try {
-    const result = await postJSON("/api/nex_agent/validate", {
+    const result = await postJSON("/api/nex_agent/finalize", {
       session_id: state.params.session_id, text, prompt_profile: profile,
       source_prompt: sourcePrompt, instructions,
     });
@@ -772,7 +816,10 @@ async function validatePrompt(state) {
       model,
       thinking: thinking || "",
     });
-    setModalStatus(state, result.repaired ? "Prompt validé après reformatage." : "Prompt validé.");
+    const warnings = Array.isArray(result.warnings) ? result.warnings : [];
+    setModalStatus(state, warnings.length
+      ? "Prompt validé avec avertissements de format non bloquants."
+      : (result.repaired ? "Prompt validé après reformatage." : "Prompt validé."));
     state.validating = false;
     syncControls(state);
     closeModal(state);
@@ -888,7 +935,6 @@ function createModal(state) {
             <svg class="nxa-icon nxa-icon-send" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 20.4 22 12 3.4 3.6 3.4 10.2 16 12 3.4 13.8Z" fill="currentColor"/></svg>
             <svg class="nxa-icon nxa-icon-stop" viewBox="0 0 24 24" aria-hidden="true" hidden><rect x="5" y="5" width="14" height="14" rx="1.5" fill="currentColor"/></svg>
           </button>
-          <button type="button" class="nxa-btn primary nxa-validate" title="Valider la dernière réponse et l'écrire dans le nœud">Valider</button>
         </div>
       </div>
       <div class="nxa-status nxa-status" role="status"></div>
@@ -914,7 +960,6 @@ function createModal(state) {
     action: backdrop.querySelector(".nxa-action"),
     iconSend: backdrop.querySelector(".nxa-icon-send"),
     iconStop: backdrop.querySelector(".nxa-icon-stop"),
-    validate: backdrop.querySelector(".nxa-validate"),
     errors: backdrop.querySelector(".nxa-validation-errors"),
     status: backdrop.querySelector(".nxa-status"),
     sessions: backdrop.querySelector(".nxa-sessions"),
@@ -952,7 +997,6 @@ function createModal(state) {
     if (turnBusy) stopTurn(state);
     else sendMessage(state);
   });
-  els.validate.addEventListener("click", () => validatePrompt(state));
   els.newBtn.addEventListener("click", () => newSession(state));
   els.deleteBtn.addEventListener("click", () => deleteSession(state));
   els.refreshBtn.addEventListener("click", () => refreshModal(state));
