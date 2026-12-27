@@ -41,9 +41,11 @@
 1. **PRD-007 — `nexAgent` minimal (PoC)** : chat + providers/modèles validés
    IRL ; flux révisé implémenté (sortie unique `prompt` stockée dans le nœud,
    bouton **Valider**, validation stricte Pydantic-style + reformatage LLM,
-   auto-open si `prompt` vide, injection MCP retirée) → **tester IRL le flux
-   Valider** (texte + Ideogram JSON valide/invalide/reformaté + sortie
-   `prompt` dans un WF) après redémarrage SpaghUI, puis clôturer T05/PRD-007.
+   éditeur ouvert uniquement via Open APP ou au run si sortie reliée + `prompt`
+   vide, injection MCP retirée) → **tester IRL** : ajout/redraw n'ouvrent rien,
+   Open APP, run sortie non reliée vs reliée + prompt vide (échec explicite +
+   auto-open unique), Valider texte/JSON (erreurs Pydantic + reformatage),
+   sortie `prompt` utilisée dans un WF ; puis clôturer T05/PRD-007.
 1. **ETUDE-001 — Système agentique dans un custom node** : R1 (socle providers
    AI_Studio) fait et consigné (§2.1) ; l'étude reste ouverte pour la version
    finale → dérouler R2–R9 point par point.

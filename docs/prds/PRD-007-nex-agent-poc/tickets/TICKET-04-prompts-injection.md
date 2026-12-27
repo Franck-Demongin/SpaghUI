@@ -35,14 +35,16 @@ d'échec structuré, d'un appel LLM de reformatage puis re-validation ; le bouto
   profil structuré invalide → un reformatage LLM → re-validation ; réponse JSON
   `{ok, prompt, repaired, errors}` ; aucune écriture si `ok=false`.
 - `custom_packs/nex/nex_agent/__init__.py` : champ `prompt` stocké dans le
-  workflow ; `process()` renvoie `{"prompt": params.prompt}` ; sortie unique
-  `prompt` (suppression de `text` et `messages_json`) ; plus aucun appel LLM au
-  run.
+  workflow ; `process()` renvoie `{"prompt": params.prompt}` et lève
+  `NEX_AGENT_EMPTY_PROMPT` si vide ; sortie unique `prompt` (suppression de
+  `text` et `messages_json`) ; plus aucun appel LLM au run.
 - UI modale : suppression de toute l'UI d'injection MCP (cibles, « Apply to
   node », « Copy prompt ») et du bridge ; ajout du bouton **Valider**, de la
-  zone d'erreurs Pydantic, fermeture de l'éditeur après succès ; ouverture
-  automatique de l'éditeur si `prompt` est vide ; prompt validé affiché dans la
-  carte du nœud.
+  zone d'erreurs Pydantic, fermeture de l'éditeur après succès ; **jamais
+  d'ouverture au rendu** ; état/modale par nœud au niveau module ; ouverture
+  automatique **uniquement au lancement d'un run** si `prompt` vide + sortie
+  `prompt` reliée en aval (échec explicite), une fois par run ; pas d'auto-open
+  si sortie non reliée ; prompt validé affiché dans la carte du nœud.
 - Suppression de `custom_packs/nex/nex_agent/bridge.py` (plus utilisé par le
   PoC).
 - Tests sans réseau/GPU : `custom_packs/tests/test_nex_agent_prompts.py`

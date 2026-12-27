@@ -104,11 +104,15 @@ catalogue console (`api.chat-completions` + tools).
 
 ## Utilisation
 
-- **Éditeur / chat** : la modale s'ouvre **automatiquement** quand `prompt` est
-  vide (ou via **Open APP**). Chat multi-tour, choix provider/modèle/thinking/
-  profil, badges capacités, envoyer/arrêter ; sessions persistées sous
-  `data/nex_agent/sessions/` (bornées à 20 messages / 50 sessions). Le chat
-  n'exécute **pas** le workflow global.
+- **Éditeur / chat** : la modale ne s'ouvre **jamais** à l'ajout, au
+  déplacement, au redraw ou à un changement de paramètre. Elle s'ouvre via
+  **Open APP**, ou automatiquement **au lancement d'un run** si `prompt` est
+  vide **et** que la sortie `prompt` est reliée en aval (le run échoue alors
+  avec `NEX_AGENT_EMPTY_PROMPT` et l'éditeur s'ouvre une seule fois pour ce
+  run ; pas d'auto-open si la sortie n'est reliée à rien). Chat multi-tour,
+  choix provider/modèle/thinking/profil, badges capacités, envoyer/arrêter ;
+  sessions persistées sous `data/nex_agent/sessions/` (bornées à 20 messages /
+  50 sessions). Le chat n'exécute **pas** le workflow global.
 - **Valider** : écrit le dernier message assistant dans le paramètre `prompt`
   du nœud (stocké dans le workflow) et ferme l'éditeur. La carte du nœud
   affiche le prompt validé, prêt pour le run.
@@ -122,7 +126,8 @@ catalogue console (`api.chat-completions` + tools).
     déterministe. Si toujours invalide : erreurs affichées, éditeur ouvert,
     `prompt` inchangé.
 - **Sortie unique `prompt`** (text) : `process()` renvoie le `prompt` stocké
-  dans le nœud — déterministe, aucun appel LLM ni lecture de session au run.
+  dans le nœud — déterministe, aucun appel LLM ni lecture de session au run ;
+  un `prompt` vide échoue explicitement (`NEX_AGENT_EMPTY_PROMPT`).
 - Aucune injection MCP dans un autre nœud (retirée du PoC).
 
 ## Ressources locales / VRAM (v0)

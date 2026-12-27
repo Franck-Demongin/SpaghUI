@@ -350,9 +350,11 @@ class NodeAndRouteTests(unittest.TestCase):
         result = process({"prompt": "validated prompt"}, node_context=ctx)
         self.assertEqual(result, {"prompt": "validated prompt"})
         self.assertEqual(ctx.saved, {"prompt": "validated prompt"})
-        # Deterministic: no session/store lookup at all.
-        self.assertEqual(process({"session_id": "absent"}), {"prompt": ""})
-        self.assertEqual(process({"prompt": None}), {"prompt": ""})
+        # Deterministic fail-fast when the run evaluates a node with empty prompt.
+        for params in ({}, {"session_id": "absent"}, {"prompt": None}, {"prompt": "   "}):
+            with self.assertRaises(ValueError) as error:
+                process(params)
+            self.assertIn("NEX_AGENT_EMPTY_PROMPT", str(error.exception))
         with self.assertRaises(ValueError):
             process({"prompt": 123})
 

@@ -29,8 +29,9 @@ et sans exécuter le workflow global.
 - UI `custom_packs/nex/web/nex_agent/index.js` : modale « Open APP » (précédent
   MetaPrompt) — conversation, sélection provider/modèle/thinking/profil,
   indicateur capacités (tool calling/streaming/thinking, local/cloud), statut,
-  envoi/arrêt/reset, erreurs explicites ; s'ouvre automatiquement si `prompt`
-  est vide ; affiche le prompt validé dans la carte ; JS vanilla.
+  envoi/arrêt/reset, erreurs explicites ; ne s'ouvre jamais au rendu/ajout/
+  redraw ; s'ouvre via « Open APP » ou au lancement d'un run si `prompt` vide
+  et sortie reliée ; affiche le prompt validé dans la carte ; JS vanilla.
 - `custom_packs/nex/__init__.py` : ajout `nex_agent` à `NODES` et
   `WEB_MODULES` (`nex_agent/index.js`).
 - Tests sans réseau/GPU : `custom_packs/tests/test_nex_agent_routes.py`

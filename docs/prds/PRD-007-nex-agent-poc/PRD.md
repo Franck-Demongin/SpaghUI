@@ -101,15 +101,23 @@ Faits observés :
      `model`, `thinking` (les secrets ne sont jamais des champs du nœud) ;
    - **sortie unique `prompt`** (text) : `process()` renvoie le `prompt` stocké
      tel quel (déterministe, aucun appel LLM au run, aucune dépendance à un
-     fichier de session) ; `text` et `messages_json` sont supprimés ;
+     fichier de session) ; un `prompt` vide lors de l'évaluation d'un run lève
+     une erreur explicite (`NEX_AGENT_EMPTY_PROMPT`) ; `text` et `messages_json`
+     sont supprimés ;
    - routes pack `/api/nex_agent/*` : configuration/catalogue (providers +
      modèles éligibles, sans clés), envoi d'un message (tour lancé en tâche de
      fond + polling d'état/évènements), arrêt, reset, sessions, validation ;
    - UI modale : chat multi-tour, choix provider/modèle/thinking/profil,
      capacités (tool calling, streaming, thinking, local/cloud), envoi/arrêt,
-     bouton **Valider** ; s'ouvre automatiquement si `prompt` est vide, sinon
-     via « Open APP » ; après validation, se ferme et la carte du nœud affiche
-     le prompt validé ;
+     bouton **Valider** ; **ne s'ouvre jamais au rendu** (ajout/déplacement/
+     redraw/changement de paramètre) ni à l'ajout du nœud ; elle s'ouvre
+     uniquement via « Open APP », ou automatiquement **au lancement d'un run**
+     lorsque le nœud est évalué avec `prompt` vide **et** que la sortie
+     `prompt` est reliée en aval (le run échoue alors explicitement avec le
+     marqueur `NEX_AGENT_EMPTY_PROMPT`, une seule ouverture par run ; aucun
+     auto-open si la sortie n'est reliée à rien, y compris si le nœud est
+     simplement sélectionné comme cible) ; après validation, se ferme et la
+     carte du nœud affiche le prompt validé ;
    - sessions de chat persistées sous `data/nex_agent/sessions/` (JSON borné,
      sans secrets), reprise au rechargement ; le chat n'exécute **pas** le
      workflow global.
@@ -209,7 +217,8 @@ Faits observés :
 
 | 13 | Sortie du nœud | tranché (utilisateur) | **Sortie unique `prompt`** (text) ; le format dépend du profil choisi dans l'éditeur ; `text`/`messages_json` supprimés. | 2026-12-27 |
 | 14 | Validation | tranché (utilisateur) | Validation **stricte et déterministe** locale avant relance LLM ; erreurs façon **Pydantic** ; si invalide sur profil structuré, un appel LLM de reformatage avec le message d'erreur puis re-validation. | 2026-12-27 |
-| 15 | Flux éditeur | tranché (utilisateur) | Bouton **Valider** → écrit `prompt` dans le nœud, ferme l'éditeur ; l'éditeur ne s'ouvre automatiquement que si `prompt` est vide. | 2026-12-27 |
+| 15 | Flux éditeur | tranché (utilisateur) | Bouton **Valider** → écrit `prompt` dans le nœud, ferme l'éditeur. L'éditeur ne s'ouvre **jamais** au rendu/ajout/redraw ; uniquement via « Open APP » ou automatiquement au **lancement d'un run** si `prompt` est vide **et** la sortie `prompt` est reliée en aval (échec explicite `NEX_AGENT_EMPTY_PROMPT`, une ouverture par run). Pas d'auto-open si sortie non reliée. | 2026-12-27 |
+| 18 | Détection run (custom-only) | tranché (utilisateur) | Pas de modification du cœur : l'UI surveille `/api/queue` (cadence modérée) uniquement quand `prompt` est vide + sortie reliée + modale fermée ; l'état de modale vit par nœud au niveau module (jamais dans le rendu) ; fermeture sur retrait nœud/onglet. | 2026-12-27 |
 | 16 | Injection MCP | tranché (utilisateur) | Retirée du PoC (fragile/compliquée/contre-productive) ; backlog agentique. | 2026-12-27 |
 | 17 | Suite | tranché (utilisateur) | T03/T04/T05 révisés en conséquence ; PRD toujours en cours jusqu'au test IRL du nouveau flux. | 2026-12-27 |
 
@@ -234,12 +243,12 @@ portage MIT AI_Studio, etc.).
 - [x] IRL validé par l'utilisateur : chat UI multi-providers (Ollama,
       opencode-go, PolyStrata) et gestion providers/modèles.
 - [ ] Critères de réussite après révision du flux (T03/T04 révisés) : tests
-      pack + cœur au vert ; IRL du flux **Valider** (profil `text` → `prompt`
-      stocké et sortie utilisée dans un WF ; profil `ideogram46_json` :
-      validation Pydantic-style, erreur bloquante sans écriture, reformatage
-      LLM en cas d'échec, succès → `prompt` + fermeture ; auto-open si `prompt`
-      vide) ; aucune modification hors `custom_packs/nex/`, `custom_packs/tests/`,
-      docs et runtime `data/`.
+      pack + cœur au vert ; IRL : ajout/déplacement/redraw n'ouvrent jamais
+      l'éditeur ; Open APP l'ouvre ; run avec sortie non reliée → rien ;
+      run avec sortie reliée + `prompt` vide → échec explicite + ouverture
+      auto unique de l'éditeur ; Valider (texte et JSON avec erreurs Pydantic
+      + reformatage) écrit `prompt`, ferme l'éditeur, et le run suivant utilise
+      la sortie `prompt` ; aucune modification hors périmètre.
 - [x] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`, READMEs du pack et
       du nœud, PRD, exemple `settings.example.toml`).
 - [ ] Merge vers la branche stable après accord explicite (ici `main` locale,

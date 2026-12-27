@@ -19,10 +19,12 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   profils `text` / `ideogram46_json` avec validation stricte déterministe
   (erreurs façon Pydantic) et un reformatage LLM sur échec, bouton **Valider**
   qui stocke le prompt dans le nœud (sortie unique `prompt`, déterministe au
-  run ; `text`/`messages_json` et l'injection MCP retirés), auto-open de
-  l'éditeur si `prompt` est vide, modale web « Open APP » et routes
-  `/api/nex_agent/*` ; 90 tests pack sans GPU/réseau, IRL chat multi-providers
-  validé (Ollama, opencode-go, PolyStrata). Runtime copié dans
+  run ; erreur explicite `NEX_AGENT_EMPTY_PROMPT` si vide ; `text`/
+  `messages_json` et l'injection MCP retirés), éditeur ouvert via « Open APP »
+  ou automatiquement au run si `prompt` vide + sortie reliée en aval (jamais
+  au rendu/ajout/redraw), modale web « Open APP » et routes `/api/nex_agent/*` ;
+  90 tests pack sans GPU/réseau, IRL chat multi-providers validé (Ollama,
+  opencode-go, PolyStrata). Runtime copié dans
   `data/custom_nodes/nex/` + `data/nex_agent/settings.toml` ; redémarrage
   SpaghUI requis pour charger le code du pack.
 

@@ -10,6 +10,7 @@ from __future__ import annotations
 from nodes import Node
 
 NODE_ID = "nex_agent"
+EMPTY_PROMPT_MARKER = "NEX_AGENT_EMPTY_PROMPT"
 
 PROFILES = (("text", "Text"), ("ideogram46_json", "Ideogram 4.6 JSON"))
 
@@ -19,12 +20,21 @@ def _field(kind: str, label: str, default: str, **extra) -> dict:
 
 
 def process(params, *, node_context=None):
-    """Return the validated prompt stored in the node (deterministic)."""
+    """Return the validated prompt stored in the node (deterministic).
+
+    An empty prompt is a hard failure when the node is evaluated by a run;
+    the web panel watches failed runs carrying EMPTY_PROMPT_MARKER and opens
+    the editor once (only when the prompt output is actually wired downstream).
+    """
     prompt = params.get("prompt", "")
     if prompt is None:
         prompt = ""
     if not isinstance(prompt, str):
         raise ValueError("nexAgent prompt must be a string.")
+    if not prompt.strip():
+        raise ValueError(
+            f"{EMPTY_PROMPT_MARKER}: prompt is empty — open nexAgent and click Valider before running the workflow."
+        )
     if node_context is not None:
         node_context.save({"prompt": prompt[:500]})
     return {"prompt": prompt}
@@ -48,6 +58,6 @@ NODE = Node(
     description="Minimal agent chat node (pack nex): chat in the editor, then Validate to store "
                 "the last assistant answer in the node's prompt (strict profile validation, "
                 "Pydantic-style errors, one LLM reformat on failure). The single prompt output "
-                "is what workflows use; no LLM call or MCP injection at run. Configure providers "
-                "in data/nex_agent/settings.toml.",
+                "is what workflows use; an empty prompt fails the run explicitly. No LLM call or "
+                "MCP injection at run. Configure providers in data/nex_agent/settings.toml.",
 )

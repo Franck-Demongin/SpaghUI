@@ -77,12 +77,26 @@ performance long, téléchargement de modèle.
       provider ou mention explicite du non-testé (clé/installation absente).
 - [ ] Libération Ollama observée (ou limites documentées) ; aucune régression
       des nœuds `nex_loader`/`nex_ksampler`.
-- [ ] Flux Valider validé (texte + JSON valide/invalide/reformaté + auto-open
-      + sortie `prompt` utilisée dans un WF) ; plus d'injection MCP.
+- [ ] Flux Valider validé (texte + JSON valide/invalide/reformaté + sortie
+      `prompt` utilisée dans un WF) ; ajout/déplacement/redraw n'ouvrent jamais
+      l'éditeur ; auto-open unique au run si sortie reliée + `prompt` vide ;
+      pas d'auto-open si sortie non reliée ; plus d'injection MCP.
 - [x] Gates vertes : tests pack (84/84) + cœur (168/168) ; aucune modification hors périmètre.
 - [x] Traces mises à jour ; commit atomique `[PRD-007/TICKET-05]`.
 
 ## Notes / décisions
+
+Machine à états modale + déclenchement au run (2026-12-27, retour test UI) :
+l'auto-open au rendu était la cause des ouvertures incessantes (redraws
+recréent les panneaux, `existingModal.show()` et `AUTO_OPENED` au niveau page).
+Réécriture de la partie web : état par nœud au niveau module (jamais dans la
+closure du rendu), `render()` ne touche plus la visibilité de la modale,
+`close()` persiste, nettoyage sur retrait nœud/onglet, `process()` lève
+`NEX_AGENT_EMPTY_PROMPT` si `prompt` vide. Watcher `/api/queue` uniquement si
+`prompt` vide + sortie `prompt` reliée en aval + modale fermée ; ouverture
+automatique une seule fois quand un run échoue avec le marqueur du nœud ; pas
+d'auto-open si sortie non reliée (y compris nœud sélectionné comme cible).
+Tests Python mis à jour (process fail-fast).
 
 Implémentation du flux révisé (2026-12-27) : sortie unique `prompt` stockée
 dans le nœud, bouton **Valider** dans l'éditeur, validation stricte

@@ -1,13 +1,23 @@
-// nexAgent node panel + modal chat UI (vanilla JS, no build, no core changes).
+// nexAgent node panel + modal editor (vanilla JS, no build, no core changes).
+//
+// Lifecycle rules:
+// - render(panel, context) only builds/updates the compact node card; it never
+//   opens or re-opens the modal (redraws/moves/param commits keep it closed or
+//   open exactly as the user left it).
+// - The modal opens only on the "Open APP" click, or automatically once per
+//   workflow run when: prompt is empty, the `prompt` output is wired downstream
+//   and the run failed with our NEX_AGENT_EMPTY_PROMPT marker.
 export const replaceFields = true;
 
-const MODALS = new Map();
-const AUTO_OPENED = new Set();
+const STYLE_ID = "nex-agent-style";
+const NODE_STATES = new Map();
+const EMPTY_MARKER = "NEX_AGENT_EMPTY_PROMPT";
+const POLL_MS = 700;
 
 function ensureStyle() {
-  if (document.getElementById("nex-agent-style")) return;
+  if (document.getElementById(STYLE_ID)) return;
   const style = document.createElement("style");
-  style.id = "nex-agent-style";
+  style.id = STYLE_ID;
   style.textContent = `
     .nxa-mini { display:grid; gap:6px; font-size:12px; min-width:0; }
     .nxa-top { display:flex; align-items:center; justify-content:space-between; gap:6px; }
@@ -19,6 +29,8 @@ function ensureStyle() {
     .nxa-btn.primary { background:#23424a; border-color:var(--accent,#84efd5); }
     .nxa-btn.danger { border-color:#7f4343; color:#fca5a5; }
     .nxa-muted { color:var(--muted,#93a4b8); overflow-wrap:anywhere; }
+    .nxa-mini-prompt { font-size:11px; color:#b9c7d6; max-height:48px; overflow:hidden;
+      white-space:pre-wrap; overflow-wrap:anywhere; }
     .nxa-backdrop { position:fixed; inset:0; z-index:9000; background:rgba(4,8,14,.72);
       display:none; align-items:center; justify-content:center; padding:18px; }
     .nxa-panel { width:min(980px,96vw); height:min(760px,92vh); display:flex; flex-direction:column;
@@ -31,7 +43,7 @@ function ensureStyle() {
     .nxa-config { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:8px;
       padding:10px 12px; border-bottom:1px solid #2a3849; }
     .nxa-field { display:grid; gap:3px; font-size:11px; color:#a8b8ca; }
-    .nxa-field select, .nxa-field input { background:#0f1620; color:#e2e8f2; border:1px solid #3c4d63;
+    .nxa-field select { background:#0f1620; color:#e2e8f2; border:1px solid #3c4d63;
       border-radius:4px; padding:5px 6px; font-size:12px; min-width:0; }
     .nxa-badges { display:flex; gap:5px; flex-wrap:wrap; padding:0 12px 8px; font-size:10px; }
     .nxa-badge { padding:2px 6px; border-radius:10px; background:#22303f; border:1px solid #344559; }
@@ -42,7 +54,6 @@ function ensureStyle() {
       overflow-wrap:anywhere; font-size:13px; line-height:1.4; }
     .nxa-msg.user { justify-self:end; background:#22404a; border:1px solid #2f6170; }
     .nxa-msg.assistant { justify-self:start; background:#1b2634; border:1px solid #2e3e52; }
-    .nxa-msg.error { justify-self:start; background:#3a2020; border:1px solid #7f4343; color:#fca5a5; }
     .nxa-msg .nxa-reason { max-height:140px; overflow-y:auto; overscroll-behavior:contain;
       margin:0 0 7px; padding:5px 7px; font-size:11px; color:#93a4b8; background:#111a24;
       border:1px solid #2a3a4c; border-radius:5px; white-space:pre-wrap;
@@ -55,19 +66,12 @@ function ensureStyle() {
     .nxa-status.error { color:#fca5a5; }
     .nxa-row { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
     .nxa-sessions { max-width:200px; }
-    .nxa-mini-prompt { font-size:11px; color:#b9c7d6; max-height:48px; overflow:hidden;
-      white-space:pre-wrap; overflow-wrap:anywhere; }
     .nxa-validation-errors { margin:0; padding:8px 12px; max-height:180px; overflow:auto;
       background:#2a1717; border-top:1px solid #7f4343; color:#fca5a5;
       font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px;
       white-space:pre-wrap; overflow-wrap:anywhere; }
   `;
   document.head.appendChild(style);
-}
-
-function esc(value) {
-  return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
 async function fetchJSON(path, options) {
@@ -87,13 +91,638 @@ function postJSON(path, body) {
   });
 }
 
+function esc(value) {
+  return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function graphSnapshot(state) {
+  try { return state.context.getGraphSnapshot(); } catch { return null; }
+}
+
+function nodeExists(state) {
+  const snapshot = graphSnapshot(state);
+  return Boolean(snapshot && (snapshot.nodes || []).some(node => node.id === state.nodeId));
+}
+
+function outputConnected(state) {
+  const snapshot = graphSnapshot(state);
+  if (!snapshot) return false;
+  return (snapshot.nodes || []).some(node => Object.values(node.inputs || {}).some(ref =>
+    ref && ref.node === state.nodeId && ref.port === "prompt"));
+}
+
+function getState(nodeId, context) {
+  let state = NODE_STATES.get(nodeId);
+  if (!state) {
+    state = {
+      nodeId, context, params: context.getParams(),
+      modal: null, isOpen: false, mini: null,
+      providers: null, sessions: [], session: null, turn: null,
+      polling: null, watcher: null, watchBusy: false, baseline: null,
+    };
+    NODE_STATES.set(nodeId, state);
+  } else {
+    state.context = context;
+    state.params = context.getParams();
+  }
+  return state;
+}
+
+function setParams(state, changes) {
+  state.params = { ...state.params, ...changes };
+  try { state.context.setParams(changes); } catch (error) {
+    console.warn("nexAgent: could not persist params", error);
+  }
+  updateMini(state);
+}
+
+function updateMini(state) {
+  if (!state.mini) return;
+  const sid = state.params.session_id || "";
+  const prov = state.params.provider || "default";
+  const model = state.params.model || "";
+  state.mini.status.textContent = sid
+    ? `${prov}${model ? " / " + model : ""} · session ${sid.slice(0, 10)}…`
+    : `Provider: ${prov}${model ? " / " + model : ""}`;
+  const prompt = String(state.params.prompt || "").trim();
+  state.mini.prompt.textContent = prompt
+    ? `[${state.params.prompt_profile || "text"}] ${prompt}`
+    : "Aucun prompt validé — « Open APP » pour chatter puis Valider.";
+}
+
+// --- run watcher (only active when prompt empty + prompt output wired) ---
+
+function stopWatcher(state) {
+  if (state.watcher) {
+    clearInterval(state.watcher);
+    state.watcher = null;
+  }
+  state.baseline = null;
+}
+
+function cleanupState(state) {
+  stopWatcher(state);
+  if (state.polling) { clearTimeout(state.polling); state.polling = null; }
+  if (state.modal?.backdrop) state.modal.backdrop.remove();
+  state.isOpen = false;
+  NODE_STATES.delete(state.nodeId);
+}
+
+function updateWatcher(state) {
+  stopWatcher(state);
+  const prompt = String(state.params.prompt || "").trim();
+  if (state.isOpen || prompt || !nodeExists(state) || !outputConnected(state)) return;
+  state.watcher = setInterval(() => pollRunRequirement(state), POLL_MS);
+}
+
+async function pollRunRequirement(state) {
+  if (state.watchBusy) return;
+  if (state.isOpen) { stopWatcher(state); return; }
+  if (!nodeExists(state)) { cleanupState(state); return; }
+  if (String(state.params.prompt || "").trim() || !outputConnected(state)) {
+    stopWatcher(state);
+    return;
+  }
+  state.watchBusy = true;
+  try {
+    const queue = await fetchJSON("/api/queue");
+    const history = Array.isArray(queue.history) ? queue.history : [];
+    const ids = new Set(history.map(job => job && job.id));
+    if (!state.baseline) {
+      // Only runs finishing after watcher start may open the editor (never old failures).
+      state.baseline = ids;
+      return;
+    }
+    const marker = `nex_agent [${state.nodeId}]`;
+    const fresh = history.filter(job => job && !state.baseline.has(job.id)
+      && job.state === "failed" && typeof job.error === "string"
+      && job.error.includes(EMPTY_MARKER) && job.error.includes(marker));
+    if (fresh.length) {
+      state.baseline = ids;
+      stopWatcher(state);
+      openModal(state, { fromRun: true });
+    }
+  } catch {
+    // Transient queue polling error: keep watching, next tick retries.
+  } finally {
+    state.watchBusy = false;
+  }
+}
+
+// --- modal editor ---
+
+function closeModal(state) {
+  if (!state) return;
+  state.isOpen = false;
+  if (state.modal?.backdrop) state.modal.backdrop.style.display = "none";
+  updateWatcher(state);
+}
+
+function openModal(state, { fromRun = false } = {}) {
+  if (!nodeExists(state)) { cleanupState(state); return; }
+  ensureStyle();
+  if (!state.modal) createModal(state);
+  state.isOpen = true;
+  state.modal.backdrop.style.display = "flex";
+  state.modal.els.panel.focus();
+  updateWatcher(state);
+  refreshModal(state);
+  if (fromRun) {
+    setModalStatus(state, "Le workflow a besoin d'un prompt validé : chattez puis cliquez Valider.", true);
+  }
+}
+
+function modalEls(state) {
+  return state.modal.els;
+}
+
+function setModalStatus(state, text, error = false) {
+  const els = modalEls(state);
+  els.status.textContent = text || "";
+  els.status.classList.toggle("error", Boolean(error));
+}
+
+function setValidationErrors(state, text) {
+  const els = modalEls(state);
+  if (!text) {
+    els.errors.hidden = true;
+    els.errors.textContent = "";
+    return;
+  }
+  els.errors.textContent = text;
+  els.errors.hidden = false;
+}
+
+function providerEntry(state) {
+  const els = modalEls(state);
+  return (state.providers?.providers || []).find(p => p.id === els.provider.value) || null;
+}
+
+function modelEntry(state) {
+  const els = modalEls(state);
+  const provider = providerEntry(state);
+  return (provider?.models || []).find(m => m.id === els.model.value) || null;
+}
+
+function fillThinking(state) {
+  const els = modalEls(state);
+  const model = modelEntry(state);
+  const thinking = model?.thinking;
+  const values = Array.isArray(thinking?.values) ? thinking.values : [];
+  const options = [["", "Server default"]].concat(values.map(v => [v, v]));
+  els.thinking.innerHTML = options.map(([value, label]) =>
+    `<option value="${esc(value)}">${esc(label)}</option>`).join("");
+  els.thinking.value = values.includes(state.params.thinking) ? state.params.thinking : "";
+  els.thinking.disabled = !values.length;
+}
+
+function renderBadges(state) {
+  const els = modalEls(state);
+  const provider = providerEntry(state);
+  const model = modelEntry(state);
+  if (!provider) { els.badges.innerHTML = ""; return; }
+  const caps = model?.capabilities || {};
+  const items = [
+    ["local", Boolean(model ? model.local : provider.local)],
+    ["streaming", caps.streaming !== false],
+    ["tools", caps.tools !== false],
+    ["usage", caps.usage !== false],
+    ["seed", Boolean(caps.seed)],
+    ["temperature", caps.temperature !== false],
+    ["thinking", Boolean(model?.thinking?.supported)],
+    ["key", provider.key_required ? Boolean(provider.key_present) : null],
+  ].filter(([, value]) => value !== null);
+  els.badges.innerHTML = items.map(([name, value]) =>
+    `<span class="nxa-badge ${value ? "ok" : "off"}">${esc(name)}: ${value ? "yes" : "no"}</span>`).join("")
+    + (provider.error ? `<span class="nxa-badge off">${esc(provider.error)}</span>` : "");
+}
+
+function fillModels(state) {
+  const els = modalEls(state);
+  const provider = providerEntry(state);
+  const models = provider?.models || [];
+  const options = [];
+  if (state.params.model && !models.some(m => m.id === state.params.model)) {
+    options.push([state.params.model, state.params.model]);
+  }
+  for (const model of models) options.push([model.id, model.name || model.id]);
+  if (!options.length && provider?.default_model) {
+    options.push([provider.default_model, provider.default_model]);
+  }
+  if (!options.length) options.push(["", "No eligible model"]);
+  els.model.innerHTML = options.map(([value, label]) =>
+    `<option value="${esc(value)}">${esc(label)}</option>`).join("");
+  if (state.params.model && options.some(([value]) => value === state.params.model)) {
+    els.model.value = state.params.model;
+  }
+  fillThinking(state);
+  renderBadges(state);
+}
+
+function fillProviders(state) {
+  const els = modalEls(state);
+  const data = state.providers;
+  const providers = data?.providers || [];
+  els.provider.innerHTML = providers.length
+    ? providers.map(p => `<option value="${esc(p.id)}">${esc(p.id)}${p.is_default ? " (default)" : ""} · ${esc(p.kind)}</option>`).join("")
+    : `<option value="">No provider configured</option>`;
+  const desired = state.params.provider || data?.default_provider || providers[0]?.id || "";
+  if (providers.some(p => p.id === desired)) els.provider.value = desired;
+  fillModels(state);
+  const profiles = data?.prompt_profiles?.length
+    ? data.prompt_profiles
+    : [{ id: "text", label: "Text" }, { id: "ideogram46_json", label: "Ideogram 4.6 JSON" }];
+  els.profile.innerHTML = profiles.map(p =>
+    `<option value="${esc(p.id)}">${esc(p.label || p.id)}</option>`).join("");
+  els.profile.value = profiles.some(p => p.id === state.params.prompt_profile)
+    ? state.params.prompt_profile : (profiles[0]?.id || "text");
+}
+
+function appendReasoning(container, text) {
+  if (!text) return null;
+  const reason = document.createElement("div");
+  reason.className = "nxa-reason";
+  const label = document.createElement("div");
+  label.className = "nxa-reason-label";
+  label.textContent = "Thinking";
+  reason.append(label, document.createTextNode(text));
+  container.appendChild(reason);
+  return reason;
+}
+
+function renderMessages(state) {
+  const els = modalEls(state);
+  els.msgs.innerHTML = "";
+  for (const message of state.session?.messages || []) {
+    const div = document.createElement("div");
+    div.className = `nxa-msg ${message.role === "user" ? "user" : "assistant"}`;
+    if (message.role !== "user") appendReasoning(div, message.reasoning || "");
+    div.appendChild(document.createTextNode(message.content || ""));
+    els.msgs.appendChild(div);
+  }
+  const busy = state.turn && (state.turn.status === "running" || state.turn?.status === "stopping");
+  if (busy) {
+    const live = document.createElement("div");
+    live.className = "nxa-msg assistant";
+    live.dataset.live = "1";
+    const reason = appendReasoning(live, state.turn.reasoning || "");
+    live.appendChild(document.createTextNode(state.turn.content || "…"));
+    els.msgs.appendChild(live);
+    if (reason) reason.scrollTop = reason.scrollHeight;
+  }
+  els.msgs.scrollTop = els.msgs.scrollHeight;
+}
+
+function renderSessions(state) {
+  const els = modalEls(state);
+  const items = state.sessions || [];
+  els.sessions.innerHTML = `<option value="">Sessions (${items.length})…</option>` +
+    items.map(item => `<option value="${esc(item.id)}">${esc(item.provider || "?")}/${esc(item.model || "?")} · ${esc((item.preview || "").slice(0, 40))}</option>`).join("");
+  if (state.params.session_id && items.some(item => item.id === state.params.session_id)) {
+    els.sessions.value = state.params.session_id;
+  }
+}
+
+function lastAssistantText(state) {
+  const messages = state.session?.messages || [];
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    if (messages[i].role === "assistant" && messages[i].content) return messages[i].content;
+  }
+  return state.turn?.content || "";
+}
+
+async function loadSession(state, id) {
+  if (!id) { state.session = null; renderMessages(state); return; }
+  const els = modalEls(state);
+  try {
+    state.session = await fetchJSON(`/api/nex_agent/session?id=${encodeURIComponent(id)}`);
+    if (state.session.provider && (state.providers?.providers || []).some(p => p.id === state.session.provider)) {
+      els.provider.value = state.session.provider;
+    }
+    if (state.session.model) state.params.model = state.session.model;
+    if (state.session.thinking != null && state.session.thinking !== "") state.params.thinking = state.session.thinking;
+    if (state.session.prompt_profile && els.profile.querySelector(`option[value="${CSS.escape(state.session.prompt_profile)}"]`)) {
+      els.profile.value = state.session.prompt_profile;
+    }
+    fillModels(state);
+    renderMessages(state);
+  } catch (error) {
+    setModalStatus(state, error.message || String(error), true);
+  }
+}
+
+async function refreshModal(state) {
+  setModalStatus(state, "Loading providers…");
+  try {
+    const [providers, sessions] = await Promise.all([
+      fetchJSON("/api/nex_agent/providers"),
+      fetchJSON("/api/nex_agent/sessions"),
+    ]);
+    state.providers = providers;
+    state.sessions = sessions.sessions || [];
+    fillProviders(state);
+    renderSessions(state);
+    if (state.params.session_id) await loadSession(state, state.params.session_id);
+    else renderMessages(state);
+    setModalStatus(state, `Settings: ${providers.settings_path || ""}`);
+  } catch (error) {
+    setModalStatus(state, error.message || String(error), true);
+  }
+}
+
+async function pollTurn(state) {
+  if (!state.turn || !state.modal || !document.body.contains(state.modal.backdrop)) return;
+  const els = modalEls(state);
+  try {
+    const turn = await fetchJSON(`/api/nex_agent/poll?turn_id=${encodeURIComponent(state.turn.turn_id)}`);
+    state.turn = turn;
+    const busy = turn.status === "running" || turn.status === "stopping";
+    els.stop.disabled = !busy;
+    els.send.disabled = busy;
+    els.validate.disabled = busy;
+    renderMessages(state);
+    if (busy) {
+      state.polling = setTimeout(() => pollTurn(state), 200);
+      return;
+    }
+    state.polling = null;
+    if (turn.status === "error") setModalStatus(state, turn.error || "Turn failed.", true);
+    else if (turn.status === "stopped") setModalStatus(state, "Stopped.");
+    else setModalStatus(state, `Done (${turn.model || ""}).`);
+    if (turn.session_id && turn.session_id !== state.params.session_id) {
+      setParams(state, { session_id: turn.session_id });
+    }
+    const sessions = await fetchJSON("/api/nex_agent/sessions");
+    state.sessions = sessions.sessions || [];
+    renderSessions(state);
+    await loadSession(state, turn.session_id || state.params.session_id);
+  } catch (error) {
+    state.polling = null;
+    els.send.disabled = false;
+    els.validate.disabled = false;
+    els.stop.disabled = true;
+    setModalStatus(state, error.message || String(error), true);
+  }
+}
+
+async function sendMessage(state) {
+  const els = modalEls(state);
+  const text = els.input.value.trim();
+  if (!text) { setModalStatus(state, "Write a message first."); return; }
+  const provider = els.provider.value;
+  const model = els.model.value;
+  const thinking = els.thinking.value;
+  const profile = els.profile.value;
+  if (!provider) { setModalStatus(state, "Configure providers in data/nex_agent/settings.toml first.", true); return; }
+  if (!model) { setModalStatus(state, "No eligible model selected for this provider.", true); return; }
+  setParams(state, { provider, model, thinking, prompt_profile: profile });
+  els.send.disabled = true;
+  els.validate.disabled = true;
+  els.stop.disabled = false;
+  setValidationErrors(state, "");
+  setModalStatus(state, "Sending…");
+  try {
+    const started = await postJSON("/api/nex_agent/chat", {
+      session_id: state.params.session_id || null,
+      provider, model, thinking: thinking || null, prompt_profile: profile, message: text,
+    });
+    if (started.session_id && started.session_id !== state.params.session_id) {
+      setParams(state, { session_id: started.session_id });
+    }
+    els.input.value = "";
+    state.turn = {
+      turn_id: started.turn_id, session_id: started.session_id,
+      status: "running", content: "", reasoning: "",
+    };
+    state.session = state.session || { id: started.session_id, messages: [] };
+    state.session.messages = (state.session.messages || []).concat([{ role: "user", content: text }]);
+    renderMessages(state);
+    if (state.polling) { clearTimeout(state.polling); state.polling = null; }
+    state.polling = setTimeout(() => pollTurn(state), 120);
+  } catch (error) {
+    els.send.disabled = false;
+    els.validate.disabled = false;
+    els.stop.disabled = true;
+    setModalStatus(state, error.message || String(error), true);
+  }
+}
+
+async function stopTurn(state) {
+  if (!state.turn?.turn_id) return;
+  const els = modalEls(state);
+  els.stop.disabled = true;
+  try {
+    await postJSON("/api/nex_agent/stop", { turn_id: state.turn.turn_id });
+    setModalStatus(state, "Stopping…");
+  } catch (error) {
+    setModalStatus(state, error.message || String(error), true);
+    els.stop.disabled = false;
+  }
+}
+
+async function validatePrompt(state) {
+  const els = modalEls(state);
+  const text = lastAssistantText(state).trim();
+  if (!text) { setModalStatus(state, "Aucune réponse assistant à valider.", true); return; }
+  if (!state.params.session_id) { setModalStatus(state, "Aucune session de chat.", true); return; }
+  const provider = els.provider.value;
+  const model = els.model.value;
+  const thinking = els.thinking.value;
+  const profile = els.profile.value;
+  els.validate.disabled = true;
+  els.send.disabled = true;
+  setValidationErrors(state, "");
+  setModalStatus(state, profile === "ideogram46_json"
+    ? "Validation stricte puis reformatage LLM éventuel…" : "Validation…");
+  try {
+    const result = await postJSON("/api/nex_agent/validate", {
+      session_id: state.params.session_id, text, prompt_profile: profile,
+    });
+    if (!result.ok) {
+      setValidationErrors(state, result.errors || "Validation failed.");
+      const note = result.repair_error
+        ? `Reformatage impossible : ${result.repair_error}`
+        : (result.repaired ? "Validation échouée après reformatage automatique." : "Validation échouée.");
+      setModalStatus(state, note + " Corrige la réponse ou renvoie un message.", true);
+      els.validate.disabled = false;
+      els.send.disabled = false;
+      return;
+    }
+    setParams(state, {
+      prompt: result.prompt,
+      prompt_profile: profile,
+      provider,
+      model,
+      thinking: thinking || "",
+    });
+    setModalStatus(state, result.repaired ? "Prompt validé après reformatage." : "Prompt validé.");
+    closeModal(state);
+  } catch (error) {
+    setValidationErrors(state, error.message || String(error));
+    setModalStatus(state, error.message || String(error), true);
+    els.validate.disabled = false;
+    els.send.disabled = false;
+  }
+}
+
+async function newSession(state) {
+  const els = modalEls(state);
+  if (state.polling) { clearTimeout(state.polling); state.polling = null; }
+  state.turn = null;
+  const provider = els.provider.value;
+  const model = els.model.value;
+  const thinking = els.thinking.value;
+  const profile = els.profile.value;
+  try {
+    const record = await postJSON("/api/nex_agent/session/new", {
+      provider, model, thinking, prompt_profile: profile,
+    });
+    setParams(state, {
+      session_id: record.id, provider, model, thinking, prompt_profile: profile,
+    });
+    state.session = record;
+    renderMessages(state);
+    const sessions = await fetchJSON("/api/nex_agent/sessions");
+    state.sessions = sessions.sessions || [];
+    renderSessions(state);
+    setModalStatus(state, "New session started.");
+  } catch (error) {
+    setModalStatus(state, error.message || String(error), true);
+  }
+}
+
+async function deleteSession(state) {
+  if (!state.params.session_id) return;
+  if (!window.confirm("Delete this session?")) return;
+  if (state.polling) { clearTimeout(state.polling); state.polling = null; }
+  try {
+    await postJSON("/api/nex_agent/session/delete", { session_id: state.params.session_id });
+    setParams(state, { session_id: "" });
+    state.session = null;
+    state.turn = null;
+    renderMessages(state);
+    const sessions = await fetchJSON("/api/nex_agent/sessions");
+    state.sessions = sessions.sessions || [];
+    renderSessions(state);
+    setModalStatus(state, "Session deleted.");
+  } catch (error) {
+    setModalStatus(state, error.message || String(error), true);
+  }
+}
+
+async function releaseLocal(state) {
+  setModalStatus(state, "Releasing local models…");
+  try {
+    const result = await postJSON("/api/nex_agent/release", {});
+    const unloaded = (result.release_ollama || []).join(", ") || "none";
+    const stopped = (result.stopped_servers || []).join(", ") || "none";
+    setModalStatus(state, `Ollama unloaded: ${unloaded} · servers stopped: ${stopped}`);
+  } catch (error) {
+    setModalStatus(state, error.message || String(error), true);
+  }
+}
+
+function createModal(state) {
+  const backdrop = document.createElement("div");
+  backdrop.className = "nxa-backdrop";
+  backdrop.innerHTML = `
+    <div class="nxa-panel" tabindex="-1" role="dialog" aria-label="nexAgent">
+      <div class="nxa-head">
+        <h2>◉ nexAgent</h2>
+        <button type="button" class="nxa-btn nxa-new">New session</button>
+        <select class="nxa-btn nxa-sessions" aria-label="Saved sessions"><option value="">Sessions…</option></select>
+        <button type="button" class="nxa-btn nxa-delete-session" title="Delete current session">Delete</button>
+        <span class="nxa-spacer"></span>
+        <button type="button" class="nxa-btn nxa-refresh">Refresh providers</button>
+        <button type="button" class="nxa-btn nxa-release" title="Unload local Ollama models / stop managed servers">Release local models</button>
+        <button type="button" class="nxa-btn nxa-close">Close</button>
+      </div>
+      <div class="nxa-config">
+        <label class="nxa-field">Provider <select class="nxa-provider"></select></label>
+        <label class="nxa-field">Model <select class="nxa-model"></select></label>
+        <label class="nxa-field">Thinking <select class="nxa-thinking"></select></label>
+        <label class="nxa-field">Prompt profile <select class="nxa-profile"></select></label>
+      </div>
+      <div class="nxa-badges nxa-badges"></div>
+      <div class="nxa-msgs nxa-msgs"></div>
+      <pre class="nxa-validation-errors" hidden></pre>
+      <div class="nxa-compose">
+        <textarea class="nxa-input" placeholder="Ask nexAgent… (Ctrl+Enter to send)"></textarea>
+        <div class="nxa-row">
+          <button type="button" class="nxa-btn primary nxa-send">Send</button>
+          <button type="button" class="nxa-btn danger nxa-stop" disabled>Stop</button>
+          <button type="button" class="nxa-btn primary nxa-validate" title="Valider la dernière réponse et l'écrire dans le nœud">Valider</button>
+        </div>
+      </div>
+      <div class="nxa-status nxa-status" role="status"></div>
+    </div>`;
+  document.body.appendChild(backdrop);
+  for (const type of ["pointerdown", "mousedown", "wheel", "dblclick", "contextmenu", "keydown"]) {
+    backdrop.addEventListener(type, event => event.stopPropagation());
+  }
+  const els = {
+    panel: backdrop.querySelector(".nxa-panel"),
+    provider: backdrop.querySelector(".nxa-provider"),
+    model: backdrop.querySelector(".nxa-model"),
+    thinking: backdrop.querySelector(".nxa-thinking"),
+    profile: backdrop.querySelector(".nxa-profile"),
+    badges: backdrop.querySelector(".nxa-badges"),
+    msgs: backdrop.querySelector(".nxa-msgs"),
+    input: backdrop.querySelector(".nxa-input"),
+    send: backdrop.querySelector(".nxa-send"),
+    stop: backdrop.querySelector(".nxa-stop"),
+    validate: backdrop.querySelector(".nxa-validate"),
+    errors: backdrop.querySelector(".nxa-validation-errors"),
+    status: backdrop.querySelector(".nxa-status"),
+    sessions: backdrop.querySelector(".nxa-sessions"),
+    newBtn: backdrop.querySelector(".nxa-new"),
+    deleteBtn: backdrop.querySelector(".nxa-delete-session"),
+    refreshBtn: backdrop.querySelector(".nxa-refresh"),
+    releaseBtn: backdrop.querySelector(".nxa-release"),
+    closeBtn: backdrop.querySelector(".nxa-close"),
+  };
+  state.modal = { backdrop, els };
+  els.provider.addEventListener("change", () => {
+    setParams(state, { provider: els.provider.value, model: "" });
+    fillModels(state);
+  });
+  els.model.addEventListener("change", () => {
+    setParams(state, { model: els.model.value });
+    fillThinking(state);
+    renderBadges(state);
+  });
+  els.thinking.addEventListener("change", () => setParams(state, { thinking: els.thinking.value }));
+  els.profile.addEventListener("change", () => setParams(state, { prompt_profile: els.profile.value }));
+  els.sessions.addEventListener("change", async () => {
+    const id = els.sessions.value;
+    if (!id) return;
+    if (state.polling) { clearTimeout(state.polling); state.polling = null; }
+    state.turn = null;
+    setParams(state, { session_id: id });
+    await loadSession(state, id);
+    setModalStatus(state, `Loaded session ${id}.`);
+  });
+  els.send.addEventListener("click", () => sendMessage(state));
+  els.stop.addEventListener("click", () => stopTurn(state));
+  els.validate.addEventListener("click", () => validatePrompt(state));
+  els.newBtn.addEventListener("click", () => newSession(state));
+  els.deleteBtn.addEventListener("click", () => deleteSession(state));
+  els.refreshBtn.addEventListener("click", () => refreshModal(state));
+  els.releaseBtn.addEventListener("click", () => releaseLocal(state));
+  els.closeBtn.addEventListener("click", () => closeModal(state));
+  backdrop.addEventListener("mousedown", event => { if (event.target === backdrop) closeModal(state); });
+  els.input.addEventListener("keydown", event => {
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      sendMessage(state);
+    }
+  });
+}
+
 export function render(panel, context) {
   ensureStyle();
-  const nodeId = context.nodeId;
-  let params = context.getParams();
-  let disposed = false;
-  const state = { alive: true, polling: null, turn: null, session: null, providers: null, sessions: [] };
-
+  const state = getState(context.nodeId, context);
   const mini = document.createElement("div");
   mini.className = "nxa-mini";
   mini.innerHTML = `
@@ -101,550 +730,33 @@ export function render(panel, context) {
       <span class="nxa-title">◉ nexAgent</span>
       <button type="button" class="nxa-btn nxa-open">Open APP</button>
     </div>
-    <div class="nxa-muted nxa-mini-status">No session yet.</div>
-    <div class="nxa-mini-prompt"></div>
-  `;
+    <div class="nxa-muted nxa-mini-status">—</div>
+    <div class="nxa-mini-prompt"></div>`;
   panel.append(mini);
-  const miniStatus = mini.querySelector(".nxa-mini-status");
-  const miniPrompt = mini.querySelector(".nxa-mini-prompt");
-  const openBtn = mini.querySelector(".nxa-open");
-  function updateMini() {
-    const sid = params.session_id || "";
-    const prov = params.provider || "default";
-    const mod = params.model || "";
-    miniStatus.textContent = sid
-      ? `${prov}${mod ? " / " + mod : ""} · session ${sid.slice(0, 10)}…`
-      : `Provider: ${prov} · no session yet`;
-    const prompt = String(params.prompt || "").trim();
-    miniPrompt.textContent = prompt
-      ? `[${params.prompt_profile || "text"}] ${prompt}`
-      : "Aucun prompt validé — ouvre l'éditeur.";
-  }
-  updateMini();
+  state.mini = {
+    root: mini,
+    status: mini.querySelector(".nxa-mini-status"),
+    prompt: mini.querySelector(".nxa-mini-prompt"),
+    openBtn: mini.querySelector(".nxa-open"),
+  };
+  state.mini.openBtn.addEventListener("click", () => openModal(state));
+  updateMini(state);
+  updateWatcher(state);
+  context.onDispose(() => {
+    // Redraw disposes the panel only; the modal survives in document.body.
+    // Deferred cleanup closes it if the node/tab was actually removed.
+    setTimeout(() => {
+      if (NODE_STATES.get(state.nodeId) === state && !nodeExists(state)) cleanupState(state);
+    }, 0);
+  });
+}
 
-  function setParams(changes) {
-    // Keep local snapshot in sync and persist into node params.
-    params = { ...params, ...changes };
-    try { context.setParams(changes); } catch (error) {
-      console.warn("nexAgent: could not persist params", error);
+if (typeof window !== "undefined") {
+  const sweep = () => {
+    for (const state of [...NODE_STATES.values()]) {
+      if (!nodeExists(state)) cleanupState(state);
     }
-    updateMini();
-  }
-
-  function stopPolling() {
-    if (state.polling) {
-      clearTimeout(state.polling);
-      state.polling = null;
-    }
-  }
-
-  function openApp() {
-    const existing = MODALS.get(nodeId);
-    if (existing && document.body.contains(existing.backdrop)) {
-      existing.show();
-      return;
-    }
-    ensureStyle();
-    const backdrop = document.createElement("div");
-    backdrop.className = "nxa-backdrop";
-    backdrop.style.display = "flex";
-    backdrop.innerHTML = `
-      <div class="nxa-panel" tabindex="-1" role="dialog" aria-label="nexAgent">
-        <div class="nxa-head">
-          <h2>◉ nexAgent</h2>
-          <button type="button" class="nxa-btn nxa-new">New session</button>
-          <select class="nxa-btn nxa-sessions" aria-label="Saved sessions"><option value="">Sessions…</option></select>
-          <button type="button" class="nxa-btn nxa-delete-session" title="Delete current session">Delete</button>
-          <span class="nxa-spacer"></span>
-          <button type="button" class="nxa-btn nxa-refresh">Refresh providers</button>
-          <button type="button" class="nxa-btn nxa-release" title="Unload local Ollama models / stop managed servers">Release local models</button>
-          <button type="button" class="nxa-btn nxa-close">Close</button>
-        </div>
-        <div class="nxa-config">
-          <label class="nxa-field">Provider <select class="nxa-provider"></select></label>
-          <label class="nxa-field">Model <select class="nxa-model"></select></label>
-          <label class="nxa-field">Thinking <select class="nxa-thinking"></select></label>
-          <label class="nxa-field">Prompt profile <select class="nxa-profile"></select></label>
-        </div>
-        <div class="nxa-badges nxa-badges"></div>
-        <div class="nxa-msgs nxa-msgs"></div>
-        <pre class="nxa-validation-errors" hidden></pre>
-        <div class="nxa-compose">
-          <textarea class="nxa-input" placeholder="Ask nexAgent… (Ctrl+Enter to send)"></textarea>
-          <div class="nxa-row">
-            <button type="button" class="nxa-btn primary nxa-send">Send</button>
-            <button type="button" class="nxa-btn danger nxa-stop" disabled>Stop</button>
-            <button type="button" class="nxa-btn primary nxa-validate" title="Valider la dernière réponse et l'écrire dans le nœud">Valider</button>
-          </div>
-        </div>
-        <div class="nxa-status nxa-status" role="status"></div>
-      </div>`;
-    document.body.appendChild(backdrop);
-    for (const type of ["pointerdown", "mousedown", "wheel", "dblclick", "contextmenu", "keydown"]) {
-      backdrop.addEventListener(type, event => event.stopPropagation());
-    }
-    const els = {
-      panel: backdrop.querySelector(".nxa-panel"),
-      provider: backdrop.querySelector(".nxa-provider"),
-      model: backdrop.querySelector(".nxa-model"),
-      thinking: backdrop.querySelector(".nxa-thinking"),
-      profile: backdrop.querySelector(".nxa-profile"),
-      badges: backdrop.querySelector(".nxa-badges"),
-      msgs: backdrop.querySelector(".nxa-msgs"),
-      input: backdrop.querySelector(".nxa-input"),
-      send: backdrop.querySelector(".nxa-send"),
-      stop: backdrop.querySelector(".nxa-stop"),
-      validate: backdrop.querySelector(".nxa-validate"),
-      errors: backdrop.querySelector(".nxa-validation-errors"),
-      status: backdrop.querySelector(".nxa-status"),
-      sessions: backdrop.querySelector(".nxa-sessions"),
-      newBtn: backdrop.querySelector(".nxa-new"),
-      deleteBtn: backdrop.querySelector(".nxa-delete-session"),
-      refreshBtn: backdrop.querySelector(".nxa-refresh"),
-      releaseBtn: backdrop.querySelector(".nxa-release"),
-      closeBtn: backdrop.querySelector(".nxa-close"),
-    };
-    const modal = {
-      backdrop, els,
-      show() {
-        backdrop.style.display = "flex";
-        els.panel.focus();
-      },
-    };
-    MODALS.set(nodeId, modal);
-
-    function setStatus(text, error = false) {
-      els.status.textContent = text || "";
-      els.status.classList.toggle("error", Boolean(error));
-    }
-    function providerEntry() {
-      return (state.providers?.providers || []).find(p => p.id === els.provider.value) || null;
-    }
-    function modelEntry() {
-      const provider = providerEntry();
-      return (provider?.models || []).find(m => m.id === els.model.value) || null;
-    }
-    function fillThinking() {
-      const model = modelEntry();
-      const thinking = model?.thinking;
-      const values = Array.isArray(thinking?.values) ? thinking.values : [];
-      const options = [["", "Server default"]].concat(values.map(v => [v, v]));
-      els.thinking.innerHTML = options.map(([value, label]) =>
-        `<option value="${esc(value)}">${esc(label)}</option>`).join("");
-      if (values.includes(params.thinking)) els.thinking.value = params.thinking;
-      else els.thinking.value = "";
-      els.thinking.disabled = !values.length;
-    }
-    function renderBadges() {
-      const provider = providerEntry();
-      const model = modelEntry();
-      if (!provider) { els.badges.innerHTML = ""; return; }
-      const caps = model?.capabilities || {};
-      const items = [
-        ["local", Boolean(model ? model.local : provider.local)],
-        ["streaming", caps.streaming !== false],
-        ["tools", caps.tools !== false],
-        ["usage", caps.usage !== false],
-        ["seed", Boolean(caps.seed)],
-        ["temperature", caps.temperature !== false],
-        ["thinking", Boolean(model?.thinking?.supported)],
-        ["key", provider.key_required ? Boolean(provider.key_present) : null],
-      ].filter(([, value]) => value !== null);
-      els.badges.innerHTML = items.map(([name, value]) =>
-        `<span class="nxa-badge ${value ? "ok" : "off"}">${esc(name)}: ${value ? "yes" : "no"}</span>`).join("")
-        + (provider.error ? `<span class="nxa-badge off">${esc(provider.error)}</span>` : "");
-    }
-    function fillModels() {
-      const provider = providerEntry();
-      const models = provider?.models || [];
-      const options = [];
-      if (params.model && !models.some(m => m.id === params.model)) {
-        options.push([params.model, params.model]);
-      }
-      for (const model of models) options.push([model.id, model.name || model.id]);
-      if (!options.length && provider?.default_model) options.push([provider.default_model, provider.default_model]);
-      if (!options.length) options.push(["", "No eligible model"]);
-      els.model.innerHTML = options.map(([value, label]) =>
-        `<option value="${esc(value)}">${esc(label)}</option>`).join("");
-      if (params.model && options.some(([value]) => value === params.model)) els.model.value = params.model;
-      fillThinking();
-      renderBadges();
-    }
-    function fillProviders() {
-      const data = state.providers;
-      const providers = data?.providers || [];
-      els.provider.innerHTML = providers.map(p =>
-        `<option value="${esc(p.id)}">${esc(p.id)}${p.is_default ? " (default)" : ""} · ${esc(p.kind)}</option>`).join("");
-      if (!providers.length) {
-        els.provider.innerHTML = `<option value="">No provider configured</option>`;
-      }
-      const desired = params.provider || data?.default_provider || providers[0]?.id || "";
-      if (providers.some(p => p.id === desired)) els.provider.value = desired;
-      fillModels();
-      const profiles = data?.prompt_profiles?.length
-        ? data.prompt_profiles
-        : [{ id: "text", label: "Text" }, { id: "ideogram46_json", label: "Ideogram 4.6 JSON" }];
-      els.profile.innerHTML = profiles.map(p => `<option value="${esc(p.id)}">${esc(p.label || p.id)}</option>`).join("");
-      if (profiles.some(p => p.id === params.prompt_profile)) els.profile.value = params.prompt_profile;
-      else els.profile.value = profiles[0]?.id || "text";
-    }
-    function appendReasoning(container, text) {
-      if (!text) return null;
-      const reason = document.createElement("div");
-      reason.className = "nxa-reason";
-      const label = document.createElement("div");
-      label.className = "nxa-reason-label";
-      label.textContent = "Thinking";
-      reason.append(label, document.createTextNode(text));
-      container.appendChild(reason);
-      return reason;
-    }
-    function renderMessages() {
-      els.msgs.innerHTML = "";
-      const messages = state.session?.messages || [];
-      for (const message of messages) {
-        const div = document.createElement("div");
-        div.className = `nxa-msg ${message.role === "user" ? "user" : "assistant"}`;
-        if (message.role !== "user") appendReasoning(div, message.reasoning || "");
-        div.appendChild(document.createTextNode(message.content || ""));
-        els.msgs.appendChild(div);
-      }
-      if (state.turn && (state.turn.status === "running" || state.turn?.status === "stopping")) {
-        const live = document.createElement("div");
-        live.className = "nxa-msg assistant";
-        live.dataset.live = "1";
-        const reason = appendReasoning(live, state.turn.reasoning || "");
-        live.appendChild(document.createTextNode(state.turn.content || "…"));
-        els.msgs.appendChild(live);
-        if (reason) reason.scrollTop = reason.scrollHeight;
-      }
-      els.msgs.scrollTop = els.msgs.scrollHeight;
-    }
-    function renderSessions() {
-      const items = state.sessions || [];
-      els.sessions.innerHTML = `<option value="">Sessions (${items.length})…</option>` +
-        items.map(item => `<option value="${esc(item.id)}">${esc(item.provider || "?")}/${esc(item.model || "?")} · ${esc((item.preview || "").slice(0, 40))}</option>`).join("");
-      if (params.session_id && items.some(item => item.id === params.session_id)) els.sessions.value = params.session_id;
-    }
-    async function loadSession(id) {
-      if (!id) { state.session = null; renderMessages(); return; }
-      try {
-        state.session = await fetchJSON(`/api/nex_agent/session?id=${encodeURIComponent(id)}`);
-        if (state.session.provider && state.providers?.providers?.some(p => p.id === state.session.provider)) {
-          els.provider.value = state.session.provider;
-          params.model = state.session.model || params.model;
-        }
-        if (state.session.model) params.model = state.session.model;
-        if (state.session.thinking != null && state.session.thinking !== "") params.thinking = state.session.thinking;
-        if (state.session.prompt_profile && els.profile.querySelector(`option[value="${CSS.escape(state.session.prompt_profile)}"]`)) {
-          els.profile.value = state.session.prompt_profile;
-        }
-        fillModels();
-        renderMessages();
-      } catch (error) {
-        setStatus(error.message || String(error), true);
-      }
-    }
-    function lastAssistantText() {
-      const messages = state.session?.messages || [];
-      for (let i = messages.length - 1; i >= 0; i -= 1) {
-        if (messages[i].role === "assistant" && messages[i].content) return messages[i].content;
-      }
-      return state.turn?.content || "";
-    }
-    async function validatePrompt() {
-      const text = lastAssistantText().trim();
-      if (!text) { setStatus("Aucune réponse assistant à valider.", true); return; }
-      if (!params.session_id) { setStatus("Aucune session de chat.", true); return; }
-      const provider = els.provider.value;
-      const model = els.model.value;
-      const thinking = els.thinking.value;
-      const profile = els.profile.value;
-      els.validate.disabled = true;
-      els.send.disabled = true;
-      els.errors.hidden = true;
-      els.errors.textContent = "";
-      setStatus(profile === "ideogram46_json"
-        ? "Validation stricte puis reformatage LLM éventuel…"
-        : "Validation…");
-      try {
-        const result = await postJSON("/api/nex_agent/validate", {
-          session_id: params.session_id, text, prompt_profile: profile,
-        });
-        if (!document.body.contains(backdrop)) return;
-        if (!result.ok) {
-          els.errors.textContent = result.errors || "Validation failed.";
-          els.errors.hidden = false;
-          const note = result.repair_error
-            ? `Reformatage impossible : ${result.repair_error}`
-            : (result.repaired ? "Validation échouée après reformatage automatique." : "Validation échouée.");
-          setStatus(note + " Corrige la réponse ou renvoie un message.", true);
-          els.validate.disabled = false;
-          els.send.disabled = false;
-          return;
-        }
-        const changes = {
-          prompt: result.prompt,
-          prompt_profile: profile,
-          provider,
-          model,
-          thinking: thinking || "",
-        };
-        params = { ...params, ...changes };
-        context.setParams(changes);
-        updateMini();
-        setStatus(result.repaired ? "Prompt validé après reformatage." : "Prompt validé.");
-        close();
-      } catch (error) {
-        els.errors.textContent = error.message || String(error);
-        els.errors.hidden = false;
-        setStatus(error.message || String(error), true);
-        els.validate.disabled = false;
-        els.send.disabled = false;
-      }
-    }
-    async function refresh({ reloadSession = true } = {}) {
-      setStatus("Loading providers…");
-      try {
-        const [providers, sessions] = await Promise.all([
-          fetchJSON("/api/nex_agent/providers"),
-          fetchJSON("/api/nex_agent/sessions"),
-        ]);
-        state.providers = providers;
-        state.sessions = sessions.sessions || [];
-        fillProviders();
-        renderSessions();
-        if (reloadSession && params.session_id) await loadSession(params.session_id);
-        else renderMessages();
-        setStatus(`Settings: ${providers.settings_path || ""}`);
-        refreshTargets(false);
-      } catch (error) {
-        setStatus(error.message || String(error), true);
-      }
-    }
-    async function poll() {
-      if (!state.turn || !document.body.contains(backdrop)) return;
-      try {
-        const turn = await fetchJSON(`/api/nex_agent/poll?turn_id=${encodeURIComponent(state.turn.turn_id)}`);
-        if (!document.body.contains(backdrop)) return;
-        state.turn = turn;
-        const busy = (turn.status === "running" || turn.status === "stopping");
-        els.stop.disabled = !busy;
-        els.send.disabled = busy;
-        els.validate.disabled = busy;
-        renderMessages();
-        if (turn.status === "running" || turn.status === "stopping") {
-          state.polling = setTimeout(poll, 200);
-          return;
-        }
-        state.polling = null;
-        if (turn.status === "error") setStatus(turn.error || "Turn failed.", true);
-        else if (turn.status === "stopped") setStatus("Stopped.");
-        else setStatus(`Done (${turn.model || ""}${turn.turn_id ? " · " + turn.turn_id : ""}).`);
-        if (turn.session_id) {
-          params.session_id = turn.session_id;
-          context.setParams({ session_id: turn.session_id });
-          updateMini();
-        }
-        const sessions = await fetchJSON("/api/nex_agent/sessions");
-        state.sessions = sessions.sessions || [];
-        renderSessions();
-        await loadSession(turn.session_id || params.session_id);
-      } catch (error) {
-        state.polling = null;
-        els.send.disabled = false;
-        els.validate.disabled = false;
-        els.stop.disabled = true;
-        setStatus(error.message || String(error), true);
-      }
-    }
-    async function send() {
-      const text = els.input.value.trim();
-      if (!text) { setStatus("Write a message first."); return; }
-      const provider = els.provider.value;
-      const model = els.model.value;
-      const thinking = els.thinking.value;
-      const profile = els.profile.value;
-      if (!provider) { setStatus("Configure providers in data/nex_agent/settings.toml first.", true); return; }
-      if (!model) { setStatus("No eligible model selected for this provider.", true); return; }
-      setParams({ provider, model, thinking, prompt_profile: profile });
-      els.send.disabled = true;
-      els.validate.disabled = true;
-      els.stop.disabled = false;
-      els.errors.hidden = true;
-      els.errors.textContent = "";
-      setStatus("Sending…");
-      try {
-        const started = await postJSON("/api/nex_agent/chat", {
-          session_id: params.session_id || null,
-          provider, model, thinking: thinking || null, prompt_profile: profile, message: text,
-        });
-        if (!document.body.contains(backdrop)) return;
-        if (started.session_id && started.session_id !== params.session_id) {
-          params.session_id = started.session_id;
-          context.setParams({ session_id: started.session_id });
-          updateMini();
-        }
-        els.input.value = "";
-        state.turn = {
-          turn_id: started.turn_id, session_id: started.session_id,
-          status: "running", content: "", reasoning: "",
-        };
-        // Ensure the user message is shown immediately.
-        state.session = state.session || { id: started.session_id, messages: [] };
-        state.session.messages = (state.session.messages || []).concat([
-          { role: "user", content: text },
-        ]);
-        renderMessages();
-        stopPolling();
-        state.polling = setTimeout(poll, 120);
-      } catch (error) {
-        els.send.disabled = false;
-        els.validate.disabled = false;
-        els.stop.disabled = true;
-        setStatus(error.message || String(error), true);
-      }
-    }
-    async function stop() {
-      if (!state.turn?.turn_id) return;
-      els.stop.disabled = true;
-      try {
-        await postJSON("/api/nex_agent/stop", { turn_id: state.turn.turn_id });
-        setStatus("Stopping…");
-      } catch (error) {
-        setStatus(error.message || String(error), true);
-        els.stop.disabled = false;
-      }
-    }
-    async function newSession() {
-      stopPolling();
-      state.turn = null;
-      const provider = els.provider.value;
-      const model = els.model.value;
-      const thinking = els.thinking.value;
-      const profile = els.profile.value;
-      try {
-        const record = await postJSON("/api/nex_agent/session/new", {
-          provider, model, thinking, prompt_profile: profile,
-        });
-        params.session_id = record.id;
-        context.setParams({ session_id: record.id, provider, model, thinking, prompt_profile: profile });
-        state.session = record;
-        renderMessages();
-        const sessions = await fetchJSON("/api/nex_agent/sessions");
-        state.sessions = sessions.sessions || [];
-        renderSessions();
-        setStatus("New session started.");
-        updateMini();
-      } catch (error) {
-        setStatus(error.message || String(error), true);
-      }
-    }
-    async function deleteSession() {
-      if (!params.session_id) return;
-      if (!window.confirm("Delete this session?")) return;
-      stopPolling();
-      try {
-        await postJSON("/api/nex_agent/session/delete", { session_id: params.session_id });
-        params.session_id = "";
-        context.setParams({ session_id: "" });
-        state.session = null;
-        state.turn = null;
-        renderMessages();
-        const sessions = await fetchJSON("/api/nex_agent/sessions");
-        state.sessions = sessions.sessions || [];
-        renderSessions();
-        setStatus("Session deleted.");
-        updateMini();
-      } catch (error) {
-        setStatus(error.message || String(error), true);
-      }
-    }
-    async function releaseLocal() {
-      setStatus("Releasing local models…");
-      try {
-        const result = await postJSON("/api/nex_agent/release", {});
-        const unloaded = (result.release_ollama || []).join(", ") || "none";
-        const stopped = (result.stopped_servers || []).join(", ") || "none";
-        setStatus(`Ollama unloaded: ${unloaded} · servers stopped: ${stopped}`);
-      } catch (error) {
-        setStatus(error.message || String(error), true);
-      }
-    }
-    function close() {
-      backdrop.style.display = "none";
-    }
-
-    els.provider.addEventListener("change", () => {
-      params.provider = els.provider.value;
-      params.model = "";
-      fillModels();
-      context.setParams({ provider: params.provider, model: "" });
-      updateMini();
-    });
-    els.model.addEventListener("change", () => {
-      params.model = els.model.value;
-      fillThinking();
-      renderBadges();
-      context.setParams({ model: params.model });
-      updateMini();
-    });
-    els.thinking.addEventListener("change", () => {
-      params.thinking = els.thinking.value;
-      context.setParams({ thinking: params.thinking });
-    });
-    els.profile.addEventListener("change", () => {
-      params.prompt_profile = els.profile.value;
-      context.setParams({ prompt_profile: params.prompt_profile });
-    });
-    els.sessions.addEventListener("change", async () => {
-      const id = els.sessions.value;
-      if (!id) return;
-      stopPolling();
-      state.turn = null;
-      params.session_id = id;
-      context.setParams({ session_id: id });
-      updateMini();
-      await loadSession(id);
-      setStatus(`Loaded session ${id}.`);
-    });
-    els.send.addEventListener("click", send);
-    els.stop.addEventListener("click", stop);
-    els.newBtn.addEventListener("click", newSession);
-    els.deleteBtn.addEventListener("click", deleteSession);
-    els.refreshBtn.addEventListener("click", () => refresh({ reloadSession: false }));
-    els.releaseBtn.addEventListener("click", releaseLocal);
-    els.validate.addEventListener("click", validatePrompt);
-    els.closeBtn.addEventListener("click", close);
-    backdrop.addEventListener("mousedown", event => { if (event.target === backdrop) close(); });
-    els.input.addEventListener("keydown", event => {
-      if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-        event.preventDefault();
-        send();
-      }
-    });
-
-    modal.refresh = refresh;
-    refresh();
-    if (state.session) renderMessages();
-  }
-
-  openBtn.addEventListener("click", openApp);
-  const existingModal = MODALS.get(nodeId);
-  if (existingModal && document.body.contains(existingModal.backdrop)) existingModal.show();
-  else if (!String(params.prompt || "").trim() && !AUTO_OPENED.has(nodeId)) {
-    // First render of a node without a validated prompt: open the editor once.
-    AUTO_OPENED.add(nodeId);
-    openApp();
-  }
-
-  // The modal lives in document.body and survives canvas redraws: do not stop
-  // its polling here, otherwise a param commit during Send freezes the turn.
-  context.onDispose(() => { disposed = true; });
-  updateMini();
-  // Expose a tiny test hook for manual/automated checks without touching the core.
-  if (typeof window !== "undefined") {
-    window.nexAgent = { nodeId, open: openApp };
-  }
-  void esc;
+  };
+  window.addEventListener("spaghui:workflow-opened", sweep);
+  window.addEventListener("spaghui:workflow-dropped", sweep);
 }
