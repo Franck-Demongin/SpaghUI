@@ -86,6 +86,13 @@ performance long, téléchargement de modèle.
 
 ## Notes / décisions
 
+Boutons désactivés après validation (2026-12-27, test IRL) : `validatePrompt`
+désactivait Send/Valider puis fermait la modale sans les réactiver ; à la
+réouverture (modale persistante) les boutons restaient grisés. Centralisation
+via `syncControls(state)` (état `turn`/`starting`/`validating`) appelé à
+l'ouverture, après validation, envoi, arrêt et polling ; boutons réinitialisés
+avant fermeture.
+
 Machine à états modale + déclenchement au run (2026-12-27, retour test UI) :
 l'auto-open au rendu était la cause des ouvertures incessantes (redraws
 recréent les panneaux, `existingModal.show()` et `AUTO_OPENED` au niveau page).

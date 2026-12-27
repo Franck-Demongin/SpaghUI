@@ -120,6 +120,7 @@ function getState(nodeId, context) {
       modal: null, isOpen: false, mini: null,
       providers: null, sessions: [], session: null, turn: null,
       polling: null, watcher: null, watchBusy: false, baseline: null,
+      starting: false, validating: false,
     };
     NODE_STATES.set(nodeId, state);
   } else {
@@ -227,6 +228,7 @@ function openModal(state, { fromRun = false } = {}) {
   state.modal.backdrop.style.display = "flex";
   state.modal.els.panel.focus();
   updateWatcher(state);
+  syncControls(state);
   refreshModal(state);
   if (fromRun) {
     setModalStatus(state, "Le workflow a besoin d'un prompt validé : chattez puis cliquez Valider.", true);
@@ -252,6 +254,16 @@ function setValidationErrors(state, text) {
   }
   els.errors.textContent = text;
   els.errors.hidden = false;
+}
+
+function syncControls(state) {
+  const els = state.modal?.els;
+  if (!els) return;
+  const turnBusy = Boolean(state.turn && (state.turn.status === "running" || state.turn.status === "stopping"));
+  const busy = Boolean(turnBusy || state.starting || state.validating);
+  els.send.disabled = busy;
+  els.validate.disabled = busy;
+  els.stop.disabled = !turnBusy;
 }
 
 function providerEntry(state) {
@@ -438,9 +450,7 @@ async function pollTurn(state) {
     const turn = await fetchJSON(`/api/nex_agent/poll?turn_id=${encodeURIComponent(state.turn.turn_id)}`);
     state.turn = turn;
     const busy = turn.status === "running" || turn.status === "stopping";
-    els.stop.disabled = !busy;
-    els.send.disabled = busy;
-    els.validate.disabled = busy;
+    syncControls(state);
     renderMessages(state);
     if (busy) {
       state.polling = setTimeout(() => pollTurn(state), 200);
@@ -459,9 +469,7 @@ async function pollTurn(state) {
     await loadSession(state, turn.session_id || state.params.session_id);
   } catch (error) {
     state.polling = null;
-    els.send.disabled = false;
-    els.validate.disabled = false;
-    els.stop.disabled = true;
+    syncControls(state);
     setModalStatus(state, error.message || String(error), true);
   }
 }
@@ -477,9 +485,8 @@ async function sendMessage(state) {
   if (!provider) { setModalStatus(state, "Configure providers in data/nex_agent/settings.toml first.", true); return; }
   if (!model) { setModalStatus(state, "No eligible model selected for this provider.", true); return; }
   setParams(state, { provider, model, thinking, prompt_profile: profile });
-  els.send.disabled = true;
-  els.validate.disabled = true;
-  els.stop.disabled = false;
+  state.starting = true;
+  syncControls(state);
   setValidationErrors(state, "");
   setModalStatus(state, "Sending…");
   try {
@@ -491,19 +498,20 @@ async function sendMessage(state) {
       setParams(state, { session_id: started.session_id });
     }
     els.input.value = "";
+    state.starting = false;
     state.turn = {
       turn_id: started.turn_id, session_id: started.session_id,
       status: "running", content: "", reasoning: "",
     };
+    syncControls(state);
     state.session = state.session || { id: started.session_id, messages: [] };
     state.session.messages = (state.session.messages || []).concat([{ role: "user", content: text }]);
     renderMessages(state);
     if (state.polling) { clearTimeout(state.polling); state.polling = null; }
     state.polling = setTimeout(() => pollTurn(state), 120);
   } catch (error) {
-    els.send.disabled = false;
-    els.validate.disabled = false;
-    els.stop.disabled = true;
+    state.starting = false;
+    syncControls(state);
     setModalStatus(state, error.message || String(error), true);
   }
 }
@@ -516,8 +524,8 @@ async function stopTurn(state) {
     await postJSON("/api/nex_agent/stop", { turn_id: state.turn.turn_id });
     setModalStatus(state, "Stopping…");
   } catch (error) {
+    syncControls(state);
     setModalStatus(state, error.message || String(error), true);
-    els.stop.disabled = false;
   }
 }
 
@@ -530,8 +538,8 @@ async function validatePrompt(state) {
   const model = els.model.value;
   const thinking = els.thinking.value;
   const profile = els.profile.value;
-  els.validate.disabled = true;
-  els.send.disabled = true;
+  state.validating = true;
+  syncControls(state);
   setValidationErrors(state, "");
   setModalStatus(state, profile === "ideogram46_json"
     ? "Validation stricte puis reformatage LLM éventuel…" : "Validation…");
@@ -545,8 +553,6 @@ async function validatePrompt(state) {
         ? `Reformatage impossible : ${result.repair_error}`
         : (result.repaired ? "Validation échouée après reformatage automatique." : "Validation échouée.");
       setModalStatus(state, note + " Corrige la réponse ou renvoie un message.", true);
-      els.validate.disabled = false;
-      els.send.disabled = false;
       return;
     }
     setParams(state, {
@@ -557,12 +563,15 @@ async function validatePrompt(state) {
       thinking: thinking || "",
     });
     setModalStatus(state, result.repaired ? "Prompt validé après reformatage." : "Prompt validé.");
+    state.validating = false;
+    syncControls(state);
     closeModal(state);
   } catch (error) {
     setValidationErrors(state, error.message || String(error));
     setModalStatus(state, error.message || String(error), true);
-    els.validate.disabled = false;
-    els.send.disabled = false;
+  } finally {
+    state.validating = false;
+    syncControls(state);
   }
 }
 
