@@ -124,8 +124,7 @@ export function render(panel, context) {
   function openApp() {
     const existing = MODALS.get(nodeId);
     if (existing && document.body.contains(existing.backdrop)) {
-      existing.backdrop.style.display = "flex";
-      existing.refresh();
+      existing.show();
       return;
     }
     ensureStyle();
@@ -196,7 +195,13 @@ export function render(panel, context) {
       releaseBtn: backdrop.querySelector(".nxa-release"),
       closeBtn: backdrop.querySelector(".nxa-close"),
     };
-    const modal = { backdrop, els };
+    const modal = {
+      backdrop, els,
+      show() {
+        backdrop.style.display = "flex";
+        els.panel.focus();
+      },
+    };
     MODALS.set(nodeId, modal);
 
     function setStatus(text, error = false) {
@@ -410,10 +415,10 @@ export function render(panel, context) {
       }
     }
     async function poll() {
-      if (disposed || !state.turn) return;
+      if (!state.turn || !document.body.contains(backdrop)) return;
       try {
         const turn = await fetchJSON(`/api/nex_agent/poll?turn_id=${encodeURIComponent(state.turn.turn_id)}`);
-        if (disposed) return;
+        if (!document.body.contains(backdrop)) return;
         state.turn = turn;
         els.stop.disabled = !(turn.status === "running" || turn.status === "stopping");
         els.send.disabled = (turn.status === "running" || turn.status === "stopping");
@@ -436,12 +441,10 @@ export function render(panel, context) {
         renderSessions();
         await loadSession(turn.session_id || params.session_id);
       } catch (error) {
-        if (!disposed) {
-          state.polling = null;
-          els.send.disabled = false;
-          els.stop.disabled = true;
-          setStatus(error.message || String(error), true);
-        }
+        state.polling = null;
+        els.send.disabled = false;
+        els.stop.disabled = true;
+        setStatus(error.message || String(error), true);
       }
     }
     async function send() {
@@ -462,7 +465,7 @@ export function render(panel, context) {
           session_id: params.session_id || null,
           provider, model, thinking: thinking || null, prompt_profile: profile, message: text,
         });
-        if (disposed) return;
+        if (!document.body.contains(backdrop)) return;
         if (started.session_id && started.session_id !== params.session_id) {
           params.session_id = started.session_id;
           context.setParams({ session_id: started.session_id });
@@ -614,13 +617,12 @@ export function render(panel, context) {
   }
 
   openBtn.addEventListener("click", openApp);
-  if (MODALS.get(nodeId)) openBtn.click();
+  const existingModal = MODALS.get(nodeId);
+  if (existingModal && document.body.contains(existingModal.backdrop)) existingModal.show();
 
-  context.onDispose(() => {
-    disposed = true;
-    state.alive = false;
-    stopPolling();
-  });
+  // The modal lives in document.body and survives canvas redraws: do not stop
+  // its polling here, otherwise a param commit during Send freezes the turn.
+  context.onDispose(() => { disposed = true; });
   updateMini();
   // Expose a tiny test hook for manual/automated checks without touching the core.
   if (typeof window !== "undefined") {

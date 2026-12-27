@@ -78,6 +78,16 @@ performance long, téléchargement de modèle.
 
 ## Notes / décisions
 
+Bug UI corrigé (2026-12-27, test IRL) : le chat affichait « Sending… » sans
+réponse alors que le serveur avait répondu et persisté la session. Cause :
+`send()` appelait `context.setParams(...)` avant le POST, ce qui déclenchait un
+redraw du canevas ; `onDispose` arrêtait le polling et le flag `disposed`
+faisait sortir `send()`/`poll()` avant l'affichage. Correctif : la modale
+survit au redraw (`onDispose` ne stoppe plus le polling, plus de retour anticipé
+sur `disposed`, `MODALS` réaffiche la modale sans refresh) ; JS validé
+`node --input-type=module --check`, runtime recopié. Recharger la page
+navigateur pour prendre le JS.
+
 Renommage de cohérence (2026-12-27, avant tests IRL) : sous-dossier
 `custom_packs/nex/agent/` → `custom_packs/nex/nex_agent/` (convention
 `<type>` du pack), imports/tests/docs ajustés, routes `/api/nex_agent/*` ;
