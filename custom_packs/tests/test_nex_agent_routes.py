@@ -303,9 +303,12 @@ class TurnTests(unittest.TestCase):
             rt = _make_runtime(Path(folder))
             calls = []
             with mock.patch("custom_packs.nex.nex_agent.providers.resources.release_ollama_models",
-                            side_effect=lambda base: calls.append(base) or ["qwen3:8b"]):
+                            side_effect=lambda base: calls.append(base) or ["qwen3:8b"]), \
+                    mock.patch("custom_packs.nex.nex_agent.providers.resources.unload_polystrata_model",
+                               return_value="unloaded"):
                 result = rt.release(all=True)
-            self.assertEqual(result["stopped_servers"], ["polystrata"])
+            self.assertEqual(result["unloaded_servers"], ["polystrata"])
+            self.assertEqual(result["stopped_servers"], [])
             self.assertEqual(result["release_ollama"], ["ollama:qwen3:8b"])
             self.assertTrue(calls)
 
@@ -330,7 +333,36 @@ class TurnTests(unittest.TestCase):
             all_unload.assert_not_called()
             self.assertEqual(result["release_ollama"], ["ollama:qwen3:8b"])
             # nothing touched anymore -> second targeted release is a no-op
-            self.assertEqual(rt.release(), {"release_ollama": [], "stopped_servers": []})
+            self.assertEqual(rt.release(), {
+                "release_ollama": [], "unloaded_servers": [],
+                "stopped_servers": [], "busy_servers": [],
+            })
+
+    def test_release_targeted_managed_unloads_without_killing_server(self):
+        with tempfile.TemporaryDirectory() as folder:
+            catalog = load_providers_config(_settings_file(Path(folder)))
+            rt = _make_runtime(Path(folder))
+            record = rt.new_session(provider="polystrata", model="poly-model")
+            rt.start_turn(record["id"], "hi", provider="polystrata", model="poly-model")
+            for _ in range(200):
+                turn = rt.turn_state(next(iter(rt._turns)))
+                if turn["status"] != "running":
+                    break
+                time.sleep(0.002)
+            fake_runtime = rt.fake_factory.runtime("polystrata")
+            with mock.patch("custom_packs.nex.nex_agent.providers.resources.unload_polystrata_model",
+                            return_value="unloaded") as unload:
+                result = rt.release()
+            unload.assert_called_once()
+            self.assertEqual(result["unloaded_servers"], ["polystrata"])
+            self.assertEqual(result["stopped_servers"], [])
+            self.assertEqual(fake_runtime.stopped, [])
+            with mock.patch("custom_packs.nex.nex_agent.providers.resources.unload_polystrata_model",
+                            return_value="busy"):
+                rt._touched_local.add(("polystrata", "poly-model"))
+                busy = rt.release()
+            self.assertEqual(busy["busy_servers"], ["polystrata"])
+            self.assertEqual(fake_runtime.stopped, [])
 
     def test_providers_payload_hides_secret_values(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -424,11 +456,13 @@ class NodeAndRouteTests(unittest.TestCase):
                                               {"session_id": session_id})
                 self.assertTrue(deleted["deleted"])
                 with mock.patch("custom_packs.nex.nex_agent.providers.resources.release_ollama_models",
-                                return_value=[]):
+                                return_value=[]), \
+                        mock.patch("custom_packs.nex.nex_agent.providers.resources.unload_polystrata_model",
+                                   return_value="unloaded"):
                     status, released = _call_route("POST", "/api/nex_agent/release", {"all": True})
                 self.assertEqual(status, 200)
-                self.assertIn("stopped_servers", released)
-                self.assertIn("polystrata", released["stopped_servers"])
+                self.assertIn("unloaded_servers", released)
+                self.assertIn("polystrata", released["unloaded_servers"])
                 status, missing = _call_route("GET", "/api/nex_agent/poll?turn_id=nope")
                 self.assertEqual(status, 404)
 

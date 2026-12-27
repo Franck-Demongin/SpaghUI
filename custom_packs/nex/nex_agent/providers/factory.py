@@ -86,9 +86,11 @@ class ProviderRuntime:
                 f"ni `directory` exploitable"
             )
         cwd = os.path.expanduser(spec.directory) if spec.directory else None
-        # STRATA_EXECV=1 makes PolyStrata's setup.py exec into the real server so
-        # SIGTERM reaches it and does not leave an orphan child behind.
-        env = {**os.environ, "STRATA_EXECV": "1"}
+        # STRATA_EXECV=1 makes PolyStrata exec into the real server on launch;
+        # STRATA_EXIT_WITH_PARENT=1 enables PolyStrata's parent watcher so the
+        # managed server (and its engine, via serve/lifeline) never outlives
+        # SpaghUI, even on crash/kill.
+        env = {**os.environ, "STRATA_EXECV": "1", "STRATA_EXIT_WITH_PARENT": "1"}
         try:
             self._process = subprocess.Popen(
                 list(spec.command), cwd=cwd, env=env,

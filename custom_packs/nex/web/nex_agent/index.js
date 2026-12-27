@@ -637,8 +637,10 @@ async function releaseLocal(state) {
   try {
     const result = await postJSON("/api/nex_agent/release", { all: true });
     const unloaded = (result.release_ollama || []).join(", ") || "none";
+    const models = (result.unloaded_servers || []).join(", ") || "none";
     const stopped = (result.stopped_servers || []).join(", ") || "none";
-    setModalStatus(state, `Ollama unloaded: ${unloaded} · servers stopped: ${stopped}`);
+    const busy = (result.busy_servers || []).join(", ") || "none";
+    setModalStatus(state, `Ollama unloaded: ${unloaded} · managed models unloaded: ${models} · stopped: ${stopped} · busy: ${busy}`);
   } catch (error) {
     setModalStatus(state, error.message || String(error), true);
   }

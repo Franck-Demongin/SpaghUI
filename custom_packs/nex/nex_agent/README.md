@@ -137,17 +137,24 @@ catalogue console (`api.chat-completions` + tools).
 - **Libération automatique** (paires locales réellement utilisées par nexAgent) :
   - à la **fermeture de l'éditeur** (Close, clic hors modale, ou après
     **Valider**) : déchargement du modèle Ollama utilisé
-    (`/api/generate` vide `keep_alive: 0`) et arrêt du serveur PolyStrata
-    managé possédé ;
+    (`/api/generate` vide `keep_alive: 0`) et **déchargement du modèle
+    PolyStrata** via `POST /api/models/unload` (la VRAM/RAM est rendue, le
+    processus serveur reste vivant et recharge le modèle paresseusement à la
+    requête suivante) ;
   - quand un **workflow consomme le prompt** (`nex_agent.process()` évalué) :
     même libération avant les nœuds de génération en aval, pour rendre la
     VRAM/RAM au WF ;
   - best-effort sur `pagehide` si l'onglet est fermé avec l'éditeur ouvert.
 - **Ollama** : seul le modèle utilisé par nexAgent est déchargé automatiquement
   (pas les modèles d'autres usages) ; le bouton **Release local models**
-  décharge tous les modèles Ollama chargés et arrête tous les serveurs managés.
+  décharge tous les modèles Ollama chargés et tous les modèles des serveurs
+  managés (`all: true`).
 - **PolyStrata `managed`** : lancement local via `strata.py serve --profile ...
-  --port ... --parallel ...`, sondes `/health` et `/props` ; un serveur
+  --port ... --parallel ...`, sondes `/health` et `/props`. La fermeture de
+  l'éditeur ne tue plus le serveur (sauf fallback si `/api/models/unload` est
+  indisponible) : le déchargement du modèle suffit. Le processus managé porte
+  `STRATA_EXIT_WITH_PARENT=1` (parentwatch PolyStrata) et son moteur est lié
+  par `serve/lifeline` : il ne survit pas à l'arrêt/crash de SpaghUI. Un serveur
   déjà lancé (non possédé par cette instance) n'est jamais tué.
 - **Limites connues** : le PoC **n'évince pas** les caches des modèles de
   diffusion de SpaghUI. SpaghUI n'a pas de hook de libération en fin de run :

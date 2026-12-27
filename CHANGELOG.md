@@ -23,10 +23,12 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   `messages_json` et l'injection MCP retirés), éditeur ouvert via « Open APP »
   ou automatiquement au run si `prompt` vide + sortie reliée en aval (jamais
   au rendu/ajout/redraw), libération automatique de la mémoire locale
-  (déchargement du modèle Ollama utilisé + arrêt du serveur PolyStrata managé à
-  la fermeture de l'éditeur et quand le WF consomme le prompt ; bouton « Release
-  local models » pour tout libérer), modale web « Open APP » et routes
-  `/api/nex_agent/*` ; 92 tests pack sans GPU/réseau, IRL chat multi-providers
+  (déchargement du modèle Ollama utilisé + déchargement doux du modèle
+  PolyStrata via `POST /api/models/unload` à la fermeture de l'éditeur et quand
+  le WF consomme le prompt ; serveur managé lié à SpaghUI par
+  `STRATA_EXIT_WITH_PARENT=1` pour ne pas survivre à l'app ; bouton « Release
+  local models » pour tout décharger), modale web « Open APP » et routes
+  `/api/nex_agent/*` ; 95 tests pack sans GPU/réseau, IRL chat multi-providers
   validé (Ollama, opencode-go, PolyStrata). Runtime copié dans
   `data/custom_nodes/nex/` + `data/nex_agent/settings.toml` ; redémarrage
   SpaghUI requis pour charger le code du pack.

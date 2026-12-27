@@ -136,6 +136,49 @@ class OllamaReleaseTests(unittest.TestCase):
             self.assertEqual(R.release_ollama_models("http://127.0.0.1:11434/v1"), [])
 
 
+class PolystrataUnloadTests(unittest.TestCase):
+    def test_unload_posts_json_and_returns_status(self):
+        import io
+        import urllib.request
+
+        captured = {}
+
+        def fake_urlopen(request, timeout=60.0):
+            captured["url"] = request.full_url
+            captured["body"] = request.data
+            captured["headers"] = {k.lower(): v for k, v in request.header_items()}
+            return io.BytesIO(json.dumps({"status": "unloaded"}).encode())
+
+        with mock.patch.object(urllib.request, "urlopen", fake_urlopen):
+            status = R.unload_polystrata_model("http://127.0.0.1:8080/v1")
+        self.assertEqual(status, "unloaded")
+        self.assertEqual(captured["url"], "http://127.0.0.1:8080/api/models/unload")
+        self.assertEqual(captured["body"], b"{}")
+        self.assertTrue(captured["headers"]["content-type"].startswith("application/json"))
+
+    def test_unload_maps_busy_and_unavailable(self):
+        import io
+        import urllib.error
+        import urllib.request
+
+        def http_error(code, message):
+            def raise_it(request, timeout=60.0):
+                raise urllib.error.HTTPError(
+                    request.full_url, code, "err", {},
+                    io.BytesIO(json.dumps({"error": {"message": message}}).encode()),
+                )
+            return raise_it
+
+        with mock.patch.object(urllib.request, "urlopen", http_error(409, "busy")):
+            self.assertEqual(R.unload_polystrata_model("http://127.0.0.1:8080/v1"), "busy")
+        with mock.patch.object(urllib.request, "urlopen", http_error(503, "stuck")):
+            with self.assertRaises(ProviderUnavailableError):
+                R.unload_polystrata_model("http://127.0.0.1:8080/v1")
+        with mock.patch.object(urllib.request, "urlopen", http_error(400, "bad")):
+            with self.assertRaises(ProviderConfigError):
+                R.unload_polystrata_model("http://127.0.0.1:8080/v1")
+
+
 class UpstreamTests(unittest.TestCase):
     def _fake_install(self, folder: Path):
         terminal = folder / "terminal"
@@ -285,6 +328,7 @@ class UpstreamTests(unittest.TestCase):
             self.assertTrue(runtime.ensured)
             popen.assert_called_once()
             self.assertEqual(popen.call_args.kwargs["env"]["STRATA_EXECV"], "1")
+            self.assertEqual(popen.call_args.kwargs["env"]["STRATA_EXIT_WITH_PARENT"], "1")
         runtime.stop()
         process.terminate.assert_called_once()
         self.assertFalse(runtime.ensured)

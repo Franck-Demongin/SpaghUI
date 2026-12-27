@@ -86,6 +86,17 @@ performance long, téléchargement de modèle.
 
 ## Notes / décisions
 
+Déchargement doux PolyStrata + mort avec SpaghUI (2026-12-27, retour IRL) : le
+kill du serveur managé à la fermeture était trop violent. Le déchargement passe
+par `POST /api/models/unload` (statuts `unloaded`/`not loaded`/`busy`/
+`unsupported` ; VRAM rendue, serveur conservé, rechargement paresseux à la
+requête suivante ; fallback stop seulement si endpoint indisponible ou
+processus mort). Lancement managé avec `STRATA_EXIT_WITH_PARENT=1` (+
+`STRATA_EXECV=1`) pour que le parentwatch PolyStrata termine le serveur — et son
+moteur via `serve/lifeline` — quand le processus SpaghUI disparaît, même en cas
+de kill/crash. Tests pack 95/95. Le bouton « Release local models » décharge
+désormais aussi les modèles managés (`all: true`).
+
 Libération mémoire (2026-12-27, retour test IRL) : le serveur PolyStrata managé
 et les modèles Ollama restaient chargés après fermeture de l'éditeur/run
 (observé : `strata-poly` ~20 Go RSS). Correctifs : suivi des paires locales

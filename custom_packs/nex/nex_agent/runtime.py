@@ -429,19 +429,62 @@ class AgentRuntime:
 
     # --- local resources ---
 
+    def _release_managed(self, factory: ProviderFactory, provider_id: str, spec,
+                         result: dict[str, Any]) -> str:
+        """Unload a managed server's model (keeps the server alive); fallback stop on error."""
+        try:
+            token_for = getattr(factory, "_token_for", None)
+            token = token_for(spec) if callable(token_for) else None
+        except ProviderConfigError:
+            token = None
+        runtime = factory.runtime(provider_id)
+        try:
+            status = provider_resources.unload_polystrata_model(spec.chat_url, token)
+        except Exception:
+            status = "error"
+        if status == "busy":
+            if "busy_servers" not in result:
+                result["busy_servers"] = []
+            result["busy_servers"].append(provider_id)
+            return "busy"
+        if status in {"unloaded", "not loaded"}:
+            if provider_id not in result["unloaded_servers"]:
+                result["unloaded_servers"].append(provider_id)
+            return "unloaded"
+        if status == "unsupported":
+            # Server can't unload; stop the owned process as a fallback.
+            runtime.stop()
+            if provider_id not in result["stopped_servers"]:
+                result["stopped_servers"].append(provider_id)
+            return "stopped"
+        # Transport/5xx error: do not kill a server that may be busy/slow;
+        # leave it for the next attempt unless we own a dead process.
+        if runtime.exited():
+            runtime.stop()
+            if provider_id not in result["stopped_servers"]:
+                result["stopped_servers"].append(provider_id)
+            return "stopped"
+        if "busy_servers" not in result:
+            result["busy_servers"] = []
+        result["busy_servers"].append(provider_id)
+        return "busy"
+
     def release(self, provider: str | None = None, *, all: bool = False) -> dict[str, Any]:
-        """Release local provider memory.
+        """Release local provider memory without killing managed servers.
 
         all=False (default, used on editor close and when a workflow consumes
         the prompt) releases only local (provider, model) pairs actually used
-        by nexAgent: unload those Ollama models, stop owned managed servers.
+        by nexAgent: unload those Ollama models and ask managed PolyStrata
+        servers to unload their model (POST /api/models/unload; server stays
+        alive and reloads lazily on the next request).
         all=True (explicit "Release local models" button) unloads all Ollama
-        models and stops all managed servers from settings.
+        models and all managed servers' models from settings.
         """
-        released_ollama: list[str] = []
-        stopped: list[str] = []
+        result: dict[str, Any] = {
+            "release_ollama": [], "unloaded_servers": [], "stopped_servers": [], "busy_servers": [],
+        }
         if not all and not self._touched_local:
-            return {"release_ollama": released_ollama, "stopped_servers": stopped}
+            return result
         factory = self._factory or self.factory()
         if all:
             for provider_id, spec in factory.catalog.providers.items():
@@ -449,34 +492,36 @@ class AgentRuntime:
                     continue
                 if spec.kind == "ollama-native":
                     unloaded = provider_resources.release_ollama_models(spec.base_url)
-                    released_ollama.extend(f"{provider_id}:{name}" for name in unloaded)
+                    result["release_ollama"].extend(f"{provider_id}:{name}" for name in unloaded)
                 elif spec.lifecycle == "managed":
-                    runtime = factory.runtime(provider_id)
-                    runtime.stop()
-                    stopped.append(provider_id)
+                    self._release_managed(factory, provider_id, spec, result)
             self._touched_local.clear()
-            return {"release_ollama": released_ollama, "stopped_servers": stopped}
+            result["busy_servers"] = list(dict.fromkeys(result["busy_servers"]))
+            return result
         pairs = sorted(self._touched_local)
+        release_pairs: set[tuple[str, str]] = set()
         for provider_id, model_id in pairs:
             if provider is not None and provider_id != provider:
                 continue
             try:
                 spec = factory.catalog.get(provider_id)
             except ProviderConfigError:
+                release_pairs.add((provider_id, model_id))
                 continue
             if spec.kind == "ollama-native":
                 if provider_resources.release_ollama_model(spec.base_url, model_id):
-                    released_ollama.append(f"{provider_id}:{model_id}")
+                    result["release_ollama"].append(f"{provider_id}:{model_id}")
+                release_pairs.add((provider_id, model_id))
             elif spec.lifecycle == "managed":
-                runtime = factory.runtime(provider_id)
-                runtime.stop()
-                if provider_id not in stopped:
-                    stopped.append(provider_id)
+                outcome = self._release_managed(factory, provider_id, spec, result)
+                if outcome in {"unloaded", "stopped"}:
+                    release_pairs.add((provider_id, model_id))
         self._touched_local = {
             pair for pair in self._touched_local
-            if provider is not None and pair[0] == provider
+            if pair not in release_pairs and not (provider is not None and pair[0] == provider)
         }
-        return {"release_ollama": released_ollama, "stopped_servers": stopped}
+        result["busy_servers"] = list(dict.fromkeys(result["busy_servers"]))
+        return result
 
 
 _DEFAULT_RUNTIME: AgentRuntime | None = None
@@ -495,8 +540,8 @@ def release_local_resources() -> dict[str, Any]:
     """Release nexAgent-held local resources without creating a runtime/settings load."""
     runtime = _DEFAULT_RUNTIME
     if runtime is None:
-        return {"release_ollama": [], "stopped_servers": []}
+        return {"release_ollama": [], "unloaded_servers": [], "stopped_servers": [], "busy_servers": []}
     try:
         return runtime.release(all=False)
     except Exception:
-        return {"release_ollama": [], "stopped_servers": []}
+        return {"release_ollama": [], "unloaded_servers": [], "stopped_servers": [], "busy_servers": []}

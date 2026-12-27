@@ -25,7 +25,7 @@
   drop-in + Krea 2 FP8 scaled + matmul FP8 natif) ; source `custom_packs/nex/` (un sous-dossier
   par nœud), doc `custom_packs/README.md` + READMEs, runtime
   `data/custom_nodes/nex/` activé dans `data/custom_nodes_manager.json`.
-- **Gates** : `unittest` cœur 168/168 ; `custom_packs/tests` 92/92 ;
+- **Gates** : `unittest` cœur 168/168 ; `custom_packs/tests` 95/95 ;
   `check_install.py --mode cuda --require-cuda` OK (CUDA 13.2, RTX 5080
   Laptop, kernel INT8 ConvRot OK, 370 types hors pack custom) ; lint brain
   9 notes, 0 erreur. `tesseract` absent du PATH (OCR indisponible, non
