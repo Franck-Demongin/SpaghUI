@@ -38,9 +38,10 @@
 
 ## Prochaine action
 
-1. **PRD-011 — `nexAgent` : bouton « Ajouter le rendu »** : PRD validé
-   (T01–T02 en cours) → bouton à côté de « Ajouter une image » pour réinjecter
-   le résultat image du dernier workflow actif.
+1. **PRD-011 — `nexAgent` : bouton « Ajouter le rendu »** : T01 validé,
+   T02 technique fait (tests/docs/runtime copié, gates vertes : 147 pack, 168
+   cœur, JS, check_install) → attend reload + validation IRL utilisateur pour
+   clôturer.
 1. **ETUDE-001 / ETUDE-002** : au choix après PRD-011 (accord explicite).
 1. **ETUDE-001 — Système agentique dans un custom node** : R1 (socle providers
    AI_Studio) fait et consigné (§2.1), premier PoC livré et validé via

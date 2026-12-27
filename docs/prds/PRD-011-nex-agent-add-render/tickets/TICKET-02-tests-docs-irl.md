@@ -46,4 +46,4 @@ Hors périmètre : modifications cœur, nouveau backend, capture `save_image`.
 
 ## Notes / décisions
 
-Tests statiques/JS et docs/CHANGELOG/README/STATUS faits, runtime JS copié ; reste smoke headless + validation IRL utilisateur (serveur géré par l'utilisateur).
+Tests statiques/JS et docs/CHANGELOG/README/STATUS faits, runtime JS copié ; gates vertes (147 tests pack, 168 tests cœur, JS OK, `check_install.py --mode cuda --require-cuda` OK). Reste smoke headless + validation IRL utilisateur (serveur géré par l'utilisateur).
