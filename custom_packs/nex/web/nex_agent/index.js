@@ -162,6 +162,10 @@ export function render(panel, context) {
           <button type="button" class="nxa-btn nxa-copy" title="Copy the last assistant answer">Copy prompt</button>
           <button type="button" class="nxa-btn nxa-targets-refresh" title="Refresh editable targets (requires MCP Live and an open editor)">Refresh targets</button>
         </div>
+        <div class="nxa-muted nxa-target-help" style="padding:0 12px 8px;font-size:11px">
+          Cible = champ texte d'un nœud de l'onglet actif (MCP Live activé). Choisis le champ, puis « Apply to node »
+          écrit la dernière réponse dans ce champ (undo possible) ; « Copy prompt » copie dans le presse-papiers.
+        </div>
         <div class="nxa-msgs nxa-msgs"></div>
         <div class="nxa-compose">
           <textarea class="nxa-input" placeholder="Ask nexAgent… (Ctrl+Enter to send)"></textarea>
@@ -193,6 +197,7 @@ export function render(panel, context) {
       apply: backdrop.querySelector(".nxa-apply"),
       copy: backdrop.querySelector(".nxa-copy"),
       targetsRefresh: backdrop.querySelector(".nxa-targets-refresh"),
+      targetHelp: backdrop.querySelector(".nxa-target-help"),
       newBtn: backdrop.querySelector(".nxa-new"),
       deleteBtn: backdrop.querySelector(".nxa-delete-session"),
       refreshBtn: backdrop.querySelector(".nxa-refresh"),
@@ -345,14 +350,18 @@ export function render(panel, context) {
         const data = await fetchJSON("/api/nex_agent/targets");
         const targets = data.targets || [];
         const previous = els.target.value;
-        els.target.innerHTML = `<option value="">No editable target</option>` + targets.map(item => {
+        els.target.innerHTML = `<option value="">Choose a target field…</option>` + targets.map(item => {
           const value = JSON.stringify([item.node_id, item.param]);
           const label = `${item.name} (${item.type}) · ${item.param}`;
           return `<option value="${esc(value)}">${esc(label)}</option>`;
         }).join("");
-        if (targets.some(item => JSON.stringify([item.node_id, item.param]) === previous)) {
+        if (targets.length && !previous) els.target.selectedIndex = 1;
+        else if (targets.some(item => JSON.stringify([item.node_id, item.param]) === previous)) {
           els.target.value = previous;
         }
+        els.targetHelp.textContent = targets.length
+          ? `${targets.length} champ(s) texte éditable(s) dans l'onglet actif. « Apply to node » écrit la dernière réponse dans le champ sélectionné.`
+          : "Aucun champ texte éditable dans l'onglet actif. Ouvre un workflow contenant un nœud texte (ex. Text ou un prompt), active MCP Live, puis clique « Refresh targets ».";
         if (showErrors) {
           setStatus(targets.length
             ? `${targets.length} editable target field(s) in the active tab.`
@@ -360,6 +369,7 @@ export function render(panel, context) {
         }
       } catch (error) {
         els.target.innerHTML = `<option value="">Targets unavailable</option>`;
+        els.targetHelp.textContent = `Cibles indisponibles : ${error.message || error}`;
         if (showErrors) setStatus(error.message || String(error), true);
       }
     }

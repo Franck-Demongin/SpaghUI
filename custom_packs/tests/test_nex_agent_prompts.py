@@ -146,8 +146,14 @@ class BridgeTests(unittest.TestCase):
                  "params": {"prompt": "a cat", "json": "{}"}},
             ],
         }
-        with mock.patch.object(B, "command", return_value=inspect_result):
+        def fake_command(payload, **kwargs):
+            if payload["action"] == "list_editors":
+                return {"editors": [{"editor_id": "ed-1", "title": "SpaghUI", "visible": True, "focused": True}]}
+            return inspect_result
+
+        with mock.patch.object(B, "command", fake_command):
             result = B.editable_targets(port=1)
+        self.assertEqual(result["editor_id"], "ed-1")
         self.assertEqual(result["tab_id"], "tab-1")
         self.assertEqual(result["revision"], "rev-1")
         keys = [(t["node_id"], t["param"]) for t in result["targets"]]
@@ -164,6 +170,8 @@ class BridgeTests(unittest.TestCase):
 
         def fake_command(payload, **kwargs):
             calls.append(payload)
+            if payload["action"] == "list_editors":
+                return {"editors": [{"editor_id": "ed-1", "title": "SpaghUI", "visible": True, "focused": True}]}
             if payload["action"] == "inspect_tab":
                 return inspect_result
             return {"revision": "rev-2", "changed": True}
@@ -172,7 +180,8 @@ class BridgeTests(unittest.TestCase):
             result = B.apply_prompt("n1", "text", "new prompt", port=1)
         self.assertEqual(result["revision"], "rev-2")
         self.assertTrue(result["ok"])
-        edit = calls[1]
+        edit = [call for call in calls if call["action"] == "edit_tab"][0]
+        self.assertEqual(edit["editor_id"], "ed-1")
         self.assertEqual(edit["action"], "edit_tab")
         self.assertEqual(edit["tab_id"], "tab-1")
         self.assertEqual(edit["revision"], "rev-1")
@@ -184,10 +193,36 @@ class BridgeTests(unittest.TestCase):
             "nodes": [{"id": "n1", "type": "text", "name": "Text", "cluster_path": "",
                        "params": {"count": 3}}],
         }
-        with mock.patch.object(B, "command", return_value=inspect_result) as cmd:
+        def fake_command(payload, **kwargs):
+            if payload["action"] == "list_editors":
+                return {"editors": [{"editor_id": "ed-1", "title": "SpaghUI"}]}
+            return inspect_result
+
+        with mock.patch.object(B, "command", side_effect=fake_command) as cmd:
             with self.assertRaises(ValueError):
                 B.apply_prompt("n1", "text", "x", port=1)
-        cmd.assert_called_once()
+        self.assertEqual([call.args[0]["action"] for call in cmd.call_args_list],
+                         ["list_editors", "inspect_tab"])
+
+    def test_multiple_editors_picks_focused_and_rejects_ambiguity(self):
+        editors = [
+            {"editor_id": "ed-1", "title": "A", "visible": True, "focused": False},
+            {"editor_id": "ed-2", "title": "B", "visible": True, "focused": True},
+        ]
+        with mock.patch.object(B, "command", return_value={"editors": editors}):
+            self.assertEqual(B.select_editor(port=1), "ed-2")
+        ambiguous = [
+            {"editor_id": "ed-1", "title": "A", "visible": True, "focused": True},
+            {"editor_id": "ed-2", "title": "B", "visible": True, "focused": True},
+        ]
+        with mock.patch.object(B, "command", return_value={"editors": ambiguous}):
+            with self.assertRaises(B.BridgeError) as ctx:
+                B.select_editor(port=1)
+        self.assertIn("Plusieurs fenêtres", str(ctx.exception))
+        with mock.patch.object(B, "command", return_value={"editors": []}):
+            with self.assertRaises(B.BridgeError) as ctx:
+                B.select_editor(port=1)
+        self.assertIn("No shared SpaghUI editor", str(ctx.exception))
 
 
 class InjectionRouteTests(unittest.TestCase):

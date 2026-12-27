@@ -78,6 +78,13 @@ performance long, téléchargement de modèle.
 
 ## Notes / décisions
 
+Cibles d'injection (2026-12-27, test UI) : l'onglet actif était vide ou
+plusieurs éditeurs partageaient MCP Live (`Multiple editors are sharing`) →
+liste de cibles vide. Correctifs : `select_editor` (action `list_editors`,
+choix de l'éditeur focalisé/visible, erreur explicite si ambigu) transmis à
+`inspect_tab`/`edit_tab` ; aide visible dans la modale, sélection automatique du
+premier champ cible, message clair si aucun champ texte éditable.
+
 Attente de readiness PolyStrata (2026-12-27, test IRL) : après lancement managé,
 le pack attend désormais que `/health` réponde puis que `/v1/models` confirme le
 modèle chargé (timeout borné 180 s, arrêt propre si le processus meurt ou

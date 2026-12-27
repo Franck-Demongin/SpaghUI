@@ -15,7 +15,7 @@ from app_paths import PROJECT_ROOT
 
 DEFAULT_PORT = 8189
 SERVER_HINT = PROJECT_ROOT / "data" / "server.json"
-EDITOR_COMMANDS = ("list_tabs", "inspect_tab", "edit_tab", "undo_edit", "focus_node")
+EDITOR_COMMANDS = ("list_editors", "list_tabs", "inspect_tab", "edit_tab", "undo_edit", "focus_node")
 EXCLUDED_FIELDS = {"session_id", "provider", "model", "thinking", "prompt_profile"}
 EXCLUDED_TYPES = {"nex_agent"}
 
@@ -80,9 +80,41 @@ def command(payload: dict[str, Any], *, port: int | None = None, timeout: float 
     return parsed
 
 
+def select_editor(port: int | None = None) -> str:
+    """Pick the editor to drive (focused/visible one if several are sharing)."""
+    data = command({"action": "list_editors"}, port=port)
+    editors = [
+        item for item in (data.get("editors") or [])
+        if isinstance(item, dict) and isinstance(item.get("editor_id"), str)
+    ]
+    if not editors:
+        raise BridgeError(
+            "No shared SpaghUI editor is connected. Open SpaghUI in your browser and enable MCP Live."
+        )
+    if len(editors) == 1:
+        return editors[0]["editor_id"]
+    focused = [item for item in editors if item.get("focused") is True]
+    if len(focused) == 1:
+        return focused[0]["editor_id"]
+    visible = [item for item in editors if item.get("visible") is True]
+    if len(visible) == 1:
+        return visible[0]["editor_id"]
+    titles = ", ".join(
+        f"{item.get('title') or item['editor_id']}{' (focused)' if item.get('focused') else ''}"
+        for item in editors
+    )
+    raise BridgeError(
+        f"Plusieurs fenêtres SpaghUI partagent MCP Live ({titles}). "
+        "Ferme les fenêtres/onglets en trop pour que la cible soit sans ambiguïté."
+    )
+
+
 def editable_targets(port: int | None = None) -> dict[str, Any]:
     """Inspect the active tab and list editable string fields (prompt targets)."""
-    result = command({"action": "inspect_tab", "limit": 100}, port=port)
+    editor_id = select_editor(port=port)
+    result = command(
+        {"action": "inspect_tab", "limit": 100, "editor_id": editor_id}, port=port
+    )
     targets: list[dict[str, Any]] = []
     for node in result.get("nodes") or []:
         if not isinstance(node, dict):
@@ -106,6 +138,7 @@ def editable_targets(port: int | None = None) -> dict[str, Any]:
                 "cluster_path": str(node.get("cluster_path", "")),
             })
     return {
+        "editor_id": editor_id,
         "tab_id": result.get("tab_id") or result.get("active_tab_id") or "",
         "revision": result.get("revision") or "",
         "targets": targets,
@@ -134,6 +167,7 @@ def apply_prompt(node_id: str, param: str, text: str, *, port: int | None = None
         raise ValueError("Target node or field is not editable string data in the active tab.")
     result = command({
         "action": "edit_tab",
+        "editor_id": inspected.get("editor_id"),
         "tab_id": tab_id,
         "revision": revision,
         "cluster_path": match["cluster_path"],
