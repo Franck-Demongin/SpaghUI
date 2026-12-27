@@ -78,6 +78,14 @@ performance long, téléchargement de modèle.
 
 ## Notes / décisions
 
+Attente de readiness PolyStrata (2026-12-27, test IRL) : après lancement managé,
+le pack attend désormais que `/health` réponde puis que `/v1/models` confirme le
+modèle chargé (timeout borné 180 s, arrêt propre si le processus meurt ou
+expire) au lieu de lancer la requête chat immédiatement (cause du
+`Connection refused` transitoire). Lancement avec `STRATA_EXECV=1` pour que
+SIGTERM atteigne le vrai serveur. Tests ajoutés (timeout, sortie immédiate,
+env).
+
 Simplification (2026-12-27, retours IRL) : un seul provider `polystrata` dans
 `data/nex_agent/settings.toml` (`polystrata-4` retiré, gestion du serveur
 managé à revoir plus tard) ; UI : thinking affiché au-dessus de la réponse dans

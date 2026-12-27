@@ -4,6 +4,7 @@ Adapted from AI Studio core/providers_adapters.py (MIT, same author).
 """
 from __future__ import annotations
 
+import time
 import urllib.parse
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterator
@@ -30,6 +31,32 @@ from .thinking import (
     thinking_from_opencode_entry,
     thinking_from_ollama_show,
 )
+
+
+#: Bounded startup wait for managed local servers (PolyStrata model load can be slow).
+READY_TIMEOUT_S = 180.0
+POLL_INTERVAL_S = 0.5
+
+
+def wait_until_ready(ctx: AdapterContext, probe_url: str, runtime: Any = None, *,
+                     timeout: float | None = None, interval: float | None = None) -> None:
+    """Poll the readiness probe after launching a managed server."""
+    limit = READY_TIMEOUT_S if timeout is None else timeout
+    delay = POLL_INTERVAL_S if interval is None else interval
+    deadline = time.monotonic() + limit
+    while True:
+        if runtime is not None and hasattr(runtime, "exited") and runtime.exited():
+            raise ProviderUnavailableError(
+                "Le serveur local s'est arrêté pendant le démarrage "
+                f"(sonde {probe_url})."
+            )
+        if ctx.probe_ok(probe_url):
+            return
+        if time.monotonic() >= deadline:
+            raise ProviderUnavailableError(
+                f"Le serveur local n'est pas prêt après {limit:.0f} s (sonde {probe_url})."
+            )
+        time.sleep(delay)
 
 
 @dataclass(frozen=True)
@@ -260,10 +287,11 @@ class OpenAIChatAdapter(ProviderAdapter):
             return
         ctx.release_competing(spec.provider_id)
         runtime.start_managed(spec)
-        if not ctx.probe_ok(probe):
+        try:
+            wait_until_ready(ctx, probe, runtime)
+        except Exception:
             runtime.stop()
-            raise ProviderUnavailableError(
-                f"provider {spec.provider_id!r} lancé mais injoignable (sonde {probe})")
+            raise
 
 
 class OllamaNativeAdapter(OpenAIChatAdapter):
@@ -441,11 +469,32 @@ class PolystrataAdapter(OpenAIChatAdapter):
                 "polystrata : définir `default_model` dans [providers.polystrata] (ou un `model` d'agent)")
         ctx.release_competing(spec.provider_id)
         launch_upstream(spec, runtime, target)
-        loaded = ctx.loaded_model_probe(spec.models_url, token)
+        try:
+            wait_until_ready(ctx, probe, runtime)
+            loaded = self._wait_loaded(spec, runtime, ctx, token, target)
+        except Exception:
+            runtime.stop()
+            raise
         if loaded is not None and loaded != target:
             runtime.stop()
             raise ProviderConfigError(
                 f"polystrata : le serveur lancé sert {loaded!r}, attendu {target!r}")
+
+    def _wait_loaded(self, spec, runtime, ctx, token, target):
+        """Wait until the managed server reports the requested model loaded."""
+        deadline = time.monotonic() + READY_TIMEOUT_S
+        while True:
+            if hasattr(runtime, "exited") and runtime.exited():
+                raise ProviderUnavailableError(
+                    "Le serveur PolyStrata s'est arrêté pendant le chargement du modèle.")
+            loaded = ctx.loaded_model_probe(spec.models_url, token)
+            if loaded == target:
+                return loaded
+            if loaded is not None:
+                return loaded
+            if time.monotonic() >= deadline:
+                return None
+            time.sleep(POLL_INTERVAL_S)
 
 
 def _opencode_console_key(spec: ProviderSpec) -> str:

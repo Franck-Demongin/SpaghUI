@@ -197,8 +197,9 @@ class UpstreamTests(unittest.TestCase):
             capacity_probe=lambda url: None,
             release_models=release_models,
         )
-        # probe_ok False -> managed launch path
-        with mock.patch("custom_packs.nex.nex_agent.providers.factory.probe_ok", return_value=False):
+        # probe_ok False (initial) then True (after launch) -> managed launch + wait
+        with mock.patch("custom_packs.nex.nex_agent.providers.factory.probe_ok",
+                        side_effect=[False, True]):
             with mock.patch.object(R, "launch_upstream") as launch:
                 with self.assertRaises(ProviderConfigError) as ctx:
                     factory.ensure_ready(["polystrata"], models_by_provider={"polystrata": "qwen4-test"})
@@ -207,6 +208,40 @@ class UpstreamTests(unittest.TestCase):
         launch.assert_called_once()
         # mismatch -> runtime stopped
         self.assertFalse(factory.runtime("polystrata").ensured)
+
+    def test_managed_launch_waits_for_readiness_with_bounded_timeout(self):
+        from custom_packs.nex.nex_agent.providers import adapters as adapters_module
+
+        catalog = _catalog()
+        factory = ProviderFactory(catalog, env={}, probe_thinking_enabled=False)
+        process = mock.Mock()
+        process.poll.return_value = None
+        with mock.patch("custom_packs.nex.nex_agent.providers.factory.probe_ok", return_value=False), \
+                mock.patch("custom_packs.nex.nex_agent.providers.resources.upstream_command",
+                           return_value=(Path("/tmp"), ["python", "strata.py", "serve"])), \
+                mock.patch("custom_packs.nex.nex_agent.providers.factory.subprocess.Popen",
+                           return_value=process), \
+                mock.patch.object(adapters_module, "READY_TIMEOUT_S", 0.03), \
+                mock.patch.object(adapters_module, "POLL_INTERVAL_S", 0.01):
+            with self.assertRaises(ProviderUnavailableError) as ctx:
+                factory.ensure_ready(["polystrata"], models_by_provider={"polystrata": "qwen4-test"})
+        self.assertIn("pas prêt", str(ctx.exception))
+        process.terminate.assert_called()
+        self.assertFalse(factory.runtime("polystrata").ensured)
+
+    def test_managed_launch_detects_immediate_exit(self):
+        catalog = _catalog()
+        factory = ProviderFactory(catalog, env={}, probe_thinking_enabled=False)
+        process = mock.Mock()
+        process.poll.return_value = 1
+        with mock.patch("custom_packs.nex.nex_agent.providers.factory.probe_ok", return_value=False), \
+                mock.patch("custom_packs.nex.nex_agent.providers.resources.upstream_command",
+                           return_value=(Path("/tmp"), ["python", "strata.py", "serve"])), \
+                mock.patch("custom_packs.nex.nex_agent.providers.factory.subprocess.Popen",
+                           return_value=process):
+            with self.assertRaises(ProviderUnavailableError) as ctx:
+                factory.ensure_ready(["polystrata"], models_by_provider={"polystrata": "qwen4-test"})
+        self.assertIn("arrêté pendant le démarrage", str(ctx.exception))
 
     def test_external_unreachable_raises_explicit(self):
         catalog = _catalog()
@@ -234,6 +269,7 @@ class UpstreamTests(unittest.TestCase):
             runtime.start_managed(spec)
             self.assertTrue(runtime.ensured)
             popen.assert_called_once()
+            self.assertEqual(popen.call_args.kwargs["env"]["STRATA_EXECV"], "1")
         runtime.stop()
         process.terminate.assert_called_once()
         self.assertFalse(runtime.ensured)

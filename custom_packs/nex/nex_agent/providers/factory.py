@@ -86,9 +86,12 @@ class ProviderRuntime:
                 f"ni `directory` exploitable"
             )
         cwd = os.path.expanduser(spec.directory) if spec.directory else None
+        # STRATA_EXECV=1 makes PolyStrata's setup.py exec into the real server so
+        # SIGTERM reaches it and does not leave an orphan child behind.
+        env = {**os.environ, "STRATA_EXECV": "1"}
         try:
             self._process = subprocess.Popen(
-                list(spec.command), cwd=cwd,
+                list(spec.command), cwd=cwd, env=env,
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             )
         except OSError as exc:
@@ -96,6 +99,10 @@ class ProviderRuntime:
                 f"provider {spec.provider_id!r} : lancement impossible ({exc})"
             ) from exc
         self._ensured = True
+
+    def exited(self) -> bool:
+        """True when an owned managed process has already terminated."""
+        return self._process is not None and self._process.poll() is not None
 
     def stop(self) -> None:
         process = self._process
