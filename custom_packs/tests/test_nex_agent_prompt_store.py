@@ -28,7 +28,7 @@ class PromptStoreTests(unittest.TestCase):
         self.assertIn("language of their message", bundle.system_base)
         self.assertEqual(list(bundle.outputs), ["text", "ideogram46_json", "fibo2_vgl"])
         payload = store.outputs_payload()
-        self.assertEqual([item["id"] for item in payload], ["text", "ideogram46_json"])
+        self.assertEqual([item["id"] for item in payload], ["text", "ideogram46_json", "fibo2_vgl"])
         self.assertEqual(payload[1]["label"], "Ideogram 4.6 JSON")
         self.assertTrue(payload[1]["structured"])
         self.assertTrue(payload[1]["strict"])
