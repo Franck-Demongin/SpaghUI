@@ -2,7 +2,7 @@
 
 - Référence : PRD-009
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : validé
+- État : en cours
 - Date d'ouverture : 2026-12-27
 - Validé par l'utilisateur le : 2026-12-27
 - Branche : aucune PR — implémentation locale directe sur `main` (précédent
@@ -320,4 +320,6 @@ l'historique de session. Il n'y a **pas** de prompt de nettoyage LLM.
 
 ## 8. Validation et clôture
 
-Validé le 2026-12-27 — implémentation à venir par tickets T01–T05.
+Validé le 2026-12-27 — T01–T04 livrés et validés ; T05 intégration technique
+faite (runtime copié, docs, gates, smoke headless) — **validation IRL
+utilisateur en attente** avant clôture.

@@ -1,7 +1,7 @@
 # TICKET-05 — Intégration runtime, documentation et validation IRL
 
 - PRD : PRD-009-nex-agent-prompts-cleanup
-- Statut : à faire
+- Statut : en cours
 - Dépend de : TICKET-01, TICKET-02, TICKET-03, TICKET-04
 - Dernière maj : 2026-12-27
 
@@ -50,4 +50,9 @@ prompts.
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+Intégration technique faite : runtime `data/custom_nodes/nex/` recopié, SpaghUI
+redémarré sur 8189, docs README/CHANGELOG/STATUS mises à jour, gates vertes
+(121 tests pack, 168 tests cœur, JS OK, `check_install.py --mode cuda
+--require-cuda` OK), smoke headless OK (boutons par réponse, Copier brut,
+Utiliser une réponse antérieure, bouton global absent, finalize déterministe).
+Reste la validation IRL utilisateur avant clôture T05/PRD-009.

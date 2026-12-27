@@ -23,14 +23,16 @@ custom_packs/nex/
 │   ├── sessions.py        # stockage sessions (data/nex_agent/sessions)
 │   ├── runtime.py         # tours de chat, catalogue, libération locale
 │   ├── routes.py          # /api/nex_agent/*
-│   ├── prompts.py         # profils text / ideogram46_json + validation Pydantic-style
+│   ├── prompt_store.py    # manifeste + prompts .md externalisés + overrides + schémas
+│   ├── prompts.py         # composition hiérarchique + nettoyage/validation jsonschema
+│   ├── prompts/           # prompts par défaut (anglais) + manifest.toml + schemas/
 │   ├── settings.example.toml
 │   └── README.md          # doc du nœud
 └── web/                   # assets web servis par SpaghUI
     ├── nex_loader/
     │   └── index.js       # panneau du nœud
     └── nex_agent/
-        └── index.js       # panneau + modale chat/Valider
+        └── index.js       # panneau + modale chat/Copier/Utiliser par réponse
 ```
 
 ## Nœuds

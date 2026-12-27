@@ -7,6 +7,21 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` — prompts externalisés, hiérarchie et finalisation (PRD-009,
+  tickets T01–T05)** : prompts `.md` (texte libre) externalisés dans
+  `custom_packs/nex/nex_agent/prompts/` avec manifeste TOML validé (source de
+  vérité UI), socle agent anglais par défaut (réponses directes dans la langue
+  de l'utilisateur, prompts en anglais), hiérarchie `socle → instructions
+  utilisateur → sortie spécifique → source_prompt (données)`, overrides
+  utilisateur `data/nex_agent/prompts/` (contenu par même chemin ou manifeste
+  utilisateur fusionné par id), schémas JSON externes validés avec
+  `jsonschema` (sans Pydantic), nettoyage **100 % déterministe** et validation
+  finale (route `/api/nex_agent/finalize`, `strict` bloquant Ideogram 4.6 /
+  non bloquant sinon), reformatage LLM unique conservé en échec strict ;
+  boutons **Copier** (réponse brute) et **Utiliser** par réponse assistant
+  (alignés à droite), bouton global Valider retiré. Tests pack sans GPU +
+  smoke ; runtime recopié, redémarrage SpaghUI requis.
+
 - **`nexAgent` — correctif post-PRD-008 : résolution des entrées liées** :
   une erreur de `/api/node-parameters/resolve` (ex. serveur en attente de
   redémarrage) n'est plus avalée ; badge « connecté — résolution impossible »,

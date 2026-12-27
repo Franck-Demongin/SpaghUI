@@ -144,18 +144,40 @@ catalogue console (`api.chat-completions` + tools).
   dernier message assistant, plus récentes d'abord) avec New session / Delete.
   Aucun secret ; le `prompt` validé vit dans le nœud (workflow) et survit à la
   purge de la session.
-- **Valider** : écrit le dernier message assistant dans le paramètre `prompt`
-  du nœud (stocké dans le workflow) et ferme l'éditeur. La carte du nœud
-  affiche le prompt validé, prêt pour le run.
-  - profil `text` : dernier message assistant (trim) ;
-  - profil `ideogram46_json` : validation **stricte et déterministe** locale
-    (JSON Ideogram 4.6 : `high_level_description` +
-    `compositional_deconstruction.background` + `elements` `obj|text`, `text`
-    requis pour `type = "text"`). En cas d'échec, les erreurs sont affichées au
-    format **Pydantic** et un **seul appel LLM de reformatage** est tenté avec
-    la réponse précédente + le message d'erreur, puis re-validation
-    déterministe. Si toujours invalide : erreurs affichées, éditeur ouvert,
-    `prompt` inchangé.
+- **Copier / Utiliser par réponse** : chaque réponse assistant (historique
+  rechargé inclus) porte dans son pied, alignés à droite, **Copier** (copie la
+  réponse brute du LLM dans le presse-papiers, sans reasoning/stats ni
+  traitement) et **Utiliser** (finalise cette réponse précise, écrit `prompt`
+  et ferme l'éditeur). Le bouton global Valider a été retiré ; on peut utiliser
+  une réponse antérieure même après un message suivant. Boutons désactivés
+  pendant le stream et pendant une finalisation.
+- **Finalisation déterministe** (`POST /api/nex_agent/finalize`, aucun appel
+  LLM de nettoyage ; `/api/nex_agent/validate` conservée) : trim, fins de
+  ligne, fences/guillemets englobants, extraction du premier objet JSON pour
+  les sorties structurées, puis validation **jsonschema** contre le schéma
+  JSON externe de l'output. Les erreurs sont formatées style Pydantic. Un
+  output `strict = true` (Ideogram 4.6) bloque l'écriture en cas d'échec et
+  conserve le reformatage LLM unique existant ; `strict = false` renvoie des
+  avertissements non bloquants et le texte reste utilisable. Aucun Pydantic
+  dans le pack.
+- **Prompts externalisés** : tous les textes LLM vivent dans
+  `custom_packs/nex/nex_agent/prompts/` (`.md`, texte libre, Markdown non
+  vérifié) décrits par `manifest.toml` (source de vérité UI des outputs :
+  `label`, `description`, `file`, `structured`, `strict`, `format`, `schema`).
+  Socle agent par défaut **en anglais** (`system/agent.md`) : réponses directes
+  dans la langue de l'utilisateur, prompts générés en anglais sauf règle de
+  format contraire, réponse brute sans commentaire/fence/guillemets.
+  Hiérarchie fixe : `socle → instructions utilisateur → instructions de sortie
+  spécifiques → source_prompt (données)` ; l'historique reste hors system
+  prompt ; `tasks/repair.md` est un message d'instruction séparé. Les schémas
+  JSON vivent dans `prompts/schemas/` et sont validés au chargement avec
+  `jsonschema` (`Draft202012Validator.check_schema`).
+- **Overrides utilisateur** : `data/nex_agent/prompts/` (ou
+  `NEX_AGENT_PROMPTS`) ; un `.md` au même chemin relatif remplace le prompt
+  défaut sans manifeste ; un `manifest.toml` utilisateur optionnel fusionne
+  par id (remplacement/ajout d'output ou de tâche). Fichiers `.md` non
+  déclarés ignorés avec diagnostic ; override invalide ⇒ erreur explicite,
+  pas de repli silencieux ; rechargement sans redémarrage (mtime).
 - **Sortie unique `prompt`** (text) : `process()` renvoie le `prompt` stocké
   dans le nœud — déterministe, aucun appel LLM ni lecture de session au run ;
   un `prompt` vide échoue explicitement (`NEX_AGENT_EMPTY_PROMPT`).
@@ -195,16 +217,18 @@ catalogue console (`api.chat-completions` + tools).
 ## Routes du pack
 
 - `GET /api/nex_agent/providers` — providers, modèles éligibles, capacités,
-  `key_present`, profils (aucune clé).
+  `key_present`, outputs/profils lus depuis le manifeste (aucune clé).
 - `GET /api/nex_agent/sessions`, `GET /api/nex_agent/session?id=…`,
   `POST /api/nex_agent/session/new|reset|delete`.
 - `POST /api/nex_agent/chat` (démarre un tour en tâche de fond ; accepte
   `source_prompt`/`instructions`), `GET /api/nex_agent/poll?turn_id=…` (état +
   `stats` en fin de tour), `POST /api/nex_agent/stop`.
 - `POST /api/nex_agent/release` — libère les modèles Ollama / serveurs managés.
-- `POST /api/nex_agent/validate` — validation stricte (Pydantic-style) +
-  reformatage LLM unique si nécessaire (accepte `source_prompt`/`instructions`
-  pour composer le system prompt) ; aucune écriture côté serveur.
+- `POST /api/nex_agent/finalize` (et `/validate` compatible) — nettoyage
+  déterministe + validation `jsonschema` d'une réponse arbitraire
+  (`text`, `prompt_profile`, `source_prompt`, `instructions`, `session_id`) ;
+  reformatage LLM unique seulement en échec strict structuré ; aucune écriture
+  côté serveur.
 
 ## Tests
 
@@ -213,7 +237,8 @@ catalogue console (`api.chat-completions` + tools).
 ```
 
 Tests sans GPU ni réseau (sondes/streams/LLM mockés) : socle providers,
-garde-fous ressources, routes/sessions/chat, profils/validation/reformatage.
+garde-fous ressources, routes/sessions/chat, prompt store/manifestes/overrides,
+hiérarchie, nettoyage déterministe, validation `jsonschema`/finalisation.
 
 ## Migration des anciennes sessions
 
@@ -229,6 +254,10 @@ toute la session (« Could not restore the preserved session »).
 - `settings absent (...)` : créer `data/nex_agent/settings.toml` (voir exemple).
 - `clé API absente` : exporter la variable ou la mettre dans `.env`.
 - `validation error for Ideogram46Prompt …` : réponse non conforme ; corrige
-  le message ou relance l'assistant puis re-clique **Valider**.
+  le message ou relance l'assistant puis **Utiliser** sur la bonne réponse.
+- Prompt invalide/absent dans `prompts/` ou override : erreur explicite
+  (fichier + raison) dans `/api/nex_agent/providers` ou `/api/nex_agent/finalize`.
+- `prompts/schemas/*.schema.json` invalide : le manifeste est refusé fail-fast
+  (JSON Schema Draft 2020-12 attendu).
 - `Modèle local différent déjà actif` : arrêter l'autre tour local ou attendre
   sa fin.
