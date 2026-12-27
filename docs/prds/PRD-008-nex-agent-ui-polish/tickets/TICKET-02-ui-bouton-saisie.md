@@ -1,7 +1,7 @@
 # TICKET-02 — Bouton unique Envoyer/Arrêter et zone de saisie
 
 - PRD : PRD-008-nex-agent-ui-polish
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2026-12-27
 
@@ -65,15 +65,25 @@ supplémentaires, framework/build Node, changement du flux Valider.
 
 ## Critères d'acceptation
 
-- [ ] PRD parent validé et tickets vérifiés par l'utilisateur (date).
-- [ ] Un seul bouton dans la barre de composition ; icône/label bascule
+- [x] PRD parent validé et tickets vérifiés par l'utilisateur (2026-12-27).
+- [x] Un seul bouton dans la barre de composition ; icône/label bascule
       Envoyer ↔ Arrêter selon l'état ; aucun double envoi/arrêt.
-- [ ] `stopping`/`starting`/`validating` correctement gérés (disabled).
-- [ ] Textarea 3 lignes par défaut/min, 10 lignes max, scroll au-delà,
+- [x] `stopping`/`starting`/`validating` correctement gérés (disabled).
+- [x] Textarea 3 lignes par défaut/min, 10 lignes max, scroll au-delà,
       redimensionnable verticalement.
-- [ ] Streaming, arrêt et Valider non régressés ; JS valide ; smoke OK.
+- [x] Streaming, arrêt et Valider non régressés ; JS valide ; smoke OK.
 - [ ] Traces : ticket, PRD, `STATUS.md` ; commit `[PRD-008/TICKET-02]`.
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+- Bouton unique `.nxa-action` (SVG inline Envoyer/Arrêter) : `syncControls`
+  pilote `dataset.state`, `aria-label`/title, icônes visibles et disabled ;
+  clic dispatch `sendMessage`/`stopTurn` selon l'état ; `stopTurn` passe
+  localement le tour en `stopping` (bouton désactivé) et restaure en cas
+  d'erreur ; Ctrl+Entrée bloqué si tour actif/starting/validating.
+- Textarea : `rows=3`, `line-height:18px`, min 72px (3 lignes), max 198px
+  (10 lignes), `overflow-y:auto`, `resize:vertical`.
+- Smoke headless Firefox (serveur de test 8190) : 1 bouton (0 legacy), état
+  send→stop→send, icônes/aria basculés, clic Arrêter → `Stopped.`, hauteurs
+  calculées 72→198px, `overflow:auto`, `resize:vertical`, champs d'entrées
+  présents. JS `node --input-type=module --check` OK ; tests pack 99/99.

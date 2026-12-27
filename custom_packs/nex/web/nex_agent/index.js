@@ -108,9 +108,15 @@ function ensureStyle() {
       border:1px solid #2a3a4c; border-radius:5px; white-space:pre-wrap;
       overflow-wrap:anywhere; }
     .nxa-msg .nxa-reason-label { font-weight:600; color:#b9c7d6; margin-bottom:3px; }
-    .nxa-compose { display:flex; gap:8px; padding:10px 12px; border-top:1px solid #2a3849; background:#192331; }
-    .nxa-compose textarea { flex:1; min-height:58px; max-height:160px; resize:vertical; background:#0f1620;
-      color:#e2e8f2; border:1px solid #3c4d63; border-radius:5px; padding:7px 8px; font-size:13px; }
+    .nxa-compose { display:flex; gap:8px; padding:10px 12px; border-top:1px solid #2a3849; background:#192331;
+      align-items:flex-end; }
+    .nxa-compose textarea { flex:1; box-sizing:border-box; line-height:18px; font-size:13px;
+      font-family:inherit; min-height:calc(3 * 18px + 18px); max-height:calc(10 * 18px + 18px);
+      overflow-y:auto; resize:vertical; background:#0f1620;
+      color:#e2e8f2; border:1px solid #3c4d63; border-radius:5px; padding:7px 8px; }
+    .nxa-action { display:inline-flex; align-items:center; justify-content:center; min-width:34px; }
+    .nxa-action .nxa-icon { width:14px; height:14px; display:block; }
+    .nxa-action .nxa-icon[hidden] { display:none; }
     .nxa-status { padding:4px 12px; font-size:11px; color:#93a4b8; background:#141c27; min-height:16px; }
     .nxa-status.error { color:#fca5a5; }
     .nxa-row { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
@@ -324,10 +330,15 @@ function syncControls(state) {
   const els = state.modal?.els;
   if (!els) return;
   const turnBusy = Boolean(state.turn && (state.turn.status === "running" || state.turn.status === "stopping"));
+  const stopping = state.turn?.status === "stopping";
   const busy = Boolean(turnBusy || state.starting || state.validating);
-  els.send.disabled = busy;
+  els.action.dataset.state = turnBusy ? "stop" : "send";
+  els.action.disabled = Boolean(state.starting || state.validating || stopping);
+  els.action.title = turnBusy ? "Arrêter la génération" : "Envoyer (Ctrl+Entrée)";
+  els.action.setAttribute("aria-label", turnBusy ? "Arrêter" : "Envoyer");
+  els.iconSend.hidden = turnBusy;
+  els.iconStop.hidden = !turnBusy;
   els.validate.disabled = busy;
-  els.stop.disabled = !turnBusy;
 }
 
 async function resolveInputs(state) {
@@ -631,12 +642,14 @@ async function sendMessage(state) {
 
 async function stopTurn(state) {
   if (!state.turn?.turn_id) return;
-  const els = modalEls(state);
-  els.stop.disabled = true;
+  const previous = state.turn.status;
+  state.turn = { ...state.turn, status: "stopping" };
+  syncControls(state);
   try {
     await postJSON("/api/nex_agent/stop", { turn_id: state.turn.turn_id });
     setModalStatus(state, "Stopping…");
   } catch (error) {
+    state.turn = { ...state.turn, status: previous };
     syncControls(state);
     setModalStatus(state, error.message || String(error), true);
   }
@@ -786,10 +799,12 @@ function createModal(state) {
       <div class="nxa-msgs nxa-msgs"></div>
       <pre class="nxa-validation-errors" hidden></pre>
       <div class="nxa-compose">
-        <textarea class="nxa-input" placeholder="Ask nexAgent… (Ctrl+Enter to send)"></textarea>
+        <textarea class="nxa-input" rows="3" placeholder="Ask nexAgent… (Ctrl+Enter to send)"></textarea>
         <div class="nxa-row">
-          <button type="button" class="nxa-btn primary nxa-send">Send</button>
-          <button type="button" class="nxa-btn danger nxa-stop" disabled>Stop</button>
+          <button type="button" class="nxa-btn primary nxa-action" title="Envoyer (Ctrl+Entrée)" aria-label="Envoyer">
+            <svg class="nxa-icon nxa-icon-send" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 20.4 22 12 3.4 3.6 3.4 10.2 16 12 3.4 13.8Z" fill="currentColor"/></svg>
+            <svg class="nxa-icon nxa-icon-stop" viewBox="0 0 24 24" aria-hidden="true" hidden><rect x="5" y="5" width="14" height="14" rx="1.5" fill="currentColor"/></svg>
+          </button>
           <button type="button" class="nxa-btn primary nxa-validate" title="Valider la dernière réponse et l'écrire dans le nœud">Valider</button>
         </div>
       </div>
@@ -812,8 +827,9 @@ function createModal(state) {
     badges: backdrop.querySelector(".nxa-badges"),
     msgs: backdrop.querySelector(".nxa-msgs"),
     input: backdrop.querySelector(".nxa-input"),
-    send: backdrop.querySelector(".nxa-send"),
-    stop: backdrop.querySelector(".nxa-stop"),
+    action: backdrop.querySelector(".nxa-action"),
+    iconSend: backdrop.querySelector(".nxa-icon-send"),
+    iconStop: backdrop.querySelector(".nxa-icon-stop"),
     validate: backdrop.querySelector(".nxa-validate"),
     errors: backdrop.querySelector(".nxa-validation-errors"),
     status: backdrop.querySelector(".nxa-status"),
@@ -847,8 +863,11 @@ function createModal(state) {
     await loadSession(state, id);
     setModalStatus(state, `Loaded session ${id}.`);
   });
-  els.send.addEventListener("click", () => sendMessage(state));
-  els.stop.addEventListener("click", () => stopTurn(state));
+  els.action.addEventListener("click", () => {
+    const turnBusy = Boolean(state.turn && (state.turn.status === "running" || state.turn.status === "stopping"));
+    if (turnBusy) stopTurn(state);
+    else sendMessage(state);
+  });
   els.validate.addEventListener("click", () => validatePrompt(state));
   els.newBtn.addEventListener("click", () => newSession(state));
   els.deleteBtn.addEventListener("click", () => deleteSession(state));
@@ -859,7 +878,8 @@ function createModal(state) {
   els.input.addEventListener("keydown", event => {
     if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
-      sendMessage(state);
+      const turnBusy = Boolean(state.turn && (state.turn.status === "running" || state.turn.status === "stopping"));
+      if (!turnBusy && !state.starting && !state.validating) sendMessage(state);
     }
   });
 }
