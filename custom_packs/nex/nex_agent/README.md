@@ -182,6 +182,15 @@ catalogue console (`api.chat-completions` + tools).
 Tests sans GPU ni réseau (sondes/streams/LLM mockés) : socle providers,
 garde-fous ressources, routes/sessions/chat, profils/validation/reformatage.
 
+## Migration des anciennes sessions
+
+Les sessions navigateur enregistrées avec les anciennes sorties `text` /
+`messages_json` de `nex_agent` sont migrées automatiquement au chargement de la
+page (les liens sortants de `nex_agent` sont réécrits vers la sortie unique
+`prompt` dans `localStorage`/`sessionStorage` avant la restauration du cœur).
+Sinon, un lien vers une sortie supprimée faisait échouer la restauration de
+toute la session (« Could not restore the preserved session »).
+
 ## Dépannage
 
 - `settings absent (...)` : créer `data/nex_agent/settings.toml` (voir exemple).

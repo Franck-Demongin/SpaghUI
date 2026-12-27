@@ -27,9 +27,11 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   PolyStrata via `POST /api/models/unload` à la fermeture de l'éditeur et quand
   le WF consomme le prompt ; serveur managé lié à SpaghUI par
   `STRATA_EXIT_WITH_PARENT=1` pour ne pas survivre à l'app ; bouton « Release
-  local models » pour tout décharger), modale web « Open APP » et routes
-  `/api/nex_agent/*` ; 95 tests pack sans GPU/réseau, IRL chat multi-providers
-  validé (Ollama, opencode-go, PolyStrata). Runtime copié dans
+  local models » pour tout décharger), migration automatique des sessions
+  navigateur antérieures (anciennes sorties `nex_agent.text`/`messages_json`
+  réécrites vers `prompt` pour éviter le blocage de restauration), modale web
+  « Open APP » et routes `/api/nex_agent/*` ; 95 tests pack sans GPU/réseau,
+  IRL chat multi-providers validé (Ollama, opencode-go, PolyStrata). Runtime copié dans
   `data/custom_nodes/nex/` + `data/nex_agent/settings.toml` ; redémarrage
   SpaghUI requis pour charger le code du pack.
 

@@ -86,6 +86,21 @@ performance long, téléchargement de modèle.
 
 ## Notes / décisions
 
+Migration session navigateur (2026-12-27, incident IRL) : « Could not restore the
+preserved session. Autosave is paused » + app vierge à chaque rechargement.
+Cause confirmée en lisant la session Firefox (`spaghui.workflow-session`,
+décompressée snappy) : l'onglet « Workflow 7 » contenait encore une connexion
+depuis l'ancienne sortie `nex_agent.text` (supprimée au profit de `prompt`) vers
+`display_any.value` ; `restoreWorkflow` lève « invalid connection », préserve la
+session sans la restaurer et met l'autosave en pause. Correctif custom-only :
+migration au chargement du module web (avant `restoreSession`) qui réécrit les
+liens sortants legacy `nex_agent` (`text`/`messages_json` → `prompt`) dans
+`localStorage` et `sessionStorage`. Vérifié sur la session réelle de
+l'utilisateur en Firefox headless : 5 onglets restaurés, bannière de récupération
+masquée, plus aucun port legacy. Le warning `GET /api/nex_agent/poll · 404` est
+indépendant : ancien onglet resté ouvert qui pollait un tour perdu au
+redémarrage du serveur ; disparaît au rechargement.
+
 Déchargement doux PolyStrata + mort avec SpaghUI (2026-12-27, retour IRL) : le
 kill du serveur managé à la fermeture était trop violent. Le déchargement passe
 par `POST /api/models/unload` (statuts `unloaded`/`not loaded`/`busy`/

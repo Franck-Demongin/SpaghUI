@@ -14,6 +14,47 @@ const NODE_STATES = new Map();
 const EMPTY_MARKER = "NEX_AGENT_EMPTY_PROMPT";
 const POLL_MS = 700;
 
+// One-time compatibility migration for sessions saved with the old nexAgent
+// outputs (`text` / `messages_json`) before the single `prompt` output. Runs
+// at module import, which core does before restoring the browser session.
+function migrateLegacySessions() {
+  for (const [storageName, key] of [["localStorage", "spaghui.workflow-session"],
+      ["sessionStorage", "spaghui.restart-session"]]) {
+    try {
+      const storage = window[storageName];
+      const raw = storage?.getItem(key);
+      if (!raw) continue;
+      const data = JSON.parse(raw);
+      if (!Array.isArray(data?.tabs)) continue;
+      let changed = false;
+      const visit = graph => {
+        if (!graph || !Array.isArray(graph.nodes)) return;
+        const nexIds = new Set();
+        for (const node of graph.nodes) {
+          if (!node || typeof node !== "object") continue;
+          if (node.type === "nex_agent") nexIds.add(node.id);
+          if (node.type === "cluster") visit(node.graph);
+        }
+        if (!nexIds.size) return;
+        for (const node of graph.nodes) {
+          if (!node || typeof node !== "object" || !node.inputs || typeof node.inputs !== "object") continue;
+          for (const [port, ref] of Object.entries(node.inputs)) {
+            const link = typeof ref === "string" ? { node: ref, port: "out" } : ref;
+            if (!link || typeof link !== "object" || !nexIds.has(link.node) || link.port === "prompt") continue;
+            node.inputs[port] = typeof ref === "string" ? { node: link.node, port: "prompt" } : { ...link, port: "prompt" };
+            changed = true;
+          }
+        }
+      };
+      for (const tab of data.tabs) visit(tab?.graph);
+      if (changed) storage.setItem(key, JSON.stringify(data));
+    } catch {
+      // Storage unavailable/corrupt: leave core recovery behaviour untouched.
+    }
+  }
+}
+if (typeof window !== "undefined") migrateLegacySessions();
+
 function ensureStyle() {
   if (document.getElementById(STYLE_ID)) return;
   const style = document.createElement("style");
