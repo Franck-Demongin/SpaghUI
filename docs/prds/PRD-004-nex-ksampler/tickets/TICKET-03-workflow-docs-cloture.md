@@ -1,9 +1,9 @@
 # TICKET-03 — Workflow local Krea 2, documentation et clôture
 
 - PRD : PRD-004-nex-ksampler
-- Statut : en cours
+- Statut : validé
 - Dépend de : T01, T02
-- Dernière maj : 2026-12-26
+- Dernière maj : 2026-12-27
 
 > **Prérequis (C-003)** : PRD-004 validé et T01/T02 clos.
 
@@ -52,7 +52,7 @@ Hors périmètre : modification cœur, PR amont, nouveau modèle, refonte UI.
 - [x] README node + index packs + brain + CHANGELOG/STATUS/PRD à jour.
 - [x] Gate(s) au vert : `unittest`, `custom_packs/tests`, `check_install.py`,
       lint brain.
-- [ ] Validation IRL utilisateur consignée.
+- [x] Validation IRL utilisateur consignée (2026-12-27 : tests fonctionnels et gains de performance probants).
 - [x] Commit atomique référencé `[PRD-004/TICKET-03]`.
 
 ## Notes / décisions
@@ -65,7 +65,8 @@ Hors périmètre : modification cœur, PR amont, nouveau modèle, refonte UI.
   `raw/2026-12-26-krea2-fp8-scaled-nex-ksampler.md` +
   `notes/krea2-fp8-scaled.md` (liens croisés, 10 notes, lint 0 erreur),
   `CHANGELOG.md`, `STATUS.md`, PRD/ticket.
-- **Reste IRL utilisateur** : redémarrer le serveur 8189 (copie runtime
-  `data/custom_nodes/nex/` resynchronisée avec `nex_ksampler`), ouvrir
-  `Local/Krea2/Krea2 Turbo (local)`, lancer et vérifier l'image + le panneau.
+- Validation IRL utilisateur le 2026-12-27 : workflow `Local/Krea2` exécuté
+  avec `nex_ksampler`, image non bruitée et tests fonctionnels validés ; gains
+  de performance confirmés (optimisation PRD-006 : 1216×1664 22,03 s vs
+  45,11 s, PSNR 32,58 dB). Clôture T03/PRD-004 actée.
 

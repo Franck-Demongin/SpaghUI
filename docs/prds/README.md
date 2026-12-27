@@ -21,7 +21,7 @@ de nature `process` (méthode, outillage, harness, skills, brain) vivent dans
 | PRD-001 | Finitions UI minimales (labels de champs, hygiène des contrôles) | feat | terminé | 2026-12-23 |
 | PRD-002 | PoC custom node « Hello Image Info » | feat | abandonné (PoC supprimé 2026-12-26) | 2026-12-26 |
 | PRD-003 | Pack custom node `nex` et nœud `nexLoader` (source image MCP) | feat | terminé (validé IRL 2026-12-26) | 2026-12-26 |
-| PRD-004 | Nœud `nex_ksampler` : KSampler Krea 2 FP8 scaled | feat | en cours (T01/T02 validés, T03 technique OK, IRL en attente) | 2026-12-26 |
+| PRD-004 | Nœud `nex_ksampler` : KSampler Krea 2 FP8 scaled | feat | terminé, validé IRL (2026-12-27) | 2026-12-27 |
 | PRD-005 | Optimisation du KSampler Krea 2 FP8 scaled (`nex_ksampler`) | feat | suspendu (remplacé par PRD-006, exploration négative) | 2026-12-26 |
 | PRD-006 | Matmul FP8 natif pour Krea 2 FP8 scaled (`nex_ksampler`) | feat | terminé (validé IRL 2026-12-26) | 2026-12-26 |
 | PRD-007 | `nexAgent` minimal : PoC de système agentique en custom node | feat | terminé, validé IRL (2026-12-27) | 2026-12-27 |

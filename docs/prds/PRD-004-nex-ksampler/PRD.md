@@ -2,9 +2,9 @@
 
 - Référence : PRD-004
 - Nature : `feat` (destination : `docs/prds/`) — fonctionnalité locale du fork
-- État : validé
+- État : terminé
 - Date d'ouverture : 2026-12-26
-- Validé par l'utilisateur le : 2026-12-26 (plan proposé validé — « PRD validé »)
+- Validé par l'utilisateur le : 2026-12-26 (plan proposé validé — « PRD validé ») ; clôture validée le 2026-12-27 (tests fonctionnels et gains de performance probants)
 - Branche : aucune PR — implémentation locale directe sur `main` (précédent PRD-003)
 - Point de reprise global : `STATUS.md` (racine du dépôt)
 
@@ -163,7 +163,7 @@ Faits vérifiés (code + en-têtes de checkpoints, 2026-12-26) :
 | 4 | Modèle | tranché (PRD validé) | utiliser `krea2_turbo_fp8_scaled.safetensors` déjà possédé ; aucun téléchargement | 2026-12-26 |
 | 5 | Implémentation | tranché (PRD validé) | directe sur `main`, sans PR amont ; custom node fork-local | 2026-12-26 |
 | 6 | Compatibilité | tranché (PRD validé) | fallback délégué pour tout checkpoint déjà supporté (`.comfy_quant`); autres familles inchangées | 2026-12-26 |
-| 7 | Mémoire/VRAM | ouvert | à mesurer en T02 ; ajuster le budget/workspace si OOM, sinon documenter les limites | 2026-12-26 |
+| 7 | Mémoire/VRAM | tranché | mesuré en T02 : run borné OK (45 s, Dynamic VRAM OK, pas d'OOM) ; optimisé ensuite par PRD-006 (matmul FP8 natif, 22,03 s vs 45,11 s) | 2026-12-26 |
 
 ## 6. Plan d'attaque
 
@@ -171,7 +171,7 @@ Faits vérifiés (code + en-têtes de checkpoints, 2026-12-26) :
 |---|---|---|---|
 | T01 | `tickets/TICKET-01-nex-ksampler-loader-tests.md` — node `nex_ksampler`, module `krea2_fp8.py`, tests unitaires sans GPU | — | validé |
 | T02 | `tickets/TICKET-02-validation-gpu-krea2.md` — run borné du workflow Krea2 local avec `nex_ksampler`, relevé temps/VRAM, ajustement mémoire | T01 | validé |
-| T03 | `tickets/TICKET-03-workflow-docs-cloture.md` — mise à jour du workflow `Local/Krea2`, README/index/brain, `CHANGELOG.md`, `STATUS.md` | T01, T02 | en cours (technique OK, IRL utilisateur en attente) |
+| T03 | `tickets/TICKET-03-workflow-docs-cloture.md` — mise à jour du workflow `Local/Krea2`, README/index/brain, `CHANGELOG.md`, `STATUS.md` | T01, T02 | validé |
 
 ### Vérification finale du PRD
 
@@ -180,10 +180,20 @@ Faits vérifiés (code + en-têtes de checkpoints, 2026-12-26) :
 - [x] Tests unitaires pack OK, `unittest` cœur OK, `check_install.py` OK, lint brain 0 erreur.
 - [x] Run GPU borné : `nex_ksampler` charge `krea2_turbo_fp8_scaled.safetensors` sans erreur, latents cohérents (image non bruitée), workflow local mis à jour.
 - [x] Aucune modification du cœur ; `data/` non commité ; docs à jour.
-- [ ] Validation IRL utilisateur.
+- [x] Validation IRL utilisateur (2026-12-27) : tests fonctionnels et gains de performance probants.
 
 ## 7. Validation et clôture
 
-T01/T02 validés, T03 technique OK (`nex_ksampler`, workflow Local/Krea2, docs
-et brain à jour). **Validation IRL utilisateur en attente** (redémarrage serveur
-8189 puis run du workflow Krea 2 local) — PRD en cours.
+**PRD terminé et validé IRL par l'utilisateur le 2026-12-27** (tests
+fonctionnels et gains de performance probants).
+
+Livré : nœud `nex_ksampler` (pack `nex`) + loader `krea2_fp8.py` synthétisant
+les `.comfy_quant` depuis `__metadata__._quantization_metadata` pour
+`krea2_turbo_fp8_scaled.safetensors`, fallback délégué au cœur pour les autres
+checkpoints ; workflow `workflow/Local/Krea2/Krea2 Turbo (local).json` migré
+sur `nex_ksampler` ; README node/pack, brain, CHANGELOG/STATUS/PRD à jour ;
+T01/T02/T03 validés. Image non bruitée et workflow fonctionnel validés IRL ;
+l'optimisation PRD-006 (matmul FP8 natif dans `nex_ksampler`) a ensuite porté le
+run 1216×1664 à 22,03 s vs 45,11 s (−51 % total, PSNR 32,58 dB, micro-bench
+3,33×). Reste au backlog : correctif cœur amont, LoRA FP8, INT8
+ConvRot/W4A4, quantification d'activation plus fine si besoin.

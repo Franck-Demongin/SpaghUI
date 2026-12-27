@@ -42,9 +42,6 @@
    AI_Studio) fait et consigné (§2.1), premier PoC livré et validé via
    **PRD-007 terminé** → poursuivre R2–R9 point par point pour la version
    finale (outils agentiques, MCP/custom nodes, backlog PRD-007).
-1. **PRD-004 — `nex_ksampler`** : T01/T02 validés, T03 technique OK, run IRL
-   réussi (image Krea 2 FP8 scaled validée par l'utilisateur) → reste clôture
-   formelle T03/PRD.
 1. Sur accord explicite : lancer l'**ETUDE-002 — Support NVFP4 pour FIBO 2.0**
    (faisabilité : shapes packées, adaptateur de projection, budget DynamicVRAM,
    qualité vs INT8 ConvRot, tests sans GPU + benchmark borné).
@@ -56,7 +53,7 @@
 | PRD-001 | Finitions UI minimales | terminé (2026-12-23) | `docs/prds/PRD-001-ui-minimal-polish/` |
 | PRD-002 | PoC custom node « Hello Image Info » | abandonné, PoC supprimé (2026-12-26) | `docs/prds/PRD-002-hello-image-info/` |
 | PRD-003 | Pack `nex` + nœud `nexLoader` (source MCP) | terminé, validé IRL (2026-12-26) | `docs/prds/PRD-003-nex-loader/` |
-| PRD-004 | Nœud `nex_ksampler` (Krea 2 FP8 scaled) | en cours (T01/T02 validés, T03 technique OK, IRL validée) | `docs/prds/PRD-004-nex-ksampler/` |
+| PRD-004 | Nœud `nex_ksampler` (Krea 2 FP8 scaled) | terminé, validé IRL (2026-12-27) | `docs/prds/PRD-004-nex-ksampler/` |
 | PRD-005 | Optimisation `nex_ksampler` (Krea 2 FP8) | suspendu (remplacé par PRD-006) | `docs/prds/PRD-005-optimisation-nex-ksampler/` |
 | PRD-006 | Matmul FP8 natif `nex_ksampler` (Krea 2 FP8) | terminé, validé IRL (2026-12-26) | `docs/prds/PRD-006-matmul-fp8-natif-krea2/` |
 | ETUDE-001 | Système agentique encapsulé dans un custom node | brouillon — recherches R1–R9 à dérouler | `docs/etudes/ETUDE-001-agent-custom-node/` |
