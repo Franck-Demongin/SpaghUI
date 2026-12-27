@@ -92,3 +92,17 @@ Le fork n'a pas de CI ; les gates locales sont `unittest` (43 tests) et
 `check_install.py`. Décider d'un workflow CI minimal (CPU) sans polluer les PR
 amont, ou garder uniquement les gates locales + hook. Suite suggérée : PRD
 process court.
+
+### Duplication de `secret_bus_set` : nom de bus copié à l'identique — feat — 2026-12-27
+
+Dupliquer/copier un nœud `secret_bus_set` (« Émettre une variable texte »)
+conserve son `name` (`message` par défaut) : deux émetteurs portant le même nom
+rendent le graphe invalide (`workflow_index.py` : « The “message” bus has more
+than one sender »), ce qui fait échouer toute évaluation/résolution en aval
+(ex. entrées liées `nexAgent`) sans signal au moment de la duplication.
+Envisager un renommage automatique à la duplication (suffixe/nom unique) ou un
+avertissement/validation dans l'éditeur au moment du doublon.
+Reproduit IRL le 2026-12-27 (onglet `nexAgent-Tests` : deux `secret_bus_set`
+« message » copiés, champs liés `source_prompt`/`instructions` non résolus).
+Suite suggérée : PR local court (ou PR amont si le comportement appartient au
+cœur).
