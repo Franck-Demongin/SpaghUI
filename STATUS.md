@@ -65,7 +65,7 @@
 | PRD-007 | `nexAgent` minimal : PoC système agentique custom node | terminé, validé IRL (2026-12-27) | `docs/prds/PRD-007-nex-agent-poc/` |
 | PRD-008 | `nexAgent` : entrées, polish UI et stats | terminé, validé IRL (2026-12-27) | `docs/prds/PRD-008-nex-agent-ui-polish/` |
 | PRD-009 | `nexAgent` : prompts externalisés, hiérarchie, finalisation | terminé (validé IRL 2026-12-27) | `docs/prds/PRD-009-nex-agent-prompts-cleanup/` |
-| PRD-010 | `nexAgent` : ingestion d'images (sélecteur éditeur + vision) | brouillon (attente validation) | `docs/prds/PRD-010-nex-agent-image-input/` |
+| PRD-010 | `nexAgent` : ingestion d'images (sélecteur éditeur + vision) | en cours | `docs/prds/PRD-010-nex-agent-image-input/` |
 
 ## Comment reprendre
 
