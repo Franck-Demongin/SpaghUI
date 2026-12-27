@@ -79,7 +79,7 @@ dans `brain/`.
 
 Axes à dérouler (statut : à faire sauf mention) :
 
-- **R1 — Socle providers AI_Studio** : `src/ai_studio/core/providers*.py`
+- **R1 — Socle providers AI_Studio** (fait 2026-12-27, synthèse §2.1) : `src/ai_studio/core/providers*.py`
   (`providers.py`, `providers_config.py`, `providers_adapters.py`,
   `providers_http.py`, `providers_thinking.py`, `providers_upstream.py`,
   `ollama_native.py`), `settings.py`, `contracts.py` ; `docs/CONFIG.md`,
@@ -154,6 +154,98 @@ vérifiés en profondeur) :
   `[providers]`, `[providers.<nom>]` (`kind`, `base_url`, `api_key_env`,
   `default_model`, `max_concurrent`, `default_thinking`…), `[sandbox] root`.
 
+### 2.1 R1 — Socle providers AI_Studio (fait, 2026-12-27)
+
+Sources lues (lecture seule, `~/Dev/python/AI_Studio`) :
+`src/ai_studio/core/providers.py`, `providers_config.py`,
+`providers_adapters.py`, `providers_thinking.py`, `providers_http.py`,
+`providers_upstream.py`, `ollama_native.py`, `contracts.py`, `settings.py`,
+`client.py`, `tools.py`, `thering/console/api/providers_api.py` ;
+`docs/CONFIG.md`, `docs/ARCHITECTURE.md`, `README.md` (§ providers) ;
+`docs/exemples/settings.toml` ; tests `tests/core/test_providers.py` (3507 l.)
++ `test_ollama_native.py` (353 l.) + 15 autres fichiers `tests/core/`.
+
+**Constat structurant** : le cluster providers est **stdlib uniquement**
+(`urllib`, `tomllib`, `dataclasses`), licence MIT (même auteur), sans framework.
+Il est donc portable dans un custom node SpaghUI sans dépendance nouvelle.
+
+Faits clés :
+
+- **Config `settings.toml`** (TOML, `tomllib`) : `[providers] default = ...` +
+  `[providers.<id>]` ; clés utilisateur `kind`, `base_url`, `api_key_env`,
+  `default_model`, `default_thinking`, `max_concurrent`, `parallel`,
+  `directory`, `command` ; overrides avancés `lifecycle`, `probe_url`,
+  `capacity_url`, `check_models`, `local`, `session_header`, `capabilities`,
+  `models.<nom>` (`local`, `capabilities`). Validation **fail-fast** : clé
+  inconnue, type invalide, `kind` hors allowlist, capacité essentielle absente
+  ou `default` inconnu ⇒ erreur explicite. Écriture atomique des défauts
+  (`update_default_inference`).
+- **Secrets** : jamais dans `settings.toml` ; la déclaration référence un
+  **nom de variable** (`api_key_env`). `.env` chargé par ordre de précédence
+  (env processus > `AI_STUDIO_ENV_FILE` > `.env` du cwd > `.env` config
+  utilisateur), jamais dans le venv/paquet ; une `key_present` booléenne est
+  exposée, jamais la clé.
+- **Kinds / adaptateurs** (allowlist statique, registre interne sans import
+  dynamique) : `openai-chat`, `ollama-native`, `polystrata`, `opencode`,
+  `anthropic-messages`. Chaque adaptateur porte les défauts du kind
+  (`base_url`, `lifecycle` `managed|external|remote`, sondes, `check_models`,
+  `local`, `session_header`, capacités, descripteur thinking) et implémente
+  transport/stream, inventaire modèles, sondes, disponibilité, libération des
+  ressources concurrentes.
+- **Capacités** : `CapabilitiesSpec(streaming, tools, usage, seed, temperature,
+  thinking)` ; les trois premières sont **essentielles** (refus au chargement si
+  absentes), `seed`/`temperature` optionnelles (dégradation tracée par
+  provider/modèle/agent), `thinking` décrit par `ThinkingSpec(supported,
+  values, default, request_param, response_field, source)`. Surcharges par
+  modèle via `[providers.<id>.models.<nom>]`. Un modèle est **éligible agent**
+  si `streaming & tools & usage` ; les inventaires filtrent les non-éligibles
+  (ex. Ollama exige `completion` + `tools`, OpenCode exige `api.chat-completions`
+  + tools) et exposent `ModelDescriptor(id, name, capabilities, thinking,
+  local, source, loaded, current, eligible_agent, error)`.
+- **Thinking** : valeurs canoniques `off/on/minimal/low/medium/high/xhigh/max` ;
+  dialectes de payload `think` (Ollama booléen/niveau), `reasoning_effort`
+  (Polystrata/OpenCode/Anthropic), `thinking` (objet
+  `{type: disabled|enabled}` OpenCode). Sondes best-effort par kind :
+  Ollama `/api/show`, Polystrata `/props` (`reasoning_effort`), catalogue console
+  OpenCode (source des capacités/thinking des modèles). Valeur explicitement
+  non supportée ⇒ erreur (pas de repli silencieux) ; `default_thinking`
+  incompatible ⇒ dégradation tracée. Cache borné (`CachedThinkingResolver`).
+- **Transport normalisé** : `ChatSession` + `StreamEvent(phase: reasoning |
+  content | tool_call)` ; SSE OpenAI parsé avec assemblage des fragments
+  `tool_calls` en appels complets ; historique sérialisé avec `tool_calls` /
+  `tool_call_id` (fenêtre glissante qui ne coupe pas un groupe tool) ;
+  `ollama_native.py` traduit la même session vers `/api/chat` NDJSON (think,
+  tools, images, options, usage) ; `anthropic-messages` mappe messages/outils
+  OpenAI-like ↔ SSE Anthropic avec budgets de thinking ; `opencode` injecte
+  l'en-tête de session `x-opencode-session` (UUID par session).
+- **Fabrique** (`ProviderFactory`) : résolution `(provider, modèle)` (agent →
+  override run → `default_model` provider → défaut run) ; clé lue par variable
+  d'environnement ; capacités essentielles vérifiées ; dégradations tracées ;
+  plafond de concurrence = `max_concurrent` sinon sonde capacité sinon 1 ;
+  **garde-fou d'exclusivité locale** (au plus un couple provider/modèle local
+  distinct par run) ; `ensure_ready` par kind.
+- **Ressources locales / VRAM** (directement pertinent pour SpaghUI) :
+  `release_ollama_models` décharge les modèles Ollama chargés (`/api/ps` puis
+  `/api/generate` vide avec `keep_alive: 0`) ; avant de lancer un serveur local
+  `managed` (Polystrata), les ressources locales concurrentes sont libérées ;
+  Polystrata `managed` lance `strata.py serve --profile ... --port ...
+  --parallel N`, sonde `/health` et `/props` (`total_slots`, capacités
+  `reasoning_effort`), permet la bascule à chaud `/api/models/load` ;
+  `lifecycle = external` sonde un serveur déjà lancé ; `remote` exige une clé.
+- **Adéquation au pack SpaghUI** : le socle est portable (stdlib, MIT, même
+  auteur → notice d'attribution à ajouter) ; les tests sont sans réseau/GPU
+  grâce aux sondes/fetch injectables ; points d'adaptation : chemin du
+  `settings.toml` (pack-local vs XDG AI_Studio), coordination VRAM avec les
+  caches persistants de SpaghUI (pas de hook fin de workflow, cf.
+  `brain/notes/memoire-vram-ram-workflows.md`), transport du chat via les
+  routes pack (serveur stdlib sans SSE natif → polling ou chunked manuel),
+  et UI du pack (modale type MetaPrompt).
+- **Limites / écarts** : pensé pour KatIA/TheRing (console FastAPI/SSE non
+  portable), pas de hooks VRAM SpaghUI, `anthropic-messages` non demandé pour
+  le PoC, inventaire OpenCode dépend d'un catalogue réseau (à mocker en tests),
+  la « sélection par capacités » est un **filtrage d'éligibilité + capacités
+  exposées par modèle**, pas un classement global.
+
 ## 3. Analyse de faisabilité
 
 Évaluation préliminaire (à consolider avec les recherches R1–R9) :
@@ -207,6 +299,7 @@ Orientation pressentie (à consolider après R1–R9) :
 | 2 | Providers : partir de l'approche **AI_Studio** (factory multi-providers, spécificités/lissage, `settings.toml`, modèles triés par capacités dont tool calling) plutôt que de zéro. | utilisateur | 2026-12-27 |
 | 3 | Ouvrir une **étude** pour conserver la trace structurée et engager les recherches point par point, en incluant les solutions AI_Studio. | utilisateur | 2026-12-27 |
 | 4 | Numérotation : l'étude agent prend **ETUDE-001** ; l'étude NVFP4 FIBO 2.0 initialement annoncée devient **ETUDE-002**. | utilisateur | 2026-12-27 |
+| 5 | R1 (socle providers AI_Studio) jugé suffisant pour ouvrir un **PRD-007 brouillon** : PoC `nexAgent` minimal (providers, chat, garde-fous VRAM, prompts/injection) ; la suite de l'étude reste à dérouler (R2–R9) pour la version finale. | utilisateur | 2026-12-27 |
 
 Points ouverts (à trancher dans §5 au fil des recherches) :
 
@@ -230,6 +323,11 @@ conditionnée à la validation explicite de l'étude (§4–§5).
 ## 7. Suites possibles
 
 - Poursuivre les recherches R1–R9 puis valider §4–§5.
+- **R1 a suffi pour ouvrir un premier PRD de PoC** : `PRD-007-nex-agent-poc`
+  (brouillon) — nœud `nex_agent` minimal (providers, chat, garde-fous
+  VRAM/ressources locales, profils de prompts + injection). Les axes R2–R9
+  restent à dérouler pour la version finale (outils agentiques, MCP, custom
+  nodes).
 - À l'issue de l'étude : PRD (ou PRD par lots) pour l'implémentation du pack,
   avec gates `unittest` sans GPU pour providers/prompts/outils et tests bornés
   pour le pilotage de workflows.

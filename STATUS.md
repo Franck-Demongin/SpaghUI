@@ -38,9 +38,11 @@
 
 ## Prochaine action
 
-1. **ETUDE-001 — Système agentique dans un custom node** : étude en `brouillon`
-   (cadrage validé le 2026-12-27) → dérouler les recherches R1–R9 (§2) point par
-   point, en incluant les solutions d'AI_Studio (`~/Dev/python/AI_Studio`).
+1. **PRD-007 — `nexAgent` minimal (PoC)** : PRD + 5 tickets en `brouillon`
+   → attend la validation explicite de l'utilisateur avant tout code.
+1. **ETUDE-001 — Système agentique dans un custom node** : R1 (socle providers
+   AI_Studio) fait et consigné (§2.1) ; l'étude reste ouverte pour la version
+   finale → dérouler R2–R9 point par point.
 1. **PRD-004 — `nex_ksampler`** : T01/T02 validés, T03 technique OK, run IRL
    réussi (image Krea 2 FP8 scaled validée par l'utilisateur) → reste clôture
    formelle T03/PRD.
@@ -59,6 +61,7 @@
 | PRD-005 | Optimisation `nex_ksampler` (Krea 2 FP8) | suspendu (remplacé par PRD-006) | `docs/prds/PRD-005-optimisation-nex-ksampler/` |
 | PRD-006 | Matmul FP8 natif `nex_ksampler` (Krea 2 FP8) | terminé, validé IRL (2026-12-26) | `docs/prds/PRD-006-matmul-fp8-natif-krea2/` |
 | ETUDE-001 | Système agentique encapsulé dans un custom node | brouillon — recherches R1–R9 à dérouler | `docs/etudes/ETUDE-001-agent-custom-node/` |
+| PRD-007 | `nexAgent` minimal : PoC système agentique custom node | brouillon (attente validation) | `docs/prds/PRD-007-nex-agent-poc/` |
 
 ## Comment reprendre
 
