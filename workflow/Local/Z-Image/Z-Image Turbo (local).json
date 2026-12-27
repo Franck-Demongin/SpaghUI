@@ -4,78 +4,77 @@
     {
       "id": "model",
       "type": "load_diffusion_model",
-      "x": 40,
-      "y": 40,
-      "width": 340,
+      "x": 234,
+      "y": -252,
       "params": {
         "path": "z_image_turbo_bf16.safetensors",
         "vram_budget": 0,
         "ram_budget": 0,
         "memory_mode": "dynamic"
       },
-      "inputs": {}
+      "inputs": {},
+      "width": 340
     },
     {
       "id": "encoder",
       "type": "load_text_encoder",
-      "x": 40,
-      "y": 290,
-      "width": 340,
+      "x": -198,
+      "y": 18,
       "params": {
         "path": "qwen_3_4b.safetensors",
         "vram_budget": 0,
         "ram_budget": 0,
         "memory_mode": "dynamic"
       },
-      "inputs": {}
+      "inputs": {},
+      "width": 340
     },
     {
       "id": "vae",
       "type": "load_vae",
-      "x": 40,
-      "y": 540,
-      "width": 340,
+      "x": 648,
+      "y": -252,
       "params": {
         "path": "ae.safetensors",
         "vram_budget": 0,
         "ram_budget": 0,
         "memory_mode": "dynamic"
       },
-      "inputs": {}
+      "inputs": {},
+      "width": 340
     },
     {
       "id": "positive",
       "type": "qwen_text_encode",
-      "x": 430,
-      "y": 40,
-      "width": 350,
+      "x": 234,
+      "y": 36,
       "params": {
         "prompt": "Landscape photograph of mountains and a lake at sunrise, soft natural light, fine details."
       },
       "inputs": {
         "models": "encoder"
-      }
+      },
+      "width": 350
     },
     {
       "id": "negative",
       "type": "qwen_text_encode",
-      "x": 430,
-      "y": 350,
-      "width": 350,
-      "collapsed": true,
+      "x": 342,
+      "y": 342,
       "params": {
         "prompt": ""
       },
       "inputs": {
         "models": "encoder"
-      }
+      },
+      "collapsed": true,
+      "width": 350
     },
     {
       "id": "seed",
       "type": "seed",
-      "x": 430,
-      "y": 470,
-      "width": 350,
+      "x": 342,
+      "y": 702,
       "params": {
         "seed": 7545158510552666,
         "seed_mode": "random"
@@ -85,10 +84,8 @@
     {
       "id": "sampler",
       "type": "ksampler",
-      "x": 830,
-      "y": 40,
-      "width": 257,
-      "height": 392,
+      "x": 738,
+      "y": 36,
       "params": {
         "seed": 415620,
         "steps": 8,
@@ -101,72 +98,44 @@
         "model": "model",
         "positive": "positive",
         "negative": "negative",
-        "seed": "seed",
         "latent": {
           "node": "96232aa2-0a43-4a1f-9fc9-7865da1147e4",
           "port": "9b29a897-6d9e-4dfa-a59e-0578a63b1eeb"
-        }
-      }
+        },
+        "seed": "seed"
+      },
+      "width": 257,
+      "height": 392
     },
     {
       "id": "decode",
       "type": "qwen_vae_decode",
-      "x": 1190,
-      "y": 40,
-      "width": 280,
+      "x": 1062,
+      "y": -72,
       "params": {},
       "inputs": {
         "models": "vae",
         "latent": "sampler"
-      }
+      },
+      "width": 280
     },
     {
       "id": "preview",
       "type": "output",
-      "x": 1520,
-      "y": 40,
-      "width": 400,
-      "previewHeight": 430,
+      "x": 1368,
+      "y": -72,
       "params": {},
       "inputs": {
         "image": "decode"
-      }
-    },
-    {
-      "id": "save",
-      "type": "save_image",
-      "x": 1190,
-      "y": 260,
-      "width": 280,
-      "params": {
-        "prefix": "",
-        "filename": "orion4d",
-        "subfolder": "",
-        "naming": "increment",
-        "format": "PNG",
-        "quality": 92
       },
-      "inputs": {
-        "image": "decode"
-      }
-    },
-    {
-      "id": "help",
-      "type": "note",
-      "x": 830,
-      "y": 650,
-      "width": 600,
-      "params": {
-        "note": "",
-        "markdown": false
-      },
-      "inputs": {}
+      "width": 400,
+      "previewHeight": 430
     },
     {
       "id": "96232aa2-0a43-4a1f-9fc9-7865da1147e4",
       "type": "cluster",
-      "x": 489,
-      "y": 752,
+      "x": 342,
+      "y": 414,
       "params": {
         "title": "Cluster"
       },
@@ -199,13 +168,6 @@
             "type": "resolution_calc",
             "x": 614,
             "y": 766,
-            "exposedFields": [
-              "megapixels",
-              "aspect_ratio",
-              "divisible_by",
-              "custom_ratio",
-              "custom_aspect_ratio"
-            ],
             "params": {
               "megapixels": "2.0",
               "aspect_ratio": "3:4",
@@ -213,7 +175,14 @@
               "custom_ratio": false,
               "custom_aspect_ratio": "1:1"
             },
-            "inputs": {}
+            "inputs": {},
+            "exposedFields": [
+              "megapixels",
+              "aspect_ratio",
+              "divisible_by",
+              "custom_ratio",
+              "custom_aspect_ratio"
+            ]
           },
           {
             "id": "9b29a897-6d9e-4dfa-a59e-0578a63b1eeb",
@@ -250,5 +219,6 @@
       "values": {}
     }
   ],
-  "groups": []
+  "groups": [],
+  "cacheId": "0333740e0d7bf58e3434916caa302f1a41d1290a043eadfe279d06790b886d23"
 }
