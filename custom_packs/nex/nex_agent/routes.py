@@ -102,6 +102,7 @@ async def agent_chat(request):
             prompt_profile=data.get("prompt_profile") or None,
             source_prompt=data.get("source_prompt") if isinstance(data.get("source_prompt"), str) else "",
             instructions=data.get("instructions") if isinstance(data.get("instructions"), str) else "",
+            attachments=data.get("attachments"),
         )
         return web.json_response(result)
     except _ERRORS as exc:

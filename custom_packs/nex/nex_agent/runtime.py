@@ -22,6 +22,7 @@ from .providers import (
     thinking_to_dict,
 )
 from .providers import resources as provider_resources
+from .images import MAX_IMAGES_PER_MESSAGE, normalize_asset, validate_asset_id
 from .sessions import SessionStore, agent_root
 
 MAX_MESSAGE_CHARS = 32768
@@ -43,6 +44,36 @@ def serialize_stats(stats: Any) -> dict[str, Any] | None:
         "tokens_per_s": tokens_per_s if math.isfinite(tokens_per_s) else None,
         "completion_estimated": bool(getattr(stats, "completion_estimated", False)),
     }
+
+
+def validate_attachments(value: Any) -> list[dict[str, str]]:
+    """Validate chat attachment descriptors (metadata only, 1..4 assets)."""
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise ValueError("attachments must be a list of image objects {asset, label?}.")
+    if len(value) > MAX_IMAGES_PER_MESSAGE:
+        raise ValueError(f"At most {MAX_IMAGES_PER_MESSAGE} images are allowed per message.")
+    cleaned: list[dict[str, str]] = []
+    for item in value:
+        if not isinstance(item, dict):
+            raise ValueError("Each attachment must be an object {asset, label?}.")
+        asset = validate_asset_id(item.get("asset"))
+        label = item.get("label")
+        if label is not None and not isinstance(label, str):
+            raise ValueError("Attachment label must be a string.")
+        if isinstance(label, str) and len(label) > 240:
+            raise ValueError("Attachment label is limited to 240 characters.")
+        cleaned.append({"asset": asset, "label": str(label or "").strip()})
+    return cleaned
+
+
+def _attachment_metadata(normalized: list[Any]) -> list[dict[str, Any]]:
+    return [
+        {"asset": item.asset, "label": item.label, "width": item.width,
+         "height": item.height, "mime": item.mime}
+        for item in normalized
+    ]
 
 
 def bounded_input(value: Any, name: str) -> str:
@@ -206,6 +237,7 @@ class AgentRuntime:
         prompt_profile: str | None = None,
         source_prompt: str = "",
         instructions: str = "",
+        attachments: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         if not isinstance(message, str) or not message.strip():
             raise ValueError("Message is required.")
@@ -213,17 +245,27 @@ class AgentRuntime:
             raise ValueError(f"Message is limited to {MAX_MESSAGE_CHARS} characters.")
         source_prompt = bounded_input(source_prompt, "source_prompt")
         instructions = bounded_input(instructions, "instructions")
+        attachment_specs = validate_attachments(attachments)
         factory = self.factory()
-        if session_id:
-            record = self.store.require(session_id)
-        else:
+        record = self.store.require(session_id) if session_id else None
+        chosen_provider = provider if provider is not None and str(provider).strip() else ((record or {}).get("provider") or None)
+        chosen_model = model if model is not None and str(model).strip() else ((record or {}).get("model") or None)
+        provider_id, model_id = factory.resolve(provider=chosen_provider, model=chosen_model)
+        if attachment_specs:
+            capable = getattr(factory, "vision_capable", None)
+            if callable(capable) and not capable(provider_id, model_id):
+                raise ValueError(
+                    f"Model {provider_id}/{model_id} does not support vision; "
+                    "select a vision-capable model or remove the images."
+                )
+        normalized_current = [
+            normalize_asset(item["asset"], label=item["label"]) for item in attachment_specs
+        ]
+        if record is None:
             record = self.new_session(
                 provider=provider or "", model=model or "",
                 thinking=thinking or "", prompt_profile=prompt_profile or "text",
             )
-        chosen_provider = provider if provider is not None and str(provider).strip() else (record.get("provider") or None)
-        chosen_model = model if model is not None and str(model).strip() else (record.get("model") or None)
-        provider_id, model_id = factory.resolve(provider=chosen_provider, model=chosen_model)
         spec = factory.catalog.get(provider_id)
         is_local = resolve_local(spec, model_id)
         if is_local:
@@ -247,7 +289,16 @@ class AgentRuntime:
         for item in record.get("messages", []):
             if (isinstance(item, dict) and item.get("role") in {"user", "assistant"}
                     and isinstance(item.get("content"), str)):
-                chat.history.append(ChatMessage(item["role"], item["content"]))
+                history_images: list[str] = []
+                if item["role"] == "user" and isinstance(item.get("attachments"), list):
+                    for attachment in item["attachments"]:
+                        if isinstance(attachment, dict) and attachment.get("asset"):
+                            history_images.append(
+                                normalize_asset(str(attachment["asset"]),
+                                                label=str(attachment.get("label") or "")).data_uri
+                            )
+                chat.history.append(ChatMessage(item["role"], item["content"], images=history_images))
+        current_images = [item.data_uri for item in normalized_current]
         turn_id = "t_" + uuid.uuid4().hex[:16]
         turn = {
             "turn_id": turn_id,
@@ -264,6 +315,8 @@ class AgentRuntime:
             "created_at": time.time(),
             "updated_at": time.time(),
             "stats": None,
+            "attachments": _attachment_metadata(normalized_current),
+            "images": current_images,
         }
         cancel = threading.Event()
         with self._lock:
@@ -305,7 +358,9 @@ class AgentRuntime:
         stopped = False
         try:
             factory.ensure_ready([provider_id], models_by_provider={provider_id: chat.model})
-            stream = factory.stream_fn(provider_id)(chat, message)
+            stream_fn = factory.stream_fn(provider_id)
+            images = turn.get("images") or []
+            stream = stream_fn(chat, message, images=images) if images else stream_fn(chat, message)
             try:
                 for event in stream:
                     if cancel.is_set():
@@ -350,7 +405,9 @@ class AgentRuntime:
 
     def _commit_turn(self, record: dict[str, Any], message: str, turn: dict[str, Any]) -> None:
         try:
-            self.store.append_message(record, "user", message)
+            self.store.append_message(
+                record, "user", message, attachments=turn.get("attachments") or None
+            )
             self.store.append_message(
                 record, "assistant", turn["content"], reasoning=turn.get("reasoning", ""),
                 stats=turn.get("stats"),

@@ -167,10 +167,17 @@ class SessionStore:
 
     @staticmethod
     def append_message(record: dict[str, Any], role: str, content: str, *,
-                       reasoning: str = "", stats: dict[str, Any] | None = None) -> None:
+                       reasoning: str = "", stats: dict[str, Any] | None = None,
+                       attachments: list[dict[str, Any]] | None = None) -> None:
         entry: dict[str, Any] = {"role": role, "content": str(content or "")}
         if reasoning:
             entry["reasoning"] = str(reasoning)
         if stats is not None:
             entry["stats"] = stats
+        if attachments:
+            allowed = ("asset", "label", "width", "height", "mime")
+            entry["attachments"] = [
+                {key: item[key] for key in allowed if key in item}
+                for item in attachments if isinstance(item, dict) and item.get("asset")
+            ]
         record.setdefault("messages", []).append(entry)

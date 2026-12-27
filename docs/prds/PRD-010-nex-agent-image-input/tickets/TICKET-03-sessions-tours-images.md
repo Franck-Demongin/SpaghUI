@@ -1,7 +1,7 @@
 # TICKET-03 — Sessions, tours et historique avec images
 
 - PRD : PRD-010-nex-agent-image-input
-- Statut : à faire
+- Statut : validé
 - Dépend de : TICKET-02
 - Dernière maj : 2026-12-27
 
@@ -53,4 +53,4 @@ Hors périmètre : UI (T04), normalisation (T02), port nœud/rendu auto.
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+Implémenté : `attachments` 1–4 dans `/chat`/`start_turn`, validation asset et `vision_capable`, normalisation à la volée, métadonnées `{asset,label,width,height,mime}` dans les messages utilisateur (jamais base64), rejeu des images de tout l'historique, erreur asset manquant, tests `test_nex_agent_chat_images.py`.
