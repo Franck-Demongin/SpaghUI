@@ -5,8 +5,8 @@ subpackage (code + README) so the pack stays readable as it grows.
 """
 from __future__ import annotations
 
-from .agent import NODE as NEX_AGENT_NODE
-from .agent.routes import ROUTES
+from .nex_agent import NODE as NEX_AGENT_NODE
+from .nex_agent.routes import ROUTES
 from .nex_ksampler import NODE as NEX_KSAMPLER_NODE
 from .nex_loader import NODE as NEX_LOADER_NODE
 

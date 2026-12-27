@@ -31,7 +31,7 @@ async def _body(request) -> dict:
     return data
 
 
-@ROUTES.get("/api/nex/agent/providers")
+@ROUTES.get("/api/nex_agent/providers")
 async def agent_providers(request):
     try:
         return web.json_response(get_runtime().providers_payload())
@@ -39,7 +39,7 @@ async def agent_providers(request):
         return _error(str(exc))
 
 
-@ROUTES.get("/api/nex/agent/sessions")
+@ROUTES.get("/api/nex_agent/sessions")
 async def agent_sessions(request):
     try:
         return web.json_response({"sessions": get_runtime().list_sessions()})
@@ -47,7 +47,7 @@ async def agent_sessions(request):
         return _error(str(exc))
 
 
-@ROUTES.get("/api/nex/agent/session")
+@ROUTES.get("/api/nex_agent/session")
 async def agent_session(request):
     session_id = request.query.get("id", "")
     try:
@@ -56,7 +56,7 @@ async def agent_session(request):
         return _error(str(exc), 404)
 
 
-@ROUTES.post("/api/nex/agent/session/new")
+@ROUTES.post("/api/nex_agent/session/new")
 async def agent_session_new(request):
     try:
         data = await _body(request)
@@ -71,7 +71,7 @@ async def agent_session_new(request):
         return _error(str(exc))
 
 
-@ROUTES.post("/api/nex/agent/session/reset")
+@ROUTES.post("/api/nex_agent/session/reset")
 async def agent_session_reset(request):
     try:
         data = await _body(request)
@@ -80,7 +80,7 @@ async def agent_session_reset(request):
         return _error(str(exc))
 
 
-@ROUTES.post("/api/nex/agent/session/delete")
+@ROUTES.post("/api/nex_agent/session/delete")
 async def agent_session_delete(request):
     try:
         data = await _body(request)
@@ -90,7 +90,7 @@ async def agent_session_delete(request):
         return _error(str(exc))
 
 
-@ROUTES.post("/api/nex/agent/chat")
+@ROUTES.post("/api/nex_agent/chat")
 async def agent_chat(request):
     try:
         data = await _body(request)
@@ -107,7 +107,7 @@ async def agent_chat(request):
         return _error(str(exc))
 
 
-@ROUTES.get("/api/nex/agent/poll")
+@ROUTES.get("/api/nex_agent/poll")
 async def agent_poll(request):
     turn_id = request.query.get("turn_id", "")
     try:
@@ -116,7 +116,7 @@ async def agent_poll(request):
         return _error(str(exc), 404)
 
 
-@ROUTES.post("/api/nex/agent/stop")
+@ROUTES.post("/api/nex_agent/stop")
 async def agent_stop(request):
     try:
         data = await _body(request)
@@ -129,7 +129,7 @@ async def agent_stop(request):
         return _error(str(exc))
 
 
-@ROUTES.post("/api/nex/agent/release")
+@ROUTES.post("/api/nex_agent/release")
 async def agent_release(request):
     try:
         data = await _body(request)
@@ -139,7 +139,7 @@ async def agent_release(request):
         return _error(str(exc))
 
 
-@ROUTES.get("/api/nex/agent/targets")
+@ROUTES.get("/api/nex_agent/targets")
 async def agent_targets(request):
     try:
         return web.json_response(bridge.editable_targets())
@@ -147,7 +147,7 @@ async def agent_targets(request):
         return _error(str(exc))
 
 
-@ROUTES.post("/api/nex/agent/apply")
+@ROUTES.post("/api/nex_agent/apply")
 async def agent_apply(request):
     try:
         data = await _body(request)

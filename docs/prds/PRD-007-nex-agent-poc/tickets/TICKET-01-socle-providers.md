@@ -16,7 +16,7 @@ capacités, thinking, adaptateurs `openai-chat`/`ollama-native`/`opencode`/
 
 ## Périmètre
 
-- `custom_packs/nex/agent/providers/` : modules adaptés d'AI_Studio
+- `custom_packs/nex/nex_agent/providers/` : modules adaptés d'AI_Studio
   (`config`, `thinking`, `http`, `adapters`, `factory`, `ollama_native`,
   `__init__` façade) + notice/licence MIT d'origine.
 - Exemple de configuration (`settings.toml` type, sans secrets) et helpers de
@@ -79,7 +79,7 @@ et UI (T03), profils de prompts (T04), dépendances externes.
 
 ## Notes / décisions
 
-- Implémenté sous `custom_packs/nex/agent/providers/` : `config.py` (TOML
+- Implémenté sous `custom_packs/nex/nex_agent/providers/` : `config.py` (TOML
   fail-fast, `CapabilitiesSpec`/`ThinkingSpec`/`ProviderSpec`, chemin
   `data/nex_agent/settings.toml` surchargeable par `NEX_AGENT_SETTINGS`),
   `thinking.py` (dialectes et sondes), `http.py`, `env.py` (process env >

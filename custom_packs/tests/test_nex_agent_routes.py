@@ -16,9 +16,9 @@ for entry in (ROOT, ROOT / "spaghui_app"):
 
 from node_extensions import Request  # noqa: E402
 from custom_packs.nex import NODES, WEB_MODULES  # noqa: E402
-from custom_packs.nex.agent import NODE, process  # noqa: E402
-from custom_packs.nex.agent import routes as routes_module  # noqa: E402
-from custom_packs.nex.agent.providers import (  # noqa: E402
+from custom_packs.nex.nex_agent import NODE, process  # noqa: E402
+from custom_packs.nex.nex_agent import routes as routes_module  # noqa: E402
+from custom_packs.nex.nex_agent.providers import (  # noqa: E402
     ChatError,
     ChatSession,
     InventoryError,
@@ -29,8 +29,8 @@ from custom_packs.nex.agent.providers import (  # noqa: E402
     load_providers_config,
     resolve_capabilities,
 )
-from custom_packs.nex.agent.runtime import AgentRuntime  # noqa: E402
-from custom_packs.nex.agent.sessions import SessionStore  # noqa: E402
+from custom_packs.nex.nex_agent.runtime import AgentRuntime  # noqa: E402
+from custom_packs.nex.nex_agent.sessions import SessionStore  # noqa: E402
 
 SETTINGS = """
 [providers]
@@ -92,7 +92,7 @@ class FakeFactory:
         caps = resolve_capabilities(spec, model)
         return InventoryResult([ModelDescriptor(
             id=model, name=model, capabilities=caps, thinking=caps.thinking or __import__(
-                "custom_packs.nex.agent.providers", fromlist=["ThinkingSpec"]
+                "custom_packs.nex.nex_agent.providers", fromlist=["ThinkingSpec"]
             ).ThinkingSpec(),
             local=provider_id != "cloud-a", eligible_agent=True,
         )])
@@ -102,7 +102,7 @@ class FakeFactory:
         spec = self.catalog.get(pid)
         mid = (model or "").strip() or spec.default_model or ""
         if not mid:
-            raise __import__("custom_packs.nex.agent.providers", fromlist=["ProviderConfigError"]).ProviderConfigError("modèle vide")
+            raise __import__("custom_packs.nex.nex_agent.providers", fromlist=["ProviderConfigError"]).ProviderConfigError("modèle vide")
         return pid, mid
 
     def build_session(self, handle, *, provider=None, model=None, system_prompt=None,
@@ -274,7 +274,7 @@ class TurnTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             rt = _make_runtime(Path(folder))
             calls = []
-            with mock.patch("custom_packs.nex.agent.providers.resources.release_ollama_models",
+            with mock.patch("custom_packs.nex.nex_agent.providers.resources.release_ollama_models",
                             side_effect=lambda base: calls.append(base) or ["qwen3:8b"]):
                 result = rt.release()
             self.assertEqual(result["stopped_servers"], ["polystrata"])
@@ -322,7 +322,7 @@ class NodeAndRouteTests(unittest.TestCase):
                 def save(self, ui):
                     self.saved = ui
 
-            with mock.patch("custom_packs.nex.agent.default_runtime",
+            with mock.patch("custom_packs.nex.nex_agent.default_runtime",
                             return_value=AgentRuntime(store, env={})):
                 ctx = Ctx()
                 result = process({"session_id": record["id"]}, node_context=ctx)
@@ -338,46 +338,46 @@ class NodeAndRouteTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             rt = _make_runtime(Path(folder))
             with mock.patch.object(routes_module, "get_runtime", return_value=rt):
-                status, payload = _call_route("GET", "/api/nex/agent/providers")
+                status, payload = _call_route("GET", "/api/nex_agent/providers")
                 self.assertEqual(status, 200)
                 self.assertEqual(payload["default_provider"], "ollama")
                 self.assertEqual(payload["providers"][1]["id"], "ollama")
-                status, created = _call_route("POST", "/api/nex/agent/session/new",
+                status, created = _call_route("POST", "/api/nex_agent/session/new",
                                               {"provider": "ollama", "model": "qwen3:8b"})
                 self.assertEqual(status, 200)
                 session_id = created["id"]
-                status, listed = _call_route("GET", "/api/nex/agent/sessions")
+                status, listed = _call_route("GET", "/api/nex_agent/sessions")
                 self.assertEqual([s["id"] for s in listed["sessions"]], [session_id])
-                status, loaded = _call_route("GET", f"/api/nex/agent/session?id={session_id}")
+                status, loaded = _call_route("GET", f"/api/nex_agent/session?id={session_id}")
                 self.assertEqual(loaded["id"], session_id)
-                status, error = _call_route("POST", "/api/nex/agent/chat",
+                status, error = _call_route("POST", "/api/nex_agent/chat",
                                             {"session_id": session_id, "message": ""})
                 self.assertEqual(status, 400)
                 self.assertIn("Message is required", error["error"])
-                status, started = _call_route("POST", "/api/nex/agent/chat",
+                status, started = _call_route("POST", "/api/nex_agent/chat",
                                               {"session_id": session_id, "message": "hi",
                                                "provider": "ollama", "model": "qwen3:8b"})
                 self.assertEqual(status, 200)
                 turn_id = started["turn_id"]
                 for _ in range(200):
-                    status, state = _call_route("GET", f"/api/nex/agent/poll?turn_id={turn_id}")
+                    status, state = _call_route("GET", f"/api/nex_agent/poll?turn_id={turn_id}")
                     if state["status"] != "running":
                         break
                     time.sleep(0.005)
                 self.assertEqual(state["status"], "completed")
                 self.assertEqual(state["content"], "Hello world")
-                status, reset = _call_route("POST", "/api/nex/agent/session/reset",
+                status, reset = _call_route("POST", "/api/nex_agent/session/reset",
                                             {"session_id": session_id})
                 self.assertEqual(reset["messages"], [])
-                status, deleted = _call_route("POST", "/api/nex/agent/session/delete",
+                status, deleted = _call_route("POST", "/api/nex_agent/session/delete",
                                               {"session_id": session_id})
                 self.assertTrue(deleted["deleted"])
-                with mock.patch("custom_packs.nex.agent.providers.resources.release_ollama_models",
+                with mock.patch("custom_packs.nex.nex_agent.providers.resources.release_ollama_models",
                                 return_value=[]):
-                    status, released = _call_route("POST", "/api/nex/agent/release", {})
+                    status, released = _call_route("POST", "/api/nex_agent/release", {})
                 self.assertEqual(status, 200)
                 self.assertIn("stopped_servers", released)
-                status, missing = _call_route("GET", "/api/nex/agent/poll?turn_id=nope")
+                status, missing = _call_route("GET", "/api/nex_agent/poll?turn_id=nope")
                 self.assertEqual(status, 404)
 
     def test_route_providers_reports_bad_settings(self):
@@ -385,7 +385,7 @@ class NodeAndRouteTests(unittest.TestCase):
             rt = AgentRuntime(SessionStore(Path(folder) / "s"),
                               env={}, settings_path_fn=lambda: Path(folder) / "absent.toml")
             with mock.patch.object(routes_module, "get_runtime", return_value=rt):
-                status, payload = _call_route("GET", "/api/nex/agent/providers")
+                status, payload = _call_route("GET", "/api/nex_agent/providers")
         self.assertEqual(status, 400)
         self.assertIn("settings absent", payload["error"])
 

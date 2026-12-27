@@ -15,9 +15,9 @@ for entry in (ROOT, ROOT / "spaghui_app"):
         sys.path.insert(0, str(entry))
 
 from node_extensions import Request  # noqa: E402
-from custom_packs.nex.agent import bridge as B  # noqa: E402
-from custom_packs.nex.agent import prompts as PR  # noqa: E402
-from custom_packs.nex.agent import routes as routes_module  # noqa: E402
+from custom_packs.nex.nex_agent import bridge as B  # noqa: E402
+from custom_packs.nex.nex_agent import prompts as PR  # noqa: E402
+from custom_packs.nex.nex_agent import routes as routes_module  # noqa: E402
 
 VALID_IDEOGRAM = {
     "high_level_description": "A cozy reading room",
@@ -205,13 +205,13 @@ class InjectionRouteTests(unittest.TestCase):
     def test_targets_route(self):
         with mock.patch.object(routes_module.bridge, "editable_targets",
                                return_value={"tab_id": "t", "revision": "r", "targets": []}):
-            status, payload = self._call("GET", "/api/nex/agent/targets")
+            status, payload = self._call("GET", "/api/nex_agent/targets")
         self.assertEqual(status, 200)
         self.assertEqual(payload["tab_id"], "t")
 
     def test_apply_route_validates_before_bridge(self):
         with mock.patch.object(routes_module.bridge, "apply_prompt") as apply:
-            status, payload = self._call("POST", "/api/nex/agent/apply", {
+            status, payload = self._call("POST", "/api/nex_agent/apply", {
                 "node_id": "n1", "param": "prompt", "text": "not json",
                 "prompt_profile": "ideogram46_json",
             })
@@ -222,7 +222,7 @@ class InjectionRouteTests(unittest.TestCase):
     def test_apply_route_normalizes_and_forwards(self):
         with mock.patch.object(routes_module.bridge, "apply_prompt",
                                return_value={"ok": True, "revision": "rev-2"}) as apply:
-            status, payload = self._call("POST", "/api/nex/agent/apply", {
+            status, payload = self._call("POST", "/api/nex_agent/apply", {
                 "node_id": "n1", "param": "prompt",
                 "text": json.dumps(VALID_IDEOGRAM), "prompt_profile": "ideogram46_json",
             })
@@ -234,7 +234,7 @@ class InjectionRouteTests(unittest.TestCase):
     def test_apply_route_reports_bridge_failure(self):
         with mock.patch.object(routes_module.bridge, "apply_prompt",
                                side_effect=routes_module.bridge.BridgeError("MCP access is disabled")):
-            status, payload = self._call("POST", "/api/nex/agent/apply", {
+            status, payload = self._call("POST", "/api/nex_agent/apply", {
                 "node_id": "n1", "param": "prompt", "text": "hello", "prompt_profile": "text",
             })
         self.assertEqual(status, 400)

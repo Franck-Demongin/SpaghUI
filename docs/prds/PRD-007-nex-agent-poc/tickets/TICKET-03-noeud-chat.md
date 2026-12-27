@@ -21,7 +21,7 @@ et sans exécuter le workflow global.
   `text`, `messages_json`) et `process` (retourne le dernier texte assistant et
   l'historique borné sans secrets ; n'appelle pas le LLM au run sauf demande
   explicite — le chat vit dans les routes/UI).
-- Routes pack via `node_extensions.Routes` (`/api/nex/agent/*`) : catalogue
+- Routes pack via `node_extensions.Routes` (`/api/nex_agent/*`) : catalogue
   providers/modèles (capacités, `local`, `key_present` seulement), lecture/écriture
   de config (sans clé), envoi d'un message (tâche de fond + polling), arrêt,
   reset, liste/chargement de sessions.

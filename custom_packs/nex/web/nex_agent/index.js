@@ -313,7 +313,7 @@ export function render(panel, context) {
     async function loadSession(id) {
       if (!id) { state.session = null; renderMessages(); return; }
       try {
-        state.session = await fetchJSON(`/api/nex/agent/session?id=${encodeURIComponent(id)}`);
+        state.session = await fetchJSON(`/api/nex_agent/session?id=${encodeURIComponent(id)}`);
         if (state.session.provider && state.providers?.providers?.some(p => p.id === state.session.provider)) {
           els.provider.value = state.session.provider;
           params.model = state.session.model || params.model;
@@ -331,7 +331,7 @@ export function render(panel, context) {
     }
     async function refreshTargets(showErrors = false) {
       try {
-        const data = await fetchJSON("/api/nex/agent/targets");
+        const data = await fetchJSON("/api/nex_agent/targets");
         const targets = data.targets || [];
         const previous = els.target.value;
         els.target.innerHTML = `<option value="">No editable target</option>` + targets.map(item => {
@@ -367,7 +367,7 @@ export function render(panel, context) {
       try { [nodeId, param] = JSON.parse(els.target.value); } catch { setStatus("Invalid target.", true); return; }
       setStatus("Applying prompt…");
       try {
-        const result = await postJSON("/api/nex/agent/apply", {
+        const result = await postJSON("/api/nex_agent/apply", {
           node_id: nodeId, param, text, prompt_profile: els.profile.value,
         });
         setStatus(`Applied to ${result.node_id}.${result.param} (undo available${result.revision ? " · revision " + result.revision.slice(0, 8) : ""}).`);
@@ -394,8 +394,8 @@ export function render(panel, context) {
       setStatus("Loading providers…");
       try {
         const [providers, sessions] = await Promise.all([
-          fetchJSON("/api/nex/agent/providers"),
-          fetchJSON("/api/nex/agent/sessions"),
+          fetchJSON("/api/nex_agent/providers"),
+          fetchJSON("/api/nex_agent/sessions"),
         ]);
         state.providers = providers;
         state.sessions = sessions.sessions || [];
@@ -412,7 +412,7 @@ export function render(panel, context) {
     async function poll() {
       if (disposed || !state.turn) return;
       try {
-        const turn = await fetchJSON(`/api/nex/agent/poll?turn_id=${encodeURIComponent(state.turn.turn_id)}`);
+        const turn = await fetchJSON(`/api/nex_agent/poll?turn_id=${encodeURIComponent(state.turn.turn_id)}`);
         if (disposed) return;
         state.turn = turn;
         els.stop.disabled = !(turn.status === "running" || turn.status === "stopping");
@@ -431,7 +431,7 @@ export function render(panel, context) {
           context.setParams({ session_id: turn.session_id });
           updateMini();
         }
-        const sessions = await fetchJSON("/api/nex/agent/sessions");
+        const sessions = await fetchJSON("/api/nex_agent/sessions");
         state.sessions = sessions.sessions || [];
         renderSessions();
         await loadSession(turn.session_id || params.session_id);
@@ -458,7 +458,7 @@ export function render(panel, context) {
       els.stop.disabled = false;
       setStatus("Sending…");
       try {
-        const started = await postJSON("/api/nex/agent/chat", {
+        const started = await postJSON("/api/nex_agent/chat", {
           session_id: params.session_id || null,
           provider, model, thinking: thinking || null, prompt_profile: profile, message: text,
         });
@@ -491,7 +491,7 @@ export function render(panel, context) {
       if (!state.turn?.turn_id) return;
       els.stop.disabled = true;
       try {
-        await postJSON("/api/nex/agent/stop", { turn_id: state.turn.turn_id });
+        await postJSON("/api/nex_agent/stop", { turn_id: state.turn.turn_id });
         setStatus("Stopping…");
       } catch (error) {
         setStatus(error.message || String(error), true);
@@ -506,14 +506,14 @@ export function render(panel, context) {
       const thinking = els.thinking.value;
       const profile = els.profile.value;
       try {
-        const record = await postJSON("/api/nex/agent/session/new", {
+        const record = await postJSON("/api/nex_agent/session/new", {
           provider, model, thinking, prompt_profile: profile,
         });
         params.session_id = record.id;
         context.setParams({ session_id: record.id, provider, model, thinking, prompt_profile: profile });
         state.session = record;
         renderMessages();
-        const sessions = await fetchJSON("/api/nex/agent/sessions");
+        const sessions = await fetchJSON("/api/nex_agent/sessions");
         state.sessions = sessions.sessions || [];
         renderSessions();
         setStatus("New session started.");
@@ -527,13 +527,13 @@ export function render(panel, context) {
       if (!window.confirm("Delete this session?")) return;
       stopPolling();
       try {
-        await postJSON("/api/nex/agent/session/delete", { session_id: params.session_id });
+        await postJSON("/api/nex_agent/session/delete", { session_id: params.session_id });
         params.session_id = "";
         context.setParams({ session_id: "" });
         state.session = null;
         state.turn = null;
         renderMessages();
-        const sessions = await fetchJSON("/api/nex/agent/sessions");
+        const sessions = await fetchJSON("/api/nex_agent/sessions");
         state.sessions = sessions.sessions || [];
         renderSessions();
         setStatus("Session deleted.");
@@ -545,7 +545,7 @@ export function render(panel, context) {
     async function releaseLocal() {
       setStatus("Releasing local models…");
       try {
-        const result = await postJSON("/api/nex/agent/release", {});
+        const result = await postJSON("/api/nex_agent/release", {});
         const unloaded = (result.release_ollama || []).join(", ") || "none";
         const stopped = (result.stopped_servers || []).join(", ") || "none";
         setStatus(`Ollama unloaded: ${unloaded} · servers stopped: ${stopped}`);

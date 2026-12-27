@@ -17,7 +17,7 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   déchargement Ollama `keep_alive: 0`, cycle PolyStrata `managed`, libération à
   la demande), profils de prompts `text` / `ideogram46_json` validés, injection
   dans un nœud via le bridge éditeur (`edit_tab` + undo, repli copie), modale
-  web « Open APP » et 12 routes `/api/nex/agent/*` ; 84 tests pack (dont 66
+  web « Open APP » et 12 routes `/api/nex_agent/*` ; 84 tests pack (dont 66
   nouveaux) sans GPU/réseau, IRL borné Ollama validé (`OK` en 10,18 s,
   déchargement vérifié). Runtime copié dans `data/custom_nodes/nex/` +
   `data/nex_agent/settings.toml` ; redémarrage SpaghUI requis pour le charger.

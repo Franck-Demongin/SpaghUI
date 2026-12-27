@@ -63,7 +63,7 @@ Faits observés :
 
 ### Inclus (PoC v0)
 
-1. **Couche providers pack-local** (`custom_packs/nex/agent/providers/`),
+1. **Couche providers pack-local** (`custom_packs/nex/nex_agent/providers/`),
    adaptée/portée d'AI_Studio avec attribution MIT :
    - fichier de configuration `settings.toml` (voir §5 pour le chemin) :
      `[providers] default`, `[providers.<id>]` (kind, base_url, api_key_env,
@@ -92,7 +92,7 @@ Faits observés :
      `prompt_profile` (les secrets ne sont jamais des champs du nœud) ;
    - sorties : `text` (dernier message assistant), `messages_json`
      (historique borné, sans secrets) ;
-   - routes pack `/api/nex/agent/*` : configuration/catalogue (providers +
+   - routes pack `/api/nex_agent/*` : configuration/catalogue (providers +
      modèles éligibles, sans clés), envoi d'un message (tour lancé en tâche de
      fond + polling d'état/évènements), arrêt, reset, sessions ;
    - UI modale « Open APP » : chat multi-tour, choix provider/modèle,

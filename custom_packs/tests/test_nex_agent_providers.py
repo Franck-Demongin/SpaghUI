@@ -12,7 +12,7 @@ for entry in (ROOT, ROOT / "spaghui_app"):
     if str(entry) not in sys.path:
         sys.path.insert(0, str(entry))
 
-from custom_packs.nex.agent import providers as P  # noqa: E402
+from custom_packs.nex.nex_agent import providers as P  # noqa: E402
 
 
 def _write_settings(folder: Path, text: str) -> Path:

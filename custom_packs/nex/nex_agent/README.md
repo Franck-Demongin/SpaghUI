@@ -121,14 +121,14 @@ catalogue console (`api.chat-completions` + tools).
 
 ## Routes du pack
 
-- `GET /api/nex/agent/providers` — providers, modèles éligibles, capacités,
+- `GET /api/nex_agent/providers` — providers, modèles éligibles, capacités,
   `key_present`, profils (aucune clé).
-- `GET /api/nex/agent/sessions`, `GET /api/nex/agent/session?id=…`,
-  `POST /api/nex/agent/session/new|reset|delete`.
-- `POST /api/nex/agent/chat` (démarre un tour en tâche de fond),
-  `GET /api/nex/agent/poll?turn_id=…`, `POST /api/nex/agent/stop`.
-- `POST /api/nex/agent/release` — libère les modèles Ollama / serveurs managés.
-- `GET /api/nex/agent/targets`, `POST /api/nex/agent/apply` — bridge éditeur.
+- `GET /api/nex_agent/sessions`, `GET /api/nex_agent/session?id=…`,
+  `POST /api/nex_agent/session/new|reset|delete`.
+- `POST /api/nex_agent/chat` (démarre un tour en tâche de fond),
+  `GET /api/nex_agent/poll?turn_id=…`, `POST /api/nex_agent/stop`.
+- `POST /api/nex_agent/release` — libère les modèles Ollama / serveurs managés.
+- `GET /api/nex_agent/targets`, `POST /api/nex_agent/apply` — bridge éditeur.
 
 ## Tests
 

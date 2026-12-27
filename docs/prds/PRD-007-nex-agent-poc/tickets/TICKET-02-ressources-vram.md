@@ -16,7 +16,7 @@ plafond de concurrence) sans charger de modèle réel.
 
 ## Périmètre
 
-- Modules providers du pack (`custom_packs/nex/agent/providers/`) :
+- Modules providers du pack (`custom_packs/nex/nex_agent/providers/`) :
   - résolution `local` (déclaration provider/modèle, suffixe `cloud` fin de
     nom, défaut prudent local) et garde-fou « un seul couple local distinct » ;
   - `release_ollama_models` (`/api/ps` puis `/api/generate` vide
@@ -77,7 +77,7 @@ durant les tests, modification du cœur.
 
 ## Notes / décisions
 
-- `custom_packs/nex/agent/providers/resources.py` : `release_ollama_models`
+- `custom_packs/nex/nex_agent/providers/resources.py` : `release_ollama_models`
   (`/api/ps` puis `/api/generate` vide `keep_alive: 0`), inventaire/selection
   upstream PolyStrata (`strata.py models list --installed --output json`),
   `upstream_command` (`strata.py serve --profile ... --port ... --parallel ...

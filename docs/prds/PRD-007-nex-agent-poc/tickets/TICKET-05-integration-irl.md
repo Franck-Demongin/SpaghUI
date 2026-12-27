@@ -17,7 +17,7 @@ injection avec undo), gates vertes.
 ## Périmètre
 
 - Documentation : `custom_packs/nex/README.md` (nœud ajouté),
-  `custom_packs/nex/agent/README.md` (configuration `settings.toml`, kinds,
+  `custom_packs/nex/nex_agent/README.md` (configuration `settings.toml`, kinds,
   capacités, secrets, limites VRAM avec renvoi à
   `brain/notes/memoire-vram-ram-workflows.md`, utilisation modale, dépannage
   MCP Live, attribution MIT AI_Studio) ; exemple de configuration sans secrets.
@@ -78,11 +78,16 @@ performance long, téléchargement de modèle.
 
 ## Notes / décisions
 
+Renommage de cohérence (2026-12-27, avant tests IRL) : sous-dossier
+`custom_packs/nex/agent/` → `custom_packs/nex/nex_agent/` (convention
+`<type>` du pack), imports/tests/docs ajustés, routes `/api/nex_agent/*` ;
+runtime recopié.
+
 Fait le 2026-12-27 (mode autonome PRD-007) :
 
-- Documentation : `custom_packs/nex/agent/README.md` (settings, kinds, capacités,
+- Documentation : `custom_packs/nex/nex_agent/README.md` (settings, kinds, capacités,
   secrets, profils, injection, limites VRAM, routes, dépannage) +
-  `custom_packs/nex/agent/settings.example.toml` ; READMEs
+  `custom_packs/nex/nex_agent/settings.example.toml` ; READMEs
   `custom_packs/nex/README.md` et `custom_packs/README.md` mis à jour.
 - Copie runtime `custom_packs/nex/` → `data/custom_nodes/nex/` (ignorée) ;
   `data/custom_nodes_manager.json` a déjà `"enabled": ["nex"]`. Fichier runtime

@@ -13,14 +13,14 @@ for entry in (ROOT, ROOT / "spaghui_app"):
     if str(entry) not in sys.path:
         sys.path.insert(0, str(entry))
 
-from custom_packs.nex.agent.providers import (  # noqa: E402
+from custom_packs.nex.nex_agent.providers import (  # noqa: E402
     ProviderConfigError,
     ProviderFactory,
     ProviderUnavailableError,
     ProviderSpec,
     load_providers_config,
 )
-from custom_packs.nex.agent.providers import resources as R  # noqa: E402
+from custom_packs.nex.nex_agent.providers import resources as R  # noqa: E402
 
 SETTINGS = """
 [providers]
@@ -86,7 +86,7 @@ class ExclusivityTests(unittest.TestCase):
         self.assertIn("a", message)
 
     def test_cloud_suffix_and_model_local_override(self):
-        from custom_packs.nex.agent.providers.config import resolve_local
+        from custom_packs.nex.nex_agent.providers.config import resolve_local
 
         catalog = _catalog()
         spec = catalog.get("ollama")
@@ -198,7 +198,7 @@ class UpstreamTests(unittest.TestCase):
             release_models=release_models,
         )
         # probe_ok False -> managed launch path
-        with mock.patch("custom_packs.nex.agent.providers.factory.probe_ok", return_value=False):
+        with mock.patch("custom_packs.nex.nex_agent.providers.factory.probe_ok", return_value=False):
             with mock.patch.object(R, "launch_upstream") as launch:
                 with self.assertRaises(ProviderConfigError) as ctx:
                     factory.ensure_ready(["polystrata"], models_by_provider={"polystrata": "qwen4-test"})
@@ -214,13 +214,13 @@ class UpstreamTests(unittest.TestCase):
             catalog, env={}, probe_thinking_enabled=False,
             fetch_json=lambda url, **kw: None,
         )
-        with mock.patch("custom_packs.nex.agent.providers.factory.probe_ok", return_value=False):
+        with mock.patch("custom_packs.nex.nex_agent.providers.factory.probe_ok", return_value=False):
             with self.assertRaises(ProviderUnavailableError) as ctx:
                 factory.ensure_ready(["ollama"])
         self.assertIn("démarrer le service", str(ctx.exception))
 
     def test_runtime_start_managed_and_stop(self):
-        from custom_packs.nex.agent.providers.factory import ProviderRuntime
+        from custom_packs.nex.nex_agent.providers.factory import ProviderRuntime
 
         spec = ProviderSpec(
             provider_id="managed", base_url="http://127.0.0.1:9999/v1",
@@ -230,7 +230,7 @@ class UpstreamTests(unittest.TestCase):
         runtime = ProviderRuntime(spec)
         process = mock.Mock()
         process.poll.return_value = None
-        with mock.patch("custom_packs.nex.agent.providers.factory.subprocess.Popen", return_value=process) as popen:
+        with mock.patch("custom_packs.nex.nex_agent.providers.factory.subprocess.Popen", return_value=process) as popen:
             runtime.start_managed(spec)
             self.assertTrue(runtime.ensured)
             popen.assert_called_once()

@@ -94,7 +94,7 @@ Hors périmètre : profil FIBO VGL, outils MCP complets (run/inspect/status),
   (hors `nex_agent` et champs internes) ; `apply_prompt` écrit via `edit_tab`
   (`op: set`, révision courante, `cluster_path`) ; erreurs 403/409 mappées en
   messages explicites.
-- Routes `GET /api/nex/agent/targets` et `POST /api/nex/agent/apply`
+- Routes `GET /api/nex_agent/targets` et `POST /api/nex_agent/apply`
   (validation du profil avant tout appel bridge, aucune écriture si invalide).
 - UI modale : sélection du champ cible, boutons « Apply to node »,
   « Copy prompt » (repli), « Refresh targets ».
