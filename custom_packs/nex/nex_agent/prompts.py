@@ -3,16 +3,22 @@
 All LLM prompt text lives in the external prompt store (``prompts/`` and
 optional user overrides); this module only composes layers, reads schemas and
 formats validation errors like Pydantic v2 without depending on Pydantic.
+Structured outputs are validated with jsonschema against the external schema.
 """
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from typing import Any
 
-from .prompt_store import PromptStore, PromptStoreError, render_template
+from jsonschema import Draft202012Validator, ValidationError
+
+from .prompt_store import PromptStore, render_template
 
 _STORE: PromptStore | None = None
+
+_REQUIRED_RE = re.compile(r"'([^']+)' is a required property")
 
 
 def default_store() -> PromptStore:
@@ -168,110 +174,154 @@ def json_objects(raw: str):
         index = end
 
 
-def _text_field(obj: dict, key: str, issues: list[ValidationIssue], loc_prefix: tuple = ()):
-    loc = loc_prefix + (key,)
-    if key not in obj:
-        issues.append(ValidationIssue(loc, "Field required", "missing", obj))
-        return None
-    value = obj[key]
-    if not isinstance(value, str):
-        issues.append(ValidationIssue(loc, "Input should be a valid string", "string_type", value))
-        return None
-    if not value.strip():
-        issues.append(ValidationIssue(loc, "String should have at least 1 character", "string_too_short", value))
-        return None
-    return value
+def clean_prompt_text(raw: str) -> str:
+    """Deterministic cleaning of a selected assistant answer (no LLM)."""
+    if not isinstance(raw, str):
+        return ""
+    text = raw.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
+    text = text.strip()
+    lines = text.split("\n")
+    if len(lines) >= 2 and re.fullmatch(r"```[A-Za-z0-9_+-]*\s*", lines[0].strip()) and lines[-1].strip() == "```":
+        lines = lines[1:-1]
+        text = "\n".join(lines).strip()
+    if len(text) >= 2:
+        pairs = {'"': '"', "'": "'", "“": "”", "‘": "’"}
+        if text[0] in pairs and text[-1] == pairs[text[0]]:
+            text = text[1:-1].strip()
+    text = "\n".join(line.rstrip() for line in text.split("\n")).strip()
+    return text
 
 
-def _validate_ideogram(obj: dict) -> tuple[dict | None, list[ValidationIssue]]:
-    """Legacy validator kept until TICKET-03 replaces it with jsonschema."""
-    issues: list[ValidationIssue] = []
-    desc = _text_field(obj, "high_level_description", issues)
-    style = obj.get("style_description")
-    if "style_description" in obj and not isinstance(style, dict):
-        issues.append(ValidationIssue(
-            ("style_description",), "Input should be a valid dictionary", "dict_type", style))
-    d = obj.get("compositional_deconstruction")
-    background = None
-    elements_clean: list[dict[str, Any]] = []
-    if "compositional_deconstruction" not in obj:
-        issues.append(ValidationIssue(
-            ("compositional_deconstruction",), "Field required", "missing", obj))
-    elif not isinstance(d, dict):
-        issues.append(ValidationIssue(
-            ("compositional_deconstruction",), "Input should be a valid dictionary", "dict_type", d))
-    else:
-        background = _text_field(d, "background", issues, ("compositional_deconstruction",))
-        elements = d.get("elements")
-        if "elements" not in d:
-            issues.append(ValidationIssue(
-                ("compositional_deconstruction", "elements"), "Field required", "missing", d))
-        elif not isinstance(elements, list):
-            issues.append(ValidationIssue(
-                ("compositional_deconstruction", "elements"),
-                "Input should be a valid list", "list_type", elements))
-        else:
-            for index, element in enumerate(elements):
-                base_loc = ("compositional_deconstruction", "elements", index)
-                if not isinstance(element, dict):
-                    issues.append(ValidationIssue(
-                        base_loc, "Input should be a valid dictionary", "dict_type", element))
-                    continue
-                element_type = element.get("type")
-                if "type" not in element:
-                    issues.append(ValidationIssue(base_loc + ("type",), "Field required", "missing", element))
-                elif element_type not in ("obj", "text"):
-                    issues.append(ValidationIssue(
-                        base_loc + ("type",), "Input should be 'obj' or 'text'",
-                        "literal_error", element_type))
-                element_desc = _text_field(element, "desc", issues, base_loc)
-                element_text = None
-                if element_type == "text":
-                    element_text = _text_field(element, "text", issues, base_loc)
-                palette = element.get("color_palette")
-                if "color_palette" in element and not isinstance(palette, list):
-                    issues.append(ValidationIssue(
-                        base_loc + ("color_palette",), "Input should be a valid list",
-                        "list_type", palette))
-                if not issues:
-                    cleaned = {"type": element_type, "desc": element_desc}
-                    if element_type == "text":
-                        cleaned["text"] = element_text
-                    if "color_palette" in element:
-                        cleaned["color_palette"] = palette
-                    elements_clean.append(cleaned)
-    if issues:
-        return None, issues
-    data: dict[str, Any] = {"high_level_description": desc}
-    if isinstance(style, dict):
-        data["style_description"] = style
-    data["compositional_deconstruction"] = {"background": background, "elements": elements_clean}
-    return data, []
+def _schema_issue(error: ValidationError) -> ValidationIssue:
+    path = tuple(error.absolute_path)
+    instance = error.instance
+    validator = error.validator
+    if validator == "required":
+        match = _REQUIRED_RE.search(error.message or "")
+        prop = match.group(1) if match else None
+        loc = path + ((prop,) if prop else ())
+        return ValidationIssue(loc, "Field required", "missing", instance)
+    if validator == "minLength":
+        minimum = error.validator_value
+        msg = ("String should have at least 1 character"
+               if minimum == 1 else f"String should have at least {minimum} characters")
+        return ValidationIssue(path, msg, "string_too_short", instance)
+    if validator == "pattern":
+        return ValidationIssue(path, f"String should match pattern {error.validator_value!r}",
+                               "string_pattern_mismatch", instance)
+    if validator == "type":
+        expected = error.validator_value
+        labels = {
+            "string": ("string", "string_type"),
+            "object": ("dictionary", "dict_type"),
+            "array": ("list", "list_type"),
+            "integer": ("integer", "int_type"),
+            "number": ("number", "float_type"),
+            "boolean": ("boolean", "bool_type"),
+            "null": ("null", "none_type"),
+        }
+        if isinstance(expected, list):
+            parts = [labels.get(item, (item, "type"))[0] for item in expected]
+            msg = "Input should be a valid " + " or ".join(parts)
+            kind = labels.get(expected[0], ("", "type"))[1] if len(expected) == 1 else "type"
+            return ValidationIssue(path, msg, kind, instance)
+        human, kind = labels.get(expected, (str(expected), "type"))
+        return ValidationIssue(path, f"Input should be a valid {human}", kind, instance)
+    if validator == "enum":
+        values = list(error.validator_value)
+        rendered = " or ".join(repr(value) for value in values)
+        return ValidationIssue(path, f"Input should be {rendered}", "literal_error", instance)
+    if validator == "const":
+        return ValidationIssue(path, f"Input should be {error.validator_value!r}",
+                               "literal_error", instance)
+    if validator == "additionalProperties":
+        return ValidationIssue(path, error.message or "Extra inputs are not permitted",
+                               "extra_forbidden", instance)
+    if validator == "minItems":
+        return ValidationIssue(path, f"List should have at least {error.validator_value} item(s)",
+                               "list_too_short", instance)
+    if validator == "maxItems":
+        return ValidationIssue(path, f"List should have at most {error.validator_value} item(s)",
+                               "list_too_long", instance)
+    return ValidationIssue(path, error.message, str(validator or "value_error"), instance)
 
 
-def validate_ideogram46(raw: str) -> str:
-    if not isinstance(raw, str) or not raw.strip():
-        raise PromptValidationError("Ideogram46Prompt", [ValidationIssue(
-            (), "Input should be a non-empty string", "string_too_short", raw if isinstance(raw, str) else "")])
-    obj = None
+def _validate_with_schema(output, obj: dict[str, Any]) -> None:
+    validator = Draft202012Validator(output.schema)
+    errors = list(validator.iter_errors(obj))
+    if not errors:
+        return
+    errors.sort(key=lambda err: (tuple(str(part) for part in err.absolute_path), err.message))
+    issues = [_schema_issue(error) for error in errors]
+    raise PromptValidationError(output.model_name, issues)
+
+
+def _extract_json_object(raw: str) -> dict[str, Any] | None:
     for _, candidate in json_objects(raw):
-        obj = candidate
-        break
-    if obj is None:
-        raise PromptValidationError("Ideogram46Prompt", [ValidationIssue(
-            (), "Invalid JSON: expected a complete JSON object", "json_invalid", _short(raw))])
-    cleaned, issues = _validate_ideogram(obj)
-    if issues:
-        raise PromptValidationError("Ideogram46Prompt", issues)
-    return json.dumps(cleaned, ensure_ascii=False, separators=(",", ":"))
+        return candidate
+    return None
 
 
 def validate_prompt(profile_id: str, raw: str) -> str:
-    profile = get_profile(profile_id)
-    if profile.get("id") == "ideogram46_json":
-        return validate_ideogram46(raw)
-    if not isinstance(raw, str) or not raw.strip():
-        raise PromptValidationError("TextPrompt", [ValidationIssue(
+    output = default_store().get_output(profile_id)
+    cleaned = clean_prompt_text(raw)
+    if not output.structured:
+        if not cleaned:
+            raise PromptValidationError(output.model_name, [ValidationIssue(
+                (), "Input should be a non-empty string", "string_too_short",
+                raw if isinstance(raw, str) else "")])
+        return cleaned
+    if not cleaned:
+        raise PromptValidationError(output.model_name, [ValidationIssue(
             (), "Input should be a non-empty string", "string_too_short",
             raw if isinstance(raw, str) else "")])
-    return raw.strip()
+    obj = _extract_json_object(cleaned)
+    if obj is None:
+        raise PromptValidationError(output.model_name, [ValidationIssue(
+            (), "Invalid JSON: expected a complete JSON object", "json_invalid", _short(cleaned))])
+    _validate_with_schema(output, obj)
+    return json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+
+
+def finalize_prompt(profile_id: str, raw: str) -> dict[str, Any]:
+    """Deterministically clean/validate a selected answer.
+
+    Returns ``{ok, prompt?, warnings?, errors?}``. For non-strict structured
+    outputs, schema errors are non-blocking diagnostics and the cleaned text
+    remains usable.
+    """
+    output = default_store().get_output(profile_id)
+    cleaned = clean_prompt_text(raw)
+    return _finalize_output(output, cleaned, raw)
+
+
+def _finalize_output(output, cleaned: str, raw: str) -> dict[str, Any]:
+    if not output.structured:
+        if not cleaned:
+            error = PromptValidationError(output.model_name, [ValidationIssue(
+                (), "Input should be a non-empty string", "string_too_short",
+                raw if isinstance(raw, str) else "")])
+            return {"ok": False, "errors": str(error), "warnings": []}
+        return {"ok": True, "prompt": cleaned, "warnings": []}
+    if not cleaned:
+        error = PromptValidationError(output.model_name, [ValidationIssue(
+            (), "Input should be a non-empty string", "string_too_short",
+            raw if isinstance(raw, str) else "")])
+        if output.strict:
+            return {"ok": False, "errors": str(error), "warnings": []}
+        return {"ok": True, "prompt": "", "warnings": [str(error)]}
+    obj = _extract_json_object(cleaned)
+    if obj is None:
+        error = PromptValidationError(output.model_name, [ValidationIssue(
+            (), "Invalid JSON: expected a complete JSON object", "json_invalid", _short(cleaned))])
+        if output.strict:
+            return {"ok": False, "errors": str(error), "warnings": []}
+        return {"ok": True, "prompt": cleaned, "warnings": [str(error)]}
+    normalized = json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+    try:
+        _validate_with_schema(output, obj)
+    except PromptValidationError as exc:
+        if output.strict:
+            return {"ok": False, "errors": str(exc), "warnings": []}
+        return {"ok": True, "prompt": normalized, "warnings": [str(exc)]}
+    return {"ok": True, "prompt": normalized, "warnings": []}

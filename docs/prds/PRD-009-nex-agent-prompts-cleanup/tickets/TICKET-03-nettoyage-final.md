@@ -1,7 +1,7 @@
 # TICKET-03 — Finalisation/nettoyage déterministe du prompt
 
 - PRD : PRD-009-nex-agent-prompts-cleanup
-- Statut : à faire
+- Statut : validé
 - Dépend de : TICKET-01, TICKET-02
 - Dernière maj : 2026-12-27
 
@@ -66,4 +66,4 @@ message (T04), nouveaux outputs structurés, Pydantic.
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+Implémenté : nettoyage déterministe (`clean_prompt_text`), validation `jsonschema` via schéma externe, `strict` bloquant/non bloquant, route `/api/nex_agent/finalize` (+ `/validate` conservée), réparation LLM existante conservée pour échec strict, aucun nettoyage LLM/Pydantic. Tests `test_nex_agent_finalize.py`.
