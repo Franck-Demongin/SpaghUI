@@ -1,7 +1,7 @@
 # TICKET-03 — Statistiques sous les messages LLM
 
 - PRD : PRD-008-nex-agent-ui-polish
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2026-12-27
 
@@ -85,17 +85,33 @@ comme message).
 
 ## Critères d'acceptation
 
-- [ ] PRD parent validé et tickets vérifiés par l'utilisateur (date).
-- [ ] Les 4 transports/chemins (`client` OpenAI-compatible, OpenCode,
+- [x] PRD parent validé et tickets vérifiés par l'utilisateur (2026-12-27).
+- [x] Les 4 transports/chemins (`client` OpenAI-compatible, OpenCode,
       PolyStrata, Ollama natif) produisent des stats cohérentes ou `None` ;
       tok/s génération post-TTFT quand mesurable, fallback documenté sinon.
-- [ ] `stats` exposé dans `/poll`, persisté dans les messages assistant,
+- [x] `stats` exposé dans `/poll`, persisté dans les messages assistant,
       réaffiché après rechargement ; sessions existantes compatibles.
-- [ ] Affichage : durée `H:m:s.ms`, tokens entrée/sortie, tokens/s génération,
+- [x] Affichage : durée `H:m:s.ms`, tokens entrée/sortie, tokens/s génération,
       `—` si absent, `(estimé)` si fallback.
-- [ ] Tests sans GPU/JS verts ; gates pack + cœur au vert.
+- [x] Tests sans GPU/JS verts ; gates pack + cœur au vert.
 - [ ] Traces : ticket, PRD, `STATUS.md` ; commit `[PRD-008/TICKET-03]`.
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+- `ChatStats` étendu : `completion_estimated`, propriété `generation_s`
+  (`total_s - ttft_s` si > 0, sinon `total_s`), `completion_tokens_per_s`
+  calculé sur `generation_s` (NaN si tokens/durée absents).
+- Transports : OpenAI-compatible/OpenCode/PolyStrata marquent
+  `completion_estimated=True` uniquement si les tokens sortent du comptage de
+  chunks faute de `usage` ; Ollama natif idem sans `eval_count` (fallback
+  chunks reasoning/content) ; `usage` provider prioritaire.
+- Runtime : `serialize_stats` normalise `{duration_s, prompt_tokens,
+  completion_tokens, ttft_s, generation_s, tokens_per_s, completion_estimated}`,
+  exposé dans l'état du tour (`/poll`) et persisté dans le message assistant
+  (`sessions.append_message(..., stats=...)`, champ optionnel rétrocompatible).
+- UI : ligne `.nxa-stats` sous chaque bulle assistant (« durée H:m:s.ms ·
+  entrée N tok · sortie N tok · N.N tok/s », `—` si absent, `(estimé)` si
+  fallback) ; réaffichée après rechargement.
+- Vérifié headless (serveur test 8190) : `durée 0:00:06.102 · entrée 77 tok ·
+  sortie 482 tok · 128.8 tok/s`, conservé après fermeture/réouverture de la
+  modale ; JS valide ; tests pack 102/102.

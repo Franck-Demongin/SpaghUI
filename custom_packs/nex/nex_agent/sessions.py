@@ -167,8 +167,10 @@ class SessionStore:
 
     @staticmethod
     def append_message(record: dict[str, Any], role: str, content: str, *,
-                       reasoning: str = "") -> None:
+                       reasoning: str = "", stats: dict[str, Any] | None = None) -> None:
         entry: dict[str, Any] = {"role": role, "content": str(content or "")}
         if reasoning:
             entry["reasoning"] = str(reasoning)
+        if stats is not None:
+            entry["stats"] = stats
         record.setdefault("messages", []).append(entry)

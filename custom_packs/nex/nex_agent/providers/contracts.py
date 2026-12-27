@@ -45,11 +45,26 @@ class ChatStats:
     completion_tokens: int | None = None
     ttft_s: float | None = None
     total_s: float | None = None
+    completion_estimated: bool = False
+
+    @property
+    def generation_s(self) -> float | None:
+        """Generation window after the first token (falls back to total_s)."""
+        if self.total_s is None or self.total_s <= 0:
+            return None
+        if self.ttft_s is not None:
+            span = self.total_s - self.ttft_s
+            if span > 0:
+                return span
+        return self.total_s
 
     @property
     def completion_tokens_per_s(self) -> float:
-        if self.completion_tokens and self.total_s and self.total_s > 0:
-            return self.completion_tokens / self.total_s
+        if not self.completion_tokens:
+            return math.nan
+        span = self.generation_s
+        if span and span > 0:
+            return self.completion_tokens / span
         return math.nan
 
 

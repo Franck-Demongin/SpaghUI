@@ -195,6 +195,7 @@ def stream_ollama_native(
     completion_tokens: int | None = None
     finish_reason: str | None = None
     done_seen = False
+    chunks = 0
     started = time.perf_counter()
     first_token_at: float | None = None
     try:
@@ -219,6 +220,7 @@ def stream_ollama_native(
                     raw_calls = message.get("tool_calls")
                     if isinstance(thinking, str) and thinking:
                         reasoning_parts.append(thinking)
+                        chunks += 1
                         first_token_at = first_token_at or time.perf_counter()
                         yield StreamEvent("reasoning", thinking)
                     fragments = _native_tool_fragments(
@@ -236,6 +238,7 @@ def stream_ollama_native(
                                 )
                     if isinstance(content, str) and content:
                         content_parts.append(content)
+                        chunks += 1
                         first_token_at = first_token_at or time.perf_counter()
                         yield StreamEvent("content", content)
                 if chunk.get("done") is True:
@@ -272,9 +275,11 @@ def stream_ollama_native(
     session.history.append(ChatMessage("assistant", text, tool_calls=tool_calls or None))
     session.trim_history()
     finished = time.perf_counter()
+    completion_count = completion_tokens if completion_tokens is not None else (chunks or None)
     session.last_stats = ChatStats(
         prompt_tokens=prompt_tokens,
-        completion_tokens=completion_tokens,
+        completion_tokens=completion_count,
         ttft_s=(first_token_at - started) if first_token_at is not None else None,
         total_s=finished - started,
+        completion_estimated=completion_tokens is None and chunks > 0,
     )

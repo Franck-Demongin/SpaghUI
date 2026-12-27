@@ -4,6 +4,7 @@ No workflow execution: conversations live outside the graph engine.
 """
 from __future__ import annotations
 
+import math
 import threading
 import time
 import uuid
@@ -26,6 +27,22 @@ from .sessions import SessionStore, agent_root
 MAX_MESSAGE_CHARS = 32768
 MAX_INPUT_CHARS = 65536
 TURN_TTL_S = 300.0
+
+
+def serialize_stats(stats: Any) -> dict[str, Any] | None:
+    """Normalize ChatStats into a JSON-safe dict for /poll and sessions."""
+    if stats is None:
+        return None
+    tokens_per_s = stats.completion_tokens_per_s
+    return {
+        "duration_s": stats.total_s,
+        "prompt_tokens": stats.prompt_tokens,
+        "completion_tokens": stats.completion_tokens,
+        "ttft_s": stats.ttft_s,
+        "generation_s": stats.generation_s,
+        "tokens_per_s": tokens_per_s if math.isfinite(tokens_per_s) else None,
+        "completion_estimated": bool(getattr(stats, "completion_estimated", False)),
+    }
 
 
 def bounded_input(value: Any, name: str) -> str:
@@ -246,6 +263,7 @@ class AgentRuntime:
             "prompt_profile": profile,
             "created_at": time.time(),
             "updated_at": time.time(),
+            "stats": None,
         }
         cancel = threading.Event()
         with self._lock:
@@ -320,6 +338,7 @@ class AgentRuntime:
             turn["status"] = "error"
         finally:
             with self._lock:
+                turn["stats"] = serialize_stats(getattr(chat, "last_stats", None))
                 if turn["status"] in {"completed", "stopped"}:
                     self._commit_turn(record, message, turn)
                 elif turn["status"] == "error" and turn["content"]:
@@ -333,7 +352,8 @@ class AgentRuntime:
         try:
             self.store.append_message(record, "user", message)
             self.store.append_message(
-                record, "assistant", turn["content"], reasoning=turn.get("reasoning", "")
+                record, "assistant", turn["content"], reasoning=turn.get("reasoning", ""),
+                stats=turn.get("stats"),
             )
             record["provider"] = turn["provider"]
             record["model"] = turn["model"]

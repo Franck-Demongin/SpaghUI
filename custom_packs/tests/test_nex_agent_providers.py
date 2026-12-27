@@ -285,6 +285,21 @@ class EndpointUrlTests(unittest.TestCase):
         self.assertEqual(local.url, "http://127.0.0.1:9000/v1/chat/completions")
 
 
+class ChatStatsTests(unittest.TestCase):
+    def test_generation_timing_and_estimated_tokens(self):
+        stats = P.ChatStats(prompt_tokens=10, completion_tokens=20, ttft_s=1.0, total_s=5.0)
+        self.assertFalse(stats.completion_estimated)
+        self.assertAlmostEqual(stats.generation_s, 4.0)
+        self.assertAlmostEqual(stats.completion_tokens_per_s, 5.0)
+        no_ttft = P.ChatStats(prompt_tokens=10, completion_tokens=20, total_s=4.0)
+        self.assertAlmostEqual(no_ttft.generation_s, 4.0)
+        self.assertAlmostEqual(no_ttft.completion_tokens_per_s, 5.0)
+        estimated = P.ChatStats(completion_tokens=3, total_s=2.0, completion_estimated=True)
+        self.assertTrue(estimated.completion_estimated)
+        import math
+        self.assertTrue(math.isnan(P.ChatStats(completion_tokens=3, total_s=None).completion_tokens_per_s))
+        self.assertTrue(math.isnan(P.ChatStats(total_s=2.0).completion_tokens_per_s))
+
 class FactoryTests(unittest.TestCase):
     def _catalog(self, text=BASE_TOML):
         with tempfile.TemporaryDirectory() as folder:
@@ -448,6 +463,8 @@ class StreamTests(unittest.TestCase):
         self.assertEqual(session.last_reasoning, "hmm")
         self.assertEqual(session.last_stats.prompt_tokens, 10)
         self.assertEqual(session.last_stats.completion_tokens, 3)
+        self.assertFalse(session.last_stats.completion_estimated)
+        self.assertGreater(session.last_stats.completion_tokens_per_s, 0)
         native = __import__("json").loads(payloads[0].data.decode())
         self.assertEqual(native["messages"][-1], {"role": "user", "content": "Salut"})
         self.assertIs(native["think"], False)
@@ -484,6 +501,31 @@ class StreamTests(unittest.TestCase):
         self.assertEqual(session.history[-1].tool_calls[0]["function"]["arguments"], '{"a":1}')
         self.assertEqual(session.last_finish_reason, "tool_calls")
         self.assertEqual(session.last_stats.completion_tokens, 2)
+        self.assertFalse(session.last_stats.completion_estimated)
+        self.assertIsNotNone(session.last_stats.generation_s)
+        self.assertGreater(session.last_stats.completion_tokens_per_s, 0)
+        self.assertLessEqual(session.last_stats.generation_s, session.last_stats.total_s)
+
+    def test_openai_sse_without_usage_estimates_completion(self):
+        import json
+        factory, session = self._session("local-openai")
+        chunks = [
+            {"choices": [{"delta": {"content": "a"}}]},
+            {"choices": [{"delta": {"content": "b"}}]},
+            {"choices": [{"delta": {}, "finish_reason": "stop"}]},
+        ]
+        body = io.BytesIO(b"".join(b"data: " + json.dumps(c).encode() + b"\n\n" for c in chunks)
+                          + b"data: [DONE]\n\n")
+
+        @contextmanager
+        def fake_post_stream(url, payload, **kwargs):
+            yield body
+
+        with mock.patch.object(P.client, "post_stream", fake_post_stream):
+            list(factory.stream_fn("local-openai")(session, "Go"))
+        self.assertEqual(session.last_stats.completion_tokens, 2)
+        self.assertTrue(session.last_stats.completion_estimated)
+        self.assertIsNone(session.last_stats.prompt_tokens)
 
     def test_unsupported_thinking_value_fails_explicitly(self):
         factory, _ = self._session("ollama")

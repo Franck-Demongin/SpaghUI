@@ -106,9 +106,12 @@ def send_events(
         raise ChatError("Le serveur n'a renvoyé aucun token.")
     session.history.append(ChatMessage("assistant", text, tool_calls=tool_calls or None))
     session.trim_history()
+    reported_completion = completion_tokens
+    completion_count = reported_completion if reported_completion is not None else (chunks or None)
     session.last_stats = ChatStats(
         prompt_tokens=prompt_tokens,
-        completion_tokens=completion_tokens or chunks or None,
+        completion_tokens=completion_count,
         ttft_s=(first_token_at - started) if first_token_at is not None else None,
         total_s=finished - started,
+        completion_estimated=reported_completion is None and chunks > 0,
     )

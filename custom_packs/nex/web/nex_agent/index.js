@@ -108,6 +108,8 @@ function ensureStyle() {
       border:1px solid #2a3a4c; border-radius:5px; white-space:pre-wrap;
       overflow-wrap:anywhere; }
     .nxa-msg .nxa-reason-label { font-weight:600; color:#b9c7d6; margin-bottom:3px; }
+    .nxa-msg .nxa-stats { margin-top:6px; padding-top:4px; border-top:1px dashed #2e3e52;
+      font-size:10px; color:#7f90a3; white-space:normal; }
     .nxa-compose { display:flex; gap:8px; padding:10px 12px; border-top:1px solid #2a3849; background:#192331;
       align-items:flex-end; }
     .nxa-compose textarea { flex:1; box-sizing:border-box; line-height:18px; font-size:13px;
@@ -482,6 +484,32 @@ function appendReasoning(container, text) {
   return reason;
 }
 
+function formatDuration(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return "";
+  const totalMs = Math.round(seconds * 1000);
+  const ms = totalMs % 1000;
+  const totalS = Math.floor(totalMs / 1000);
+  const s = totalS % 60;
+  const m = Math.floor(totalS / 60) % 60;
+  const h = Math.floor(totalS / 3600);
+  return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${String(ms).padStart(3, "0")}`;
+}
+
+function statsLine(stats) {
+  if (!stats || typeof stats !== "object") return "";
+  const parts = [];
+  if (Number.isFinite(stats.duration_s)) parts.push(`durée ${formatDuration(stats.duration_s)}`);
+  const input = stats.prompt_tokens;
+  parts.push(`entrée ${input === null || input === undefined ? "—" : input} tok`);
+  const output = stats.completion_tokens;
+  let out = `sortie ${output === null || output === undefined ? "—" : output} tok`;
+  if (stats.completion_estimated) out += " (estimé)";
+  parts.push(out);
+  const rate = Number.isFinite(stats.tokens_per_s) ? Number(stats.tokens_per_s).toFixed(1) : "—";
+  parts.push(`${rate} tok/s`);
+  return parts.join(" · ");
+}
+
 function renderMessages(state) {
   const els = modalEls(state);
   els.msgs.innerHTML = "";
@@ -490,6 +518,12 @@ function renderMessages(state) {
     div.className = `nxa-msg ${message.role === "user" ? "user" : "assistant"}`;
     if (message.role !== "user") appendReasoning(div, message.reasoning || "");
     div.appendChild(document.createTextNode(message.content || ""));
+    if (message.role !== "user" && message.stats) {
+      const stats = document.createElement("div");
+      stats.className = "nxa-stats";
+      stats.textContent = statsLine(message.stats);
+      div.appendChild(stats);
+    }
     els.msgs.appendChild(div);
   }
   const busy = state.turn && (state.turn.status === "running" || state.turn?.status === "stopping");

@@ -161,8 +161,10 @@ class SessionStoreTests(unittest.TestCase):
             record = store.new_session(provider="ollama", model="m")
             for i in range(5):
                 store.append_message(record, "user" if i % 2 == 0 else "assistant", f"msg{i}")
+            store.append_message(record, "assistant", "with stats", stats={"duration_s": 1.5})
             saved = store.save(record)
-            self.assertEqual([m["content"] for m in saved["messages"]], ["msg2", "msg3", "msg4"])
+            self.assertEqual([m["content"] for m in saved["messages"]], ["msg3", "msg4", "with stats"])
+            self.assertEqual(saved["messages"][-1]["stats"], {"duration_s": 1.5})
             loaded = store.require(record["id"])
             self.assertEqual(loaded["provider"], "ollama")
             second = store.new_session()
@@ -269,6 +271,35 @@ class TurnTests(unittest.TestCase):
                     break
                 time.sleep(0.005)
             self.assertEqual(rt.turn_state(first["turn_id"])["status"], "completed")
+
+    def test_chat_turn_records_and_persists_stats(self):
+        from custom_packs.nex.nex_agent.providers import ChatStats
+        with tempfile.TemporaryDirectory() as folder:
+            catalog = load_providers_config(_settings_file(Path(folder)))
+
+            def stats_stream(session, message):
+                session.last_stats = ChatStats(
+                    prompt_tokens=12, completion_tokens=6, ttft_s=0.5, total_s=2.5,
+                )
+                yield StreamEvent("content", "hello")
+
+            rt = _make_runtime(Path(folder), fake_factory=FakeFactory(catalog, stream_factory=stats_stream))
+            started = rt.start_turn(None, "hi", provider="ollama", model="qwen3:8b")
+            for _ in range(200):
+                state = rt.turn_state(started["turn_id"])
+                if state["status"] != "running":
+                    break
+                time.sleep(0.002)
+            self.assertEqual(state["status"], "completed")
+            self.assertEqual(state["stats"]["prompt_tokens"], 12)
+            self.assertEqual(state["stats"]["completion_tokens"], 6)
+            self.assertAlmostEqual(state["stats"]["tokens_per_s"], 3.0)
+            self.assertFalse(state["stats"]["completion_estimated"])
+            message = rt.get_session(started["session_id"])["messages"][-1]
+            self.assertEqual(message["stats"]["duration_s"], 2.5)
+            # persisted session reload keeps stats
+            reloaded = SessionStore(Path(folder) / "sessions").require(started["session_id"])
+            self.assertEqual(reloaded["messages"][-1]["stats"]["completion_tokens"], 6)
 
     def test_repair_prompt_uses_session_provider_without_touching_history(self):
         with tempfile.TemporaryDirectory() as folder:
