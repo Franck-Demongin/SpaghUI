@@ -7,6 +7,21 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` — images jointes et capacité vision (PRD-010)** : sélecteur
+  d'images dans l'éditeur (bouton « + Ajouter une image » sous le champ de
+  saisie, input fichier navigateur/OS PNG/JPEG/WebP ou drag-drop, pas de
+  Tkinter), 1 à 4 images par message conservées dans l'historique de session
+  (métadonnées d'assets uniquement, jamais de base64), normalisation EXIF sans
+  contrainte de ratio (côté max 2048 px, poids max 4 MiB, alpha → PNG sinon
+  JPEG), payloads multimodaux OpenAI (`image_url` data URI) et Ollama natif
+  (`images` base64), rejeu des images de l'historique. Capacité `vision`
+  explicite obligatoire par provider/modèle (config `capabilities.vision`,
+  sondes PolyStrata `/props.modalities.vision` et `/health.images`, profil
+  `vision` local, Ollama `/api/tags`, OpenCode), badge UI, blocage explicite
+  UI/serveur des modèles sans vision (message et historique avec images).
+  Tests pack sans réseau/GPU ; runtime à recopier, redémarrage SpaghUI à la
+  charge de l'utilisateur.
+
 - **`nexAgent` — output FIBO 2.0 / VGL** : ajout du profil `fibo2_vgl`
   (`outputs/fibo2_vgl.md`, `schemas/fibo2_vgl.schema.json`) au manifeste des
   prompts ; schéma JSON permissif (clés canoniques VGL, `text_render` ≤ 128,

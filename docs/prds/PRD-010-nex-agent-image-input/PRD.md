@@ -175,16 +175,18 @@ Faits/contraintes vérifiés :
 ### Vérification finale du PRD
 
 - [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2026-12-27).
-- [ ] 1–4 images par message, toutes conservées dans l'historique ; session
-      rechargée avec vignettes ; asset manquant explicite.
-- [ ] Capacité vision exposée par provider/modèle ; modèle non vision = erreur
+- [x] 1–4 images par message, toutes conservées dans l'historique ; session
+      rechargée avec vignettes ; asset manquant explicite (tests unitaires).
+- [x] Capacité vision exposée par provider/modèle ; modèle non vision = erreur
       bloquante UI + refus serveur ; Probes PolyStrata/Ollama/OpenCode testés
       mockés.
-- [ ] Payloads OpenAI/Ollama natifs avec data URI/base64 ; rejeu historique
+- [x] Payloads OpenAI/Ollama natifs avec data URI/base64 ; rejeu historique
       complet ; normalisation taille/poids sans ratio ; tests Pack/cœur/JS.
 - [ ] Sélecteur navigateur/OS (pas Tkinter), pas de port nœud ; prompt
       `system/agent.md` mis à jour ; docs/runtime/smoke/IRL.
 
 ## 8. Validation et clôture
 
-Validé le 2026-12-27 — implémentation en cours par tickets T01–T05.
+Validé le 2026-12-27 — T01–T04 livrés, T05 intégration technique faite ; smoke
+headless + validation IRL utilisateur en attente (serveur géré par
+l'utilisateur).

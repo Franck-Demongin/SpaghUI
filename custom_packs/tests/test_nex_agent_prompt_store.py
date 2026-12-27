@@ -198,6 +198,7 @@ class PromptStoreTests(unittest.TestCase):
         self.assertIn("Language rules", bundle.system_base)
         self.assertIn("language of their message", bundle.system_base)
         self.assertIn("write the prompt itself in English", bundle.system_base)
+        self.assertIn("When one or more images are attached", bundle.system_base)
         self.assertIn("Output profile", bundle.outputs["text"].text)
         self.assertIn("Output profile", bundle.outputs["ideogram46_json"].text)
 

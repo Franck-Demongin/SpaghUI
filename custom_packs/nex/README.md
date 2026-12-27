@@ -23,6 +23,7 @@ custom_packs/nex/
 │   ├── sessions.py        # stockage sessions (data/nex_agent/sessions)
 │   ├── runtime.py         # tours de chat, catalogue, libération locale
 │   ├── routes.py          # /api/nex_agent/*
+│   ├── images.py          # assets images : validation, normalisation, data URI
 │   ├── prompt_store.py    # manifeste + prompts .md externalisés + overrides + schémas
 │   ├── prompts.py         # composition hiérarchique + nettoyage/validation jsonschema
 │   ├── prompts/           # prompts par défaut (anglais) + manifest.toml + schemas/

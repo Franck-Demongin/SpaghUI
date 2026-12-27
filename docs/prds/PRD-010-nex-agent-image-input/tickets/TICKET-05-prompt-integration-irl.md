@@ -1,7 +1,7 @@
 # TICKET-05 — Prompt image, documentation, runtime et validation IRL
 
 - PRD : PRD-010-nex-agent-image-input
-- Statut : à faire
+- Statut : en cours
 - Dépend de : TICKET-01, TICKET-02, TICKET-04, TICKET-03
 - Dernière maj : 2026-12-27
 
@@ -49,4 +49,4 @@ gestion du serveur SpaghUI.
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+Intégration technique faite : règle images ajoutée à `prompts/system/agent.md` (anglais), README/settings example/CHANGELOG/STATUS, runtime recopié dans `data/custom_nodes/nex/` (serveur non redémarré, à la charge de l'utilisateur), gates vertes (146 tests pack, 168 tests cœur, JS OK, check_install CUDA OK). Reste smoke headless + validation IRL après redémarrage du serveur par l'utilisateur.

@@ -27,3 +27,5 @@ default_model = "lfm3-omni:latest"
 # kind = "openai-chat"
 # base_url = "http://127.0.0.1:9000/v1"
 # default_model = "my-local-model"
+# [providers."local-openai".capabilities]
+# vision = true                     # capacité explicite (défaut false)

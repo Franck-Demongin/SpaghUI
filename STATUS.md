@@ -39,9 +39,9 @@
 ## Prochaine action
 
 1. **PRD-010 — `nexAgent` : ingestion d'images (sélecteur éditeur + capacité
-   vision)** : cadrage `brouillon` (PRD + 5 tickets) → attend la validation
-   explicite de l'utilisateur et les points ouverts §6 (bornes normalisation,
-   capacité PolyStrata, refus modèle non vision) avant tout code.
+   vision)** : T01–T04 validés, T05 intégration technique faite (runtime copié,
+   gates vertes : 146 tests pack, 168 cœur, JS, check_install CUDA) → attend
+   redémarrage utilisateur + smoke/IRL pour clôturer.
 1. **ETUDE-001 / ETUDE-002** : au choix après PRD-010 (accord explicite).
 1. **ETUDE-001 — Système agentique dans un custom node** : R1 (socle providers
    AI_Studio) fait et consigné (§2.1), premier PoC livré et validé via
@@ -65,7 +65,7 @@
 | PRD-007 | `nexAgent` minimal : PoC système agentique custom node | terminé, validé IRL (2026-12-27) | `docs/prds/PRD-007-nex-agent-poc/` |
 | PRD-008 | `nexAgent` : entrées, polish UI et stats | terminé, validé IRL (2026-12-27) | `docs/prds/PRD-008-nex-agent-ui-polish/` |
 | PRD-009 | `nexAgent` : prompts externalisés, hiérarchie, finalisation | terminé (validé IRL 2026-12-27) | `docs/prds/PRD-009-nex-agent-prompts-cleanup/` |
-| PRD-010 | `nexAgent` : ingestion d'images (sélecteur éditeur + vision) | en cours | `docs/prds/PRD-010-nex-agent-image-input/` |
+| PRD-010 | `nexAgent` : ingestion d'images (sélecteur éditeur + vision) | en cours (T01–T04 validés, T05 attente IRL) | `docs/prds/PRD-010-nex-agent-image-input/` |
 
 ## Comment reprendre
 

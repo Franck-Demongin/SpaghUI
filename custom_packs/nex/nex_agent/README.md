@@ -181,6 +181,26 @@ catalogue console (`api.chat-completions` + tools).
   tolérées, `text_render`, `edit_instruction` + `structured_caption` ; erreurs
   de schéma en avertissements non bloquants ; validable aussi via le skill
   `.agents/skills/fibo2-prompt/scripts/validate.py`).
+- **Images jointes et vision** : bouton **« + Ajouter une image »** + barre de
+  vignettes sous le champ de saisie (dialogue fichier navigateur/OS
+  `input[type=file]` PNG/JPEG/WebP ou glisser-déposer ; **pas** de sélecteur
+  Tkinter `/api/assets/pick`) ; **1 à 4 images par message**, uploadées dans le
+  store d'assets SpaghUI (`POST /api/assets`), toutes conservées dans
+  l'historique de session (métadonnées `{asset,label,width,height,mime}` ;
+  jamais de base64 dans sessions/workflows). Normalisation à l'envoi : EXIF,
+  sans contrainte de ratio, côté max **2048 px**, poids encodé max **4 MiB**,
+  alpha → PNG sinon JPEG. **Capacité `vision` explicite obligatoire** :
+  déclarée dans `settings.toml` (`capabilities.vision = true` provider ou
+  modèle), sondée pour PolyStrata (`/props.modalities.vision`, fallback
+  `/health.images` ou section `vision` du profil avec `mmproj` présent),
+  Ollama (`/api/tags` capabilities) et OpenCode (catalogue console) ; badge
+  UI `vision: yes/no`. Un modèle sans vision affiche un avertissement bloquant
+  et refuse l'ajout/envoi d'images (et le serveur refuse aussi le tour si le
+  message ou l'historique contient des images). Réinjection manuelle d'un
+  rendu = nouvelle image jointe au message suivant. PolyStrata : pas de
+  `--vision` sur `strata serve` ; activer la section `vision` du run config
+  (`setup --vision ...` / `strata launch --vision ...`), le serveur ajoute
+  `--vision` à l'engine.
 - **Overrides utilisateur** : `data/nex_agent/prompts/` (ou
   `NEX_AGENT_PROMPTS`) ; un `.md` au même chemin relatif remplace le prompt
   défaut sans manifeste ; un `manifest.toml` utilisateur optionnel fusionne
@@ -230,7 +250,7 @@ catalogue console (`api.chat-completions` + tools).
 - `GET /api/nex_agent/sessions`, `GET /api/nex_agent/session?id=…`,
   `POST /api/nex_agent/session/new|reset|delete`.
 - `POST /api/nex_agent/chat` (démarre un tour en tâche de fond ; accepte
-  `source_prompt`/`instructions`), `GET /api/nex_agent/poll?turn_id=…` (état +
+  `source_prompt`/`instructions` et `attachments` = 1–4 `{asset,label?}`), `GET /api/nex_agent/poll?turn_id=…` (état +
   `stats` en fin de tour), `POST /api/nex_agent/stop`.
 - `POST /api/nex_agent/release` — libère les modèles Ollama / serveurs managés.
 - `POST /api/nex_agent/finalize` (et `/validate` compatible) — nettoyage
@@ -247,7 +267,8 @@ catalogue console (`api.chat-completions` + tools).
 
 Tests sans GPU ni réseau (sondes/streams/LLM mockés) : socle providers,
 garde-fous ressources, routes/sessions/chat, prompt store/manifestes/overrides,
-hiérarchie, nettoyage déterministe, validation `jsonschema`/finalisation.
+hiérarchie, nettoyage déterministe, validation `jsonschema`/finalisation,
+images jointes/vision (normalisation, payloads multimodaux, persistance).
 
 ## Migration des anciennes sessions
 
