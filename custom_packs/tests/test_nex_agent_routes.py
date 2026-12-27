@@ -285,11 +285,16 @@ class TurnTests(unittest.TestCase):
             rt.store.append_message(record, "user", "q")
             rt.store.append_message(record, "assistant", "bad")
             rt.store.save(record)
-            result = rt.repair_prompt(record["id"], "ideogram46_json", "bad", "1 validation error for Ideogram46Prompt")
+            result = rt.repair_prompt(
+                record["id"], "ideogram46_json", "bad", "1 validation error for Ideogram46Prompt",
+                source_prompt="Un chat", instructions="Style doux",
+            )
             self.assertEqual(result, json.dumps({"fixed": True}))
             self.assertEqual(len(streamed), 1)
             chat, message = streamed[0]
             self.assertIn("v4 JSON composer", chat.system_prompt)
+            self.assertIn("Prompt to improve:\nUn chat", chat.system_prompt)
+            self.assertIn("Additional instructions:\nStyle doux", chat.system_prompt)
             self.assertIn("1 validation error for Ideogram46Prompt", message)
             self.assertIn("bad", message)
             self.assertEqual(chat.max_tokens, 2048)
@@ -297,6 +302,35 @@ class TurnTests(unittest.TestCase):
             self.assertEqual([m["content"] for m in rt.get_session(record["id"])["messages"]],
                              ["q", "bad"])
             self.assertEqual(rt.fake_factory.ensured[0][0], ["ollama"])
+
+    def test_start_turn_injects_source_prompt_and_instructions(self):
+        with tempfile.TemporaryDirectory() as folder:
+            catalog = load_providers_config(_settings_file(Path(folder)))
+            captured = []
+
+            def stream(session, message):
+                captured.append(session)
+                yield StreamEvent("content", "ok")
+
+            rt = _make_runtime(Path(folder), fake_factory=FakeFactory(catalog, stream_factory=stream))
+            from custom_packs.nex.nex_agent.prompts import system_prompt_for
+            base = system_prompt_for("text")
+            started = rt.start_turn(None, "hi", provider="ollama", model="qwen3:8b")
+            for _ in range(200):
+                if rt.turn_state(started["turn_id"])["status"] != "running":
+                    break
+                time.sleep(0.002)
+            self.assertEqual(captured[0].system_prompt, base)
+            started = rt.start_turn(None, "hi", provider="ollama", model="qwen3:8b",
+                                    source_prompt="Un chat", instructions="Style doux")
+            for _ in range(200):
+                if rt.turn_state(started["turn_id"])["status"] != "running":
+                    break
+                time.sleep(0.002)
+            system = captured[1].system_prompt
+            self.assertIn("Prompt to improve:\nUn chat", system)
+            self.assertIn("Additional instructions:\nStyle doux", system)
+            self.assertTrue(system.startswith(base))
 
     def test_release_calls_ollama_and_managed_stop(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -392,9 +426,15 @@ class NodeAndRouteTests(unittest.TestCase):
         description = NODE.describe()
         self.assertEqual(description["name"], "nexAgent")
         self.assertIn("prompt", description["fields"])
+        self.assertIn("source_prompt", description["fields"])
+        self.assertIn("instructions", description["fields"])
         self.assertIn("session_id", description["fields"])
         self.assertEqual([key for key, _ in description["outputs"]], ["prompt"])
         self.assertEqual(description["outputTypes"], {"prompt": "text"})
+        self.assertEqual(description["ports"], [("source_prompt", "Prompt à améliorer"),
+                                                ("instructions", "Instructions")])
+        self.assertEqual(description["optionalPorts"], ["instructions", "source_prompt"])
+        self.assertEqual(description["portTypes"], {"source_prompt": "text", "instructions": "text"})
 
         class Ctx:
             saved = None
@@ -407,6 +447,8 @@ class NodeAndRouteTests(unittest.TestCase):
             release.assert_called_once_with()
         self.assertEqual(result, {"prompt": "validated prompt"})
         self.assertEqual(ctx.saved, {"prompt": "validated prompt"})
+        # Linked input values are accepted by the port signature and do not change the output.
+        self.assertEqual(process({"prompt": "p"}, "source", "instructions"), {"prompt": "p"})
         # Deterministic fail-fast when the run evaluates a node with empty prompt.
         for params in ({}, {"session_id": "absent"}, {"prompt": None}, {"prompt": "   "}):
             with mock.patch("custom_packs.nex.nex_agent.release_local_resources") as release:
@@ -465,6 +507,19 @@ class NodeAndRouteTests(unittest.TestCase):
                 self.assertIn("polystrata", released["unloaded_servers"])
                 status, missing = _call_route("GET", "/api/nex_agent/poll?turn_id=nope")
                 self.assertEqual(status, 404)
+
+    def test_chat_route_forwards_source_prompt_and_instructions(self):
+        stub = mock.Mock()
+        stub.start_turn.return_value = {"turn_id": "t1", "session_id": "s1", "status": "running"}
+        with mock.patch.object(routes_module, "get_runtime", return_value=stub):
+            status, payload = _call_route("POST", "/api/nex_agent/chat", {
+                "session_id": "s1", "message": "hi", "provider": "ollama", "model": "qwen3:8b",
+                "prompt_profile": "text", "source_prompt": "Un chat", "instructions": "Style doux",
+            })
+        self.assertEqual(status, 200)
+        kwargs = stub.start_turn.call_args.kwargs
+        self.assertEqual(kwargs["source_prompt"], "Un chat")
+        self.assertEqual(kwargs["instructions"], "Style doux")
 
     def test_route_providers_reports_bad_settings(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -40,6 +40,21 @@ class PromptValidationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             PR.system_prompt_for("missing")
 
+    def test_compose_system_prompt_variants(self):
+        base = PR.system_prompt_for("text")
+        self.assertEqual(PR.compose_system_prompt("text"), base)
+        self.assertEqual(PR.compose_system_prompt("text", instructions="  ", source_prompt=" "), base)
+        with_instructions = PR.compose_system_prompt("text", instructions="Sois concis.")
+        self.assertIn("Additional instructions:\nSois concis.", with_instructions)
+        self.assertTrue(with_instructions.startswith(base))
+        with_source = PR.compose_system_prompt("text", source_prompt="Un chat dans une cuisine.")
+        self.assertIn("Prompt to improve:\nUn chat dans une cuisine.", with_source)
+        both = PR.compose_system_prompt("ideogram46_json", instructions="Respecte le style.",
+                                        source_prompt="Un chat.")
+        self.assertIn("Additional instructions:", both)
+        self.assertIn("Prompt to improve:", both)
+        self.assertIn("v4 JSON composer", both)
+
     def test_text_profile_validation_and_pydantic_error(self):
         self.assertEqual(PR.validate_prompt("text", "  a cat  "), "a cat")
         with self.assertRaises(PR.PromptValidationError) as ctx:
@@ -171,6 +186,21 @@ class ValidateRouteTests(unittest.TestCase):
         self.assertEqual(call[0], "s")
         self.assertEqual(call[1], "ideogram46_json")
         self.assertIn("validation error", call[3])
+
+    def test_repair_route_forwards_source_prompt_and_instructions(self):
+        stub = mock.Mock()
+        stub.repair_prompt.return_value = json.dumps(VALID_IDEOGRAM)
+        with mock.patch.object(routes_module, "get_runtime", return_value=stub):
+            status, payload = self._call({
+                "session_id": "s", "text": '{"high_level_description": "x"}',
+                "prompt_profile": "ideogram46_json",
+                "source_prompt": "Un chat", "instructions": "Style doux",
+            })
+        self.assertEqual(status, 200)
+        self.assertTrue(payload["ok"])
+        kwargs = stub.repair_prompt.call_args.kwargs
+        self.assertEqual(kwargs["source_prompt"], "Un chat")
+        self.assertEqual(kwargs["instructions"], "Style doux")
 
     def test_invalid_ideogram_after_repair_still_invalid(self):
         stub = mock.Mock()

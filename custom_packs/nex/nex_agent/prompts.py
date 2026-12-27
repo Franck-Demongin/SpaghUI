@@ -110,6 +110,23 @@ def system_prompt_for(profile_id: str) -> str:
     return get_profile(profile_id)["system_prompt"]
 
 
+def compose_system_prompt(profile_id: str, *, instructions: str = "",
+                          source_prompt: str = "") -> str:
+    """Compose the profile system prompt with optional user instructions/context.
+
+    Empty inputs return the profile prompt unchanged (payload non-regression).
+    """
+    base = system_prompt_for(profile_id)
+    parts = [base]
+    extra_instructions = str(instructions or "").strip()
+    if extra_instructions:
+        parts.append("Additional instructions:\n" + extra_instructions)
+    source = str(source_prompt or "").strip()
+    if source:
+        parts.append("Prompt to improve:\n" + source)
+    return "\n\n".join(parts)
+
+
 def json_objects(raw: str):
     """Yield complete top-level JSON objects (preamble/fences tolerated)."""
     decoder = json.JSONDecoder()

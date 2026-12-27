@@ -86,6 +86,14 @@ function ensureStyle() {
     .nxa-field { display:grid; gap:3px; font-size:11px; color:#a8b8ca; }
     .nxa-field select { background:#0f1620; color:#e2e8f2; border:1px solid #3c4d63;
       border-radius:4px; padding:5px 6px; font-size:12px; min-width:0; }
+    .nxa-inputs { display:grid; gap:8px; padding:10px 12px; border-bottom:1px solid #2a3849; }
+    .nxa-field-label { display:flex; justify-content:space-between; align-items:center; gap:6px; }
+    .nxa-linked { font-style:normal; color:var(--accent,#84efd5); font-size:10px; }
+    .nxa-inputs textarea { background:#0f1620; color:#e2e8f2; border:1px solid #3c4d63;
+      border-radius:4px; padding:5px 7px; font-size:12px; line-height:1.35;
+      min-height:44px; max-height:110px; overflow-y:auto; resize:vertical;
+      font-family:inherit; white-space:pre-wrap; }
+    .nxa-inputs textarea:disabled { opacity:.65; cursor:default; }
     .nxa-badges { display:flex; gap:5px; flex-wrap:wrap; padding:0 12px 8px; font-size:10px; }
     .nxa-badge { padding:2px 6px; border-radius:10px; background:#22303f; border:1px solid #344559; }
     .nxa-badge.ok { border-color:#2f7a68; color:#9ef0dc; }
@@ -162,6 +170,8 @@ function getState(nodeId, context) {
       providers: null, sessions: [], session: null, turn: null,
       polling: null, watcher: null, watchBusy: false, baseline: null,
       starting: false, validating: false,
+      inputValues: { source_prompt: "", instructions: "" },
+      linked: { source_prompt: false, instructions: false },
     };
     NODE_STATES.set(nodeId, state);
   } else {
@@ -282,6 +292,7 @@ function openModal(state, { fromRun = false } = {}) {
   state.modal.els.panel.focus();
   updateWatcher(state);
   syncControls(state);
+  syncInputFields(state);
   refreshModal(state);
   if (fromRun) {
     setModalStatus(state, "Le workflow a besoin d'un prompt validé : chattez puis cliquez Valider.", true);
@@ -317,6 +328,50 @@ function syncControls(state) {
   els.send.disabled = busy;
   els.validate.disabled = busy;
   els.stop.disabled = !turnBusy;
+}
+
+async function resolveInputs(state) {
+  const fields = ["source_prompt", "instructions"];
+  let resolved = {};
+  try {
+    if (typeof state.context.resolveParams === "function") {
+      resolved = await state.context.resolveParams(fields) || {};
+    }
+  } catch {
+    resolved = {};
+  }
+  for (const key of fields) {
+    const connected = Boolean(state.context.isConnected?.(key));
+    state.linked[key] = connected;
+    const value = connected ? (resolved[key] ?? state.params[key] ?? "") : (state.params[key] ?? state.inputValues?.[key] ?? "");
+    state.inputValues[key] = String(value ?? "");
+  }
+  syncInputFields(state);
+}
+
+function syncInputFields(state) {
+  const els = state.modal?.els;
+  if (!els) return;
+  const map = {
+    source_prompt: [els.sourcePrompt, els.sourceLinked],
+    instructions: [els.instructions, els.instructionsLinked],
+  };
+  for (const [key, [field, badge]] of Object.entries(map)) {
+    if (document.activeElement !== field) field.value = state.inputValues?.[key] ?? state.params[key] ?? "";
+    const linked = Boolean(state.linked?.[key]);
+    field.disabled = linked;
+    badge.hidden = !linked;
+  }
+}
+
+function bindInputField(state, field, key) {
+  let timer = null;
+  field.addEventListener("input", () => {
+    state.inputValues[key] = field.value;
+    if (state.linked?.[key]) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => setParams(state, { [key]: field.value }), 250);
+  });
 }
 
 function providerEntry(state) {
@@ -488,6 +543,7 @@ async function refreshModal(state) {
     state.sessions = sessions.sessions || [];
     fillProviders(state);
     renderSessions(state);
+    await resolveInputs(state);
     if (state.params.session_id) await loadSession(state, state.params.session_id);
     else renderMessages(state);
     setModalStatus(state, `Settings: ${providers.settings_path || ""}`);
@@ -537,6 +593,9 @@ async function sendMessage(state) {
   const profile = els.profile.value;
   if (!provider) { setModalStatus(state, "Configure providers in data/nex_agent/settings.toml first.", true); return; }
   if (!model) { setModalStatus(state, "No eligible model selected for this provider.", true); return; }
+  await resolveInputs(state);
+  const sourcePrompt = state.inputValues?.source_prompt ?? state.params.source_prompt ?? "";
+  const instructions = state.inputValues?.instructions ?? state.params.instructions ?? "";
   setParams(state, { provider, model, thinking, prompt_profile: profile });
   state.starting = true;
   syncControls(state);
@@ -545,7 +604,8 @@ async function sendMessage(state) {
   try {
     const started = await postJSON("/api/nex_agent/chat", {
       session_id: state.params.session_id || null,
-      provider, model, thinking: thinking || null, prompt_profile: profile, message: text,
+      provider, model, thinking: thinking || null, prompt_profile: profile,
+      source_prompt: sourcePrompt, instructions, message: text,
     });
     if (started.session_id && started.session_id !== state.params.session_id) {
       setParams(state, { session_id: started.session_id });
@@ -591,6 +651,9 @@ async function validatePrompt(state) {
   const model = els.model.value;
   const thinking = els.thinking.value;
   const profile = els.profile.value;
+  await resolveInputs(state);
+  const sourcePrompt = state.inputValues?.source_prompt ?? state.params.source_prompt ?? "";
+  const instructions = state.inputValues?.instructions ?? state.params.instructions ?? "";
   state.validating = true;
   syncControls(state);
   setValidationErrors(state, "");
@@ -599,6 +662,7 @@ async function validatePrompt(state) {
   try {
     const result = await postJSON("/api/nex_agent/validate", {
       session_id: state.params.session_id, text, prompt_profile: profile,
+      source_prompt: sourcePrompt, instructions,
     });
     if (!result.ok) {
       setValidationErrors(state, result.errors || "Validation failed.");
@@ -708,6 +772,16 @@ function createModal(state) {
         <label class="nxa-field">Thinking <select class="nxa-thinking"></select></label>
         <label class="nxa-field">Prompt profile <select class="nxa-profile"></select></label>
       </div>
+      <div class="nxa-inputs">
+        <label class="nxa-field">
+          <span class="nxa-field-label">Prompt à améliorer <em class="nxa-linked nxa-source-linked" hidden>connecté au graphe</em></span>
+          <textarea class="nxa-source-prompt" rows="2" placeholder="Prompt de départ à améliorer (optionnel)…"></textarea>
+        </label>
+        <label class="nxa-field">
+          <span class="nxa-field-label">Instructions <em class="nxa-linked nxa-instructions-linked" hidden>connecté au graphe</em></span>
+          <textarea class="nxa-instructions" rows="2" placeholder="Instructions spécifiques ajoutées au prompt système (optionnel)…"></textarea>
+        </label>
+      </div>
       <div class="nxa-badges nxa-badges"></div>
       <div class="nxa-msgs nxa-msgs"></div>
       <pre class="nxa-validation-errors" hidden></pre>
@@ -731,6 +805,10 @@ function createModal(state) {
     model: backdrop.querySelector(".nxa-model"),
     thinking: backdrop.querySelector(".nxa-thinking"),
     profile: backdrop.querySelector(".nxa-profile"),
+    sourcePrompt: backdrop.querySelector(".nxa-source-prompt"),
+    instructions: backdrop.querySelector(".nxa-instructions"),
+    sourceLinked: backdrop.querySelector(".nxa-source-linked"),
+    instructionsLinked: backdrop.querySelector(".nxa-instructions-linked"),
     badges: backdrop.querySelector(".nxa-badges"),
     msgs: backdrop.querySelector(".nxa-msgs"),
     input: backdrop.querySelector(".nxa-input"),
@@ -758,6 +836,8 @@ function createModal(state) {
   });
   els.thinking.addEventListener("change", () => setParams(state, { thinking: els.thinking.value }));
   els.profile.addEventListener("change", () => setParams(state, { prompt_profile: els.profile.value }));
+  bindInputField(state, els.sourcePrompt, "source_prompt");
+  bindInputField(state, els.instructions, "instructions");
   els.sessions.addEventListener("change", async () => {
     const id = els.sessions.value;
     if (!id) return;
@@ -806,6 +886,7 @@ export function render(panel, context) {
   state.mini.openBtn.addEventListener("click", () => openModal(state));
   updateMini(state);
   updateWatcher(state);
+  if (state.modal && state.isOpen) resolveInputs(state).catch(() => {});
   context.onDispose(() => {
     // Redraw disposes the panel only; the modal survives in document.body.
     // Deferred cleanup closes it if the node/tab was actually removed.

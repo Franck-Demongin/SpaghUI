@@ -24,7 +24,18 @@ from .providers import resources as provider_resources
 from .sessions import SessionStore, agent_root
 
 MAX_MESSAGE_CHARS = 32768
+MAX_INPUT_CHARS = 65536
 TURN_TTL_S = 300.0
+
+
+def bounded_input(value: Any, name: str) -> str:
+    if value is None:
+        return ""
+    if not isinstance(value, str):
+        raise ValueError(f"{name} must be a string.")
+    if len(value) > MAX_INPUT_CHARS:
+        raise ValueError(f"{name} is limited to {MAX_INPUT_CHARS} characters.")
+    return value
 
 
 class AgentRuntime:
@@ -176,11 +187,15 @@ class AgentRuntime:
         model: str | None = None,
         thinking: str | None = None,
         prompt_profile: str | None = None,
+        source_prompt: str = "",
+        instructions: str = "",
     ) -> dict[str, Any]:
         if not isinstance(message, str) or not message.strip():
             raise ValueError("Message is required.")
         if len(message) > MAX_MESSAGE_CHARS:
             raise ValueError(f"Message is limited to {MAX_MESSAGE_CHARS} characters.")
+        source_prompt = bounded_input(source_prompt, "source_prompt")
+        instructions = bounded_input(instructions, "instructions")
         factory = self.factory()
         if session_id:
             record = self.store.require(session_id)
@@ -201,8 +216,10 @@ class AgentRuntime:
         profile = prompt_profile or record.get("prompt_profile") or "text"
         system_prompt = None
         try:
-            from .prompts import system_prompt_for
-            system_prompt = system_prompt_for(profile)
+            from .prompts import compose_system_prompt
+            system_prompt = compose_system_prompt(
+                profile, instructions=instructions, source_prompt=source_prompt
+            )
         except ImportError:
             pass
         chat = factory.build_session(
@@ -378,7 +395,8 @@ class AgentRuntime:
                 return str(item.get("content") or "")
         raise ValueError("No assistant message in this session.")
 
-    def repair_prompt(self, session_id: str, profile: str, text: str, errors: str) -> str:
+    def repair_prompt(self, session_id: str, profile: str, text: str, errors: str, *,
+                      source_prompt: str = "", instructions: str = "") -> str:
         """One bounded LLM repair call fed with Pydantic-style validation errors.
 
         Uses the same provider/model/thinking as the chat session; the repair
@@ -386,6 +404,8 @@ class AgentRuntime:
         """
         from . import prompts
 
+        source_prompt = bounded_input(source_prompt, "source_prompt")
+        instructions = bounded_input(instructions, "instructions")
         factory = self.factory()
         record = self.store.require(session_id)
         provider_id, model_id = factory.resolve(
@@ -404,7 +424,9 @@ class AgentRuntime:
             f"{record['id']}-repair",
             provider=provider_id,
             model=model_id,
-            system_prompt=prompts.system_prompt_for(profile),
+            system_prompt=prompts.compose_system_prompt(
+                profile, instructions=instructions, source_prompt=source_prompt
+            ),
             thinking=record.get("thinking") or None,
             max_history=2,
             max_tokens=2048,

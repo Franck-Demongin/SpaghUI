@@ -21,7 +21,7 @@ def _field(kind: str, label: str, default: str, **extra) -> dict:
     return {"kind": kind, "label": label, "default": default, **extra}
 
 
-def process(params, *, node_context=None):
+def process(params, *linked, node_context=None):
     """Return the validated prompt stored in the node (deterministic).
 
     An empty prompt is a hard failure when the node is evaluated by a run;
@@ -47,11 +47,16 @@ def process(params, *, node_context=None):
 
 NODE = Node(
     "nexAgent", "◉", "nex", process,
-    ports=(),
+    ports=(("source_prompt", "Prompt à améliorer"), ("instructions", "Instructions")),
+    port_types={"source_prompt": "text", "instructions": "text"},
+    accepted_port_types={"source_prompt": ("text", "number"), "instructions": ("text",)},
+    optional_ports=frozenset({"source_prompt", "instructions"}),
     outputs=(("prompt", "Prompt"),),
     output_types={"prompt": "text"},
     fields={
         "prompt": _field("text", "Prompt", "", multiline=True, maximumLength=65536),
+        "source_prompt": _field("text", "Prompt à améliorer", "", multiline=True, maximumLength=65536),
+        "instructions": _field("text", "Instructions", "", multiline=True, maximumLength=65536),
         "session_id": _field("text", "Session", "", maximumLength=64),
         "provider": _field("text", "Provider", "", maximumLength=64),
         "model": _field("text", "Model", "", maximumLength=256),

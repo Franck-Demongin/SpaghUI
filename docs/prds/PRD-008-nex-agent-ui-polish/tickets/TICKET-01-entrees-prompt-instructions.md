@@ -1,7 +1,7 @@
 # TICKET-01 — Entrées « Prompt à améliorer » et « Instructions »
 
 - PRD : PRD-008-nex-agent-ui-polish
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2026-12-27
 
@@ -89,18 +89,34 @@ changement de la validation/du flux Valider, modification du cœur.
 
 ## Critères d'acceptation
 
-- [ ] PRD parent validé et tickets vérifiés par l'utilisateur (date).
-- [ ] `NODE.describe()` expose `source_prompt` et `instructions` (champs + ports
+- [x] PRD parent validé et tickets vérifiés par l'utilisateur (2026-12-27).
+- [x] `NODE.describe()` expose `source_prompt` et `instructions` (champs + ports
       optionnels) ; `process()` renvoie toujours `prompt` validé inchangé.
-- [ ] System prompt : vide = payload identique à avant ; `instructions` et
+- [x] System prompt : vide = payload identique à avant ; `instructions` et
       `source_prompt` injectés au chat **et** au reformatage.
-- [ ] Modale : deux zones éditables, valeurs persistées, valeur câblée
+- [x] Modale : deux zones éditables, valeurs persistées, valeur câblée
       prioritaire et signalée, envoi dans `/chat` et `/validate`.
-- [ ] Workflows/sessions existants compatibles (défauts vides) ; sortie
+- [x] Workflows/sessions existants compatibles (défauts vides) ; sortie
       `prompt` inchangée.
-- [ ] Tests sans GPU/JS verts ; gates pack + cœur au vert.
+- [x] Tests sans GPU/JS verts ; gates pack + cœur au vert.
 - [ ] Traces : ticket, PRD, `STATUS.md` ; commit `[PRD-008/TICKET-01]`.
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+- `prompts.compose_system_prompt(profile, instructions=, source_prompt=)` :
+  vide+vide ⇒ prompt de profil strictement inchangé ; ajoute
+  `Additional instructions:` puis `Prompt to improve:`. Utilisé par
+  `runtime.start_turn` et `repair_prompt`.
+- Nœud : champs `source_prompt` et `instructions` (text, multiline, max 65536) +
+  ports optionnels texte `source_prompt`/`instructions` (`portTypes` text,
+  `acceptedPortTypes` text|number pour source) ; `process(params, *linked,
+  node_context=None)` ignore les entrées liées pour la sortie run `prompt`.
+- Routes `/api/nex_agent/chat` et `/api/nex_agent/validate` transmettent
+  `source_prompt`/`instructions` (strings) ; bornage 65536 dans le runtime.
+- Modale : zones « Prompt à améliorer » et « Instructions » ; `resolveInputs`
+  via `context.resolveParams`/`isConnected` (valeur câblée prioritaire, champ
+  désactivé + mention « connecté au graphe »), saisie persistée debounce 250 ms,
+  valeurs envoyées dans `/chat` et `/validate`.
+- Tests : `test_compose_system_prompt_variants`, forwarding route chat/repair,
+  system prompt chat/repair avec entrées, schéma NODE (ports/fields) ; pack
+  99/99 ; JS valide.

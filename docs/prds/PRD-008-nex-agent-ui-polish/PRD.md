@@ -190,7 +190,7 @@ sont retenues telles quelles).
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Entrées prompt à améliorer et instructions](tickets/TICKET-01-entrees-prompt-instructions.md) | — | à faire |
+| T01 | [Entrées prompt à améliorer et instructions](tickets/TICKET-01-entrees-prompt-instructions.md) | — | validé |
 | T02 | [Bouton Envoyer/Arrêter et zone de saisie](tickets/TICKET-02-ui-bouton-saisie.md) | — | à faire |
 | T03 | [Statistiques sous les messages LLM](tickets/TICKET-03-stats-messages.md) | — | à faire |
 | T04 | [Intégration runtime, docs et validation IRL](tickets/TICKET-04-integration-irl.md) | T01–T03 | à faire |

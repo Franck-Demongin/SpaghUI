@@ -100,6 +100,8 @@ async def agent_chat(request):
             model=data.get("model") or None,
             thinking=data.get("thinking"),
             prompt_profile=data.get("prompt_profile") or None,
+            source_prompt=data.get("source_prompt") if isinstance(data.get("source_prompt"), str) else "",
+            instructions=data.get("instructions") if isinstance(data.get("instructions"), str) else "",
         )
         return web.json_response(result)
     except _ERRORS as exc:
@@ -148,6 +150,8 @@ async def agent_validate(request):
         profile = str(data.get("prompt_profile") or "text")
         prompts.get_profile(profile)
         session_id = str(data.get("session_id") or "")
+        source_prompt = data.get("source_prompt") if isinstance(data.get("source_prompt"), str) else ""
+        instructions = data.get("instructions") if isinstance(data.get("instructions"), str) else ""
         text = data.get("text")
         if text is None:
             text = runtime.last_assistant(session_id)
@@ -163,7 +167,10 @@ async def agent_validate(request):
                     "ok": False, "errors": str(first_error), "repaired": False,
                 })
             try:
-                repaired = runtime.repair_prompt(session_id, profile, text, str(first_error))
+                repaired = runtime.repair_prompt(
+                    session_id, profile, text, str(first_error),
+                    source_prompt=source_prompt, instructions=instructions,
+                )
             except Exception as exc:
                 return web.json_response({
                     "ok": False, "errors": str(first_error),
