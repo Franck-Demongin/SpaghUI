@@ -19,8 +19,10 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   finale (route `/api/nex_agent/finalize`, `strict` bloquant Ideogram 4.6 /
   non bloquant sinon), reformatage LLM unique conservé en échec strict ;
   boutons **Copier** (réponse brute) et **Utiliser** par réponse assistant
-  (alignés à droite), bouton global Valider retiré. Tests pack sans GPU +
-  smoke ; runtime recopié, redémarrage SpaghUI requis.
+  (alignés à droite), bouton global Valider retiré ; modal de progression
+  pendant la préparation (spinner, message Ideogram 4.6/reformatage, chrono).
+  Tests pack sans GPU + smoke ; runtime recopié, redémarrage SpaghUI requis.
+  Validé IRL 2026-12-27.
 
 - **`nexAgent` — correctif post-PRD-008 : résolution des entrées liées** :
   une erreur de `/api/node-parameters/resolve` (ex. serveur en attente de

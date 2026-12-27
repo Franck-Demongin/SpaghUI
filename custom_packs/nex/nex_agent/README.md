@@ -150,7 +150,10 @@ catalogue console (`api.chat-completions` + tools).
   traitement) et **Utiliser** (finalise cette réponse précise, écrit `prompt`
   et ferme l'éditeur). Le bouton global Valider a été retiré ; on peut utiliser
   une réponse antérieure même après un message suivant. Boutons désactivés
-  pendant le stream et pendant une finalisation.
+  pendant le stream et pendant une finalisation. Une **modal de progression**
+  (« Préparation du prompt… ») avec spinner, message adapté (Ideogram 4.6 :
+  validation JSON + reformatage LLM éventuel) et chrono s'affiche pendant toute
+  la préparation, puis se ferme sur succès/erreur.
 - **Finalisation déterministe** (`POST /api/nex_agent/finalize`, aucun appel
   LLM de nettoyage ; `/api/nex_agent/validate` conservée) : trim, fins de
   ligne, fences/guillemets englobants, extraction du premier objet JSON pour

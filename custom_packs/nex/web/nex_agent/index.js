@@ -139,6 +139,18 @@ function ensureStyle() {
       background:#2a1717; border-top:1px solid #7f4343; color:#fca5a5;
       font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px;
       white-space:pre-wrap; overflow-wrap:anywhere; }
+    .nxa-busy-backdrop { position:fixed; inset:0; z-index:9100; background:rgba(4,8,14,.6);
+      display:none; align-items:center; justify-content:center; padding:18px; }
+    .nxa-busy-backdrop.open { display:flex; }
+    .nxa-busy { min-width:300px; max-width:min(480px,92vw); background:#192331; color:#e2e8f2;
+      border:1px solid #3c4d63; border-radius:10px; box-shadow:0 18px 48px rgba(0,0,0,.55);
+      padding:16px 18px; display:flex; gap:12px; align-items:flex-start; }
+    .nxa-spinner { width:22px; height:22px; border:2px solid #3c4d63; border-top-color:var(--accent,#84efd5);
+      border-radius:50%; animation:nxa-spin .8s linear infinite; flex:0 0 auto; margin-top:1px; }
+    @keyframes nxa-spin { to { transform:rotate(360deg); } }
+    .nxa-busy-title { font-weight:600; font-size:13px; margin-bottom:4px; }
+    .nxa-busy-msg { font-size:12px; color:#b9c7d6; line-height:1.4; }
+    .nxa-busy-elapsed { font-size:10px; color:#7f90a3; margin-top:5px; }
   `;
   document.head.appendChild(style);
 }
@@ -189,7 +201,7 @@ function getState(nodeId, context) {
       modal: null, isOpen: false, mini: null,
       providers: null, sessions: [], session: null, turn: null,
       polling: null, watcher: null, watchBusy: false, baseline: null,
-      starting: false, validating: false,
+      starting: false, validating: false, busyTimer: null,
       inputValues: { source_prompt: "", instructions: "" },
       linked: { source_prompt: false, instructions: false },
     };
@@ -244,6 +256,7 @@ function autoRelease(state, keepalive = false) {
 
 function cleanupState(state) {
   stopWatcher(state);
+  if (state.busyTimer) { clearInterval(state.busyTimer); state.busyTimer = null; }
   if (state.polling) { clearTimeout(state.polling); state.polling = null; }
   if (state.isOpen) autoRelease(state);
   if (state.modal?.backdrop) state.modal.backdrop.remove();
@@ -297,6 +310,7 @@ async function pollRunRequirement(state) {
 function closeModal(state) {
   if (!state) return;
   const wasOpen = state.isOpen;
+  hideBusy(state);
   state.isOpen = false;
   if (state.modal?.backdrop) state.modal.backdrop.style.display = "none";
   if (wasOpen) autoRelease(state);
@@ -338,6 +352,28 @@ function setValidationErrors(state, text) {
   }
   els.errors.textContent = text;
   els.errors.hidden = false;
+}
+
+function showBusy(state, profile) {
+  const els = modalEls(state);
+  if (!els || !els.busyBackdrop) return;
+  els.busyTitle.textContent = "Préparation du prompt…";
+  els.busyMsg.textContent = profile === "ideogram46_json"
+    ? "Nettoyage de la réponse, validation du JSON Ideogram 4.6 et reformatage LLM éventuel. Cela peut prendre plusieurs secondes."
+    : "Nettoyage déterministe, validation du format et reformatage LLM éventuel si nécessaire.";
+  const started = Date.now();
+  els.busyElapsed.textContent = "0.0 s";
+  els.busyBackdrop.classList.add("open");
+  if (state.busyTimer) clearInterval(state.busyTimer);
+  state.busyTimer = setInterval(() => {
+    if (els.busyElapsed) els.busyElapsed.textContent = `${((Date.now() - started) / 1000).toFixed(1)} s`;
+  }, 100);
+}
+
+function hideBusy(state) {
+  if (state.busyTimer) { clearInterval(state.busyTimer); state.busyTimer = null; }
+  const els = state.modal?.els;
+  if (els?.busyBackdrop) els.busyBackdrop.classList.remove("open");
 }
 
 function syncControls(state) {
@@ -776,6 +812,7 @@ async function stopTurn(state) {
 }
 
 async function validatePrompt(state, content) {
+  if (state.validating) return;
   const els = modalEls(state);
   const text = typeof content === "string" ? content : "";
   if (!text || !text.trim()) { setModalStatus(state, "Aucune réponse assistant à valider.", true); return; }
@@ -794,6 +831,7 @@ async function validatePrompt(state, content) {
   state.validating = true;
   syncControls(state);
   setValidationErrors(state, "");
+  showBusy(state, profile);
   setModalStatus(state, profile === "ideogram46_json"
     ? "Validation puis reformatage LLM éventuel…" : "Validation…");
   try {
@@ -827,6 +865,7 @@ async function validatePrompt(state, content) {
     setValidationErrors(state, error.message || String(error));
     setModalStatus(state, error.message || String(error), true);
   } finally {
+    hideBusy(state);
     state.validating = false;
     syncControls(state);
   }
@@ -938,6 +977,16 @@ function createModal(state) {
         </div>
       </div>
       <div class="nxa-status nxa-status" role="status"></div>
+    </div>
+    <div class="nxa-busy-backdrop" aria-live="assertive" aria-busy="true">
+      <div class="nxa-busy" role="alertdialog" aria-modal="true" aria-label="Préparation du prompt">
+        <div class="nxa-spinner" aria-hidden="true"></div>
+        <div>
+          <div class="nxa-busy-title nxa-busy-title"></div>
+          <div class="nxa-busy-msg"></div>
+          <div class="nxa-busy-elapsed"></div>
+        </div>
+      </div>
     </div>`;
   document.body.appendChild(backdrop);
   for (const type of ["pointerdown", "mousedown", "wheel", "dblclick", "contextmenu", "keydown"]) {
@@ -962,6 +1011,10 @@ function createModal(state) {
     iconStop: backdrop.querySelector(".nxa-icon-stop"),
     errors: backdrop.querySelector(".nxa-validation-errors"),
     status: backdrop.querySelector(".nxa-status"),
+    busyBackdrop: backdrop.querySelector(".nxa-busy-backdrop"),
+    busyTitle: backdrop.querySelector(".nxa-busy-title"),
+    busyMsg: backdrop.querySelector(".nxa-busy-msg"),
+    busyElapsed: backdrop.querySelector(".nxa-busy-elapsed"),
     sessions: backdrop.querySelector(".nxa-sessions"),
     newBtn: backdrop.querySelector(".nxa-new"),
     deleteBtn: backdrop.querySelector(".nxa-delete-session"),

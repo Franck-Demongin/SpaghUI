@@ -2,7 +2,7 @@
 
 - Référence : PRD-009
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours
+- État : terminé
 - Date d'ouverture : 2026-12-27
 - Validé par l'utilisateur le : 2026-12-27
 - Branche : aucune PR — implémentation locale directe sur `main` (précédent
@@ -308,18 +308,20 @@ l'historique de session. Il n'y a **pas** de prompt de nettoyage LLM.
 ### Vérification finale du PRD
 
 - [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2026-12-27).
-- [ ] Tous les tickets validés (gate au vert, commit référencé).
-- [ ] Critères observables : prompts 100 % externalisés + overrides effectifs ;
+- [x] Tous les tickets validés (gate au vert, commit référencé).
+- [x] Critères observables : prompts 100 % externalisés + overrides effectifs ;
       socle agent toujours fourni + hiérarchie appliquée/testée ; sorties
       structurées déclarées avec schéma/validateur ; nettoyage final validé ;
       Copier/Utiliser par réponse sur réponses antérieures et sessions
       rechargées ; bouton global retiré ; tests pack/cœur/JS verts ;
       compatibilité workflows/sessions existants.
-- [ ] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`, READMEs, PRD).
-- [ ] Validation IRL utilisateur.
+- [x] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`, READMEs, PRD).
+- [x] Validation IRL utilisateur (2026-12-27).
 
 ## 8. Validation et clôture
 
-Validé le 2026-12-27 — T01–T04 livrés et validés ; T05 intégration technique
-faite (runtime copié, docs, gates, smoke headless) — **validation IRL
-utilisateur en attente** avant clôture.
+Validé et terminé le 2026-12-27 : T01–T05 livrés (prompts externalisés,
+manifestes/overrides, hiérarchie, finalisation `jsonschema` déterministe,
+boutons Copier/Utiliser par réponse, modal de progression), runtime copié,
+gates vertes (121 tests pack, 168 tests cœur, JS OK, `check_install` CUDA OK),
+smoke headless OK, validation IRL utilisateur confirmée.

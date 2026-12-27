@@ -1,7 +1,7 @@
 # TICKET-05 — Intégration runtime, documentation et validation IRL
 
 - PRD : PRD-009-nex-agent-prompts-cleanup
-- Statut : en cours
+- Statut : validé
 - Dépend de : TICKET-01, TICKET-02, TICKET-03, TICKET-04
 - Dernière maj : 2026-12-27
 
@@ -41,11 +41,11 @@ prompts.
 
 ## Critères d'acceptation
 
-- [ ] PRD validé et tickets vérifiés (date).
-- [ ] Runtime copié ; prompts par défaut/overrides opérationnels.
-- [ ] Smoke/IRL : boutons par réponse, réponse antérieure, Copier, nettoyage ;
+- [x] PRD validé et tickets vérifiés (date).
+- [x] Runtime copié ; prompts par défaut/overrides opérationnels.
+- [x] Smoke/IRL : boutons par réponse, réponse antérieure, Copier, nettoyage ;
       non-régression chat/Stop/Valider/sessions.
-- [ ] Gates vertes ; documentation à jour ; validation utilisateur ; commit
+- [x] Gates vertes ; documentation à jour ; validation utilisateur ; commit
       `[PRD-009/TICKET-05]` ; clôture PRD.
 
 ## Notes / décisions
@@ -55,4 +55,7 @@ redémarré sur 8189, docs README/CHANGELOG/STATUS mises à jour, gates vertes
 (121 tests pack, 168 tests cœur, JS OK, `check_install.py --mode cuda
 --require-cuda` OK), smoke headless OK (boutons par réponse, Copier brut,
 Utiliser une réponse antérieure, bouton global absent, finalize déterministe).
-Reste la validation IRL utilisateur avant clôture T05/PRD-009.
+Validation IRL utilisateur confirmée le 2026-12-27 (« fonctionne très bien ») ;
+ajout post-IRL d'une modal de progression pendant la préparation (spinner,
+message Ideogram 4.6/reformatage, chrono synchronisé), smoke headless OK.
+T05/PRD-009 clôturés.
