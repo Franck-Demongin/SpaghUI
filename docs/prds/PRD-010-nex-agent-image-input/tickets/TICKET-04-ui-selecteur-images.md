@@ -1,7 +1,7 @@
 # TICKET-04 — Sélecteur et pièces jointes dans l'éditeur
 
 - PRD : PRD-010-nex-agent-image-input
-- Statut : à faire
+- Statut : validé
 - Dépend de : TICKET-03
 - Dernière maj : 2026-12-27
 
@@ -58,4 +58,4 @@ Hors périmètre : capture automatique de rendu, port nœud, refonte de la modal
 
 ## Notes / décisions
 
-À remplir à l'exécution.
+Implémenté : bouton « + Ajouter une image » et barre de vignettes sous le textarea (colonne gauche), input fichier navigateur/OS PNG/JPEG/WebP + drag-drop, upload `/api/assets`, limite 4, retrait, vignettes dans les messages utilisateur, envoi `attachments`, badge vision + avertissement bloquant/envoi bloqué si modèle non vision ou historique avec images, JS check OK, test statique `test_nex_agent_ui_images.py`.

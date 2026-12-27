@@ -122,9 +122,29 @@ function ensureStyle() {
       background:#141c27; color:#b9c7d6; cursor:pointer; font-size:10px; line-height:1.3; }
     .nxa-msg-btn:hover { border-color:var(--accent,#84efd5); color:#e2e8f2; }
     .nxa-msg-btn:disabled { opacity:.4; cursor:default; }
+    .nxa-msg-attachments { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; }
+    .nxa-msg-attachments a { display:block; line-height:0; }
+    .nxa-msg-attachments img { width:52px; height:52px; object-fit:cover; border-radius:4px;
+      border:1px solid #3c4d63; background:#0f1620; }
+    .nxa-vision-warning { margin:0; padding:6px 12px; background:#332516; border-top:1px solid #7a5a2e;
+      border-bottom:1px solid #7a5a2e; color:#f2c879; font-size:11px; line-height:1.35; }
+    .nxa-vision-warning[hidden] { display:none; }
+    .nxa-attachments { display:flex; flex-wrap:wrap; align-items:center; gap:6px; min-height:26px; }
+    .nxa-attachment { display:inline-flex; align-items:center; gap:4px; padding:2px 4px 2px 2px;
+      border:1px solid #3c4d63; border-radius:5px; background:#0f1620; color:#b9c7d6;
+      font-size:10px; max-width:170px; }
+    .nxa-attachment img { width:24px; height:24px; object-fit:cover; border-radius:3px; flex:0 0 auto; }
+    .nxa-attachment-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .nxa-attachment-remove { border:0; background:transparent; color:#fca5a5; cursor:pointer;
+      font-size:12px; line-height:1; padding:0 2px; }
+    .nxa-attachment-remove:disabled { opacity:.4; cursor:default; }
+    .nxa-add-image { font-size:11px; padding:2px 7px; }
+    .nxa-file-input { display:none; }
+    .nxa-compose.dragover { outline:2px dashed var(--accent,#84efd5); outline-offset:-4px; }
     .nxa-compose { display:flex; gap:8px; padding:10px 12px; border-top:1px solid #2a3849; background:#192331;
       align-items:flex-end; }
-    .nxa-compose textarea { flex:1; box-sizing:border-box; line-height:18px; font-size:13px;
+    .nxa-compose-main { flex:1; min-width:0; display:grid; gap:6px; }
+    .nxa-compose textarea { width:100%; box-sizing:border-box; line-height:18px; font-size:13px;
       font-family:inherit; min-height:calc(3 * 18px + 18px); max-height:calc(10 * 18px + 18px);
       overflow-y:hidden; resize:none; background:#0f1620;
       color:#e2e8f2; border:1px solid #3c4d63; border-radius:5px; padding:7px 8px; }
@@ -202,6 +222,7 @@ function getState(nodeId, context) {
       providers: null, sessions: [], session: null, turn: null,
       polling: null, watcher: null, watchBusy: false, baseline: null,
       starting: false, validating: false, busyTimer: null,
+      attachments: [], uploading: false, visionBlocked: false,
       inputValues: { source_prompt: "", instructions: "" },
       linked: { source_prompt: false, instructions: false },
     };
@@ -327,6 +348,7 @@ function openModal(state, { fromRun = false } = {}) {
   updateWatcher(state);
   syncControls(state);
   syncInputFields(state);
+  renderAttachments(state);
   refreshModal(state);
   if (fromRun) {
     setModalStatus(state, "Le workflow a besoin d'un prompt validé : chattez puis cliquez Valider.", true);
@@ -376,21 +398,56 @@ function hideBusy(state) {
   if (els?.busyBackdrop) els.busyBackdrop.classList.remove("open");
 }
 
+function modelSupportsVision(state) {
+  const model = modelEntry(state);
+  if (!state.providers) return true;
+  return Boolean(model?.capabilities?.vision);
+}
+
+function sessionHasImages(state) {
+  return (state.session?.messages || []).some(message =>
+    message && message.role === "user" && Array.isArray(message.attachments) && message.attachments.length);
+}
+
 function syncControls(state) {
   const els = state.modal?.els;
   if (!els) return;
   const turnBusy = Boolean(state.turn && (state.turn.status === "running" || state.turn.status === "stopping"));
   const stopping = state.turn?.status === "stopping";
-  const busy = Boolean(turnBusy || state.starting || state.validating);
+  const busy = Boolean(turnBusy || state.starting || state.validating || state.uploading);
+  const vision = modelSupportsVision(state);
+  const hasImages = state.attachments.length > 0 || sessionHasImages(state);
+  const blocked = !vision && hasImages;
+  state.visionBlocked = blocked;
   els.action.dataset.state = turnBusy ? "stop" : "send";
-  els.action.disabled = Boolean(state.starting || state.validating || stopping);
-  els.action.title = turnBusy ? "Arrêter la génération" : "Envoyer (Ctrl+Entrée)";
+  els.action.disabled = Boolean(state.starting || state.validating || stopping || state.uploading || blocked);
+  els.action.title = blocked ? "Modèle sans vision : images non prises en charge"
+    : (turnBusy ? "Arrêter la génération" : "Envoyer (Ctrl+Entrée)");
   els.action.setAttribute("aria-label", turnBusy ? "Arrêter" : "Envoyer");
   els.iconSend.toggleAttribute("hidden", turnBusy);
   els.iconStop.toggleAttribute("hidden", !turnBusy);
   els.panel.querySelectorAll(".nxa-msg-btn").forEach(button => {
     button.disabled = busy;
   });
+  const addDisabled = Boolean(busy || !vision || state.attachments.length >= 4);
+  if (els.addImage) els.addImage.disabled = addDisabled;
+  if (els.fileInput) els.fileInput.disabled = addDisabled;
+  if (els.attachmentList) {
+    els.attachmentList.querySelectorAll(".nxa-attachment-remove").forEach(button => {
+      button.disabled = busy;
+    });
+  }
+  if (els.visionWarning) {
+    if (!vision) {
+      els.visionWarning.hidden = false;
+      els.visionWarning.textContent = blocked
+        ? "Ce modèle ne prend pas en charge les images (vision) : choisissez un modèle vision ou retirez les images."
+        : "Ce modèle ne prend pas en charge les images (vision) : l'ajout d'image est désactivé.";
+    } else {
+      els.visionWarning.hidden = true;
+      els.visionWarning.textContent = "";
+    }
+  }
 }
 
 async function resolveInputs(state) {
@@ -451,6 +508,86 @@ function bindInputField(state, field, key) {
     clearTimeout(timer);
     timer = setTimeout(() => setParams(state, { [key]: field.value }), 250);
   });
+}
+
+function renderAttachments(state) {
+  const els = state.modal?.els;
+  if (!els?.attachmentList) return;
+  els.attachmentList.innerHTML = "";
+  for (const [index, item] of state.attachments.entries()) {
+    const chip = document.createElement("span");
+    chip.className = "nxa-attachment";
+    const img = document.createElement("img");
+    img.src = `/api/assets/${encodeURIComponent(item.asset)}/preview`;
+    img.alt = item.label || "Image jointe";
+    const name = document.createElement("span");
+    name.className = "nxa-attachment-name";
+    name.textContent = item.label || "Image";
+    name.title = item.label || item.asset;
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "nxa-attachment-remove";
+    remove.textContent = "×";
+    remove.title = "Retirer l'image";
+    remove.setAttribute("aria-label", `Retirer ${item.label || "l'image"}`);
+    remove.addEventListener("click", () => {
+      if (state.uploading || state.validating) return;
+      state.attachments.splice(index, 1);
+      renderAttachments(state);
+      syncControls(state);
+    });
+    chip.append(img, name, remove);
+    els.attachmentList.appendChild(chip);
+  }
+  if (els.attachmentsCount) {
+    els.attachmentsCount.textContent = state.attachments.length ? `${state.attachments.length}/4` : "";
+  }
+}
+
+async function uploadFiles(state, files) {
+  if (state.uploading) return;
+  const list = Array.from(files || []);
+  if (!list.length) return;
+  if (!modelSupportsVision(state)) {
+    setModalStatus(state, "Ce modèle ne prend pas en charge les images (vision).", true);
+    return;
+  }
+  const remaining = 4 - state.attachments.length;
+  if (remaining <= 0) {
+    setModalStatus(state, "Maximum 4 images par message.", true);
+    return;
+  }
+  if (list.length > remaining) {
+    setModalStatus(state, `Maximum 4 images par message (${remaining} place(s) restante(s)).`, true);
+    return;
+  }
+  state.uploading = true;
+  syncControls(state);
+  let imported = 0;
+  try {
+    for (const file of list) {
+      setModalStatus(state, `Import de ${file.name || "l'image"}…`);
+      const data = await fetchJSON("/api/assets", {
+        method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: file,
+      });
+      if (!data.asset) throw new Error("Import failed.");
+      state.attachments.push({
+        asset: data.asset, label: file.name || "image",
+        width: data.width || 0, height: data.height || 0,
+      });
+      imported += 1;
+      renderAttachments(state);
+      syncControls(state);
+    }
+    if (imported) setModalStatus(state, `${imported} image(s) ajoutée(s).`);
+  } catch (error) {
+    setModalStatus(state, error.message || String(error), true);
+  } finally {
+    state.uploading = false;
+    const els = modalEls(state);
+    if (els?.fileInput) els.fileInput.value = "";
+    syncControls(state);
+  }
 }
 
 function providerEntry(state) {
@@ -620,6 +757,24 @@ function renderMessages(state) {
     div.className = `nxa-msg ${message.role === "user" ? "user" : "assistant"}`;
     if (message.role !== "user") appendReasoning(div, message.reasoning || "");
     div.appendChild(document.createTextNode(message.content || ""));
+    if (message.role === "user" && Array.isArray(message.attachments) && message.attachments.length) {
+      const attachments = document.createElement("div");
+      attachments.className = "nxa-msg-attachments";
+      for (const item of message.attachments) {
+        if (!item?.asset) continue;
+        const link = document.createElement("a");
+        link.href = `/api/assets/${encodeURIComponent(item.asset)}/image`;
+        link.target = "_blank";
+        link.rel = "noopener";
+        const img = document.createElement("img");
+        img.src = `/api/assets/${encodeURIComponent(item.asset)}/preview`;
+        img.alt = item.label || "Image jointe";
+        img.title = item.label || item.asset;
+        link.appendChild(img);
+        attachments.appendChild(link);
+      }
+      div.appendChild(attachments);
+    }
     if (message.role !== "user" && message.stats) {
       const stats = document.createElement("div");
       stats.className = "nxa-stats";
@@ -689,6 +844,7 @@ async function loadSession(state, id) {
     }
     fillModels(state);
     renderMessages(state);
+    syncControls(state);
   } catch (error) {
     setModalStatus(state, error.message || String(error), true);
   }
@@ -710,6 +866,7 @@ async function refreshModal(state) {
     else renderMessages(state);
     if (inputError) setModalStatus(state, `Entrées liées non résolues : ${inputError}`, true);
     else setModalStatus(state, `Settings: ${providers.settings_path || ""}`);
+    syncControls(state);
   } catch (error) {
     setModalStatus(state, error.message || String(error), true);
   }
@@ -761,8 +918,14 @@ async function sendMessage(state) {
     setModalStatus(state, `Entrées liées non résolues : ${state.inputError}`, true);
     return;
   }
+  syncControls(state);
+  if (state.visionBlocked) {
+    setModalStatus(state, "Ce modèle ne prend pas en charge les images (vision) : choisissez un modèle vision ou retirez les images.", true);
+    return;
+  }
   const sourcePrompt = state.inputValues?.source_prompt ?? state.params.source_prompt ?? "";
   const instructions = state.inputValues?.instructions ?? state.params.instructions ?? "";
+  const attachmentPayload = state.attachments.map(item => ({ asset: item.asset, label: item.label || "" }));
   setParams(state, { provider, model, thinking, prompt_profile: profile });
   state.starting = true;
   syncControls(state);
@@ -773,12 +936,16 @@ async function sendMessage(state) {
       session_id: state.params.session_id || null,
       provider, model, thinking: thinking || null, prompt_profile: profile,
       source_prompt: sourcePrompt, instructions, message: text,
+      attachments: attachmentPayload,
     });
     if (started.session_id && started.session_id !== state.params.session_id) {
       setParams(state, { session_id: started.session_id });
     }
     els.input.value = "";
     autoGrowInput(state);
+    const optimisticAttachments = state.attachments.map(item => ({ ...item }));
+    state.attachments = [];
+    renderAttachments(state);
     state.starting = false;
     state.turn = {
       turn_id: started.turn_id, session_id: started.session_id,
@@ -786,8 +953,11 @@ async function sendMessage(state) {
     };
     syncControls(state);
     state.session = state.session || { id: started.session_id, messages: [] };
-    state.session.messages = (state.session.messages || []).concat([{ role: "user", content: text }]);
+    state.session.messages = (state.session.messages || []).concat([
+      { role: "user", content: text, attachments: optimisticAttachments },
+    ]);
     renderMessages(state);
+    syncControls(state);
     if (state.polling) { clearTimeout(state.polling); state.polling = null; }
     state.polling = setTimeout(() => pollTurn(state), 120);
   } catch (error) {
@@ -966,10 +1136,19 @@ function createModal(state) {
         </div>
       </details>
       <div class="nxa-badges nxa-badges"></div>
+      <div class="nxa-vision-warning" hidden role="alert"></div>
       <div class="nxa-msgs nxa-msgs"></div>
       <pre class="nxa-validation-errors" hidden></pre>
       <div class="nxa-compose">
-        <textarea class="nxa-input" rows="3" placeholder="Ask nexAgent… (Ctrl+Enter to send)"></textarea>
+        <div class="nxa-compose-main">
+          <textarea class="nxa-input" rows="3" placeholder="Ask nexAgent… (Ctrl+Enter to send)"></textarea>
+          <div class="nxa-attachments">
+            <button type="button" class="nxa-btn nxa-add-image" title="Ajouter une image (PNG, JPEG, WebP)">+ Ajouter une image</button>
+            <input type="file" class="nxa-file-input" accept="image/png,image/jpeg,image/webp" multiple>
+            <span class="nxa-muted nxa-attachments-count"></span>
+            <div class="nxa-attachment-list" style="display:contents"></div>
+          </div>
+        </div>
         <div class="nxa-row">
           <button type="button" class="nxa-btn primary nxa-action" title="Envoyer (Ctrl+Entrée)" aria-label="Envoyer">
             <svg class="nxa-icon nxa-icon-send" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 20.4 22 12 3.4 3.6 3.4 10.2 16 12 3.4 13.8Z" fill="currentColor"/></svg>
@@ -1005,6 +1184,12 @@ function createModal(state) {
     instructionsLinked: backdrop.querySelector(".nxa-instructions-linked"),
     inputsCount: backdrop.querySelector(".nxa-inputs-count"),
     badges: backdrop.querySelector(".nxa-badges"),
+    visionWarning: backdrop.querySelector(".nxa-vision-warning"),
+    compose: backdrop.querySelector(".nxa-compose"),
+    attachmentList: backdrop.querySelector(".nxa-attachment-list"),
+    attachmentsCount: backdrop.querySelector(".nxa-attachments-count"),
+    addImage: backdrop.querySelector(".nxa-add-image"),
+    fileInput: backdrop.querySelector(".nxa-file-input"),
     msgs: backdrop.querySelector(".nxa-msgs"),
     input: backdrop.querySelector(".nxa-input"),
     action: backdrop.querySelector(".nxa-action"),
@@ -1027,11 +1212,13 @@ function createModal(state) {
   els.provider.addEventListener("change", () => {
     setParams(state, { provider: els.provider.value, model: "" });
     fillModels(state);
+    syncControls(state);
   });
   els.model.addEventListener("change", () => {
     setParams(state, { model: els.model.value });
     fillThinking(state);
     renderBadges(state);
+    syncControls(state);
   });
   els.thinking.addEventListener("change", () => setParams(state, { thinking: els.thinking.value }));
   els.profile.addEventListener("change", () => setParams(state, { prompt_profile: els.profile.value }));
@@ -1051,12 +1238,42 @@ function createModal(state) {
     if (turnBusy) stopTurn(state);
     else sendMessage(state);
   });
+  els.addImage.addEventListener("click", () => {
+    if (els.addImage.disabled) return;
+    els.fileInput.click();
+  });
+  els.fileInput.addEventListener("change", () => {
+    uploadFiles(state, els.fileInput.files);
+  });
+  for (const type of ["dragenter", "dragover"]) {
+    els.compose.addEventListener(type, event => {
+      if (!event.dataTransfer?.types.includes("Files")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (type === "dragover") event.dataTransfer.dropEffect = "copy";
+      els.compose.classList.add("dragover");
+    });
+  }
+  els.compose.addEventListener("dragleave", event => {
+    if (!event.dataTransfer?.types.includes("Files")) return;
+    event.stopPropagation();
+    if (!els.compose.contains(event.relatedTarget)) els.compose.classList.remove("dragover");
+  });
+  els.compose.addEventListener("drop", event => {
+    if (!event.dataTransfer?.types.includes("Files")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    els.compose.classList.remove("dragover");
+    uploadFiles(state, event.dataTransfer.files);
+  });
   els.newBtn.addEventListener("click", () => newSession(state));
   els.deleteBtn.addEventListener("click", () => deleteSession(state));
   els.refreshBtn.addEventListener("click", () => refreshModal(state));
   els.releaseBtn.addEventListener("click", () => releaseLocal(state));
   els.closeBtn.addEventListener("click", () => closeModal(state));
   backdrop.addEventListener("mousedown", event => { if (event.target === backdrop) closeModal(state); });
+  backdrop.addEventListener("dragover", event => { if (event.dataTransfer?.types.includes("Files")) event.preventDefault(); });
+  backdrop.addEventListener("drop", event => { if (event.dataTransfer?.types.includes("Files")) event.preventDefault(); });
   els.input.addEventListener("input", () => autoGrowInput(state));
   autoGrowInput(state);
   els.input.addEventListener("keydown", event => {

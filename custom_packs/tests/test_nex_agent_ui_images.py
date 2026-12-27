@@ -1,0 +1,37 @@
+"""PRD-010 T04 static UI checks for the editor image selector."""
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+for entry in (ROOT, ROOT / "spaghui_app"):
+    if str(entry) not in sys.path:
+        sys.path.insert(0, str(entry))
+
+JS = ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "index.js"
+
+
+class ImageSelectorStaticTests(unittest.TestCase):
+    def test_browser_file_input_under_compose_and_no_tkinter_picker(self):
+        source = JS.read_text(encoding="utf-8")
+        self.assertIn('type="file"', source)
+        self.assertIn('class="nxa-file-input"', source)
+        self.assertIn('accept="image/png,image/jpeg,image/webp"', source)
+        self.assertIn("Ajouter une image", source)
+        self.assertIn("nxa-compose-main", source)
+        self.assertNotIn("/api/assets/pick", source)
+        self.assertIn('postJSON("/api/nex_agent/chat"', source)
+        self.assertIn("attachments: attachmentPayload", source)
+        self.assertIn("Maximum 4 images par message", source)
+
+    def test_vision_blocking_and_history_thumbnails(self):
+        source = JS.read_text(encoding="utf-8")
+        self.assertIn("modelSupportsVision", source)
+        self.assertIn("visionWarning", source)
+        self.assertIn("ne prend pas en charge les images (vision)", source)
+        self.assertIn("nxa-msg-attachments", source)
+        self.assertIn('"/api/assets"', source)
+
+
+if __name__ == "__main__":
+    unittest.main()
