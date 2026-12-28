@@ -7,6 +7,16 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexLoader` — charger le dernier rendu du workflow (PRD-014)** : module
+  partagé `custom_packs/nex/web/shared/render-source.js` (détection
+  `currentRender(context)` PRD-011 + fetch/validation/upload `/api/assets`)
+  utilisé par `nexAgent` (sans changement de comportement) et `nexLoader` ;
+  bouton « Dernier rendu » dans le panneau de `nexLoader` (désactivé avec titre
+  sans rendu, actif sinon, poll 700 ms nettoyé au dispose, déduplication « déjà
+  chargé ») qui importe le rendu comme asset et met `source`/`label =
+  "rendu.png"` ; réutilisable MaskPro/KSampler/MCP. Tests statiques + test Node
+  du module partagé ; runtime recopié, validation IRL à confirmer.
+
 - **`nexLoader` — sélecteur de fichier natif navigateur/OS (PRD-013)** : le
   clic sur l'aperçu ouvre un `<input type="file">` caché de l'extension
   (`accept="image/*"`, reset `value` pour rechoisir le même fichier) et importe

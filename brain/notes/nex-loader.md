@@ -51,6 +51,14 @@ le constat initial du blocage MCP.
   `openImageMenu` (Copy Image, Open) + **Open in MaskPro** (nœuds liés
   `out`/`out_mask`) ; le menu nœud générique reste celui du cœur ailleurs sur
   la carte. Aucune route custom.
+- **Dernier rendu du workflow** (PRD-014, 2026-12-28) : bouton « Dernier
+  rendu » dans le panneau ; la détection et l'import blob → `POST /api/assets`
+  sont partagés avec `nexAgent` via `web/shared/render-source.js`
+  (`currentRender(context)` + `uploadRenderAsset(render)`, règles PRD-011 :
+  onglet/graphe actif, `previews` image + `viewer`, viewer prioritaire, pas de
+  comparaison/audio/valeur) ; importé en asset normal `data/assets`, `source` =
+  hash, `label = "rendu.png"`, déduplication « déjà chargé », poll 700 ms
+  nettoyé au dispose. Sans nœud d'aperçu/run image : bouton désactivé.
 - `preview_provider=True` (comme `Load Image`) : requis pour que
   `/api/node-editor-inputs/resolve` évalue `nex_loader` en amont d'un MaskPro
   sans run préalable (sinon popup MaskPro refermé).

@@ -219,6 +219,8 @@ catalogue console (`api.chat-completions` + tools).
 - **Ajouter le rendu** : bouton **« + Ajouter le rendu »** adjacent à
   « + Ajouter une image » sous le champ de saisie ; actif dès qu'un résultat
   image du dernier run du workflow actif est présent dans l'éditeur
+  (détection et import partagés dans `web/shared/render-source.js` avec
+  `nexLoader`) ;
   (`activeTab.previews` image du graphe courant, priorité au nœud de
   `activeTab.viewer`, sinon dernière preview, fallback `activeTab.viewer`) ;
   désactivé sinon avec titre explicite, rafraîchi par poll léger tant que la

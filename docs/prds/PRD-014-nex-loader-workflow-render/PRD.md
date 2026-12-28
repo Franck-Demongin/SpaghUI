@@ -184,7 +184,7 @@ Faits observés :
 |---|---|---|---|
 | T01 | [Module partagé de rendu (`web/shared`) et migration `nexAgent`](tickets/TICKET-01-shared-render-source.md) | — | validé |
 | T02 | [`nexLoader` : bouton « Dernier rendu » (détection, import, poll)](tickets/TICKET-02-nex-loader-dernier-rendu.md) | T01 | validé |
-| T03 | [Documentation, brain, runtime et validation IRL](tickets/TICKET-03-docs-brain-runtime-irl.md) | T02 | à faire |
+| T03 | [Documentation, brain, runtime et validation IRL](tickets/TICKET-03-docs-brain-runtime-irl.md) | T02 | en cours (IRL à valider) |
 
 ### Vérification finale du PRD
 
