@@ -37,6 +37,7 @@ Natures : `feat` | `process` | `tech` | `docs`.
 | 2026-12-23 | PRD-002 | PoC custom node « Hello Image Info » | `docs/prds/PRD-002-hello-image-info/` (demande directe, local fork sans PR amont) |
 | 2026-12-27 | direct | Output `nexAgent` FIBO 2.0 / VGL + schéma JSON | `custom_packs/nex/nex_agent/prompts/` (demande directe) |
 | 2026-12-28 | ETUDE-002 | Sélecteur visuel des images du workflow (galerie vignettes entrées + previews) | `docs/etudes/ETUDE-002-workflow-image-gallery/` (demande directe) |
+| 2026-12-28 | PRD-015 | `nexLoader` : galerie d'images du workflow (modale, entrées + previews) | `docs/prds/PRD-015-nex-loader-image-gallery/` (issu ETUDE-002) |
 
 ## Entrées
 
