@@ -65,7 +65,34 @@ parallel = 2
 kind = "openai-chat"            # tout endpoint OpenAI Chat Completions
 base_url = "http://127.0.0.1:9000/v1"
 default_model = "my-local-model"
+
+# Serveur local externe (exemple : Basalt, OpenAI Chat Completions + /health + /props)
+[providers.basalt]
+kind = "openai-chat"
+base_url = "http://127.0.0.1:8081/v1"
+lifecycle = "external"          # SpaghUI ne lance/arrête pas le serveur
+probe_url = "http://127.0.0.1:8081/health"
+capacity_url = "http://127.0.0.1:8081/props"
+session_header = "x-session-id"
+default_model = "qwen4-stq4"
+
+[providers.basalt.capabilities]
+seed = true
+temperature = true
+vision = true
+
+[providers.basalt.capabilities.thinking]
+supported = true
+values = ["off", "low", "high", "xhigh"]
+default = "high"
+request_param = "reasoning_effort"
+response_field = "reasoning_content"
 ```
+
+Avec `lifecycle = "external"`, le serveur (ex. `basalt serve --config ...
+--port 8081`) doit être lancé séparément ; ses capacités effectives sont
+confirmées par `/health` et `/props`. Testé avec Basalt v0.11.0 (Qwen4-35B-A3B
+STQ 4.000 bpw, alias `qwen4-stq4`) : thinking, vision et tool calls OK.
 
 Clés utilisateur : `kind`, `base_url`, `api_key_env`, `default_model`,
 `default_thinking`, `max_concurrent`, `parallel`, `directory`, `command`.

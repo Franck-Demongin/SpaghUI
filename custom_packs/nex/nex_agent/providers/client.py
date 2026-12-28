@@ -69,12 +69,19 @@ def send_events(
                     accumulator.add(fragments)
                     first_token_at = first_token_at or time.perf_counter()
                     for fragment in fragments:
+                        name = fragment.get("name")
                         arguments = fragment.get("arguments")
-                        if isinstance(arguments, str) and arguments:
-                            yield StreamEvent(
-                                "tool_call", arguments,
-                                name=str(fragment.get("name") or ""),
-                            )
+                        has_name = isinstance(name, str) and bool(name)
+                        has_arguments = isinstance(arguments, str) and bool(arguments)
+                        # OpenAI-compatible servers may send the tool name in a
+                        # chunk whose arguments are empty; surface it as its own
+                        # event instead of dropping it.
+                        if not (has_name or has_arguments):
+                            continue
+                        yield StreamEvent(
+                            "tool_call", arguments if has_arguments else "",
+                            name=str(name or ""),
+                        )
                 if delta:
                     content_parts.append(delta)
                     chunks += 1

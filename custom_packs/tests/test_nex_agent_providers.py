@@ -599,6 +599,42 @@ class StreamTests(unittest.TestCase):
         self.assertGreater(session.last_stats.completion_tokens_per_s, 0)
         self.assertLessEqual(session.last_stats.generation_s, session.last_stats.total_s)
 
+    def test_openai_sse_tool_call_name_in_empty_arguments_chunk(self):
+        import json
+        factory, session = self._session("local-openai")
+        chunks = [
+            {"choices": [{"delta": {"tool_calls": [
+                {"index": 0, "id": "call_1", "type": "function",
+                 "function": {"name": "get_weather", "arguments": ""}}]}}]},
+            {"choices": [{"delta": {"tool_calls": [
+                {"index": 0, "function": {"arguments": "{\"city\":"}}]}}]},
+            {"choices": [{"delta": {"tool_calls": [
+                {"index": 0, "function": {"arguments": "\"Paris\"}"}}]}}]},
+            {"choices": [{"delta": {}, "finish_reason": "tool_calls"}],
+             "usage": {"prompt_tokens": 11, "completion_tokens": 4}},
+        ]
+        body = io.BytesIO(
+            b"".join(b"data: " + json.dumps(c).encode() + b"\n\n" for c in chunks)
+            + b"data: [DONE]\n\n"
+        )
+
+        @contextmanager
+        def fake_post_stream(url, payload, **kwargs):
+            yield body
+
+        with mock.patch.object(P.client, "post_stream", fake_post_stream):
+            events = list(factory.stream_fn("local-openai")(session, "Go"))
+        tool_events = [e for e in events if e.phase == "tool_call"]
+        self.assertEqual(
+            [(e.name, e.text) for e in tool_events],
+            [("get_weather", ""), ("", '{"city":'), ("", '"Paris"}')],
+        )
+        self.assertEqual(session.last_tool_calls, [{
+            "id": "call_1", "type": "function",
+            "function": {"name": "get_weather", "arguments": '{"city":"Paris"}'},
+        }])
+        self.assertEqual(session.last_finish_reason, "tool_calls")
+
     def test_openai_sse_without_usage_estimates_completion(self):
         import json
         factory, session = self._session("local-openai")

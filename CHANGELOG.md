@@ -7,6 +7,15 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` — provider `basalt` (serveur local externe)** : exemple et
+  documentation `openai-chat` avec `lifecycle = "external"` (probe `/health`,
+  capacités `/props`, `reasoning_effort`/`reasoning_content`, vision, seed,
+  température) dans `custom_packs/nex/nex_agent/README.md` et
+  `settings.example.toml`. Config locale `data/nex_agent/settings.toml`
+  (ignorée) validée avec Basalt v0.11.0 et Qwen4-35B-A3B STQ 4.000 bpw
+  (`qwen4-stq4`) : chat, thinking, vision et tool calls testés ; serveur arrêté
+  et fichiers temporaires nettoyés.
+
 - **`nexAgent` — bouton « Ajouter le rendu » (PRD-011)** : bouton adjacent à
   « Ajouter une image » sous le champ de saisie, actif quand un résultat image
   du dernier run du workflow actif est présent dans l'éditeur (previews du
@@ -146,6 +155,15 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 - **Modèles partagés ComfyUI** : racine `~/Applications/ComfyUI/models` +
   override `BiRefNet` → `background_removal` via `data/model_paths.json`
   (sans copie de poids), documenté dans le brain.
+
+### Fixed
+
+- **`nexAgent` — nom des tool calls en streaming OpenAI-compatible** :
+  `providers/client.py` émet désormais un événement `tool_call` quand un chunk
+  porte le nom de l'outil avec des `arguments` vides (comportement standard
+  OpenAI/Basalt) au lieu de le perdre ; `last_tool_calls` reste l'assemblage
+  complet. Test de non-régression sans réseau dans
+  `custom_packs/tests/test_nex_agent_providers.py`.
 
 ### Removed
 

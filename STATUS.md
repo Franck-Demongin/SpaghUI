@@ -2,7 +2,7 @@
 
 > **Point de reprise unique du projet** (C-005) : état courant + prochaine action.
 > Protocole : `AGENTS.md`, `docs/PROCESS.md`. Conventions : `CONVENTIONS.md`.
-> Vivier d'idées : `BACKLOG.md`. Dernière mise à jour : 2026-12-27.
+> Vivier d'idées : `BACKLOG.md`. Dernière mise à jour : 2026-12-28.
 >
 > **Règle de minceur** : ≤ ~150 lignes, pas d'historique (→ `git log`,
 > `CHANGELOG.md`, dossiers PRD/études, `brain/`).
@@ -25,10 +25,16 @@
   drop-in + Krea 2 FP8 scaled + matmul FP8 natif) ; source `custom_packs/nex/` (un sous-dossier
   par nœud), doc `custom_packs/README.md` + READMEs, runtime
   `data/custom_nodes/nex/` activé dans `data/custom_nodes_manager.json`.
-- **Gates** : `unittest` cœur 168/168 ; `custom_packs/tests` 102/102 ;
+- **Moteur externe Basalt** : `~/Dev/Basalt/` (v0.11.0, pack
+  Qwen4-35B-A3B STQ 4.000 bpw, `configs/qwen4-stq40.json`, port 8081) ; provider
+  `basalt` (`openai-chat`/`external`) dans `data/nex_agent/settings.toml`
+  (ignoré), smoke-tests chat/thinking/vision/tool calls OK, serveur arrêté.
+  Exemple documenté : `custom_packs/nex/nex_agent/README.md` +
+  `settings.example.toml`.
+- **Gates** : `unittest` cœur 168/168 ; `custom_packs/tests` 148/148 ;
   `check_install.py --mode cuda --require-cuda` OK (CUDA 13.2, RTX 5080
   Laptop, kernel INT8 ConvRot OK, 370 types hors pack custom) ; lint brain
-  9 notes, 0 erreur. `tesseract` absent du PATH (OCR indisponible, non
+  12 notes, 0 erreur. `tesseract` absent du PATH (OCR indisponible, non
   bloquant).
 - **Workflow PR amont** : `brain/notes/procedure-pr-amont.md` + skill
   `upstream-pr` (`pr_workflow.py status|start|check|sync-main|cleanup`).
