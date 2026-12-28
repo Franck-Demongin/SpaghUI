@@ -154,6 +154,11 @@ function ensureStyle() {
     .nxa-action .nxa-icon[hidden] { display:none; }
     .nxa-status { padding:4px 12px; font-size:11px; color:#93a4b8; background:#141c27; min-height:16px; }
     .nxa-status.error { color:#fca5a5; }
+    .nxa-status.busy { color:#b9c7d6; }
+    .nxa-status.busy::before { content:""; display:inline-block; width:10px; height:10px;
+      margin-right:6px; vertical-align:-1px; border:1.5px solid #3c4d63;
+      border-top-color:var(--accent,#84efd5); border-radius:50%;
+      animation:nxa-spin .8s linear infinite; }
     .nxa-row { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
     .nxa-sessions { max-width:200px; }
     .nxa-validation-errors { margin:0; padding:8px 12px; max-height:180px; overflow:auto;
@@ -363,10 +368,37 @@ function modalEls(state) {
   return state.modal.els;
 }
 
-function setModalStatus(state, text, error = false) {
+function setModalStatus(state, text, error = false, busy = false) {
   const els = modalEls(state);
-  els.status.textContent = text || "";
+  const next = text || "";
+  if (els.status.textContent !== next) els.status.textContent = next;
   els.status.classList.toggle("error", Boolean(error));
+  els.status.classList.toggle("busy", Boolean(busy));
+  els.status.toggleAttribute("aria-busy", Boolean(busy));
+  if (!busy) delete els.status.dataset.busyText;
+}
+
+function isLocalModel(state) {
+  const model = modelEntry(state);
+  const provider = providerEntry(state);
+  if (!state.providers) return false;
+  return Boolean(model ? model.local : provider?.local);
+}
+
+function turnStatusText(state) {
+  if (state.turn?.status === "stopping") return "Stopping…";
+  const phase = state.turn?.phase || "loading";
+  if (phase === "thinking") return "Thinking…";
+  if (phase === "generating") return "Generating…";
+  return isLocalModel(state) ? "Loading model…" : "Waiting for response…";
+}
+
+function setBusyStatus(state) {
+  const els = modalEls(state);
+  const text = turnStatusText(state);
+  if (els.status.classList.contains("busy") && els.status.dataset.busyText === text) return;
+  setModalStatus(state, text, false, true);
+  els.status.dataset.busyText = text;
 }
 
 function setValidationErrors(state, text) {
@@ -998,6 +1030,7 @@ async function pollTurn(state) {
     syncControls(state);
     renderMessages(state);
     if (busy) {
+      setBusyStatus(state);
       state.polling = setTimeout(() => pollTurn(state), 200);
       return;
     }
@@ -1046,7 +1079,7 @@ async function sendMessage(state) {
   state.starting = true;
   syncControls(state);
   setValidationErrors(state, "");
-  setModalStatus(state, "Sending…");
+  setModalStatus(state, "Sending…", false, true);
   try {
     const started = await postJSON("/api/nex_agent/chat", {
       session_id: state.params.session_id || null,
@@ -1065,7 +1098,7 @@ async function sendMessage(state) {
     state.starting = false;
     state.turn = {
       turn_id: started.turn_id, session_id: started.session_id,
-      status: "running", content: "", reasoning: "",
+      status: "running", phase: "loading", content: "", reasoning: "",
     };
     syncControls(state);
     state.session = state.session || { id: started.session_id, messages: [] };
@@ -1074,6 +1107,7 @@ async function sendMessage(state) {
     ]);
     renderMessages(state);
     syncControls(state);
+    setBusyStatus(state);
     if (state.polling) { clearTimeout(state.polling); state.polling = null; }
     state.polling = setTimeout(() => pollTurn(state), 120);
   } catch (error) {
@@ -1090,7 +1124,7 @@ async function stopTurn(state) {
   syncControls(state);
   try {
     await postJSON("/api/nex_agent/stop", { turn_id: state.turn.turn_id });
-    setModalStatus(state, "Stopping…");
+    setModalStatus(state, "Stopping…", false, true);
   } catch (error) {
     state.turn = { ...state.turn, status: previous };
     syncControls(state);

@@ -48,6 +48,19 @@ class ImageSelectorStaticTests(unittest.TestCase):
         self.assertIn("nxa-msg-attachments", source)
         self.assertIn('"/api/assets"', source)
 
+    def test_busy_status_spinner_and_phase_labels(self):
+        source = JS.read_text(encoding="utf-8")
+        self.assertIn(".nxa-status.busy::before", source)
+        self.assertIn("nxa-spin", source)
+        self.assertIn("setBusyStatus", source)
+        self.assertIn("turnStatusText", source)
+        self.assertIn("Loading model…", source)
+        self.assertIn("Waiting for response…", source)
+        self.assertIn("Thinking…", source)
+        self.assertIn("Generating…", source)
+        self.assertIn('state.turn?.phase', source)
+        self.assertIn('setModalStatus(state, text, false, true)', source)
+
 
 if __name__ == "__main__":
     unittest.main()

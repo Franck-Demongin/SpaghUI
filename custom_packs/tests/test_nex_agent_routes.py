@@ -200,6 +200,42 @@ class TurnTests(unittest.TestCase):
             ensured = rt.fake_factory.ensured
             self.assertEqual(ensured[0][0], ["ollama"])
 
+    def test_turn_phase_tracks_loading_thinking_generating(self):
+        with tempfile.TemporaryDirectory() as folder:
+            catalog = load_providers_config(_settings_file(Path(folder)))
+            first_event = threading.Event()
+            second_event = threading.Event()
+
+            def gated(session, message):
+                first_event.wait(3)
+                yield StreamEvent("reasoning", "plan")
+                second_event.wait(3)
+                yield StreamEvent("content", "ok")
+
+            rt = _make_runtime(Path(folder), fake_factory=FakeFactory(catalog, stream_factory=gated))
+            started = rt.start_turn(None, "Hi", provider="ollama")
+            turn_id = started["turn_id"]
+            state = rt.turn_state(turn_id)
+            self.assertEqual(state["status"], "running")
+            self.assertEqual(state["phase"], "loading")
+            first_event.set()
+            for _ in range(400):
+                state = rt.turn_state(turn_id)
+                if state["phase"] == "thinking":
+                    break
+                time.sleep(0.002)
+            self.assertEqual(state["phase"], "thinking")
+            self.assertEqual(state["reasoning"], "plan")
+            second_event.set()
+            for _ in range(400):
+                state = rt.turn_state(turn_id)
+                if state["status"] != "running":
+                    break
+                time.sleep(0.002)
+            self.assertEqual(state["status"], "completed")
+            self.assertEqual(state["phase"], "generating")
+            self.assertEqual(state["content"], "ok")
+
     def test_turn_error_does_not_commit(self):
         with tempfile.TemporaryDirectory() as folder:
             catalog = load_providers_config(_settings_file(Path(folder)))

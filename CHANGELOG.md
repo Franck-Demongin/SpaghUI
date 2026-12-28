@@ -175,6 +175,12 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Fixed
 
+- **`nexAgent` — statut de chargement dans le bandeau de la modale** : le
+  runtime expose la phase du tour (`loading` → `thinking`/`generating`) et le
+  bandeau de statut affiche un spinner avec l'action en cours (`Loading
+  model…` / `Waiting for response…` / `Thinking…` / `Generating…`) au lieu de
+  rester figé sur `Sending…` pendant le chargement lazy du modèle.
+
 - **`nexAgent` — nom des tool calls en streaming OpenAI-compatible** :
   `providers/client.py` émet désormais un événement `tool_call` quand un chunk
   porte le nom de l'outil avec des `arguments` vides (comportement standard

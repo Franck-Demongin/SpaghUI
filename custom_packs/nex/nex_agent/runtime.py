@@ -315,6 +315,7 @@ class AgentRuntime:
             "turn_id": turn_id,
             "session_id": record["id"],
             "status": "running",
+            "phase": "loading",
             "content": "",
             "reasoning": "",
             "tool_calls": [],
@@ -382,10 +383,13 @@ class AgentRuntime:
                         break
                     with self._lock:
                         if event.phase == "reasoning":
+                            turn["phase"] = "thinking"
                             turn["reasoning"] += event.text
                         elif event.phase == "content":
+                            turn["phase"] = "generating"
                             turn["content"] += event.text
                         elif event.phase == "tool_call":
+                            turn["phase"] = "generating"
                             turn["tool_calls"].append({"name": event.name or "", "arguments": event.text})
                         turn["updated_at"] = time.time()
             finally:
