@@ -157,6 +157,8 @@ class NexLoaderWebStaticTests(unittest.TestCase):
         self.assertIn("closeGallery", source)
         self.assertIn("gallerySignature", source)
         self.assertIn("flex-wrap:wrap", source)
+        self.assertIn("align-content:flex-start", source)
+        self.assertIn("align-items:flex-start", source)
         self.assertIn("--nex-gallery-card-width", source)
         self.assertIn("layoutGalleryGrids", source)
         self.assertIn("ResizeObserver", source)

@@ -24,8 +24,10 @@ function ensureGalleryStyle() {
     .nex-gallery-btn { padding:3px 8px; border:1px solid var(--line,#485970); border-radius:4px;
       background:#202b39; color:var(--text,#e2e8f2); cursor:pointer; font-size:12px; }
     .nex-gallery-btn:hover { border-color:var(--accent,#84efd5); }
-    .nex-gallery-body { overflow:auto; padding:10px 12px 14px; display:grid; gap:8px; min-height:80px; }
-    .nex-gallery-grid { display:flex; flex-wrap:wrap; gap:8px; align-items:stretch; }
+    .nex-gallery-body { overflow:auto; padding:10px 12px 14px; display:grid; gap:8px; min-height:80px;
+      align-content:start; }
+    .nex-gallery-grid { display:flex; flex-wrap:wrap; gap:8px; align-content:flex-start;
+      align-items:flex-start; justify-content:flex-start; }
     .nex-gallery-card { position:relative; flex:0 0 var(--nex-gallery-card-width,150px);
       width:var(--nex-gallery-card-width,150px); max-width:100%; min-width:0;
       display:grid; gap:4px; padding:5px; text-align:left; cursor:pointer;
