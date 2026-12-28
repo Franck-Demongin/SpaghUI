@@ -11,10 +11,10 @@
 > explicite de l'étude par l'utilisateur (accord sur §4-§5).
 
 - Référence : ETUDE-002
-- État : brouillon
+- État : validé
 - Date : 2026-12-28
 - Demandeur : utilisateur
-- Validée par l'utilisateur le : —
+- Validée par l'utilisateur le : 2026-12-28
 - Branche (si implémentation) : —
 
 ## 1. Demande
@@ -187,59 +187,59 @@ persistées, `save_image`, historique multi-runs) sans chantier runtime dédié.
 
 ## 4. Proposition
 
-Proposition v1 (à valider/ajuster en §5) :
+Proposition v1 **validée par l'utilisateur le 2026-12-28** :
 
-- **Forme** : modale/popover « Galerie d'images » ouverte par un bouton-icône
-  dans le panneau `nex_loader` (icône SVG style cœur, tooltip/`aria-label`),
-  sans toucher au clic aperçu / upload / dernier rendu ; alternative intégrée
-  au panneau si l'utilisateur préfère une « nodal » à plat.
+- **Forme** : fenêtre **modale/popover** « Galerie d'images » ouverte par un
+  bouton-icône dans le panneau `nex_loader` (icône SVG style cœur,
+  tooltip/`aria-label`), **pas de nouveau nœud** : c'est une fonctionnalité de
+  `nex_loader` ; le clic aperçu / upload / dernier rendu restent inchangés.
 - **Contenu** :
-  - **Entrées** : tous les assets référencés par les nœuds `source` et
-    `nex_loader` de l'onglet actif (hash + label, dédupliqués par hash ;
-    `demo` au plus une fois ou exclu selon décision), vignette
-    `/api/assets/<hash>/preview`, badge type de nœud/libellé, placeholder si
-    asset manquant.
+  - **Entrées** : images référencées par les nœuds **Load Image** (`source`,
+    params `asset`) et **`nex_loader`** (`source`) de l'onglet actif, hash +
+    label, dédupliquées par hash ; `demo` inclus s'il est référencé (une seule
+    fois) ; vignette `/api/assets/<hash>/preview` ; badge type de nœud/libellé ;
+    placeholder si asset manquant ;
   - **Rendus** : images en cache des nœuds de l'onglet actif dont l'éditeur est
     `preview` (`output`, `auto_cached_preview`, custom équivalents) ; vignette
     cache (`tile`/`thumbnail`), pour un batch dernière frame + badge `N` images,
     nom du nœud + id court, placeholder si cache absent ; pas d'entrée pour les
-    comparaisons/audio/texte/masques en v1 (reportés).
-- **Sélection** : clic vignette → import/utilisation directe comme `source`
+    comparaisons/audio/texte/masques en v1.
+- **Sélection** : clic vignette → utilisation directe comme `source`
   (`setParams({source: hash, label: ...})` ; label existant pour les entrées,
   `rendu-<nœud>.png` pour une preview), surbrillance de la source courante,
   fermeture de la galerie, `undo` respecté ; aucune écriture de fichier
   supplémentaire (asset/cache déjà stockés).
-- **Inventaire** : commencer client-only (A) avec globals + routes existantes ;
-  ajouter la petite route pack (B) seulement si les essais batch/existence/
-  orphelins ou le rafraîchissement la rendent nécessaire — pas de modification
-  cœur.
+- **Inventaire** : **client-only** (option A) avec les globals du cœur
+  (`workflow()`, `nodes`, `graphNodes`) + routes existantes
+  `/api/assets/<hash>/preview` et `/api/previews/<cacheId>/<id>/...` ; pas de
+  route pack ni de modification cœur en v1.
 - **Rafraîchissement** : chargement à l'ouverture ; rafraîchissement au
   changement d'onglet et à la fin d'un run (poll léger ou événement + bouton
   refresh), cache-bust par révision/horodatage ; `loading="lazy"` et plafond
   raisonnable (100 nœuds max) pour la perf.
 - **Vérification** : tests statiques JS + tests Node de l'helper d'inventaire
-  (entrées/previews, dédup, filtres, cacheId/onglet, batch) ; tests Python si
-  route pack ; IRL workflow multi-passes avec 2 entrées, 3 previews dont batch
-  et cluster imbriqué, vérif vignettes/sélection/labels/refresh/états
-  manquants, `nexAgent` inchangé.
+  (entrées/previews, dédup, filtres, cacheId/onglet, batch) ; IRL workflow
+  multi-passes avec 2 entrées, plusieurs previews dont batch et cluster imbriqué,
+  vérif vignettes/sélection/labels/refresh/états manquants, `nexAgent` inchangé.
 
 ## 5. Décisions
 
 | # | Décision | Par | Date |
 |---|---|---|---|
-| 1 | **Forme UI** : modale/popover depuis `nex_loader` (proposition) vs galerie intégrée au panneau vs nouveau nœud `nex_gallery` | ouvert | — |
-| 2 | **Périmètre images** : entrées `source`/`nex_loader` + previews cache des nœuds `editor="preview"` ; exclus `save_image`, intermédiaires non persistés, comparaisons/audio/texte/masques en v1 | proposition (ouvert) | — |
-| 3 | **Inventaire** : client-only (A) vs petite route pack `GET /api/nex_gallery/...` (B) ; proposition A en premier, B si nécessaire ; jamais de cœur | proposition (ouvert) | — |
-| 4 | **Vignettes / batch** : `/api/assets/<hash>/preview` pour entrées ; `/api/previews/<cacheId>/<id>/tile?index=-1` ou `thumbnail` pour rendus ; batch = dernière frame + badge compteur | proposition (ouvert) | — |
-| 5 | **Libellés de sélection** : conserver le `label` d'entrée ; preview → `rendu-<nœud>.png` (dédup si conflit) | proposition (ouvert) | — |
-| 6 | **Rafraîchissement** : à l'ouverture + changement d'onglet/fin de run + bouton ; cache-bust ; lazy loading | proposition (ouvert) | — |
-| 7 | **`demo` et entrées non image** : `demo` inclus une fois (ou exclu) ; pas d'audio/vidéo en v1 | proposition (ouvert) | — |
-| 8 | **Suite** : si validée → PRD-015 (tickets UI/inventaire/tests/docs/IRL) ; pas d'implémentation dans l'étude | proposition (ouvert) | — |
+| 1 | **Forme UI** : fenêtre modale/popover depuis `nex_loader`, pas de nouveau nœud — fonctionnalité de `nex_loader` | tranché (utilisateur) | 2026-12-28 |
+| 2 | **Périmètre images** : images des nœuds Load Image (`source`) et `nex_loader` + previews en cache (`editor="preview")` ; le reste exclu (audio/vidéo/comparaisons/masques, `save_image`, intermédiaires) | tranché (utilisateur) | 2026-12-28 |
+| 3 | **Inventaire** : client-only (A) via globals + routes existantes ; pas de route pack ni de cœur en v1 | tranché (utilisateur) | 2026-12-28 |
+| 4 | **Vignettes / batch** : `/api/assets/<hash>/preview` pour entrées ; `/api/previews/<cacheId>/<id>/tile?index=-1` ou `thumbnail` pour rendus ; batch = dernière frame + badge compteur | tranché (PRD validé avec l'étude) | 2026-12-28 |
+| 5 | **Libellés de sélection** : conserver le `label` d'entrée ; preview → `rendu-<nœud>.png` (dédup si conflit) | tranché (PRD validé avec l'étude) | 2026-12-28 |
+| 6 | **Rafraîchissement** : à l'ouverture + changement d'onglet/fin de run + bouton ; cache-bust ; lazy loading | tranché (PRD validé avec l'étude) | 2026-12-28 |
+| 7 | **`demo` et entrées non image** : `demo` inclus s'il est référencé (une fois) ; pas d'audio/vidéo | tranché (PRD validé avec l'étude) | 2026-12-28 |
+| 8 | **Suite** : PRD-015 (tickets UI/inventaire/tests/docs/IRL) — à lancer sur accord explicite | ouvert (attente accord) | — |
 
 ## 6. Implémentation et tests
 
-Aucune implémentation — étude à l'état `brouillon` (gate C-003). Les preuves
-viendront du PRD/implémentation après validation de §4-§5.
+Aucune implémentation — étude validée le 2026-12-28 ; implémentation à cadrer
+via PRD-015 (proposition) après accord explicite. Les preuves viendront du
+PRD/implémentation.
 
 ## 7. Suites possibles
 

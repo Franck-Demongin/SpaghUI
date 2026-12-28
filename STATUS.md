@@ -46,10 +46,10 @@
 
 ## Prochaine action
 
-1. **ETUDE-002 — Sélecteur visuel des images du workflow** : étude `brouillon`
-   (galerie de vignettes entrées assets + previews en cache ; options UI
-   modale/panneau/nœud, inventaire client-only vs route pack, périmètre) →
-   attend la validation explicite de l'utilisateur sur §4-§5 avant PRD/implémentation
+1. **ETUDE-002 — Sélecteur visuel des images du workflow** : étude **validée le
+   2026-12-28** (galerie en fenêtre modale/popover dans `nex_loader`, images des
+   nœuds Load Image + `nex_loader` et previews en cache uniquement, inventaire
+   client-only) — attend l'accord explicite pour créer **PRD-015**
    (`docs/etudes/ETUDE-002-workflow-image-gallery/`).
 1. **Aucun ticket actif** — PRD-014 `nexLoader` : dernier rendu du workflow
    **terminé et validé IRL le 2026-12-28** (module partagé
@@ -75,7 +75,7 @@
 | PRD-005 | Optimisation `nex_ksampler` (Krea 2 FP8) | suspendu (remplacé par PRD-006) | `docs/prds/PRD-005-optimisation-nex-ksampler/` |
 | PRD-006 | Matmul FP8 natif `nex_ksampler` (Krea 2 FP8) | terminé, validé IRL (2026-12-26) | `docs/prds/PRD-006-matmul-fp8-natif-krea2/` |
 | ETUDE-001 | Système agentique encapsulé dans un custom node | brouillon — recherches R1–R9 à dérouler | `docs/etudes/ETUDE-001-agent-custom-node/` |
-| ETUDE-002 | Sélecteur visuel des images du workflow (galerie vignettes entrées + previews) | brouillon — attend validation §4-§5 | `docs/etudes/ETUDE-002-workflow-image-gallery/` |
+| ETUDE-002 | Sélecteur visuel des images du workflow (galerie vignettes entrées + previews) | validé — PRD-015 à lancer sur accord | `docs/etudes/ETUDE-002-workflow-image-gallery/` |
 | PRD-007 | `nexAgent` minimal : PoC système agentique custom node | terminé, validé IRL (2026-12-27) | `docs/prds/PRD-007-nex-agent-poc/` |
 | PRD-008 | `nexAgent` : entrées, polish UI et stats | terminé, validé IRL (2026-12-27) | `docs/prds/PRD-008-nex-agent-ui-polish/` |
 | PRD-009 | `nexAgent` : prompts externalisés, hiérarchie, finalisation | terminé (validé IRL 2026-12-27) | `docs/prds/PRD-009-nex-agent-prompts-cleanup/` |
