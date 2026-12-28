@@ -30,14 +30,12 @@ default_model = "lfm3-omni:latest"
 # [providers."local-openai".capabilities]
 # vision = true                     # capacité explicite (défaut false)
 
-# Serveur local externe (exemple : Basalt, OpenAI Chat Completions + /health + /props)
+# Basalt (serveur local managé : OpenAI Chat Completions + /health + /props)
 # [providers.basalt]
-# kind = "openai-chat"
+# kind = "basalt"
 # base_url = "http://127.0.0.1:8081/v1"
-# lifecycle = "external"
-# probe_url = "http://127.0.0.1:8081/health"
-# capacity_url = "http://127.0.0.1:8081/props"
-# session_header = "x-session-id"
+# directory = "~/Dev/Basalt"
+# config = "configs/qwen4-stq40.json"
 # default_model = "qwen4-stq4"
 # [providers.basalt.capabilities]
 # seed = true

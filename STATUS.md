@@ -27,11 +27,12 @@
   `data/custom_nodes/nex/` activé dans `data/custom_nodes_manager.json`.
 - **Moteur externe Basalt** : `~/Dev/Basalt/` (v0.11.0, pack
   Qwen4-35B-A3B STQ 4.000 bpw, `configs/qwen4-stq40.json`, port 8081) ; provider
-  `basalt` (`openai-chat`/`external`) dans `data/nex_agent/settings.toml`
-  (ignoré), smoke-tests chat/thinking/vision/tool calls OK, serveur arrêté.
-  Exemple documenté : `custom_packs/nex/nex_agent/README.md` +
-  `settings.example.toml`.
-- **Gates** : `unittest` cœur 168/168 ; `custom_packs/tests` 148/148 ;
+  `basalt` (`kind = "basalt"` managed, `directory`/`config`,
+  `data/nex_agent/settings.toml`) : déchargement `/v1/unload` + contrat
+  `busy`, lancement à la demande, superviseur anti-orphelin, logs
+  `data/nex_agent/basalt.log` (PRD-012 T01–T02 validés) ; validation IRL à
+  confirmer après redémarrage SpaghUI.
+- **Gates** : `unittest` cœur 168/168 ; `custom_packs/tests` 169/169 ;
   `check_install.py --mode cuda --require-cuda` OK (CUDA 13.2, RTX 5080
   Laptop, kernel INT8 ConvRot OK, 370 types hors pack custom) ; lint brain
   12 notes, 0 erreur. `tesseract` absent du PATH (OCR indisponible, non
@@ -45,9 +46,11 @@
 ## Prochaine action
 
 1. **PRD-012 — `nexAgent` : provider Basalt géré** : **en cours** (validé le
-   2026-12-28) — T01 validé (`kind = "basalt"`, déchargement `/v1/unload`,
-   contrat `busy`) et T02 validé (cycle de vie managé : démarrage à la demande,
-   superviseur anti-orphelin, logs, arrêt propre) ; reste T03 (docs/runtime/IRL)
+   2026-12-28) — T01/T02 validés (kind `basalt`, unload `/v1/unload` + `busy`,
+   cycle de vie managé), T03 préparé : docs, runtime recopié, gates vertes —
+   **attend la validation IRL** (redémarrer SpaghUI : Basalt arrêté → message
+   nexAgent le démarre ; run d'image après nexAgent sans OOM ; rechargement
+   auto ; release ; sortie sans orphelin)
    (`docs/prds/PRD-012-nex-agent-basalt-managed/`).
 1. **Aucun ticket actif** — PRD-011 `nexAgent` (bouton « Ajouter le rendu »)
    **terminé et validé IRL le 2026-12-27**.
@@ -76,7 +79,7 @@
 | PRD-009 | `nexAgent` : prompts externalisés, hiérarchie, finalisation | terminé (validé IRL 2026-12-27) | `docs/prds/PRD-009-nex-agent-prompts-cleanup/` |
 | PRD-010 | `nexAgent` : ingestion d'images (sélecteur éditeur + vision) | terminé (validé IRL 2026-12-27) | `docs/prds/PRD-010-nex-agent-image-input/` |
 | PRD-011 | `nexAgent` : bouton « Ajouter le rendu » (dernier résultat image) | terminé (validé IRL 2026-12-27) | `docs/prds/PRD-011-nex-agent-add-render/` |
-| PRD-012 | `nexAgent` : provider Basalt géré (unload + cycle de vie) | en cours (T01–T02 validés) | `docs/prds/PRD-012-nex-agent-basalt-managed/` |
+| PRD-012 | `nexAgent` : provider Basalt géré (unload + cycle de vie) | en cours (T01–T02 validés, T03 attente IRL) | `docs/prds/PRD-012-nex-agent-basalt-managed/` |
 
 ## Comment reprendre
 

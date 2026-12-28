@@ -66,14 +66,12 @@ kind = "openai-chat"            # tout endpoint OpenAI Chat Completions
 base_url = "http://127.0.0.1:9000/v1"
 default_model = "my-local-model"
 
-# Serveur local externe (exemple : Basalt, OpenAI Chat Completions + /health + /props)
+# Basalt (serveur local managé : OpenAI Chat Completions + /health + /props)
 [providers.basalt]
-kind = "openai-chat"
+kind = "basalt"                   # managed par défaut, déchargement /v1/unload
 base_url = "http://127.0.0.1:8081/v1"
-lifecycle = "external"          # SpaghUI ne lance/arrête pas le serveur
-probe_url = "http://127.0.0.1:8081/health"
-capacity_url = "http://127.0.0.1:8081/props"
-session_header = "x-session-id"
+directory = "~/Dev/Basalt"
+config = "configs/qwen4-stq40.json" # chemin relatif à directory (port déduit de base_url)
 default_model = "qwen4-stq4"
 
 [providers.basalt.capabilities]
@@ -89,19 +87,29 @@ request_param = "reasoning_effort"
 response_field = "reasoning_content"
 ```
 
-Avec `lifecycle = "external"`, le serveur (ex. `basalt serve --config ...
---port 8081`) doit être lancé séparément ; ses capacités effectives sont
-confirmées par `/health` et `/props`. Testé avec Basalt v0.11.0 (Qwen4-35B-A3B
-STQ 4.000 bpw, alias `qwen4-stq4`) : thinking, vision et tool calls OK.
+Avec `kind = "basalt"` (managed par défaut) : si un serveur répond déjà sur
+`/health` il est réutilisé (jamais tué par nexAgent) ; sinon nexAgent le lance
+à la demande avec `engine/bin/basalt serve --config <directory>/<config>
+--port <port base_url>` (override `command` possible), attend que `/health`
+indique le modèle chargé (borne 180 s), redirige les logs vers
+`data/nex_agent/basalt.log` et arrête le serveur possédé au rechargement des
+settings ou à la sortie de SpaghUI (superviseur parent-watch contre les
+orphelins). Le déchargement du modèle passe par `POST /v1/unload {"model":
+NAME}` : le serveur reste actif, la VRAM/RAM du moteur est rendue et la requête
+suivante recharge le modèle. Inventaire hors ligne : si `/v1/models` ne répond
+pas, le modèle `default_model`/déclaré reste sélectionnable (source `config`).
+Testé avec Basalt v0.11.0 (Qwen4-35B-A3B STQ 4.000 bpw, alias `qwen4-stq4`) :
+thinking, vision et tool calls OK.
 
 Clés utilisateur : `kind`, `base_url`, `api_key_env`, `default_model`,
-`default_thinking`, `max_concurrent`, `parallel`, `directory`, `command`.
+`default_thinking`, `max_concurrent`, `parallel`, `directory`, `config`,
+`command`.
 Overrides avancés : `lifecycle` (`managed|external|remote`), `probe_url`,
 `capacity_url`, `check_models`, `local`, `session_header`, `capabilities`,
 `models.<nom>` (`local`, `capabilities`).
 
-Kinds disponibles dans le PoC : `openai-chat`, `ollama-native`, `polystrata`,
-`opencode` (couvre `opencode-go`). `anthropic-messages` est en backlog.
+Kinds disponibles : `openai-chat`, `ollama-native`, `polystrata`, `opencode`
+(couvre `opencode-go`), `basalt`. `anthropic-messages` est en backlog.
 
 ### Secrets
 
@@ -258,12 +266,16 @@ catalogue console (`api.chat-completions` + tools).
   - à la **fermeture de l'éditeur** (Close, clic hors modale, ou après
     **Valider**) : déchargement du modèle Ollama utilisé
     (`/api/generate` vide `keep_alive: 0`) et **déchargement du modèle
-    PolyStrata** via `POST /api/models/unload` (la VRAM/RAM est rendue, le
-    processus serveur reste vivant et recharge le modèle paresseusement à la
-    requête suivante) ;
+    PolyStrata/Basalt** via `POST /api/models/unload` ou `POST /v1/unload` (la
+    VRAM/RAM est rendue, le processus serveur reste vivant et recharge le
+    modèle paresseusement à la requête suivante) ;
   - quand un **workflow consomme le prompt** (`nex_agent.process()` évalué) :
     même libération avant les nœuds de génération en aval, pour rendre la
-    VRAM/RAM au WF ;
+    VRAM/RAM au WF. Contrat `busy` : un `409 model_busy` est rapporté dans
+    `busy_servers` sans tuer le serveur et la paire locale reste à réessayer ;
+    avant le run, les tours nexAgent actifs ciblant le provider sont annulés
+    puis l'unload est retenté une fois ; s'il reste `busy`, le nœud échoue
+    explicitement (`NEX_AGENT_RELEASE_BUSY`) avant la diffusion ;
   - best-effort sur `pagehide` si l'onglet est fermé avec l'éditeur ouvert.
 - **Ollama** : seul le modèle utilisé par nexAgent est déchargé automatiquement
   (pas les modèles d'autres usages) ; le bouton **Release local models**
@@ -276,6 +288,12 @@ catalogue console (`api.chat-completions` + tools).
   `STRATA_EXIT_WITH_PARENT=1` (parentwatch PolyStrata) et son moteur est lié
   par `serve/lifeline` : il ne survit pas à l'arrêt/crash de SpaghUI. Un serveur
   déjà lancé (non possédé par cette instance) n'est jamais tué.
+- **Basalt `managed`** : lancement à la demande (`directory` + `config`, port
+  déduit de `base_url`, override `command`), réutilisation d'un serveur déjà
+  lancé sans le tuer, attente bornée du chargement du modèle, logs
+  `data/nex_agent/basalt.log`, superviseur parent-watch (tue le serveur possédé
+  si SpaghUI disparaît) et arrêt propre à la sortie/rechargement settings.
+  Aucun lancement à l'ouverture de la modale ni pour l'inventaire.
 - **Limites connues** : le PoC **n'évince pas** les caches des modèles de
   diffusion de SpaghUI. SpaghUI n'a pas de hook de libération en fin de run :
   les caches VRAM/RAM persistent entre les runs (voir
@@ -290,7 +308,9 @@ catalogue console (`api.chat-completions` + tools).
 - `POST /api/nex_agent/chat` (démarre un tour en tâche de fond ; accepte
   `source_prompt`/`instructions` et `attachments` = 1–4 `{asset,label?}`), `GET /api/nex_agent/poll?turn_id=…` (état +
   `stats` en fin de tour), `POST /api/nex_agent/stop`.
-- `POST /api/nex_agent/release` — libère les modèles Ollama / serveurs managés.
+- `POST /api/nex_agent/release` — libère les modèles Ollama et les modèles des
+  serveurs managés (PolyStrata/Basalt, serveur conservé) ; renvoie
+  `release_ollama`, `unloaded_servers`, `stopped_servers`, `busy_servers`.
 - `POST /api/nex_agent/finalize` (et `/validate` compatible) — nettoyage
   déterministe + validation `jsonschema` d'une réponse arbitraire
   (`text`, `prompt_profile`, `source_prompt`, `instructions`, `session_id`) ;

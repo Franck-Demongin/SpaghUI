@@ -7,6 +7,21 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` — provider Basalt géré (PRD-012)** : nouveau `kind = "basalt"`
+  (`lifecycle = "managed"` par défaut) avec déchargement à la demande via
+  `POST /v1/unload {"model": NAME}` (serveur conservé actif, VRAM/RAM du moteur
+  rendues, rechargement automatique à la requête suivante) et contrat `busy`
+  (`409 model_busy` → `busy_servers`, paire conservée ; avant workflow,
+  annulation bornée des tours nexAgent actifs puis retry, échec explicite
+  `NEX_AGENT_RELEASE_BUSY` si toujours occupé). Cycle de vie du chargeur :
+  `directory` + `config` (port déduit de `base_url`, override `command`),
+  lancement à la demande si `/health` ne répond pas, réutilisation d'un serveur
+  déjà lancé sans le tuer, attente bornée du chargement, logs
+  `data/nex_agent/basalt.log`, superviseur parent-watch anti-orphelin, arrêt
+  propre au reload settings/à la sortie ; inventaire hors ligne depuis la
+  config (`default_model`/`models`). Tests pack sans GPU/réseau
+  (`test_nex_agent_basalt.py`) ; runtime recopié, validation IRL à confirmer.
+
 - **`nexAgent` — provider `basalt` (serveur local externe)** : exemple et
   documentation `openai-chat` avec `lifecycle = "external"` (probe `/health`,
   capacités `/props`, `reasoning_effort`/`reasoning_content`, vision, seed,
