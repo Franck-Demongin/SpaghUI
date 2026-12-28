@@ -132,6 +132,24 @@ class NexLoaderWebStaticTests(unittest.TestCase):
         self.assertNotIn("Waiting for the file dialog", source)
         self.assertNotIn("preview.disabled = true", source)
 
+    def test_last_render_button_and_shared_helper(self):
+        js = ROOT / "custom_packs" / "nex" / "web" / "nex_loader" / "index.js"
+        source = js.read_text(encoding="utf-8")
+        self.assertIn('from "../shared/render-source.js"', source)
+        self.assertIn("currentRender(context)", source)
+        self.assertIn("uploadRenderAsset(render)", source)
+        self.assertIn("nex-loader-render", source)
+        self.assertIn("Dernier rendu", source)
+        self.assertIn("Aucun rendu image disponible — lancez le workflow", source)
+        self.assertIn("Importing render…", source)
+        self.assertIn("Ce rendu est déjà chargé.", source)
+        self.assertIn('context.setParams({ source: data.asset, label: "rendu.png" })', source)
+        self.assertIn("updateRenderButton", source)
+        self.assertIn("setInterval", source)
+        self.assertIn("clearInterval", source)
+        self.assertIn("renderTimer", source)
+        self.assertIn("context.onDispose", source)
+
 
 if __name__ == "__main__":
     unittest.main()

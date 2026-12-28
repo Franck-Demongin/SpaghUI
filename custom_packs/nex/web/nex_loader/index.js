@@ -1,6 +1,9 @@
+import { currentRender, uploadRenderAsset } from "../shared/render-source.js";
+
 export const replaceFields = true;
 
 const ASSET_ID = /^[a-f0-9]{64}$/;
+const RENDER_POLL_MS = 700;
 
 function basename(value) {
   return typeof value === "string" ? value.split(/[\\/]/).pop() : "";
@@ -9,7 +12,14 @@ function basename(value) {
 export function render(panel, context) {
   let disposed = false;
   let busy = false;
-  context.onDispose(() => { disposed = true; });
+  let renderTimer = null;
+  context.onDispose(() => {
+    disposed = true;
+    if (renderTimer) {
+      clearInterval(renderTimer);
+      renderTimer = null;
+    }
+  });
   const params = context.params ?? {};
   const source = typeof params.source === "string" ? params.source.trim() : "demo";
   const demo = source === "demo";
@@ -50,13 +60,22 @@ export function render(panel, context) {
   const status = document.createElement("div");
   status.style.cssText = "font-size:11px;overflow-wrap:anywhere";
 
+  const renderRow = document.createElement("div");
+  renderRow.style.cssText = "display:flex;align-items:center;gap:6px;";
+  const renderButton = document.createElement("button");
+  renderButton.type = "button";
+  renderButton.className = "nex-loader-render";
+  renderButton.textContent = "Dernier rendu";
+  renderButton.style.cssText = "padding:2px 7px;border:1px solid var(--line,#485970);border-radius:4px;background:#202b39;color:var(--text,#e2e8f2);cursor:pointer;font-size:11px;";
+  renderRow.append(renderButton);
+
   const fileInput = document.createElement("input");
   fileInput.type = "file";
   fileInput.accept = "image/*";
   fileInput.hidden = true;
   fileInput.style.display = "none";
 
-  box.append(preview, name, dimensions, status, fileInput);
+  box.append(preview, name, dimensions, renderRow, status, fileInput);
   panel.append(box);
 
   if (known) {
@@ -81,9 +100,43 @@ export function render(panel, context) {
     preview.style.background = active ? "#223140" : "#19212d";
   }
 
+  function updateRenderButton() {
+    if (disposed) return;
+    const render = currentRender(context);
+    renderButton.disabled = Boolean(busy || !render);
+    renderButton.title = busy
+      ? "Import en cours…"
+      : (!render ? "Aucun rendu image disponible — lancez le workflow"
+        : "Charger le dernier rendu image du workflow actif");
+  }
+
+  async function importRender() {
+    if (busy || disposed) return;
+    const render = currentRender(context);
+    if (!render) { updateRenderButton(); return; }
+    busy = true;
+    updateRenderButton();
+    status.textContent = "Importing render…";
+    try {
+      const data = await uploadRenderAsset(render);
+      if (disposed) return;
+      if (source === data.asset) {
+        status.textContent = "Ce rendu est déjà chargé.";
+        return;
+      }
+      context.setParams({ source: data.asset, label: "rendu.png" });
+    } catch (error) {
+      if (!disposed) status.textContent = error?.message || "Could not import the render.";
+    } finally {
+      busy = false;
+      if (!disposed) updateRenderButton();
+    }
+  }
+
   async function upload(file) {
     if (busy) return;
     busy = true;
+    updateRenderButton();
     status.textContent = `Importing ${file.name}…`;
     try {
       const response = await request("/api/assets", {
@@ -97,6 +150,7 @@ export function render(panel, context) {
       if (!disposed) status.textContent = error?.message || "Could not import the image.";
     } finally {
       busy = false;
+      if (!disposed) updateRenderButton();
     }
   }
 
@@ -111,6 +165,8 @@ export function render(panel, context) {
     if (busy || disposed) return;
     fileInput.click();
   });
+
+  renderButton.addEventListener("click", importRender);
 
   preview.addEventListener("contextmenu", event => {
     // The sample image is not a user asset: keep the generic node menu there.
@@ -166,4 +222,10 @@ export function render(panel, context) {
     }
     upload(event.dataTransfer.files[0]);
   });
+
+  updateRenderButton();
+  renderTimer = setInterval(() => {
+    if (disposed) return;
+    updateRenderButton();
+  }, RENDER_POLL_MS);
 }

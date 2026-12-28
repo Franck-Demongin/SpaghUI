@@ -1,7 +1,7 @@
 # TICKET-02 — `nexLoader` : bouton « Dernier rendu » (détection, import, poll)
 
 - PRD : PRD-014-nex-loader-workflow-render
-- Statut : à faire
+- Statut : validé
 - Dépend de : TICKET-01
 - Dernière maj : 2026-12-28
 
@@ -55,17 +55,25 @@ IRL (T03), cœur SpaghUI, nouveau backend, sélection manuelle multi-rendus.
 
 ## Critères d'acceptation
 
-- [ ] PRD-014 validé (date) avant exécution.
-- [ ] Bouton « Dernier rendu » présent/actif selon `currentRender`, chargement
+- [x] PRD-014 validé (2026-12-28) avant exécution.
+- [x] Bouton « Dernier rendu » présent/actif selon `currentRender`, chargement
       du rendu en asset + `setParams({source, label})`, déduplication et
       erreurs explicites.
-- [ ] Poll nettoyé (`onDispose`), aucun timer orphelin ; sélecteur natif,
+- [x] Poll nettoyé (`onDispose`), aucun timer orphelin ; sélecteur natif,
       drag-drop, MCP/MaskPro inchangés.
-- [ ] Tests statiques verts, `node --check` OK, suite pack/cœur au vert,
+- [x] Tests statiques verts, `node --check` OK, suite pack/cœur au vert,
       `check_install.py` OK.
-- [ ] Traces : `STATUS.md`, PRD (notes/décisions) ; commit atomique
+- [x] Traces : `STATUS.md`, PRD (notes/décisions) ; commit atomique
       `[PRD-014/TICKET-02]`.
 
 ## Notes / décisions
 
-<!-- Journal de reprise : choix techniques, références, reste à faire. -->
+Implémenté dans `custom_packs/nex/web/nex_loader/index.js` : bouton
+`.nex-loader-render` « Dernier rendu » dans le panneau, `currentRender(context)`
+et `uploadRenderAsset(render)` du module partagé, `setParams({source, label:
+"rendu.png"})`, déduplication si `source === asset` (« Ce rendu est déjà
+chargé. »), statut « Importing render… », garde `busy`/`disposed`, poll
+700 ms nettoyé dans `context.onDispose` (`renderTimer`/`clearInterval`).
+Sélecteur natif, drag-drop, menu contextuel et MCP inchangés. Test statique
+ajouté dans `test_nex_loader.py`. Gates : pack 175/175, cœur 168/168,
+`node --check` des 3 JS OK, `check_install.py --mode cuda --require-cuda` OK.
