@@ -74,8 +74,6 @@ export function render(panel, context) {
     importRender,
     "nex-loader-render",
   );
-  uploadButton.textContent = "";
-  renderButton.textContent = "";
   renderRow.append(uploadButton, renderButton);
 
   const fileInput = document.createElement("input");
