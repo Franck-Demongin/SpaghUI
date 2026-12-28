@@ -2,19 +2,18 @@
 
 - Référence : PRD-014
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon
+- État : validé
 - Date d'ouverture : 2026-12-28
-- Validé par l'utilisateur le : — (à renseigner avant tout ticket `en cours`)
+- Validé par l'utilisateur le : 2026-12-28
 - Branche : aucune PR — implémentation locale directe sur `main` (précédent
-  pack `nex`, proposition à confirmer à la validation)
+  pack `nex`)
 - Point de reprise global : `STATUS.md` (racine du dépôt)
 
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-014/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : ce PRD est `brouillon` avec des tickets `à faire`.
-> Aucun code, aucune branche, aucun commit de ticket avant validation
-> explicite de l'utilisateur (état `validé`, date renseignée).
+> **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2026-12-28. Les
+> tickets restent `à faire` jusqu'à leur exécution.
 
 ## 1. Contexte et objectif
 
@@ -170,14 +169,14 @@ Faits observés :
 | # | Sujet | Statut | Décision / proposition | Date |
 |---|---|---|---|---|
 | 1 | Factorisation | tranché (utilisateur) | Option A : extraire la détection/import du rendu dans un module partagé `web/shared/render-source.js` utilisé par `nex_agent` et `nex_loader`. | 2026-12-28 |
-| 2 | Emplacement/UI | proposition | Bouton compact « Dernier rendu » dans le panneau `nexLoader` sous l'aperçu, désactivé + titre explicite sans rendu ; icône/texte simple sans refonte. | 2026-12-28 |
-| 3 | Rendu cible | proposition | Mêmes règles que PRD-011 : onglet/graphe actif uniquement, `tab.previews` image + `tab.viewer`, priorité viewer, fallback viewer/dernière preview, pas de comparaison/audio/valeur/empty ; aucun rendu d'un autre onglet. | 2026-12-28 |
-| 4 | Libellé importé | proposition | `rendu.png` dans `label` (comme `nexAgent`) ; `source` = hash asset ; déduplication si `source` déjà égal au hash (feedback « déjà chargé »). | 2026-12-28 |
-| 5 | Rafraîchissement | proposition | Poll léger ~700 ms pendant que le panneau est monté, nettoyé via `context.onDispose`, garde `disposed`. | 2026-12-28 |
-| 6 | Erreurs/busy | proposition | Pendant import : bouton désactivé + statut « Importing render… » ; rendu expiré/vide/non image → message explicite, `source` inchangé. | 2026-12-28 |
-| 7 | Périmètre backend | proposition | Aucun changement cœur/backend : fetch blob comme PRD-011 + `POST /api/assets` existant. | 2026-12-28 |
-| 8 | Brain | proposition | Mettre à jour `brain/notes/nex-loader.md` (+ index/LOG/lint). | 2026-12-28 |
-| 9 | Branche | proposition | Implémentation locale directe sur `main` sans PR (précédent pack `nex`). | 2026-12-28 |
+| 2 | Emplacement/UI | tranché (PRD validé) | Bouton compact « Dernier rendu » dans le panneau `nexLoader` sous l'aperçu, désactivé + titre explicite sans rendu ; icône/texte simple sans refonte. | 2026-12-28 |
+| 3 | Rendu cible | tranché (PRD validé) | Mêmes règles que PRD-011 : onglet/graphe actif uniquement, `tab.previews` image + `tab.viewer`, priorité viewer, fallback viewer/dernière preview, pas de comparaison/audio/valeur/empty ; aucun rendu d'un autre onglet. | 2026-12-28 |
+| 4 | Libellé importé | tranché (PRD validé) | `rendu.png` dans `label` (comme `nexAgent`) ; `source` = hash asset ; déduplication si `source` déjà égal au hash (feedback « déjà chargé »). | 2026-12-28 |
+| 5 | Rafraîchissement | tranché (PRD validé) | Poll léger ~700 ms pendant que le panneau est monté, nettoyé via `context.onDispose`, garde `disposed`. | 2026-12-28 |
+| 6 | Erreurs/busy | tranché (PRD validé) | Pendant import : bouton désactivé + statut « Importing render… » ; rendu expiré/vide/non image → message explicite, `source` inchangé. | 2026-12-28 |
+| 7 | Périmètre backend | tranché (PRD validé) | Aucun changement cœur/backend : fetch blob comme PRD-011 + `POST /api/assets` existant. | 2026-12-28 |
+| 8 | Brain | tranché (PRD validé) | Mettre à jour `brain/notes/nex-loader.md` (+ index/LOG/lint). | 2026-12-28 |
+| 9 | Branche | tranché (PRD validé) | Implémentation locale directe sur `main` sans PR (précédent pack `nex`). | 2026-12-28 |
 
 ## 6. Plan d'attaque
 
@@ -189,7 +188,7 @@ Faits observés :
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
+- [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2026-12-28).
 - [ ] Tous les tickets validés (gate au vert, commit référencé).
 - [ ] Critères de réussite observés (tests statiques + IRL) : bouton
       « Dernier rendu » actif après un run image de l'onglet actif, clic →
@@ -203,5 +202,4 @@ Faits observés :
 
 ## 7. Validation et clôture
 
-À compléter après validation du PRD et exécution des tickets (dates, preuves,
-réserves éventuelles, commit).
+Validé le 2026-12-28 — implémentation à venir par tickets T01–T03.

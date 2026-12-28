@@ -47,9 +47,9 @@
 ## Prochaine action
 
 1. **PRD-014 — `nexLoader` : charger le dernier rendu du workflow** :
-   cadrage `brouillon` (PRD + 3 tickets) → attend la validation explicite de
-   l'utilisateur avant tout code (module partagé `web/shared/render-source.js`
-   avec `nexAgent`, bouton « Dernier rendu » dans `nex_loader`, docs/brain/IRL)
+   **validé le 2026-12-28** — tickets T01–T03 en cours d'exécution en mode
+   autonome (module partagé `web/shared/render-source.js` avec `nexAgent`,
+   bouton « Dernier rendu » dans `nex_loader`, docs/brain/IRL)
    (`docs/prds/PRD-014-nex-loader-workflow-render/`).
 1. **Aucun ticket actif** — PRD-013 `nexLoader` : sélecteur de fichier natif
    **terminé et validé IRL le 2026-12-28**, PRD-012 Basalt géré terminé et
@@ -88,7 +88,7 @@
 | PRD-011 | `nexAgent` : bouton « Ajouter le rendu » (dernier résultat image) | terminé (validé IRL 2026-12-27) | `docs/prds/PRD-011-nex-agent-add-render/` |
 | PRD-012 | `nexAgent` : provider Basalt géré (unload + cycle de vie) | terminé (validé IRL 2026-12-28) | `docs/prds/PRD-012-nex-agent-basalt-managed/` |
 | PRD-013 | `nexLoader` : sélecteur de fichier natif (remplace Tkinter) | terminé (validé IRL 2026-12-28) | `docs/prds/PRD-013-nex-loader-native-picker/` |
-| PRD-014 | `nexLoader` : dernier rendu du workflow (module partagé) | brouillon — en attente de validation | `docs/prds/PRD-014-nex-loader-workflow-render/` |
+| PRD-014 | `nexLoader` : dernier rendu du workflow (module partagé) | validé (tickets en cours) | `docs/prds/PRD-014-nex-loader-workflow-render/` |
 
 ## Comment reprendre
 
