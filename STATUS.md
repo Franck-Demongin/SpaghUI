@@ -46,6 +46,11 @@
 
 ## Prochaine action
 
+1. **ETUDE-003 — Diffusion de nos custom nodes (SpaghUI-Registry)** : étude
+   `brouillon` (registre `tritant/SpaghUI-Registry`, dépôt public dédié au pack
+   `nex`, licence/README, `min_spaghui_version 0.1.8`, release stable,
+   checklist de publication) → attend validation §4-§5 avant PRD/actions
+   (`docs/etudes/ETUDE-003-custom-nodes-distribution/`).
 1. **Aucun ticket actif** — PRD-015 `nexLoader` : galerie d'images du workflow
    **terminé et validé IRL le 2026-12-28** (module `workflow-images.js`, icône
    galerie, modale entrées + previews, grille flex unique, hauteur 2–3 rangées,
@@ -75,6 +80,7 @@
 | PRD-006 | Matmul FP8 natif `nex_ksampler` (Krea 2 FP8) | terminé, validé IRL (2026-12-26) | `docs/prds/PRD-006-matmul-fp8-natif-krea2/` |
 | ETUDE-001 | Système agentique encapsulé dans un custom node | brouillon — recherches R1–R9 à dérouler | `docs/etudes/ETUDE-001-agent-custom-node/` |
 | ETUDE-002 | Sélecteur visuel des images du workflow (galerie vignettes entrées + previews) | validé — PRD-015 terminé | `docs/etudes/ETUDE-002-workflow-image-gallery/` |
+| ETUDE-003 | Diffusion des custom nodes (SpaghUI-Registry, dépôt public, release) | brouillon — attend validation §4-§5 | `docs/etudes/ETUDE-003-custom-nodes-distribution/` |
 | PRD-007 | `nexAgent` minimal : PoC système agentique custom node | terminé, validé IRL (2026-12-27) | `docs/prds/PRD-007-nex-agent-poc/` |
 | PRD-008 | `nexAgent` : entrées, polish UI et stats | terminé, validé IRL (2026-12-27) | `docs/prds/PRD-008-nex-agent-ui-polish/` |
 | PRD-009 | `nexAgent` : prompts externalisés, hiérarchie, finalisation | terminé (validé IRL 2026-12-27) | `docs/prds/PRD-009-nex-agent-prompts-cleanup/` |

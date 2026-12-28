@@ -38,6 +38,7 @@ Natures : `feat` | `process` | `tech` | `docs`.
 | 2026-12-27 | direct | Output `nexAgent` FIBO 2.0 / VGL + schéma JSON | `custom_packs/nex/nex_agent/prompts/` (demande directe) |
 | 2026-12-28 | ETUDE-002 | Sélecteur visuel des images du workflow (galerie vignettes entrées + previews) | `docs/etudes/ETUDE-002-workflow-image-gallery/` (demande directe) |
 | 2026-12-28 | PRD-015 | `nexLoader` : galerie d'images du workflow (modale, entrées + previews) | `docs/prds/PRD-015-nex-loader-image-gallery/` (issu ETUDE-002) |
+| 2026-12-28 | ETUDE-003 | Diffusion de nos custom nodes (SpaghUI-Registry, dépôt public, release, compatibilité) | `docs/etudes/ETUDE-003-custom-nodes-distribution/` (demande directe) |
 
 ## Entrées
 
