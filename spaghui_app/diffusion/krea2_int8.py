@@ -1,4 +1,4 @@
-"""Group compatible Krea 2 ConvRot projections in their existing GPU allocation."""
+"""Group compatible Krea 2 projections in their existing GPU allocation."""
 
 import os
 from contextlib import ExitStack, contextmanager
@@ -14,11 +14,15 @@ PAIR_BYTES = 256 << 20
 
 def precision(model):
     # Mixed W4A4 files can also contain individual INT8 projections.
+    from .krea2_weights import _FP8Linear
+
     types = {type(m) for m in model.transformer_blocks.modules()}
     if ConvRotW4A4Linear in types:
         return "INT4"
     if ConvRotLinear in types:
         return "INT8"
+    if _FP8Linear in types:
+        return "FP8"
     return None
 
 
@@ -51,13 +55,14 @@ def _layout(unit):
     # lookahead. Group weights and row scales separately, in projection order.
     from diffusers.models.transformers.transformer_krea2 import Krea2TransformerBlock
     from .minimax_h3.transfers import _layout as layout
+    from .krea2_weights import _FP8Linear
 
     block = next((s.module for s in unit.slots if type(s.module) is Krea2TransformerBlock), None)
     if block is None or not all(hasattr(block.ff, name) for name in ("gate", "up", "down")):
         return None
     a = block.attn
     sequence = (a.to_q, a.to_k, a.to_v, a.to_gate, block.ff.gate, block.ff.up)
-    ranks = {id(m): i for i, m in enumerate(sequence) if _linear(m)}
+    ranks = {id(m): i for i, m in enumerate(sequence) if _linear(m) or type(m) is _FP8Linear}
 
     def order(slot):
         rank = ranks.get(id(slot.module))
@@ -67,7 +72,22 @@ def _layout(unit):
 
     view = copy(unit)
     view.slots = sorted(unit.slots, key=order)
-    return layout(view)
+    # A 4-byte FP8 scale must not cost a 256-byte slot: DynamicVRAM
+    # charges exactly unit.size. Keep the aligned matrices first, then
+    # store scalar scales together at the end of the same allocation.
+    scalars = {id(s.cpu): s.cpu for s in view.slots if type(s.module) is _FP8Linear
+               and s.name == "scale" and s.cpu.numel() == 1}
+    if not scalars:
+        return layout(view)
+    view.slots = [s for s in view.slots if id(s.cpu) not in scalars]
+    plan = layout(view)
+    if plan is None:
+        return None
+    size, offsets = plan
+    for key, tensor in scalars.items():
+        offsets[key] = size
+        size += tensor.nbytes
+    return size, offsets
 
 
 def _upload(unit, plan, device):
@@ -156,11 +176,14 @@ def start_overlap(runtime, model, workspace, check, scope):
     total = sum(u.size for u in units)
     raw, physical = torch.cuda.mem_get_info(memory.device)
     free = memory.available()
-    if kind == "INT4":
+    partial_upload = kind == "INT8" or (kind == "FP8" and total + workspace > free)
+    if kind == "FP8" and (global_hooks() or os.getenv("SPAGHUI_KREA2_FP8_OVERLAP", "1") == "0"):
+        return False
+    if not partial_upload:
         if total + workspace + (128 << 20) > min(free, raw - min(physical // 16, 1 << 30)):
             return False
-    elif (kind != "INT8" or total + workspace <= free or global_hooks()
-          or os.getenv("SPAGHUI_KREA2_INT8_OVERLAP", "1") == "0"):
+    elif kind == "INT8" and (total + workspace <= free or global_hooks()
+                             or os.getenv("SPAGHUI_KREA2_INT8_OVERLAP", "1") == "0"):
         # Leave full-fit INT8 models on the standard residency path.
         return False
     by_name = {u.name: u for u in groups}
@@ -174,7 +197,7 @@ def start_overlap(runtime, model, workspace, check, scope):
     trunk = tuple(plans)
     if len(trunk) < 2:
         return False
-    if kind == "INT8":
+    if partial_upload:
         # Match DynamicVRAM.activate's prefix limit, including its extra
         # transfer slot. Never reserve a block in both upload schedules.
         if tuple(groups[-len(trunk):]) != trunk:
@@ -314,7 +337,7 @@ def arrange_stream(look):
     for unit, existing in look.layouts.items():
         if existing:
             plan = _layout(unit)
-            if plan and plan[0] == existing[0]:
+            if plan and plan[0] <= existing[0]:
                 look.layouts[unit] = plan
 
 
@@ -394,6 +417,9 @@ def _silu_into(dest, left, right):
 
 class Projections:
     """No activation or weight is kept between calls."""
+
+    attention_layers = staticmethod(attention_layers)
+    pair_eligible = staticmethod(pair_eligible)
 
     def __init__(self, ck):
         self.linear = ck.int8_linear
