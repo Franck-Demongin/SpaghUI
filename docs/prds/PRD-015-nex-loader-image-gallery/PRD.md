@@ -149,7 +149,7 @@ modification du cœur, aucune route serveur : inventaire client-only.
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Inventaire images, icône galerie et fenêtre modale](tickets/TICKET-01-galerie-modale.md) | — | à faire |
+| T01 | [Inventaire images, icône galerie et fenêtre modale](tickets/TICKET-01-galerie-modale.md) | — | validé |
 | T02 | [Documentation, brain, runtime et validation IRL](tickets/TICKET-02-docs-brain-runtime-irl.md) | T01 | à faire |
 
 ### Vérification finale du PRD

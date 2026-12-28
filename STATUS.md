@@ -33,7 +33,7 @@
   `data/nex_agent/basalt.log` (PRD-012 terminé, validé IRL le 2026-12-28 :
   démarrage à la demande, unload avant image, rechargement auto, arrêt propre à
   la sortie sans orphelin).
-- **Gates** : `unittest` cœur 168/168 ; `custom_packs/tests` 175/175 ;
+- **Gates** : `unittest` cœur 168/168 ; `custom_packs/tests` 177/177 ;
   `check_install.py --mode cuda --require-cuda` OK (CUDA 13.2, RTX 5080
   Laptop, kernel INT8 ConvRot OK, 370 types hors pack custom) ; lint brain
   12 notes, 0 erreur. `tesseract` absent du PATH (OCR indisponible, non
@@ -46,11 +46,11 @@
 
 ## Prochaine action
 
-1. **ETUDE-002 — Sélecteur visuel des images du workflow** : étude **validée le
-   2026-12-28** (galerie en fenêtre modale/popover dans `nex_loader`, images des
-   nœuds Load Image + `nex_loader` et previews en cache uniquement, inventaire
-   client-only) — attend l'accord explicite pour créer **PRD-015**
-   (`docs/etudes/ETUDE-002-workflow-image-gallery/`).
+1. **PRD-015 — `nexLoader` : galerie d'images du workflow** : **en cours**
+   (validé le 2026-12-28, issu ETUDE-002) — T01 validé (inventaire
+   `workflow-images.js`, icône galerie, modale entrées + previews, sélection) ;
+   T02 (docs/brain/runtime/gates/IRL) à enchaîner
+   (`docs/prds/PRD-015-nex-loader-image-gallery/`).
 1. **Aucun ticket actif** — PRD-014 `nexLoader` : dernier rendu du workflow
    **terminé et validé IRL le 2026-12-28** (module partagé
    `web/shared/render-source.js`, boutons-icônes upload + dernier rendu) ;
@@ -75,7 +75,7 @@
 | PRD-005 | Optimisation `nex_ksampler` (Krea 2 FP8) | suspendu (remplacé par PRD-006) | `docs/prds/PRD-005-optimisation-nex-ksampler/` |
 | PRD-006 | Matmul FP8 natif `nex_ksampler` (Krea 2 FP8) | terminé, validé IRL (2026-12-26) | `docs/prds/PRD-006-matmul-fp8-natif-krea2/` |
 | ETUDE-001 | Système agentique encapsulé dans un custom node | brouillon — recherches R1–R9 à dérouler | `docs/etudes/ETUDE-001-agent-custom-node/` |
-| ETUDE-002 | Sélecteur visuel des images du workflow (galerie vignettes entrées + previews) | validé — PRD-015 à lancer sur accord | `docs/etudes/ETUDE-002-workflow-image-gallery/` |
+| ETUDE-002 | Sélecteur visuel des images du workflow (galerie vignettes entrées + previews) | validé — PRD-015 lancé | `docs/etudes/ETUDE-002-workflow-image-gallery/` |
 | PRD-007 | `nexAgent` minimal : PoC système agentique custom node | terminé, validé IRL (2026-12-27) | `docs/prds/PRD-007-nex-agent-poc/` |
 | PRD-008 | `nexAgent` : entrées, polish UI et stats | terminé, validé IRL (2026-12-27) | `docs/prds/PRD-008-nex-agent-ui-polish/` |
 | PRD-009 | `nexAgent` : prompts externalisés, hiérarchie, finalisation | terminé (validé IRL 2026-12-27) | `docs/prds/PRD-009-nex-agent-prompts-cleanup/` |
@@ -84,6 +84,7 @@
 | PRD-012 | `nexAgent` : provider Basalt géré (unload + cycle de vie) | terminé (validé IRL 2026-12-28) | `docs/prds/PRD-012-nex-agent-basalt-managed/` |
 | PRD-013 | `nexLoader` : sélecteur de fichier natif (remplace Tkinter) | terminé (validé IRL 2026-12-28) | `docs/prds/PRD-013-nex-loader-native-picker/` |
 | PRD-014 | `nexLoader` : dernier rendu du workflow (module partagé) | terminé (validé IRL 2026-12-28) | `docs/prds/PRD-014-nex-loader-workflow-render/` |
+| PRD-015 | `nexLoader` : galerie d'images du workflow (modale entrées + previews) | en cours (T01 validé) | `docs/prds/PRD-015-nex-loader-image-gallery/` |
 
 ## Comment reprendre
 

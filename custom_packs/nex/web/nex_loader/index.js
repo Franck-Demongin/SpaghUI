@@ -1,9 +1,56 @@
 import { currentRender, uploadRenderAsset } from "../shared/render-source.js";
+import { collectWorkflowImages } from "../shared/workflow-images.js";
 
 export const replaceFields = true;
 
 const ASSET_ID = /^[a-f0-9]{64}$/;
 const RENDER_POLL_MS = 700;
+const GALLERY_POLL_MS = 700;
+const GALLERY_ICON = "M7 3H20A1 1 0 0 1 21 4V17M4 7H17A1 1 0 0 1 18 8V20A1 1 0 0 1 17 21H4A1 1 0 0 1 3 20V8A1 1 0 0 1 4 7ZM6 18L9.5 14.5L11.5 16.5L13.5 14.5L18 19M9 10A1 1 0 1 0 9 12A1 1 0 1 0 9 10Z";
+
+function ensureGalleryStyle() {
+  if (document.getElementById("nex-loader-gallery-style")) return;
+  const style = document.createElement("style");
+  style.id = "nex-loader-gallery-style";
+  style.textContent = `
+    .nex-gallery-backdrop { position:fixed; inset:0; z-index:9300; background:rgba(4,8,14,.72);
+      display:flex; align-items:center; justify-content:center; padding:18px; }
+    .nex-gallery-panel { width:min(820px,94vw); max-height:86vh; display:flex; flex-direction:column;
+      background:#141c27; color:#e2e8f2; border:1px solid #3c4d63; border-radius:10px;
+      box-shadow:0 18px 48px rgba(0,0,0,.5); overflow:hidden; outline:none; }
+    .nex-gallery-head { display:flex; align-items:center; gap:8px; padding:10px 12px;
+      border-bottom:1px solid #2a3849; background:#192331; }
+    .nex-gallery-head h2 { margin:0; font-size:14px; flex:1; }
+    .nex-gallery-btn { padding:3px 8px; border:1px solid var(--line,#485970); border-radius:4px;
+      background:#202b39; color:var(--text,#e2e8f2); cursor:pointer; font-size:12px; }
+    .nex-gallery-btn:hover { border-color:var(--accent,#84efd5); }
+    .nex-gallery-body { overflow:auto; padding:10px 12px 14px; display:grid; gap:8px; min-height:80px; }
+    .nex-gallery-sections { display:grid; gap:8px; align-content:start; }
+    .nex-gallery-section-title { margin:6px 0 2px; font-size:11px; color:#93a4b8;
+      text-transform:uppercase; letter-spacing:.05em; }
+    .nex-gallery-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:8px; }
+    .nex-gallery-card { display:grid; gap:4px; padding:5px; text-align:left; cursor:pointer;
+      border:1px solid #2a3849; border-radius:7px; background:#192331; color:#e2e8f2; min-width:0; }
+    .nex-gallery-card:hover:not(:disabled) { border-color:var(--accent,#84efd5); }
+    .nex-gallery-card.current { border-color:var(--accent,#84efd5); box-shadow:0 0 0 1px var(--accent,#84efd5) inset; }
+    .nex-gallery-card:disabled { cursor:default; opacity:.7; }
+    .nex-gallery-thumb { position:relative; display:flex; align-items:center; justify-content:center;
+      width:100%; aspect-ratio:4/3; background:#0f1620; border-radius:5px; overflow:hidden;
+      color:#7f90a3; font-size:10px; text-align:center; padding:4px; }
+    .nex-gallery-thumb img { display:block; width:100%; height:100%; object-fit:contain; }
+    .nex-gallery-badge { position:absolute; right:3px; bottom:3px; padding:1px 4px; border-radius:4px;
+      background:rgba(15,22,32,.85); color:#b9c7d6; font-size:9px; }
+    .nex-gallery-name { font-size:11px; line-height:1.25; overflow:hidden; text-overflow:ellipsis;
+      white-space:nowrap; }
+    .nex-gallery-meta { font-size:9px; color:#7f90a3; overflow:hidden; text-overflow:ellipsis;
+      white-space:nowrap; }
+    .nex-gallery-empty { color:#7f90a3; font-size:11px; padding:4px 0 8px; }
+    .nex-gallery-status { padding:4px 12px; font-size:11px; color:#93a4b8; background:#141c27;
+      border-top:1px solid #2a3849; min-height:16px; }
+    .nex-gallery-status.error { color:#fca5a5; }
+  `;
+  document.head.appendChild(style);
+}
 
 function basename(value) {
   return typeof value === "string" ? value.split(/[\\/]/).pop() : "";
@@ -13,12 +60,14 @@ export function render(panel, context) {
   let disposed = false;
   let busy = false;
   let renderTimer = null;
+  let gallery = null;
   context.onDispose(() => {
     disposed = true;
     if (renderTimer) {
       clearInterval(renderTimer);
       renderTimer = null;
     }
+    closeGallery();
   });
   const params = context.params ?? {};
   const source = typeof params.source === "string" ? params.source.trim() : "demo";
@@ -68,13 +117,19 @@ export function render(panel, context) {
     () => { if (!busy && !disposed) fileInput.click(); },
     "nex-loader-upload",
   );
+  const galleryButton = iconButton(
+    "Voir la galerie d'images",
+    GALLERY_ICON,
+    openGallery,
+    "nex-loader-gallery",
+  );
   const renderButton = iconButton(
     "Charger le dernier rendu image du workflow actif",
     "M3 8V5h18v14H3v-3m0-4h10m-4-4 4 4-4 4",
     importRender,
     "nex-loader-render",
   );
-  renderRow.append(uploadButton, renderButton);
+  renderRow.append(uploadButton, galleryButton, renderButton);
 
   const fileInput = document.createElement("input");
   fileInput.type = "file";
@@ -112,6 +167,9 @@ export function render(panel, context) {
     uploadButton.disabled = Boolean(busy);
     uploadButton.title = busy ? "Import en cours…" : "Choisir une image depuis le navigateur";
     uploadButton.setAttribute("aria-label", uploadButton.title);
+    galleryButton.disabled = Boolean(busy);
+    galleryButton.title = busy ? "Import en cours…" : "Voir la galerie d'images";
+    galleryButton.setAttribute("aria-label", galleryButton.title);
     const render = currentRender(context);
     renderButton.disabled = Boolean(busy || !render);
     const title = busy
@@ -232,6 +290,298 @@ export function render(panel, context) {
     }
     upload(event.dataTransfer.files[0]);
   });
+
+  function currentGalleryTab() {
+    try {
+      if (typeof activeTab === "undefined" || !activeTab?.root) return null;
+      if (context.cacheId && activeTab.root.cacheId && activeTab.root.cacheId !== context.cacheId) return null;
+      return activeTab;
+    } catch {
+      return null;
+    }
+  }
+
+  function galleryDefinitions() {
+    try { return typeof definitions !== "undefined" && definitions ? definitions : {}; } catch { return {}; }
+  }
+
+  function collectGallery(timestamp) {
+    const tab = currentGalleryTab();
+    if (!tab?.root) return { inputs: [], previews: [] };
+    return collectWorkflowImages(tab.root, galleryDefinitions(), {
+      cacheId: context.cacheId || tab.root.cacheId,
+      timestamp,
+    });
+  }
+
+  function gallerySignature() {
+    const tab = currentGalleryTab();
+    if (!tab?.root) return "";
+    const inv = collectGallery(null);
+    const previewState = [];
+    if (tab.previews) {
+      for (const [id, preview] of tab.previews) {
+        previewState.push([id, preview?.url || "", preview?.size || "",
+          preview?.batch?.revision || "", preview?.batch?.length || 0, preview?.cached === true]);
+      }
+    }
+    return JSON.stringify([
+      tab.root.cacheId || "",
+      inv.inputs.map(entry => [entry.asset, entry.label, entry.origins.length]),
+      inv.previews.map(entry => [entry.nodeId, entry.name]),
+      previewState,
+    ]);
+  }
+
+  function setGalleryStatus(text, error = false) {
+    if (!gallery) return;
+    gallery.status.textContent = text || "";
+    gallery.status.classList.toggle("error", Boolean(error));
+  }
+
+  function releaseGalleryThumbs() {
+    if (!gallery) return;
+    for (const url of gallery.thumbUrls) URL.revokeObjectURL(url);
+    gallery.thumbUrls = [];
+  }
+
+  function closeGallery() {
+    if (!gallery) return;
+    clearInterval(gallery.timer);
+    if (gallery.onKey) document.removeEventListener("keydown", gallery.onKey, true);
+    releaseGalleryThumbs();
+    gallery.backdrop.remove();
+    gallery = null;
+  }
+
+  function currentSourceValue() {
+    try {
+      const current = context.getParams?.();
+      if (current && typeof current.source === "string") return current.source.trim();
+    } catch {}
+    return source;
+  }
+
+  function selectInput(entry) {
+    context.setParams({ source: entry.demo ? "demo" : entry.asset, label: entry.label || "" });
+    closeGallery();
+  }
+
+  async function selectPreview(entry, card) {
+    if (!gallery || gallery.busy) return;
+    gallery.busy = true;
+    card.disabled = true;
+    setGalleryStatus(`Import du rendu « ${entry.name} »…`);
+    try {
+      const data = await uploadRenderAsset(entry.imageUrl);
+      if (disposed || !gallery) return;
+      if (!data.asset) throw new Error("Import du rendu impossible.");
+      context.setParams({ source: data.asset, label: entry.label });
+      closeGallery();
+    } catch (error) {
+      if (gallery) setGalleryStatus(error?.message || "Import du rendu impossible.", true);
+    } finally {
+      if (gallery) {
+        gallery.busy = false;
+        card.disabled = false;
+      }
+    }
+  }
+
+  function galleryCard(entry, generation) {
+    const current = currentSourceValue();
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "nex-gallery-card";
+    if (entry.kind === "input") {
+      card.dataset.asset = entry.demo ? "demo" : entry.asset;
+      if (current === card.dataset.asset) card.classList.add("current");
+    } else {
+      card.dataset.preview = entry.nodeId;
+    }
+    const thumb = document.createElement("span");
+    thumb.className = "nex-gallery-thumb";
+    thumb.textContent = entry.kind === "preview" ? "Chargement…" : "Chargement…";
+    const name = document.createElement("span");
+    name.className = "nex-gallery-name";
+    name.textContent = entry.kind === "input" ? entry.label : entry.name;
+    name.title = entry.kind === "input" ? entry.label : entry.name;
+    const meta = document.createElement("span");
+    meta.className = "nex-gallery-meta";
+    if (entry.kind === "input") {
+      const names = [...new Set(entry.origins.map(origin => origin.name).filter(Boolean))];
+      meta.textContent = names.join(" · ") || "Image";
+      meta.title = entry.asset;
+    } else {
+      meta.textContent = entry.nodeId;
+      meta.title = entry.nodeId;
+    }
+    card.append(thumb, name, meta);
+
+    if (entry.kind === "input") {
+      const image = document.createElement("img");
+      image.alt = entry.label;
+      image.loading = "lazy";
+      image.decoding = "async";
+      image.src = entry.thumbnailUrl;
+      image.addEventListener("load", () => { if (thumb.isConnected) thumb.replaceChildren(image); });
+      image.addEventListener("error", () => {
+        if (!thumb.isConnected) return;
+        thumb.textContent = "Image indisponible";
+        card.disabled = true;
+      });
+      card.addEventListener("click", () => { if (!card.disabled) selectInput(entry); });
+    } else {
+      const badge = document.createElement("span");
+      badge.className = "nex-gallery-badge";
+      badge.hidden = true;
+      thumb.append(badge);
+      card.addEventListener("click", () => {
+        if (!card.disabled) selectPreview(entry, card);
+      });
+      (async () => {
+        try {
+          const response = await fetch(entry.thumbnailUrl, { cache: "no-store" });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const blob = await response.blob();
+          if (!blob.size) throw new Error("Rendu vide.");
+          if (generation !== gallery?.generation || !gallery) return;
+          const url = URL.createObjectURL(blob);
+          gallery.thumbUrls.push(url);
+          const image = document.createElement("img");
+          image.alt = entry.name;
+          image.src = url;
+          const count = Number(response.headers.get("X-Series-Length") || 0);
+          if (Number.isFinite(count) && count > 1) {
+            badge.textContent = `${count} images`;
+            badge.hidden = false;
+          }
+          thumb.replaceChildren(image, badge);
+        } catch {
+          if (generation !== gallery?.generation || !gallery) return;
+          thumb.textContent = "Aucun rendu en cache";
+          card.disabled = true;
+          card.title = "Aucun rendu en cache — lancez le workflow";
+        }
+      })();
+    }
+    return card;
+  }
+
+  async function refreshGallery(cacheBust = false) {
+    if (!gallery) return;
+    const generation = ++gallery.generation;
+    releaseGalleryThumbs();
+    gallery.grid.replaceChildren();
+    gallery.sections.replaceChildren();
+    const tab = currentGalleryTab();
+    const signature = gallerySignature();
+    gallery.lastSignature = signature;
+    if (!tab?.root) {
+      const empty = document.createElement("p");
+      empty.className = "nex-gallery-empty";
+      empty.textContent = "Aucun workflow actif.";
+      gallery.sections.append(empty);
+      setGalleryStatus("");
+      return;
+    }
+    const inventory = collectGallery(cacheBust ? Date.now() : null);
+    setGalleryStatus("");
+
+    const section = (title, entries, renderEntry, emptyText) => {
+      const heading = document.createElement("h3");
+      heading.className = "nex-gallery-section-title";
+      heading.textContent = `${title} (${entries.length})`;
+      gallery.sections.append(heading);
+      if (!entries.length) {
+        const empty = document.createElement("p");
+        empty.className = "nex-gallery-empty";
+        empty.textContent = emptyText;
+        gallery.sections.append(empty);
+        return;
+      }
+      const grid = document.createElement("div");
+      grid.className = "nex-gallery-grid";
+      for (const entry of entries) grid.append(renderEntry(entry));
+      gallery.sections.append(grid);
+    };
+    section("Entrées", inventory.inputs, entry => galleryCard(entry, generation),
+      "Aucune image de Load Image ou nexLoader dans ce workflow.");
+    section("Rendus", inventory.previews, entry => galleryCard(entry, generation),
+      "Aucun nœud d'aperçu dans ce workflow.");
+  }
+
+  function openGallery() {
+    if (disposed || busy) return;
+    closeGallery();
+    ensureGalleryStyle();
+    const backdrop = document.createElement("div");
+    backdrop.className = "nex-gallery-backdrop";
+    const panel = document.createElement("div");
+    panel.className = "nex-gallery-panel";
+    panel.tabIndex = -1;
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-modal", "true");
+    panel.setAttribute("aria-label", "Galerie d'images");
+    const head = document.createElement("div");
+    head.className = "nex-gallery-head";
+    const title = document.createElement("h2");
+    title.textContent = "Galerie d'images";
+    const refresh = document.createElement("button");
+    refresh.type = "button";
+    refresh.className = "nex-gallery-btn nex-gallery-refresh";
+    refresh.textContent = "Rafraîchir";
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "nex-gallery-btn nex-gallery-close";
+    close.textContent = "×";
+    close.title = "Fermer la galerie";
+    close.setAttribute("aria-label", "Fermer la galerie");
+    head.append(title, refresh, close);
+    const body = document.createElement("div");
+    body.className = "nex-gallery-body";
+    const sections = document.createElement("div");
+    sections.className = "nex-gallery-sections";
+    body.append(sections);
+    const status = document.createElement("div");
+    status.className = "nex-gallery-status";
+    status.setAttribute("role", "status");
+    panel.append(head, body, status);
+    backdrop.append(panel);
+    document.body.append(backdrop);
+
+    gallery = {
+      backdrop, panel, body, sections, status,
+      grid: sections,
+      generation: 0,
+      timer: null,
+      thumbUrls: [],
+      busy: false,
+      lastSignature: "",
+      onKey: event => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          closeGallery();
+        }
+      },
+    };
+    for (const type of ["pointerdown", "mousedown", "wheel", "dblclick", "contextmenu", "keydown"]) {
+      backdrop.addEventListener(type, event => event.stopPropagation());
+    }
+    backdrop.addEventListener("mousedown", event => { if (event.target === backdrop) closeGallery(); });
+    close.addEventListener("click", closeGallery);
+    refresh.addEventListener("click", () => refreshGallery(true));
+    document.addEventListener("keydown", gallery.onKey, true);
+    panel.focus();
+    refreshGallery(false);
+    gallery.timer = setInterval(() => {
+      if (!gallery || gallery.busy) return;
+      const tab = currentGalleryTab();
+      if (!tab) { closeGallery(); return; }
+      if (gallerySignature() !== gallery.lastSignature) refreshGallery(false);
+    }, GALLERY_POLL_MS);
+  }
 
   updateRenderButton();
   renderTimer = setInterval(() => {

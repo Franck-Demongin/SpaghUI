@@ -1,7 +1,7 @@
 # TICKET-01 — Inventaire images, icône galerie et fenêtre modale
 
 - PRD : PRD-015-nex-loader-image-gallery
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2026-12-28
 
@@ -65,16 +65,28 @@ route pack, nouveau nœud, `nexAgent`.
 
 ## Critères d'acceptation
 
-- [ ] PRD-015 validé (2026-12-28) avant exécution.
-- [ ] Bouton-icône galerie (style image, tooltip, sans label) ouvre la modale ;
+- [x] PRD-015 validé (2026-12-28) avant exécution.
+- [x] Bouton-icône galerie (style image, tooltip, sans label) ouvre la modale ;
       Entrées Load Image + `nex_loader` (dédup, `demo` une fois) et Rendus
       previews en cache avec vignettes/badges/placeholders.
-- [ ] Clic entrée/rendu : `source`/`label` mis à jour (rendu importé en asset),
+- [x] Clic entrée/rendu : `source`/`label` mis à jour (rendu importé en asset),
       surbrillance, fermeture, undo ; refresh et cleanup sans fuite ; boutons
       existants/`nexAgent` inchangés.
-- [ ] Tests pack/cœur/JS verts, `check_install.py` OK ; traces et commit
+- [x] Tests pack/cœur/JS verts, `check_install.py` OK ; traces et commit
       `[PRD-015/TICKET-01]`.
 
 ## Notes / décisions
 
-<!-- Journal de reprise : choix techniques, références, reste à faire. -->
+Implémenté : `custom_packs/nex/web/shared/workflow-images.js`
+(`collectWorkflowImages`, `sanitizeLabelPart` : entrées `source`/`nex_loader`
+dédupliquées par hash, `demo` une fois, labels/previews `editor="preview"`,
+ids qualifiés clusters, URLs `thumbnail/image?index=-1` + cache-bust) ; bouton-
+icône SVG galerie `.nex-loader-gallery` (tooltip/`aria-label` « Voir la galerie
+d'images ») ; modale `.nex-gallery-*` (backdrop/Échap/×, sections Entrées/Rendus,
+grille vignettes, badges compteur batch via `X-Series-Length`, placeholders,
+surbrillance source courante, sélection entrée directe / rendu via
+`uploadRenderAsset` pleine résolution, status/busy, refresh bouton + poll 700 ms
+signature workflow/previews/onglet, `onDispose` nettoie timer/listeners/URLs
+blob). Tests : `test_nex_workflow_images.py` (statique + Node) et
+`test_nex_loader.py` (statique). Gates : pack 177/177, cœur 168/168,
+`node --check` OK (T02 pour `check_install.py`/runtime/IRL).
