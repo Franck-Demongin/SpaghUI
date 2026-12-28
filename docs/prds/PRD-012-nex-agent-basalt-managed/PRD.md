@@ -2,7 +2,7 @@
 
 - Référence : PRD-012
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours
+- État : terminé
 - Date d'ouverture : 2026-12-28
 - Validé par l'utilisateur le : 2026-12-28
 - Branche : aucune PR — implémentation locale directe sur `main` (précédent
@@ -215,21 +215,31 @@ Un tour nexAgent terminé/arrêté libère la voie : la libération suivante
 |---|---|---|---|
 | T01 | [Kind `basalt`, déchargement `/v1/unload` et contrat `busy`](tickets/TICKET-01-kind-basalt-unload.md) | — | validé |
 | T02 | [Cycle de vie managé du serveur Basalt (démarrage à la demande, arrêt propre)](tickets/TICKET-02-cycle-vie-manage.md) | T01 | validé |
-| T03 | [Tests complémentaires, documentation, runtime et validation IRL](tickets/TICKET-03-tests-docs-irl.md) | T02 | en cours (IRL à valider) |
+| T03 | [Tests complémentaires, documentation, runtime et validation IRL](tickets/TICKET-03-tests-docs-irl.md) | T02 | validé |
 
 ### Vérification finale du PRD
 
 - [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2026-12-28).
-- [ ] Tous les tickets validés (gate au vert, commit référencé).
-- [ ] Critères de réussite observés (preuve : tests, smoke, IRL) : Basalt
+- [x] Tous les tickets validés (gate au vert, commit référencé).
+- [x] Critères de réussite observés (preuve : tests, smoke, IRL) : Basalt
       arrêté au lancement de SpaghUI → premier message nexAgent le démarre ;
       après nexAgent, un run d'image passe sans OOM (VRAM rendue) ; un nouveau
       message recharge le modèle automatiquement ; bouton Release et fermeture
-      de modale déchargent ; serveur possédé arrêté à la sortie de SpaghUI.
-- [ ] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`, README
+      de modale déchargent ; serveur possédé arrêté à la sortie de SpaghUI
+      (vérifié : aucun processus Basalt/superviseur, port 8081 libre, log
+      `stopped`).
+- [x] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`, README
       `nex_agent`, `settings.example.toml`, PRD/tickets).
-- [ ] Merge vers la branche stable **après accord explicite**.
+- [x] Merge vers la branche stable **après accord explicite** — sans objet :
+      implémentation locale directe sur `main` (décision D6), aucun push.
 
 ## 7. Validation et clôture
 
-Validé le 2026-12-28 — implémentation à venir par tickets T01–T03.
+Validé et terminé le 2026-12-28 : T01–T03 livrés (kind `basalt` managed,
+déchargement `/v1/unload` + contrat `busy`, cycle de vie du chargeur avec
+démarrage à la demande/superviseur/logs/arrêt propre, inventaire hors ligne,
+docs/runtime). Gates vertes (pack 169/169, cœur 168/168, JS OK,
+`check_install.py --mode cuda --require-cuda` OK, lint brain 12 notes / 0 erreur) ;
+validation IRL utilisateur confirmée le 2026-12-28, serveur proprement arrêté à
+la sortie de SpaghUI. Commits : `17cd9fa` (T01), `7264a72` (T02), `cbf56db` +
+commit de clôture (T03). Aucun push.

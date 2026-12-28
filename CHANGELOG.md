@@ -20,7 +20,9 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   `data/nex_agent/basalt.log`, superviseur parent-watch anti-orphelin, arrêt
   propre au reload settings/à la sortie ; inventaire hors ligne depuis la
   config (`default_model`/`models`). Tests pack sans GPU/réseau
-  (`test_nex_agent_basalt.py`) ; runtime recopié, validation IRL à confirmer.
+  (`test_nex_agent_basalt.py`) ; runtime recopié ; validé IRL 2026-12-28
+  (démarrage à la demande, unload avant image, rechargement auto, arrêt propre
+  à la sortie de SpaghUI).
 
 - **`nexAgent` — provider `basalt` (serveur local externe)** : exemple et
   documentation `openai-chat` avec `lifecycle = "external"` (probe `/health`,
