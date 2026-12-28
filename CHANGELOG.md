@@ -13,7 +13,7 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   via le chemin `upload()` existant (`POST /api/assets`, `setParams({source,
   label})`) ; plus aucun appel `/api/assets/pick` (Tkinter) depuis `nex_loader`.
   Drag-drop, menu contextuel, MCP, MaskPro et cœur inchangés. Tests statiques
-  (`test_nex_loader.py`) ; runtime recopié, validation IRL à confirmer.
+  (`test_nex_loader.py`) ; runtime recopié ; validé IRL 2026-12-28.
 
 - **`nexAgent` — provider Basalt géré (PRD-012)** : nouveau `kind = "basalt"`
   (`lifecycle = "managed"` par défaut) avec déchargement à la demande via

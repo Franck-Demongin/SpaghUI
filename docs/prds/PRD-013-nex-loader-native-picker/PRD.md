@@ -2,7 +2,7 @@
 
 - Référence : PRD-013
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours
+- État : terminé
 - Date d'ouverture : 2026-12-28
 - Validé par l'utilisateur le : 2026-12-28
 - Branche : aucune PR — implémentation locale directe sur `main` (précédent
@@ -139,21 +139,30 @@ Faits observés :
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
 | T01 | [Sélecteur de fichier natif dans `nex_loader` (remplace Tkinter)](tickets/TICKET-01-selecteur-natif.md) | — | validé |
-| T02 | [Documentation, brain, runtime et validation IRL](tickets/TICKET-02-docs-brain-runtime-irl.md) | T01 | en cours (IRL à valider) |
+| T02 | [Documentation, brain, runtime et validation IRL](tickets/TICKET-02-docs-brain-runtime-irl.md) | T01 | validé |
 
 ### Vérification finale du PRD
 
 - [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2026-12-28).
-- [ ] Tous les tickets validés (gate au vert, commit référencé).
-- [ ] Critères de réussite observés (test statique + IRL) : clic aperçu ouvre
+- [x] Tous les tickets validés (gate au vert, commit référencé).
+- [x] Critères de réussite observés (test statique + IRL) : clic aperçu ouvre
       le sélecteur natif navigateur/OS (pas de fenêtre Tkinter), import →
       `source`/`label`/aperçu/dimensions corrects, même fichier rechoisi,
-      annulation sans effet, drag-drop/MCP/MaskPro/menu contextuel inchangés.
-- [ ] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`, README
+      annulation sans effet, drag-drop/MCP/MaskPro/menu contextuel inchangés
+      (IRL utilisateur validé le 2026-12-28).
+- [x] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`, README
       `nex_loader`, `brain/notes/nex-loader.md`, PRD/tickets).
-- [ ] Merge vers la branche stable **après accord explicite** (sans objet si
-      implémentation directe sur `main`).
+- [x] Merge vers la branche stable **après accord explicite** — sans objet :
+      implémentation locale directe sur `main` (décision D6), aucun push.
 
 ## 7. Validation et clôture
 
-Validé le 2026-12-28 — implémentation à venir par tickets T01–T02.
+Validé et terminé le 2026-12-28 : T01–T02 livrés (sélecteur de fichier natif
+navigateur/OS dans `nex_loader` à la place de Tkinter/`/api/assets/pick`, test
+statique, README, note brain + index/log/lint, CHANGELOG/STATUS, runtime
+recopié). Gates vertes (pack 172/172, cœur 168/168, `node --check` JS
+`nex_loader` OK, `check_install.py --mode cuda --require-cuda` OK, lint brain
+12 notes / 0 erreur). Validation IRL utilisateur confirmée le 2026-12-28
+(« Parfait ! t'imagine pas le confort à l'usage par rapport au widget
+Tkinter ! »). Commits : `8087bee` (T01), `da2b55f` + commit de clôture (T02).
+Aucun push.

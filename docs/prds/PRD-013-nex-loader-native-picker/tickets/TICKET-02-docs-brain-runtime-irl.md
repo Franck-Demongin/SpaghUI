@@ -1,7 +1,7 @@
 # TICKET-02 — Documentation, brain, runtime et validation IRL
 
 - PRD : PRD-013-nex-loader-native-picker
-- Statut : en cours
+- Statut : validé
 - Dépend de : TICKET-01
 - Dernière maj : 2026-12-28
 
@@ -47,9 +47,9 @@ de Tkinter.
 
 - [x] PRD-013 validé (2026-12-28) avant exécution.
 - [x] Docs et brain à jour ; runtime recopié ; gates vertes.
-- [ ] IRL validé : sélecteur navigateur/OS (pas Tkinter), import et
+- [x] IRL validé : sélecteur navigateur/OS (pas Tkinter), import et
       re-sélection, annulation, drag-drop, MaskPro/MCP inchangés.
-- [ ] Traces (`STATUS.md`, `CHANGELOG.md`, PRD/tickets) et commits référencés
+- [x] Traces (`STATUS.md`, `CHANGELOG.md`, PRD/tickets) et commits référencés
       `[PRD-013/TICKET-02]`.
 
 ## Notes / décisions
@@ -63,11 +63,7 @@ Gates : pack 172/172, cœur 168/168, `node --check` JS `nex_loader` OK,
 `check_install.py --mode cuda --require-cuda` OK, lint brain 12 notes /
 0 erreur.
 
-**En attente IRL utilisateur** (redémarrage SpaghUI requis) :
-1. Cliquer sur l'aperçu de `nexLoader` → sélecteur de fichier natif
-   navigateur/OS (aucune fenêtre Tkinter), choisir une image → aperçu, nom,
-   dimensions et `source` (hash) mis à jour.
-2. Rechoisir le même fichier → l'import se déclenche à nouveau.
-3. Annuler le dialogue → aucun changement d'état ni statut bloqué.
-4. Glisser-déposer une image, menu contextuel (Copy/Open/MaskPro), MCP
-   `source` → inchangés.
+**Validation IRL (2026-12-28)** : l'utilisateur a validé le sélecteur natif —
+« Parfait ! t'imagine pas le confort à l'usage par rapport au widget
+Tkinter ! » (sélecteur navigateur/OS, import, re-sélection, annulation,
+drag-drop/MaskPro/MCP). T02 et PRD-013 clôturés.
