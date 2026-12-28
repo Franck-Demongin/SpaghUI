@@ -16,6 +16,9 @@ pilotage du fork sont marquées comme telles.
   outillage, skills, brain).
 - [`../custom_packs/README.md`](../custom_packs/README.md) — custom nodes du
   fork (packs autonomes ; la doc d'un nœud vit dans son `README.md`).
+  Référence UI : [`../custom_packs/nex/examples/icons.html`](../custom_packs/nex/examples/icons.html)
+  — catalogue autonome des icônes SVG utilisées par l'UI cœur et le pack `nex`
+  (aperçus, snippets copiables, style stroke/fill).
 - `../brain/` — connaissance (notes, sources brutes, index, log) ;
   `../.agents/skills/` — skills `documentaliste`, `relecteur`, `upstream-pr`.
 - `../.agent-workflow-kit/` — kit d'origine du cadre (à ne pas mettre dans une PR

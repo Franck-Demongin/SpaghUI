@@ -29,11 +29,13 @@ custom_packs/nex/
 │   ├── prompts/           # prompts par défaut (anglais) + manifest.toml + schemas/
 │   ├── settings.example.toml
 │   └── README.md          # doc du nœud
-└── web/                   # assets web servis par SpaghUI
-    ├── nex_loader/
-    │   └── index.js       # panneau du nœud
-    └── nex_agent/
-        └── index.js       # panneau + modale chat/Copier/Utiliser par réponse
+├── web/                   # assets web servis par SpaghUI
+│   ├── nex_loader/
+│   │   └── index.js       # panneau du nœud
+│   └── nex_agent/
+│       └── index.js       # panneau + modale chat/Copier/Utiliser par réponse
+└── examples/
+    └── icons.html         # catalogue autonome des icônes SVG de l'UI (cœur + nex)
 ```
 
 ## Nœuds
@@ -71,3 +73,12 @@ Pour `nexAgent`, créer ensuite `data/nex_agent/settings.toml` (exemple :
 ```bash
 .venv/bin/python -m unittest discover -s custom_packs/tests
 ```
+
+## Références UI
+
+- [`examples/icons.html`](examples/icons.html) — page autonome (offline) qui
+  catalogue les icônes SVG utilisées par l'UI cœur (`spaghui_app/web/`) et le
+  pack `nex` : aperçus, sources, snippets `<svg>` copiables et rappel des styles
+  (stroke 1.7 / `currentColor` pour le cœur, `fill="currentColor"` pour
+  `nexAgent`). À ouvrir directement dans un navigateur ou depuis la carte
+  [`docs/README.md`](../../docs/README.md).
