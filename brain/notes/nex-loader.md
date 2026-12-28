@@ -1,10 +1,10 @@
 ---
 type: entity
 title: Pack nex et nœud nexLoader (source d'image via MCP)
-summary: Pack nex_* et nexLoader : source d'image modifiable par MCP, dépôt/clic, masque alpha.
+summary: Pack nex_* et nexLoader : source d'image modifiable par MCP, sélecteur natif, masque alpha.
 tags: [custom-node, mcp, nex, load-image, pack]
 created: 2026-12-26
-updated: 2026-12-26
+updated: 2026-12-28
 sources: [raw/2026-12-26-nex-loader.md, raw/2026-12-26-nex-loader-ajustements-irl.md, raw/2026-12-26-nex-loader-menu-contextuel.md, raw/2026-12-26-nex-loader-preview-provider.md]
 ---
 
@@ -43,10 +43,12 @@ le constat initial du blocage MCP.
   aperçu (`/demo.png` ou `/api/assets/{source}/preview`), nom de fichier seul,
   dimensions lues en JS via `new Image()` sur `/demo.png` ou
   `/api/assets/{source}/image` (`naturalWidth`/`naturalHeight`, sans run) ;
-  pas de bouton Browse : clic sur l'aperçu → `POST /api/assets/pick` (dialogue
-  Tkinter natif) ; glisser-déposer sur le nœud → `POST /api/assets` (upload) ;
-  `source` = hash, `label` = basename. Clic droit sur l'aperçu → menu image du
-  cœur `openImageMenu` (Copy Image, Open) + **Open in MaskPro** (nœuds liés
+  pas de bouton Browse : clic sur l'aperçu → **sélecteur de fichier natif
+  navigateur/OS** (`<input type="file">` caché de l'extension, PRD-013
+  2026-12-28) ou glisser-déposer sur le nœud → `POST /api/assets` (upload) ;
+  plus d'appel `/api/assets/pick`/Tkinter depuis `nex_loader` ; `source` =
+  hash, `label` = basename. Clic droit sur l'aperçu → menu image du cœur
+  `openImageMenu` (Copy Image, Open) + **Open in MaskPro** (nœuds liés
   `out`/`out_mask`) ; le menu nœud générique reste celui du cœur ailleurs sur
   la carte. Aucune route custom.
 - `preview_provider=True` (comme `Load Image`) : requis pour que

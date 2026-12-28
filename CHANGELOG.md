@@ -7,6 +7,14 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexLoader` — sélecteur de fichier natif navigateur/OS (PRD-013)** : le
+  clic sur l'aperçu ouvre un `<input type="file">` caché de l'extension
+  (`accept="image/*"`, reset `value` pour rechoisir le même fichier) et importe
+  via le chemin `upload()` existant (`POST /api/assets`, `setParams({source,
+  label})`) ; plus aucun appel `/api/assets/pick` (Tkinter) depuis `nex_loader`.
+  Drag-drop, menu contextuel, MCP, MaskPro et cœur inchangés. Tests statiques
+  (`test_nex_loader.py`) ; runtime recopié, validation IRL à confirmer.
+
 - **`nexAgent` — provider Basalt géré (PRD-012)** : nouveau `kind = "basalt"`
   (`lifecycle = "managed"` par défaut) avec déchargement à la demande via
   `POST /v1/unload {"model": NAME}` (serveur conservé actif, VRAM/RAM du moteur

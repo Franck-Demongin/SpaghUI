@@ -48,8 +48,10 @@
 
 1. **PRD-013 — `nexLoader` : sélecteur de fichier natif navigateur/OS** :
    **en cours** (validé le 2026-12-28) — T01 validé (input file natif à la place
-   de Tkinter/`/api/assets/pick`) ; T02 (README, brain, runtime, gates, IRL) à
-   enchaîner (`docs/prds/PRD-013-nex-loader-native-picker/`).
+   de Tkinter/`/api/assets/pick`), T02 préparé : README, brain, runtime
+   recopié, gates vertes — **attend la validation IRL** (redémarrer SpaghUI :
+   clic aperçu → sélecteur navigateur/OS, import, même fichier, annulation,
+   drag-drop/MaskPro/MCP) (`docs/prds/PRD-013-nex-loader-native-picker/`).
 1. **Aucun ticket actif** — PRD-012 `nexAgent` : provider Basalt géré **terminé
    et validé IRL le 2026-12-28** (unload `/v1/unload`, contrat `busy`, cycle de
    vie managé). Prochaine initiative au choix : ETUDE-001 R2–R9 (système
@@ -82,7 +84,7 @@
 | PRD-010 | `nexAgent` : ingestion d'images (sélecteur éditeur + vision) | terminé (validé IRL 2026-12-27) | `docs/prds/PRD-010-nex-agent-image-input/` |
 | PRD-011 | `nexAgent` : bouton « Ajouter le rendu » (dernier résultat image) | terminé (validé IRL 2026-12-27) | `docs/prds/PRD-011-nex-agent-add-render/` |
 | PRD-012 | `nexAgent` : provider Basalt géré (unload + cycle de vie) | terminé (validé IRL 2026-12-28) | `docs/prds/PRD-012-nex-agent-basalt-managed/` |
-| PRD-013 | `nexLoader` : sélecteur de fichier natif (remplace Tkinter) | en cours (T01 validé) | `docs/prds/PRD-013-nex-loader-native-picker/` |
+| PRD-013 | `nexLoader` : sélecteur de fichier natif (remplace Tkinter) | en cours (T01 validé, T02 attente IRL) | `docs/prds/PRD-013-nex-loader-native-picker/` |
 
 ## Comment reprendre
 

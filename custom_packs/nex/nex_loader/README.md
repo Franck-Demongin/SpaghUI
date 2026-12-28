@@ -22,10 +22,12 @@ au nœud cœur `Load Image`. Doc du pack : [`../README.md`](../README.md).
   (Height).
 - **Panneau du nœud** (`web/nex_loader/index.js`, `replaceFields = true`) :
   aperçu de l'image, nom de fichier seul, dimensions lues côté navigateur
-  (`naturalWidth`/`naturalHeight`), clic sur l'aperçu (dialogue natif Tkinter
-  sur la machine serveur, via `POST /api/assets/pick`) ou **glisser-déposer**
-  une image sur le nœud (`POST /api/assets`) ; dans les deux cas l'image est
-  copiée dans le store d'assets et `source` reçoit son hash.
+  (`naturalWidth`/`naturalHeight`), clic sur l'aperçu (**sélecteur de fichier
+  natif navigateur/OS** via un `<input type="file">` caché de l'extension) ou
+  **glisser-déposer** une image sur le nœud (`POST /api/assets`) ; dans les deux
+  cas l'image est copiée dans le store d'assets et `source` reçoit son hash.
+  Plus aucun appel `/api/assets/pick` (dialogue Tkinter serveur) depuis
+  `nex_loader`.
 - **Menu contextuel de l'image** (clic droit sur l'aperçu d'une image importée,
   comme `Load Image` ; pas sur l'image d'exemple `demo`) :
   **Copy Image** (clipboard navigateur, fallback `POST /api/assets/{asset}/clipboard`),
@@ -46,8 +48,8 @@ au nœud cœur `Load Image`. Doc du pack : [`../README.md`](../README.md).
    source précédente.
 
 Le hash d'un asset s'obtient depuis le champ `source` courant, depuis le nœud
-`Load Image` équivalent, ou en important l'image via l'aperçu (clic) ou le
-glisser-déposer sur `nexLoader`.
+`Load Image` équivalent, ou en important l'image via l'aperçu (sélecteur de
+fichier natif) ou le glisser-déposer sur `nexLoader`.
 
 ## Limites
 

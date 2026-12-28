@@ -198,3 +198,7 @@ pas de doublon, aucune contradiction, liens entrants via `fibo2-prompt-vgl` et
 `catalogue-modeles-model-manager`, utilité actionnable (sondes et limites),
 summary fidèle, traçabilité vers la source brute. Aucun bloquant ; `lint.py`
 0 erreur.
+
+## [2026-12-28] revise | nex-loader : sélecteur de fichier natif navigateur/OS
+
+Note `nex-loader.md` mise à jour : le clic sur l'aperçu n'appelle plus `/api/assets/pick`/Tkinter mais un `<input type="file">` caché de l'extension (sélecteur navigateur/OS, upload `POST /api/assets`, reset `value`) comme `nexAgent` ; drag-drop, menu contextuel et MCP `source` inchangés. PRD-013 ; `index.py` régénéré.
