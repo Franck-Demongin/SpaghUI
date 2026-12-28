@@ -427,6 +427,47 @@ class BasaltAdapter(OpenAIChatAdapter):
             return InventoryResult(fallback)
         return result
 
+    def ensure_ready(self, spec, runtime, *, desired_model, allow_model_switch, ctx):
+        if runtime.ensured:
+            return
+        if spec.lifecycle != "managed":
+            return super().ensure_ready(
+                spec, runtime, desired_model=desired_model,
+                allow_model_switch=allow_model_switch, ctx=ctx)
+        probe = spec.probe_url or derive_url(spec.base_url, "/health") or spec.models_url
+        if ctx.probe_ok(probe):
+            runtime.mark_ready()
+            return
+        from .resources import launch_basalt
+        ctx.release_competing(spec.provider_id)
+        launch_basalt(spec, runtime)
+        try:
+            wait_until_ready(ctx, probe, runtime)
+            self._wait_loaded(spec, runtime, ctx)
+        except Exception:
+            runtime.stop()
+            raise
+
+    def _wait_loaded(self, spec, runtime, ctx):
+        """Wait until the managed Basalt server reports its model loaded."""
+        health = spec.probe_url or derive_url(spec.base_url, "/health") or spec.models_url
+        try:
+            token = ctx.token_for(spec)
+        except Exception:
+            token = None
+        deadline = time.monotonic() + READY_TIMEOUT_S
+        while True:
+            if hasattr(runtime, "exited") and runtime.exited():
+                raise ProviderUnavailableError(
+                    "Le serveur Basalt s'est arrêté pendant le chargement du modèle.")
+            payload = ctx.request_json(health, token=token, timeout=2.5)
+            if isinstance(payload, dict) and payload.get("loaded") is True:
+                return
+            if time.monotonic() >= deadline:
+                raise ProviderUnavailableError(
+                    f"Le modèle Basalt n'est pas chargé après {READY_TIMEOUT_S:.0f} s (sonde {health}).")
+            time.sleep(POLL_INTERVAL_S)
+
     def _offline_models(self, spec):
         """Synthetic inventory from config so the selector works while the server is off."""
         names: list[str] = []

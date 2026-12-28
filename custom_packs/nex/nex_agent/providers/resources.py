@@ -7,7 +7,9 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 import urllib.error
+import urllib.parse
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -242,6 +244,54 @@ def unload_polystrata_model(chat_url: str, token: str | None = None, timeout: fl
         payload = {}
     status = payload.get("status") if isinstance(payload, dict) else None
     return str(status or "unloaded")
+
+
+def basalt_launch_command(spec: ProviderSpec) -> tuple[Path | None, list[str]]:
+    """Build the managed Basalt server command from directory/config or command."""
+    base = Path(spec.directory).expanduser() if spec.directory else None
+    if spec.command:
+        return base, list(spec.command)
+    if base is None:
+        raise ProviderConfigError(
+            "basalt : définir `directory` (ex. ~/Dev/Basalt) ou `command` dans la configuration")
+    engine = base / "engine"
+    binary = engine / "bin" / "basalt"
+    if not binary.is_file():
+        alt = base / "bin" / "basalt"
+        if alt.is_file():
+            engine, binary = base, alt
+        else:
+            raise ProviderUnavailableError(
+                f"installation Basalt introuvable sous {base} (bin/basalt absent)")
+    if not spec.config:
+        raise ProviderConfigError(
+            "basalt : définir `config` (ex. configs/qwen4-stq40.json) pour le lancement managé")
+    config_path = Path(spec.config).expanduser()
+    if not config_path.is_absolute():
+        config_path = base / config_path
+    if not config_path.is_file():
+        raise ProviderConfigError(f"config Basalt introuvable : {config_path}")
+    command = [str(binary), "serve", "--config", str(config_path)]
+    port = urllib.parse.urlsplit(spec.base_url).port
+    if port is not None:
+        command += ["--port", str(port)]
+    return engine, command
+
+
+def supervisor_command(command: list[str], parent_pid: int | None = None) -> list[str]:
+    """Wrap a command with the parent-watch supervisor (stops child if SpaghUI dies)."""
+    parent = os.getpid() if parent_pid is None else parent_pid
+    supervisor = Path(__file__).with_name("basalt_supervisor.py")
+    return [sys.executable, str(supervisor), str(parent), *command]
+
+
+def launch_basalt(spec: ProviderSpec, runtime: Any) -> None:
+    """Launch a managed Basalt server behind the anti-orphan supervisor."""
+    cwd, command = basalt_launch_command(spec)
+    wrapped = supervisor_command(command)
+    runtime.start_managed(
+        replace(spec, command=tuple(wrapped), directory=str(cwd) if cwd else spec.directory)
+    )
 
 
 def unload_basalt_model(chat_url: str, model: str, token: str | None = None,

@@ -214,7 +214,7 @@ Un tour nexAgent terminé/arrêté libère la voie : la libération suivante
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
 | T01 | [Kind `basalt`, déchargement `/v1/unload` et contrat `busy`](tickets/TICKET-01-kind-basalt-unload.md) | — | validé |
-| T02 | [Cycle de vie managé du serveur Basalt (démarrage à la demande, arrêt propre)](tickets/TICKET-02-cycle-vie-manage.md) | T01 | à faire |
+| T02 | [Cycle de vie managé du serveur Basalt (démarrage à la demande, arrêt propre)](tickets/TICKET-02-cycle-vie-manage.md) | T01 | validé |
 | T03 | [Tests complémentaires, documentation, runtime et validation IRL](tickets/TICKET-03-tests-docs-irl.md) | T02 | à faire |
 
 ### Vérification finale du PRD

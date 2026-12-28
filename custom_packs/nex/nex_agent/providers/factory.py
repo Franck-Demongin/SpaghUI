@@ -4,12 +4,15 @@ Adapted from AI Studio core/providers.py (MIT, same author).
 """
 from __future__ import annotations
 
+import atexit
 import os
 import subprocess
 import uuid
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from typing import Any
+
+from app_paths import PROJECT_ROOT
 
 from .adapters import AdapterContext, InventoryResult, ModelDescriptor, get_adapter
 from .config import (
@@ -55,10 +58,13 @@ class Degradation:
 class ProviderRuntime:
     """Runtime of one provider: normalized streaming and availability."""
 
+    STOP_TIMEOUT_S = 20.0
+
     def __init__(self, spec: ProviderSpec) -> None:
         self.spec = spec
         self._ensured = False
         self._process: subprocess.Popen | None = None
+        self._atexit_registered = False
 
     def stream(self, session: Any, user_text: str | None, *, images: list[Any] | None = None) -> Iterator[Any]:
         adapter = get_adapter(self.spec)
@@ -91,16 +97,30 @@ class ProviderRuntime:
         # managed server (and its engine, via serve/lifeline) never outlives
         # SpaghUI, even on crash/kill.
         env = {**os.environ, "STRATA_EXECV": "1", "STRATA_EXIT_WITH_PARENT": "1"}
+        stdout: Any = subprocess.DEVNULL
+        stderr: Any = subprocess.DEVNULL
+        log_handle = None
+        if spec.kind == "basalt":
+            log_dir = PROJECT_ROOT / "data" / "nex_agent"
+            log_dir.mkdir(parents=True, exist_ok=True)
+            log_handle = open(log_dir / "basalt.log", "ab", buffering=0)
+            stdout, stderr = log_handle, subprocess.STDOUT
         try:
             self._process = subprocess.Popen(
                 list(spec.command), cwd=cwd, env=env,
-                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                stdout=stdout, stderr=stderr,
             )
         except OSError as exc:
             raise ProviderUnavailableError(
                 f"provider {spec.provider_id!r} : lancement impossible ({exc})"
             ) from exc
+        finally:
+            if log_handle is not None:
+                log_handle.close()
         self._ensured = True
+        if not self._atexit_registered:
+            atexit.register(self.stop)
+            self._atexit_registered = True
 
     def exited(self) -> bool:
         """True when an owned managed process has already terminated."""
@@ -113,7 +133,7 @@ class ProviderRuntime:
         if process is not None and process.poll() is None:
             process.terminate()
             try:
-                process.wait(timeout=5)
+                process.wait(timeout=self.STOP_TIMEOUT_S)
             except subprocess.TimeoutExpired:
                 process.kill()
                 process.wait(timeout=5)

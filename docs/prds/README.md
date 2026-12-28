@@ -29,7 +29,7 @@ de nature `process` (méthode, outillage, harness, skills, brain) vivent dans
 | PRD-009 | `nexAgent` : prompts externalisés, hiérarchie des instructions et finalisation | feat | terminé | 2026-12-27 |
 | PRD-010 | `nexAgent` : ingestion d'images (sélecteur éditeur + capacité vision) | feat | terminé | 2026-12-27 |
 | PRD-011 | `nexAgent` : bouton « Ajouter le rendu » (dernier résultat image du workflow) | feat | terminé | 2026-12-27 |
-| PRD-012 | `nexAgent` : provider Basalt géré (déchargement à la demande, cycle de vie du serveur) | feat | en cours (T01 validé) | 2026-12-28 |
+| PRD-012 | `nexAgent` : provider Basalt géré (déchargement à la demande, cycle de vie du serveur) | feat | en cours (T01–T02 validés) | 2026-12-28 |
 
 <!-- Une ligne par PRD au lancement, état tenu à jour (brouillon / validé /
      en cours / terminé / mergé). Le détail des tickets reste dans le dossier. -->

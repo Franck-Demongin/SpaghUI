@@ -1,7 +1,7 @@
 # TICKET-02 — Cycle de vie managé du serveur Basalt (démarrage à la demande, arrêt propre)
 
 - PRD : PRD-012-nex-agent-basalt-managed
-- Statut : à faire
+- Statut : validé
 - Dépend de : TICKET-01
 - Dernière maj : 2026-12-28
 
@@ -64,16 +64,27 @@ modification de la config Basalt.
 
 ## Critères d'acceptation
 
-- [ ] PRD-012 validé (date) avant exécution.
-- [ ] Basalt arrêté : un tour nexAgent le lance et répond ; Basalt déjà lancé :
+- [x] PRD-012 validé (2026-12-28) avant exécution.
+- [x] Basalt arrêté : un tour nexAgent le lance et répond ; Basalt déjà lancé :
       réutilisé sans nouveau processus et jamais tué par nexAgent.
-- [ ] Échec de lancement/chargement : erreur explicite, processus possédé
+- [x] Échec de lancement/chargement : erreur explicite, processus possédé
       arrêté, aucun orphelin.
-- [ ] Reload settings et sortie propre arrêtent le serveur possédé ; superviseur
+- [x] Reload settings et sortie propre arrêtent le serveur possédé ; superviseur
       anti-orphelin en cas de mort brutale.
-- [ ] Tests pack/cœur verts, `check_install.py` OK ; traces et commit atomique
+- [x] Tests pack/cœur verts, `check_install.py` OK ; traces et commit atomique
       `[PRD-012/TICKET-02]`.
 
 ## Notes / décisions
 
-<!-- Journal de reprise : choix techniques, références, reste à faire. -->
+Implémenté : `basalt_launch_command()`/`supervisor_command()`/`launch_basalt()`
+dans `providers/resources.py` (`directory` + `config` + port déduit de
+`base_url`, override `command`, erreurs explicites) ; `basalt_supervisor.py`
+(transmet SIGTERM/SIGINT et tue le serveur enfant si SpaghUI disparaît) ;
+`BasaltAdapter.ensure_ready` (réutilise un serveur répondant à `/health`, sinon
+lance un serveur possédé et attend `/health.loaded` borné 180 s, arrêt en
+échec) ; `ProviderRuntime.start_managed` redirige les logs Basalt vers
+`data/nex_agent/basalt.log`, enregistre `stop()` à `atexit` et laisse 20 s au
+serveur pour s'arrêter proprement. Tests : 21 tests Basalt (dont superviseur
+réel avec SIGTERM), pack 169/169, cœur 168/168, JS OK,
+`check_install.py --mode cuda --require-cuda` OK. Aucun lancement à l'ouverture
+de la modale ni à l'inventaire (fallback hors ligne config).
