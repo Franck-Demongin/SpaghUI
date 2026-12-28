@@ -68,12 +68,14 @@ dans `brain/LOG.md` ; `CHANGELOG.md` mis à jour ; runtime recopié dans
 --require-cuda` OK, lint brain 12 notes / 0 erreur.
 
 **En attente IRL utilisateur** (redémarrage SpaghUI requis) :
-1. Lancer un workflow avec nœud d'aperçu produisant une image → le bouton
-   « Dernier rendu » de `nexLoader` devient actif ; cliquer → aperçu, nom
-   (`rendu.png`), dimensions et `source` (hash) se mettent à jour ; cliquer à
-   nouveau → « déjà chargé ».
+1. Lancer un workflow avec nœud d'aperçu produisant une image → le bouton-icône
+   « dernier rendu » (icône « Ouvrir un cluster », sans label) de `nexLoader`
+   devient actif ; cliquer → aperçu, nom (`rendu.png`), dimensions et `source`
+   (hash) se mettent à jour ; cliquer à nouveau → « déjà chargé ».
 2. Relancer un travail d'édition sur cette image (MaskPro/KSampler).
-3. Sans rendu (ou avant run) → bouton désactivé avec titre explicite ; rendu
-   d'un autre onglet ignoré ; un run suivant met à jour le rendu chargé.
-4. Recharger SpaghUI/onglet avec previews en cache → le bouton reste
+3. Sans rendu (ou avant run) → bouton-icône désactivé avec tooltip explicite ;
+   rendu d'un autre onglet ignoré ; un run suivant met à jour le rendu chargé.
+4. Bouton-icône « Upload depuis le navigateur » (sans label) → sélecteur natif
+   (comportement du clic sur l'aperçu conservé).
+5. Recharger SpaghUI/onglet avec previews en cache → le bouton reste
    fonctionnel ; vérifier « Ajouter le rendu » de `nexAgent` sans régression.

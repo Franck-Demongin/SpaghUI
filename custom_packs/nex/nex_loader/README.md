@@ -28,16 +28,20 @@ au nœud cœur `Load Image`. Doc du pack : [`../README.md`](../README.md).
   cas l'image est copiée dans le store d'assets et `source` reçoit son hash.
   Plus aucun appel `/api/assets/pick` (dialogue Tkinter serveur) depuis
   `nex_loader`.
-- **Bouton « Dernier rendu »** (`web/nex_loader/index.js`, module partagé
-  `web/shared/render-source.js` avec `nexAgent`) : charge le dernier rendu image
+- **Bouton-icône « dernier rendu »** (`web/nex_loader/index.js`, module partagé
+  `web/shared/render-source.js` avec `nexAgent`) : icône SVG du cœur « Ouvrir un
+  cluster » (sans label, tooltip/`aria-label`), charge le dernier rendu image
   du workflow actif (même règle que « Ajouter le rendu » de `nexAgent` : onglet
   et graphe courants, `previews` image + `viewer`, priorité viewer, fallback
   viewer/dernière preview) comme `source` du nœud : fetch du blob/URL de preview,
   upload `POST /api/assets`, `source` = hash et `label = "rendu.png"`. Désactivé
-  avec titre explicite sans rendu accessible (aucun nœud d'aperçu exécuté ou
+  avec tooltip explicite sans rendu accessible (aucun nœud d'aperçu exécuté ou
   aucun run image) ; état rafraîchi par poll léger (~700 ms) nettoyé au dispose ;
   si le hash est déjà le `source` courant, message « déjà chargé » sans
-  réécriture. Le rendu devient un asset normal `data/assets/<hash>`
+  réécriture. Le rendu devient un asset normal `data/assets/<hash>`. Un second
+  bouton-icône « Upload depuis le navigateur » (icône SVG du cœur, sans label)
+  ouvre le même sélecteur natif que le clic sur l'aperçu (comportement du clic
+  conservé).
 - **Menu contextuel de l'image** (clic droit sur l'aperçu d'une image importée,
   comme `Load Image` ; pas sur l'image d'exemple `demo`) :
   **Copy Image** (clipboard navigateur, fallback `POST /api/assets/{asset}/clipboard`),

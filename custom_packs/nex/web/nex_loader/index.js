@@ -62,12 +62,21 @@ export function render(panel, context) {
 
   const renderRow = document.createElement("div");
   renderRow.style.cssText = "display:flex;align-items:center;gap:6px;";
-  const renderButton = document.createElement("button");
-  renderButton.type = "button";
-  renderButton.className = "nex-loader-render";
-  renderButton.textContent = "Dernier rendu";
-  renderButton.style.cssText = "padding:2px 7px;border:1px solid var(--line,#485970);border-radius:4px;background:#202b39;color:var(--text,#e2e8f2);cursor:pointer;font-size:11px;";
-  renderRow.append(renderButton);
+  const uploadButton = iconButton(
+    "Choisir une image depuis le navigateur",
+    "M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5",
+    () => { if (!busy && !disposed) fileInput.click(); },
+    "nex-loader-upload",
+  );
+  const renderButton = iconButton(
+    "Charger le dernier rendu image du workflow actif",
+    "M3 8V5h18v14H3v-3m0-4h10m-4-4 4 4-4 4",
+    importRender,
+    "nex-loader-render",
+  );
+  uploadButton.textContent = "";
+  renderButton.textContent = "";
+  renderRow.append(uploadButton, renderButton);
 
   const fileInput = document.createElement("input");
   fileInput.type = "file";
@@ -102,12 +111,17 @@ export function render(panel, context) {
 
   function updateRenderButton() {
     if (disposed) return;
+    uploadButton.disabled = Boolean(busy);
+    uploadButton.title = busy ? "Import en cours…" : "Choisir une image depuis le navigateur";
+    uploadButton.setAttribute("aria-label", uploadButton.title);
     const render = currentRender(context);
     renderButton.disabled = Boolean(busy || !render);
-    renderButton.title = busy
+    const title = busy
       ? "Import en cours…"
       : (!render ? "Aucun rendu image disponible — lancez le workflow"
         : "Charger le dernier rendu image du workflow actif");
+    renderButton.title = title;
+    renderButton.setAttribute("aria-label", title);
   }
 
   async function importRender() {
@@ -165,8 +179,6 @@ export function render(panel, context) {
     if (busy || disposed) return;
     fileInput.click();
   });
-
-  renderButton.addEventListener("click", importRender);
 
   preview.addEventListener("contextmenu", event => {
     // The sample image is not a user asset: keep the generic node menu there.

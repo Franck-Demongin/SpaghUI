@@ -206,3 +206,7 @@ Note `nex-loader.md` mise à jour : le clic sur l'aperçu n'appelle plus `/api/a
 ## [2026-12-28] revise | nex-loader : bouton dernier rendu du workflow (module partagé)
 
 Note `nex-loader.md` mise à jour : bouton « Dernier rendu » dans le panneau (import du dernier rendu image du workflow actif en asset `data/assets`, `source` = hash, `label = "rendu.png"`, déduplication, poll 700 ms nettoyé). Détection `currentRender(context)` et import blob → `POST /api/assets` partagés avec `nexAgent` dans `web/shared/render-source.js` (PRD-014) ; `index.py` régénéré.
+
+## [2026-12-28] revise | nex-loader : boutons-icones upload et dernier rendu
+
+Note `nex-loader.md` précisée : le panneau utilise deux boutons-icônes SVG du cœur sans label (tooltip/`aria-label`) — « Ouvrir un cluster » pour charger le dernier rendu et « Upload depuis le navigateur » pour le sélecteur natif — le clic sur l'aperçu ouvre toujours le sélecteur ; `index.py` régénéré.
