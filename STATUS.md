@@ -46,28 +46,23 @@
 
 ## Prochaine action
 
+1. **ETUDE-002 — Sélecteur visuel des images du workflow** : étude `brouillon`
+   (galerie de vignettes entrées assets + previews en cache ; options UI
+   modale/panneau/nœud, inventaire client-only vs route pack, périmètre) →
+   attend la validation explicite de l'utilisateur sur §4-§5 avant PRD/implémentation
+   (`docs/etudes/ETUDE-002-workflow-image-gallery/`).
 1. **Aucun ticket actif** — PRD-014 `nexLoader` : dernier rendu du workflow
    **terminé et validé IRL le 2026-12-28** (module partagé
-   `web/shared/render-source.js`, boutons-icônes upload + dernier rendu ;
-   PRD-013/PRD-012 également terminés et validés IRL le 2026-12-28).
-1. **Aucun ticket actif** — PRD-013 `nexLoader` : sélecteur de fichier natif
-   **terminé et validé IRL le 2026-12-28**, PRD-012 Basalt géré terminé et
-   validé IRL le 2026-12-28. Prochaine initiative au choix : ETUDE-001 R2–R9
-   (système agentique final) ou ETUDE-002 NVFP4 (accord explicite requis).
-1. **Aucun ticket actif** — PRD-012 `nexAgent` : provider Basalt géré **terminé
-   et validé IRL le 2026-12-28** (unload `/v1/unload`, contrat `busy`, cycle de
-   vie managé). Prochaine initiative au choix : ETUDE-001 R2–R9 (système
-   agentique final) ou ETUDE-002 NVFP4 (accord explicite requis).
-1. **Aucun ticket actif** — PRD-011 `nexAgent` (bouton « Ajouter le rendu »)
-   **terminé et validé IRL le 2026-12-27**.
-1. **ETUDE-001 / ETUDE-002** : au choix après PRD-011 (accord explicite).
+   `web/shared/render-source.js`, boutons-icônes upload + dernier rendu) ;
+   PRD-013/PRD-012 également terminés et validés IRL le 2026-12-28.
 1. **ETUDE-001 — Système agentique dans un custom node** : R1 (socle providers
    AI_Studio) fait et consigné (§2.1), premier PoC livré et validé via
    **PRD-007/008 terminés** → poursuivre R2–R9 point par point pour la version
    finale (outils agentiques, MCP/custom nodes, backlog PRD-007).
-1. Sur accord explicite : lancer l'**ETUDE-002 — Support NVFP4 pour FIBO 2.0**
-   (faisabilité : shapes packées, adaptateur de projection, budget DynamicVRAM,
-   qualité vs INT8 ConvRot, tests sans GPU + benchmark borné).
+1. Sur accord explicite : lancer l'**étude NVFP4 — Support NVFP4 pour FIBO 2.0**
+   (numéro attribué au lancement ; faisabilité : shapes packées, adaptateur de
+   projection, budget DynamicVRAM, qualité vs INT8 ConvRot, tests sans GPU +
+   benchmark borné).
 
 ## Situation des chantiers
 
@@ -80,6 +75,7 @@
 | PRD-005 | Optimisation `nex_ksampler` (Krea 2 FP8) | suspendu (remplacé par PRD-006) | `docs/prds/PRD-005-optimisation-nex-ksampler/` |
 | PRD-006 | Matmul FP8 natif `nex_ksampler` (Krea 2 FP8) | terminé, validé IRL (2026-12-26) | `docs/prds/PRD-006-matmul-fp8-natif-krea2/` |
 | ETUDE-001 | Système agentique encapsulé dans un custom node | brouillon — recherches R1–R9 à dérouler | `docs/etudes/ETUDE-001-agent-custom-node/` |
+| ETUDE-002 | Sélecteur visuel des images du workflow (galerie vignettes entrées + previews) | brouillon — attend validation §4-§5 | `docs/etudes/ETUDE-002-workflow-image-gallery/` |
 | PRD-007 | `nexAgent` minimal : PoC système agentique custom node | terminé, validé IRL (2026-12-27) | `docs/prds/PRD-007-nex-agent-poc/` |
 | PRD-008 | `nexAgent` : entrées, polish UI et stats | terminé, validé IRL (2026-12-27) | `docs/prds/PRD-008-nex-agent-ui-polish/` |
 | PRD-009 | `nexAgent` : prompts externalisés, hiérarchie, finalisation | terminé (validé IRL 2026-12-27) | `docs/prds/PRD-009-nex-agent-prompts-cleanup/` |

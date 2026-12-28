@@ -36,6 +36,7 @@ Natures : `feat` | `process` | `tech` | `docs`.
 | 2026-12-23 | PRD-001 | Finitions UI minimales (labels de champs, hygiène des contrôles) | `docs/prds/PRD-001-ui-minimal-polish/` (demande directe) |
 | 2026-12-23 | PRD-002 | PoC custom node « Hello Image Info » | `docs/prds/PRD-002-hello-image-info/` (demande directe, local fork sans PR amont) |
 | 2026-12-27 | direct | Output `nexAgent` FIBO 2.0 / VGL + schéma JSON | `custom_packs/nex/nex_agent/prompts/` (demande directe) |
+| 2026-12-28 | ETUDE-002 | Sélecteur visuel des images du workflow (galerie vignettes entrées + previews) | `docs/etudes/ETUDE-002-workflow-image-gallery/` (demande directe) |
 
 ## Entrées
 
@@ -49,7 +50,7 @@ d'un checkpoint NVFP4 à poids packés, adaptateur de projection (noyau
 comfy-kitchen + fallback), budget DynamicVRAM, catalogue à jour, tests sans GPU
 + benchmark borné, puis PR amont propre. Voir
 `brain/notes/fibo2-nvfp4-limites.md`.
-Suite suggérée : **étude préalable (ETUDE-001)** puis PRD/PR.
+Suite suggérée : **étude préalable** puis PRD/PR.
 
 ### Correctif amont : casse `BiRefNet` dans `scripts/installer_linux.sh` — tech — 2026-12-23
 
