@@ -2,7 +2,7 @@
 
 - Référence : PRD-014
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours
+- État : terminé
 - Date d'ouverture : 2026-12-28
 - Validé par l'utilisateur le : 2026-12-28
 - Branche : aucune PR — implémentation locale directe sur `main` (précédent
@@ -184,22 +184,33 @@ Faits observés :
 |---|---|---|---|
 | T01 | [Module partagé de rendu (`web/shared`) et migration `nexAgent`](tickets/TICKET-01-shared-render-source.md) | — | validé |
 | T02 | [`nexLoader` : bouton « Dernier rendu » (détection, import, poll)](tickets/TICKET-02-nex-loader-dernier-rendu.md) | T01 | validé |
-| T03 | [Documentation, brain, runtime et validation IRL](tickets/TICKET-03-docs-brain-runtime-irl.md) | T02 | en cours (IRL à valider) |
+| T03 | [Documentation, brain, runtime et validation IRL](tickets/TICKET-03-docs-brain-runtime-irl.md) | T02 | validé |
 
 ### Vérification finale du PRD
 
 - [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2026-12-28).
-- [ ] Tous les tickets validés (gate au vert, commit référencé).
-- [ ] Critères de réussite observés (tests statiques + IRL) : bouton
+- [x] Tous les tickets validés (gate au vert, commit référencé).
+- [x] Critères de réussite observés (tests statiques + IRL) : bouton
       « Dernier rendu » actif après un run image de l'onglet actif, clic →
       asset importé et `source`/`label`/aperçu/dimensions mis à jour, relance
       d'édition possible ; désactivé sans rendu ; autre onglet ignoré ;
-      `nexAgent` PRD-011 sans régression ; docs/brain/runtime à jour.
-- [ ] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`, README
+      `nexAgent` PRD-011 sans régression ; docs/brain/runtime à jour. Ajustement
+      UI final : deux boutons-icônes SVG sans label (upload navigateur + ouvrir
+      un cluster pour le dernier rendu), tooltips/`aria-label`, clic aperçu
+      conservé ; validé IRL (« Ça fonctionne et c'est un vrai plus ! »).
+- [x] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`, README
       `nex_loader`/`nex_agent`, `brain/notes/nex-loader.md`, PRD/tickets).
-- [ ] Merge vers la branche stable **après accord explicite** (sans objet si
-      implémentation directe sur `main`).
+- [x] Merge vers la branche stable **après accord explicite** — sans objet :
+      implémentation locale directe sur `main` (décision D6), aucun push.
 
 ## 7. Validation et clôture
 
-Validé le 2026-12-28 — implémentation à venir par tickets T01–T03.
+Validé et terminé le 2026-12-28 : T01–T03 livrés (module partagé
+`web/shared/render-source.js`, migration `nexAgent` sans régression, boutons-
+icônes upload + dernier rendu dans `nexLoader`, détection/import/poll/
+déduplication, docs/brain/runtime). Gates vertes (pack 175/175, cœur 168/168,
+`node --check` des JS OK, `check_install.py --mode cuda --require-cuda` OK,
+lint brain 12 notes / 0 erreur). Validation IRL utilisateur confirmée le
+2026-12-28. Commits : `e035b22` (validation PRD), `2ad1ead` (T01), `03a2675`
+(T02), `20bdf8a` (T03 préparation), `b04ba05` (boutons-icônes), `053857e`
+(correctif SVG), commit de clôture (T03). Aucun push.

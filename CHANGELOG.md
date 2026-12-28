@@ -11,13 +11,13 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   partagé `custom_packs/nex/web/shared/render-source.js` (détection
   `currentRender(context)` PRD-011 + fetch/validation/upload `/api/assets`)
   utilisé par `nexAgent` (sans changement de comportement) et `nexLoader` ;
-  boutons-icônes sans label (tooltips) dans le panneau de `nexLoader` : « Ouvrir
-  un cluster » pour le dernier rendu (désactivé avec tooltip sans rendu, poll
-  700 ms nettoyé au dispose, déduplication « déjà chargé ») et « Upload depuis
-  le navigateur » pour le sélecteur natif (clic sur l'aperçu conservé) ;
+  boutons-icônes SVG sans label (tooltips/`aria-label`) : « Ouvrir un cluster »
+  pour le dernier rendu (désactivé avec tooltip sans rendu, poll 700 ms nettoyé
+  au dispose, déduplication « déjà chargé ») et « Upload depuis le navigateur »
+  pour le sélecteur natif (clic sur l'aperçu conservé) ;
   import du rendu comme asset et `source`/`label = "rendu.png"` ; réutilisable
   MaskPro/KSampler/MCP. Tests statiques + test Node du module partagé ; runtime
-  recopié, validation IRL à confirmer.
+  recopié ; validé IRL 2026-12-28.
 
 - **`nexLoader` — sélecteur de fichier natif navigateur/OS (PRD-013)** : le
   clic sur l'aperçu ouvre un `<input type="file">` caché de l'extension
