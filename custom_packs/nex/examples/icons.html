@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpaghUI — icônes SVG utilisées</title>
+<style>
+  :root { color-scheme: dark; --bg:#0f1620; --panel:#141c27; --panel2:#192331; --line:#2a3849;
+    --line2:#3c4d63; --text:#e2e8f2; --muted:#93a4b8; --accent:#84efd5; }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:24px; background:var(--bg); color:var(--text);
+    font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  header { max-width:1200px; margin:0 auto 20px; }
+  h1 { margin:0 0 6px; font-size:20px; }
+  h2 { margin:28px 0 10px; font-size:14px; color:var(--accent); text-transform:uppercase;
+    letter-spacing:.06em; }
+  p { margin:4px 0; color:var(--muted); }
+  code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; }
+  .note { max-width:1200px; margin:0 auto 18px; padding:10px 12px; background:var(--panel);
+    border:1px solid var(--line); border-radius:8px; color:#b9c7d6; font-size:12px; }
+  .grid { max-width:1200px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr));
+    gap:12px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:10px 12px 12px;
+    display:grid; gap:8px; align-content:start; }
+  .head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .name { font-weight:600; font-size:13px; }
+  .source { color:var(--muted); font-size:11px; }
+  .preview { display:flex; align-items:center; gap:14px; min-height:48px; padding:8px 10px;
+    background:var(--panel2); border:1px solid var(--line); border-radius:7px; }
+  .preview .node-icon-button { display:grid; place-items:center; width:27px; min-height:25px;
+    padding:0; color:#b8d1df; background:#1d2633; border:1px solid var(--line2); border-radius:4px; }
+  .preview .big { width:48px; min-height:48px; }
+  /* Rendu du cœur : 15×15, stroke 1.7, currentColor */
+  .preview .core svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.7;
+    stroke-linecap:round; stroke-linejoin:round; display:block; }
+  .preview .core.big svg { width:32px; height:32px; }
+  /* Rendu pack nexAgent : 14×14, fill currentColor */
+  .preview .filled svg { width:14px; height:14px; display:block; }
+  .preview .filled.big svg { width:32px; height:32px; }
+  .preview .nxa-btn { display:inline-flex; align-items:center; justify-content:center;
+    min-width:34px; min-height:26px; border:1px solid var(--accent); border-radius:4px;
+    background:#23424a; color:var(--text); }
+  .code { position:relative; }
+  .code pre { margin:0; padding:7px 8px; background:#0f1620; border:1px solid var(--line);
+    border-radius:6px; overflow:auto; color:#b9c7d6; font-size:11px; line-height:1.35; max-height:110px; }
+  .copy { position:absolute; top:5px; right:5px; padding:2px 7px; border:1px solid var(--line2);
+    border-radius:4px; background:var(--panel2); color:var(--text); font-size:10px; cursor:pointer; }
+  .copy:hover { border-color:var(--accent); }
+  .copy.ok { color:var(--accent); border-color:var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>SpaghUI — icônes SVG utilisées</h1>
+  <p>Référence des SVG inline présents dans l'UI cœur (<code>spaghui_app/web/</code>) et le pack
+    <code>nex</code> (<code>custom_packs/nex/web/</code>). Page autonome, aucune ressource externe.</p>
+</header>
+<div class="note">
+  <strong>Rappel :</strong> les icônes du cœur utilisent un <code>&lt;path&gt;</code> 24×24 dans
+  <code>&lt;svg viewBox="0 0 24 24"&gt;</code>, stylé par
+  <code>.node-icon-button svg { width:15px; height:15px; fill:none; stroke:currentColor;
+  stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }</code>.
+  Les deux icônes <code>nexAgent</code> (send/stop) sont des SVG pleins
+  (<code>fill="currentColor"</code>, 14×14). Les glyphes Unicode de la barre d'outils
+  (▶, Ⅱ, ■, ＋, ×, ↻, ↑, ◉, ▧…) ne sont pas des SVG. Le logo est le fichier
+  <code>spaghui_app/web/logonode.svg</code>.
+</div>
+
+<h2>Cœur — SVG stroke 24×24</h2>
+<div class="grid" id="core"></div>
+
+<h2>Pack nex — SVG pleins</h2>
+<div class="grid" id="nex"></div>
+
+<script>
+const CORE = [
+  ["Œil actif (activation)", "spaghui_app/web/app.js · eyeButton()",
+   "M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"],
+  ["Œil fermé (bypass / mute)", "spaghui_app/web/app.js · eyeButton()",
+   "M3 12c2 2.8 5.2 4 9 4s7-1.2 9-4M6 15l-2 3m5-2 0 3m6-3 0 3m3-4 2 3"],
+  ["Panneau Nodes", "spaghui_app/web/editor-panels.js · dockPanels.nodes",
+   "M4 12h4m8 0h4M11 7h5a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-3m0 2H8a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h3"],
+  ["Panneau Workflows", "spaghui_app/web/editor-panels.js · dockPanels.workflows",
+   "M6 8v8m2-10h8m2 2v8m-2 2h-4M4 4h4v4H4zm12 0h4v4h-4zM4 16h4v4H4zm12 0h4v4h-4zm-6 2h2"],
+  ["Panneau Console", "spaghui_app/web/editor-panels.js · dockPanels.console",
+   "M4 4h16v16H4zm3 5 3 3-3 3m6 0h4"],
+  ["Panneau Settings", "spaghui_app/web/editor-panels.js · dockPanels.settings",
+   "M5 4v16m7-16v16m7-16v16M3 8h4m3 7h4m3-5h4"],
+  ["Aligner à gauche", "spaghui_app/web/graph-selection.js · alignmentOptions",
+   "M4 3v18M7 6h11v4H7zM7 14h7v4H7z"],
+  ["Centrer horizontalement", "spaghui_app/web/graph-selection.js · alignmentOptions",
+   "M12 3v18M5 6h14v4H5zM8 14h8v4H8z"],
+  ["Aligner à droite", "spaghui_app/web/graph-selection.js · alignmentOptions",
+   "M20 3v18M6 6h11v4H6zM10 14h7v4h-7z"],
+  ["Aligner en haut", "spaghui_app/web/graph-selection.js · alignmentOptions",
+   "M3 4h18M6 7h4v11H6zM14 7h4v7h-4z"],
+  ["Centrer verticalement", "spaghui_app/web/graph-selection.js · alignmentOptions",
+   "M3 12h18M6 5h4v14H6zM14 8h4v8h-4z"],
+  ["Aligner en bas", "spaghui_app/web/graph-selection.js · alignmentOptions",
+   "M3 20h18M6 6h4v11H6zM14 10h4v7h-4z"],
+  ["Replier toutes les catégories", "spaghui_app/web/index.html · #toggle-categories",
+   "M6 3l6 6 6-6M6 21l6-6 6 6"],
+  ["Compter les images", "spaghui_app/web/image-import.js · Count images",
+   "M10 3 6 21m12-18-4 18M4 9h17M2 15h17"],
+  ["Main (pan)", "spaghui_app/web/media-preview.js · Hand tool",
+   "M18 11V7a1.5 1.5 0 0 0-3 0v4m0-4V5a1.5 1.5 0 0 0-3 0v6m0-6V4a1.5 1.5 0 0 0-3 0v9l-2-2a1.8 1.8 0 0 0-2.6 2.5l4.3 5.2A6 6 0 0 0 13.3 21H15a6 6 0 0 0 6-6v-4a1.5 1.5 0 0 0-3 0"],
+  ["Exporter la preview en PNG", "spaghui_app/web/media-preview.js · node-export",
+   "M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"],
+  ["Upload depuis le navigateur", "spaghui_app/web/node-fields.js · media-upload",
+   "M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"],
+  ["Dossier moteur TensorRT", "spaghui_app/web/node-renderer.js · node-title",
+   "M3 6h7l2 2h9v12H3Z"],
+  ["Get models (dossier)", "spaghui_app/web/node-renderer.js · node-title",
+   "M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"],
+  ["Ouvrir un cluster", "spaghui_app/web/node-renderer.js · node-cluster-open",
+   "M3 8V5h18v14H3v-3m0-4h10m-4-4 4 4-4 4"],
+  ["Pipette (color picker)", "spaghui_app/web/color-picker.js · eyedropper",
+   "m16 3 5 5-5 5-2-2-7 7-4 1 1-4 7-7-2-2 2-2m3 7 2 2"],
+];
+
+const NEX = [
+  ["Envoyer (send)", "custom_packs/nex/web/nex_agent/index.js · nxa-icon-send",
+   '<path d="M3.4 20.4 22 12 3.4 3.6 3.4 10.2 16 12 3.4 13.8Z" fill="currentColor"/>'],
+  ["Arrêter (stop)", "custom_packs/nex/web/nex_agent/index.js · nxa-icon-stop",
+   '<rect x="5" y="5" width="14" height="14" rx="1.5" fill="currentColor"/>'],
+];
+
+function snippetCore(d) {
+  return `<svg viewBox="0 0 24 24" aria-hidden="true">\n  <path d="${d}"/>\n</svg>`;
+}
+function snippetNex(inner) {
+  return `<svg viewBox="0 0 24 24" aria-hidden="true">\n  ${inner}\n</svg>`;
+}
+
+function card(name, source, snippet, previewHtml) {
+  const article = document.createElement("article");
+  article.className = "card";
+  const head = document.createElement("div");
+  head.className = "head";
+  const title = document.createElement("div");
+  title.innerHTML = `<div class="name"></div><div class="source"></div>`;
+  title.querySelector(".name").textContent = name;
+  title.querySelector(".source").textContent = source;
+  head.append(title);
+  const preview = document.createElement("div");
+  preview.className = "preview";
+  preview.innerHTML = previewHtml;
+  const code = document.createElement("div");
+  code.className = "code";
+  const pre = document.createElement("pre");
+  const codeEl = document.createElement("code");
+  codeEl.textContent = snippet;
+  pre.append(codeEl);
+  const copy = document.createElement("button");
+  copy.className = "copy";
+  copy.type = "button";
+  copy.textContent = "Copier";
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(snippet);
+    } catch {
+      const area = document.createElement("textarea");
+      area.value = snippet;
+      document.body.append(area);
+      area.select();
+      document.execCommand("copy");
+      area.remove();
+    }
+    copy.textContent = "Copié";
+    copy.classList.add("ok");
+    setTimeout(() => { copy.textContent = "Copier"; copy.classList.remove("ok"); }, 1200);
+  });
+  code.append(pre, copy);
+  article.append(head, preview, code);
+  return article;
+}
+
+const coreRoot = document.getElementById("core");
+for (const [name, source, d] of CORE) {
+  const svg = snippetCore(d);
+  coreRoot.append(card(name, source, svg,
+    `<span class="node-icon-button core big">${svg}</span>
+     <span class="node-icon-button core">${svg}</span>`));
+}
+const nexRoot = document.getElementById("nex");
+for (const [name, source, inner] of NEX) {
+  const svg = snippetNex(inner);
+  nexRoot.append(card(name, source, svg,
+    `<span class="nxa-btn filled big">${svg}</span>
+     <span class="nxa-btn filled">${svg}</span>`));
+}
+</script>
+</body>
+</html>
