@@ -8,7 +8,7 @@ import math
 import threading
 import time
 import uuid
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +28,7 @@ from .sessions import SessionStore, agent_root
 MAX_MESSAGE_CHARS = 32768
 MAX_INPUT_CHARS = 65536
 TURN_TTL_S = 300.0
+RELEASE_CANCEL_TIMEOUT_S = 10.0
 
 
 def serialize_stats(stats: Any) -> dict[str, Any] | None:
@@ -539,7 +540,7 @@ class AgentRuntime:
     # --- local resources ---
 
     def _release_managed(self, factory: ProviderFactory, provider_id: str, spec,
-                         result: dict[str, Any]) -> str:
+                         result: dict[str, Any], model_id: str | None = None) -> str:
         """Unload a managed server's model (keeps the server alive); fallback stop on error."""
         try:
             token_for = getattr(factory, "_token_for", None)
@@ -548,7 +549,13 @@ class AgentRuntime:
             token = None
         runtime = factory.runtime(provider_id)
         try:
-            status = provider_resources.unload_polystrata_model(spec.chat_url, token)
+            if spec.kind == "basalt":
+                target = (model_id or spec.default_model or "").strip()
+                status = provider_resources.unload_basalt_model(spec.chat_url, target, token)
+            elif spec.kind == "polystrata":
+                status = provider_resources.unload_polystrata_model(spec.chat_url, token)
+            else:
+                status = "unsupported"
         except Exception:
             status = "error"
         if status == "busy":
@@ -583,9 +590,9 @@ class AgentRuntime:
 
         all=False (default, used on editor close and when a workflow consumes
         the prompt) releases only local (provider, model) pairs actually used
-        by nexAgent: unload those Ollama models and ask managed PolyStrata
-        servers to unload their model (POST /api/models/unload; server stays
-        alive and reloads lazily on the next request).
+        by nexAgent: unload those Ollama models and ask managed PolyStrata /
+        Basalt servers to unload their model (server stays alive and reloads
+        lazily on the next request).
         all=True (explicit "Release local models" button) unloads all Ollama
         models and all managed servers' models from settings.
         """
@@ -603,8 +610,17 @@ class AgentRuntime:
                     unloaded = provider_resources.release_ollama_models(spec.base_url)
                     result["release_ollama"].extend(f"{provider_id}:{name}" for name in unloaded)
                 elif spec.lifecycle == "managed":
-                    self._release_managed(factory, provider_id, spec, result)
-            self._touched_local.clear()
+                    self._release_managed(factory, provider_id, spec, result, spec.default_model)
+            busy_providers = set(result["busy_servers"])
+            if provider is None:
+                self._touched_local = {
+                    pair for pair in self._touched_local if pair[0] in busy_providers
+                }
+            else:
+                self._touched_local = {
+                    pair for pair in self._touched_local
+                    if pair[0] != provider or pair[0] in busy_providers
+                }
             result["busy_servers"] = list(dict.fromkeys(result["busy_servers"]))
             return result
         pairs = sorted(self._touched_local)
@@ -622,7 +638,7 @@ class AgentRuntime:
                     result["release_ollama"].append(f"{provider_id}:{model_id}")
                 release_pairs.add((provider_id, model_id))
             elif spec.lifecycle == "managed":
-                outcome = self._release_managed(factory, provider_id, spec, result)
+                outcome = self._release_managed(factory, provider_id, spec, result, model_id)
                 if outcome in {"unloaded", "stopped"}:
                     release_pairs.add((provider_id, model_id))
         self._touched_local = {
@@ -631,6 +647,32 @@ class AgentRuntime:
         }
         result["busy_servers"] = list(dict.fromkeys(result["busy_servers"]))
         return result
+
+    def cancel_active_turns(self, provider_ids: Iterable[str]) -> None:
+        """Cancel running turns for the given providers and wait for them, bounded."""
+        targets = set(provider_ids)
+        deadline = time.monotonic() + RELEASE_CANCEL_TIMEOUT_S
+        threads: list[threading.Thread] = []
+        with self._lock:
+            for turn_id, turn in self._turns.items():
+                if turn.get("status") not in {"running", "stopping"}:
+                    continue
+                if turn.get("provider") not in targets:
+                    continue
+                event = self._cancel.get(turn_id)
+                if event is not None:
+                    event.set()
+                if turn.get("status") == "running":
+                    turn["status"] = "stopping"
+                    turn["updated_at"] = time.time()
+                thread = self._threads.get(turn_id)
+                if thread is not None:
+                    threads.append(thread)
+        for thread in threads:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            thread.join(timeout=remaining)
 
 
 _DEFAULT_RUNTIME: AgentRuntime | None = None
@@ -646,11 +688,25 @@ def default_runtime() -> AgentRuntime:
 
 
 def release_local_resources() -> dict[str, Any]:
-    """Release nexAgent-held local resources without creating a runtime/settings load."""
+    """Free nexAgent local resources before a workflow run consumes the prompt.
+
+    When an unload is refused because a nexAgent turn still targets the
+    provider, cancel those turns and retry once (bounded). If a provider stays
+    busy, fail explicitly so downstream generation does not run with the model
+    still holding VRAM.
+    """
     runtime = _DEFAULT_RUNTIME
     if runtime is None:
         return {"release_ollama": [], "unloaded_servers": [], "stopped_servers": [], "busy_servers": []}
-    try:
-        return runtime.release(all=False)
-    except Exception:
-        return {"release_ollama": [], "unloaded_servers": [], "stopped_servers": [], "busy_servers": []}
+    result = runtime.release(all=False)
+    busy = list(result.get("busy_servers") or [])
+    if busy:
+        runtime.cancel_active_turns(set(busy))
+        result = runtime.release(all=False)
+        busy = list(result.get("busy_servers") or [])
+        if busy:
+            raise ValueError(
+                "NEX_AGENT_RELEASE_BUSY: impossible de libérer les modèles locaux "
+                f"({', '.join(busy)}) avant le run — réessayer une fois le tour terminé."
+            )
+    return result

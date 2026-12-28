@@ -15,7 +15,7 @@ from app_paths import PROJECT_ROOT
 
 VALID_LIFECYCLES = ("managed", "external", "remote")
 
-ADAPTER_KINDS = ("openai-chat", "ollama-native", "polystrata", "opencode")
+ADAPTER_KINDS = ("openai-chat", "ollama-native", "polystrata", "opencode", "basalt")
 DEFAULT_ADAPTER_KIND = "openai-chat"
 
 ESSENTIAL_CAPABILITIES = ("streaming", "tools", "usage")
@@ -26,13 +26,13 @@ OPENCODE_CONSOLE_MODELS_URL = "https://opencode.ai/console/api/v1/models"
 
 PROVIDER_KEYS = frozenset({
     "kind", "base_url", "api_key_env", "max_concurrent", "parallel",
-    "capacity_url", "probe_url", "lifecycle", "command", "directory", "local",
-    "default_model", "default_thinking", "check_models", "session_header",
-    "capabilities", "models",
+    "capacity_url", "probe_url", "lifecycle", "command", "directory",
+    "config", "local", "default_model", "default_thinking", "check_models",
+    "session_header", "capabilities", "models",
 })
 SURFACE_PROVIDER_KEYS = frozenset({
     "kind", "base_url", "api_key_env", "default_model", "default_thinking",
-    "max_concurrent", "parallel", "directory", "command",
+    "max_concurrent", "parallel", "directory", "config", "command",
 })
 ADVANCED_PROVIDER_KEYS = PROVIDER_KEYS - SURFACE_PROVIDER_KEYS
 CAPABILITY_KEYS = frozenset(ESSENTIAL_CAPABILITIES) | frozenset(OPTIONAL_CAPABILITIES) | frozenset({"thinking"})
@@ -93,6 +93,7 @@ class ProviderSpec:
     probe_url: str | None = None
     command: tuple[str, ...] | None = None
     directory: str | None = None
+    config: str | None = None
     local: bool | None = None
     default_model: str | None = None
     default_thinking: str | None = None
@@ -415,6 +416,7 @@ def _parse_provider_table(provider_id: str, table: Any, *, context: str) -> Prov
     else:
         capacity_url = None
     directory = _expect_str(table["directory"], f"{context}.directory") if "directory" in table else None
+    config = _expect_str(table["config"], f"{context}.config") if "config" in table else None
     local = _expect_bool(table["local"], f"{context}.local") if "local" in table else defaults.local
     default_model = _expect_str(table["default_model"], f"{context}.default_model") if "default_model" in table else None
     if "default_thinking" in table:
@@ -444,6 +446,11 @@ def _parse_provider_table(provider_id: str, table: Any, *, context: str) -> Prov
             f'{context} : `command`/`directory` réservés à lifecycle = "managed" '
             f"(reçu lifecycle = {lifecycle!r})"
         )
+    if config is not None and not (lifecycle == "managed" and kind == "basalt"):
+        raise ProviderConfigError(
+            f'{context}.config : réservé à un provider kind = "basalt" et lifecycle = "managed" '
+            f"(reçu kind = {kind!r}, lifecycle = {lifecycle!r})"
+        )
     if parallel is not None and not (lifecycle == "managed" and kind == "polystrata"):
         raise ProviderConfigError(
             f'{context}.parallel : réservé à un provider kind = "polystrata" et lifecycle = "managed"'
@@ -454,7 +461,7 @@ def _parse_provider_table(provider_id: str, table: Any, *, context: str) -> Prov
         provider_id=provider_id, base_url=base_url, lifecycle=lifecycle, kind=kind,
         api_key_env=api_key_env, max_concurrent=max_concurrent, parallel=parallel,
         capacity_url=capacity_url, probe_url=probe_url, command=command, directory=directory,
-        local=local, default_model=default_model, default_thinking=default_thinking,
+        config=config, local=local, default_model=default_model, default_thinking=default_thinking,
         check_models=check_models, session_header=session_header,
         capabilities=capabilities, models=models,
     )

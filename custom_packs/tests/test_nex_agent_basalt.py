@@ -1,0 +1,325 @@
+"""PRD-012 tests: Basalt provider config, offline inventory, unload/release/busy."""
+import io
+import json
+import sys
+import tempfile
+import time
+import unittest
+import urllib.error
+import urllib.request
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[2]
+for entry in (ROOT, ROOT / "spaghui_app"):
+    if str(entry) not in sys.path:
+        sys.path.insert(0, str(entry))
+
+from custom_packs.nex.nex_agent import process as node_process  # noqa: E402
+from custom_packs.nex.nex_agent.providers import (  # noqa: E402
+    ChatSession,
+    ModelDescriptor,
+    ProviderConfigError,
+    ProviderFactory,
+    ProviderUnavailableError,
+    StreamEvent,
+    ThinkingSpec,
+    load_providers_config,
+    resolve_capabilities,
+)
+from custom_packs.nex.nex_agent.providers import resources as R  # noqa: E402
+from custom_packs.nex.nex_agent import runtime as runtime_module  # noqa: E402
+from custom_packs.nex.nex_agent.runtime import AgentRuntime  # noqa: E402
+from custom_packs.nex.nex_agent.sessions import SessionStore  # noqa: E402
+
+BASALT_TOML = """
+[providers]
+default = "basalt"
+
+[providers.basalt]
+kind = "basalt"
+directory = "~/Dev/Basalt"
+config = "configs/qwen4-stq40.json"
+default_model = "qwen4-stq4"
+
+[providers.basalt.capabilities]
+seed = true
+temperature = true
+vision = true
+
+[providers.basalt.capabilities.thinking]
+supported = true
+values = ["off", "low", "high", "xhigh"]
+default = "high"
+request_param = "reasoning_effort"
+response_field = "reasoning_content"
+"""
+
+
+def _catalog(text=BASALT_TOML):
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "settings.toml"
+        path.write_text(text, encoding="utf-8")
+        return load_providers_config(path)
+
+
+class _FakeRuntime:
+    def __init__(self):
+        self.stopped = []
+
+    def stop(self):
+        self.stopped.append(True)
+
+
+class _FakeFactory:
+    def __init__(self, catalog, *, stream=None):
+        self.catalog = catalog
+        self.stream = stream
+        self.runtimes = {}
+        self.ensured = []
+
+    def runtime(self, provider_id):
+        return self.runtimes.setdefault(provider_id, _FakeRuntime())
+
+    def token_present(self, provider_id):
+        return False
+
+    def _token_for(self, spec):
+        return None
+
+    def ensure_ready(self, provider_ids, *, models_by_provider=None, allow_model_switch=False):
+        self.ensured.append((list(provider_ids), dict(models_by_provider or {})))
+
+    def resolve(self, *, provider=None, model=None):
+        pid = provider or self.catalog.default
+        spec = self.catalog.get(pid)
+        mid = (model or "").strip() or spec.default_model or ""
+        if not mid:
+            raise ProviderConfigError("modèle vide")
+        return pid, mid
+
+    def build_session(self, handle, *, provider=None, model=None, system_prompt=None,
+                      max_history=20, thinking=None, max_tokens=None, **kwargs):
+        pid, mid = self.resolve(provider=provider, model=model)
+        spec = self.catalog.get(pid)
+        return ChatSession(
+            url=spec.chat_url, model=mid, system_prompt=system_prompt,
+            max_history=max_history, thinking=thinking, max_tokens=max_tokens,
+        )
+
+    def stream_fn(self, provider_id):
+        def run(chat_session, message):
+            return self.stream(chat_session, message)
+        return run
+
+    def vision_capable(self, provider_id, model_id):
+        return True
+
+
+def _runtime_with_factory(folder: Path, factory):
+    rt = AgentRuntime(
+        SessionStore(folder / "sessions"),
+        env={},
+        settings_path_fn=lambda: folder / "settings.toml",
+    )
+    rt.factory = lambda: factory
+    return rt
+
+
+class BasaltConfigTests(unittest.TestCase):
+    def test_kind_defaults_and_capabilities(self):
+        catalog = _catalog()
+        spec = catalog.get("basalt")
+        self.assertEqual(spec.kind, "basalt")
+        self.assertEqual(spec.lifecycle, "managed")
+        self.assertEqual(spec.base_url, "http://127.0.0.1:8081/v1")
+        self.assertEqual(spec.probe_url, "http://127.0.0.1:8081/health")
+        self.assertEqual(spec.capacity_url, "http://127.0.0.1:8081/props")
+        self.assertTrue(spec.local)
+        self.assertFalse(spec.check_models)
+        self.assertEqual(spec.session_header, "x-session-id")
+        self.assertEqual(spec.config, "configs/qwen4-stq40.json")
+        self.assertEqual(spec.directory, "~/Dev/Basalt")
+        caps = resolve_capabilities(spec, "qwen4-stq4")
+        self.assertTrue(caps.vision)
+        self.assertTrue(caps.seed)
+        self.assertEqual(caps.thinking.values, ("off", "low", "high", "xhigh"))
+
+    def test_config_key_reserved_to_managed_basalt(self):
+        cases = [
+            ('[providers.a]\nkind="basalt"\nlifecycle="external"\nconfig="c.json"\n', "config"),
+            ('[providers.a]\nkind="openai-chat"\nbase_url="http://x/v1"\nconfig="c.json"\n', "config"),
+        ]
+        for text, needle in cases:
+            with tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / "settings.toml"
+                path.write_text(text, encoding="utf-8")
+                with self.assertRaises(ProviderConfigError) as ctx:
+                    load_providers_config(path)
+            self.assertIn(needle, str(ctx.exception), text)
+
+    def test_offline_inventory_falls_back_to_config_model(self):
+        catalog = _catalog()
+        factory = ProviderFactory(
+            catalog, env={}, probe_thinking_enabled=False,
+            fetch_json=lambda url, **kw: None,
+        )
+        result = factory.inventory_models("basalt")
+        self.assertIsNone(result.error)
+        self.assertEqual([m.id for m in result.models], ["qwen4-stq4"])
+        model = result.models[0]
+        self.assertEqual(model.source, "config")
+        self.assertTrue(model.local)
+        self.assertTrue(model.capabilities.vision)
+        self.assertTrue(model.eligible_agent)
+
+    def test_online_inventory_overrides_config_fallback(self):
+        catalog = _catalog()
+        factory = ProviderFactory(
+            catalog, env={}, probe_thinking_enabled=False,
+            fetch_json=lambda url, **kw: {"data": [{"id": "qwen4-stq4"}]} if url.endswith("/models") else None,
+        )
+        result = factory.inventory_models("basalt")
+        self.assertIsNone(result.error)
+        self.assertEqual([m.id for m in result.models], ["qwen4-stq4"])
+        self.assertEqual(result.models[0].source, "probe")
+
+
+class BasaltUnloadTests(unittest.TestCase):
+    def test_unload_posts_model_name_and_returns_status(self):
+        captured = {}
+
+        def fake_urlopen(request, timeout=60.0):
+            captured["url"] = request.full_url
+            captured["body"] = request.data
+            captured["headers"] = {k.lower(): v for k, v in request.header_items()}
+            return io.BytesIO(json.dumps({"status": "unloaded"}).encode())
+
+        with mock.patch.object(urllib.request, "urlopen", fake_urlopen):
+            status = R.unload_basalt_model("http://127.0.0.1:8081/v1", "qwen4-stq4", token="secret")
+        self.assertEqual(status, "unloaded")
+        self.assertEqual(captured["url"], "http://127.0.0.1:8081/v1/unload")
+        self.assertEqual(json.loads(captured["body"]), {"model": "qwen4-stq4"})
+        self.assertEqual(captured["headers"]["authorization"], "Bearer secret")
+
+        with mock.patch.object(urllib.request, "urlopen", lambda request, timeout=60.0: io.BytesIO(
+                json.dumps({"status": "not loaded"}).encode())):
+            self.assertEqual(R.unload_basalt_model("http://127.0.0.1:8081/v1", "qwen4-stq4"), "not loaded")
+        with mock.patch.object(urllib.request, "urlopen", lambda request, timeout=60.0: io.BytesIO(b"{}")):
+            self.assertEqual(R.unload_basalt_model("http://127.0.0.1:8081/v1", ""), "unloaded")
+
+    def test_unload_maps_busy_unavailable_and_config_errors(self):
+        def http_error(code, message):
+            def raise_it(request, timeout=60.0):
+                raise urllib.error.HTTPError(
+                    request.full_url, code, "err", {},
+                    io.BytesIO(json.dumps({"error": {"message": message}}).encode()),
+                )
+            return raise_it
+
+        with mock.patch.object(urllib.request, "urlopen", http_error(409, "busy")):
+            self.assertEqual(R.unload_basalt_model("http://127.0.0.1:8081/v1", "qwen4-stq4"), "busy")
+        with mock.patch.object(urllib.request, "urlopen", http_error(503, "stuck")):
+            with self.assertRaises(ProviderUnavailableError):
+                R.unload_basalt_model("http://127.0.0.1:8081/v1", "qwen4-stq4")
+        with mock.patch.object(urllib.request, "urlopen", http_error(400, "bad")):
+            with self.assertRaises(ProviderConfigError):
+                R.unload_basalt_model("http://127.0.0.1:8081/v1", "qwen4-stq4")
+        with mock.patch.object(urllib.request, "urlopen", side_effect=urllib.error.URLError("down")):
+            with self.assertRaises(ProviderUnavailableError):
+                R.unload_basalt_model("http://127.0.0.1:8081/v1", "qwen4-stq4")
+
+
+class BasaltReleaseTests(unittest.TestCase):
+    def test_release_all_dispatches_basalt_unload_and_keeps_server(self):
+        with tempfile.TemporaryDirectory() as folder:
+            catalog = _catalog()
+            factory = _FakeFactory(catalog)
+            rt = _runtime_with_factory(Path(folder), factory)
+            with mock.patch.object(R, "unload_basalt_model", return_value="unloaded") as unload, \
+                    mock.patch.object(R, "unload_polystrata_model") as poly_unload:
+                result = rt.release(all=True)
+            unload.assert_called_once()
+            self.assertEqual(unload.call_args.args[1], "qwen4-stq4")
+            poly_unload.assert_not_called()
+            self.assertEqual(result["unloaded_servers"], ["basalt"])
+            self.assertEqual(result["stopped_servers"], [])
+            self.assertEqual(factory.runtime("basalt").stopped, [])
+
+    def test_targeted_release_keeps_busy_pair_for_retry(self):
+        with tempfile.TemporaryDirectory() as folder:
+            catalog = _catalog()
+            factory = _FakeFactory(catalog)
+            rt = _runtime_with_factory(Path(folder), factory)
+            rt._touched_local.add(("basalt", "qwen4-stq4"))
+            with mock.patch.object(R, "unload_basalt_model", return_value="busy"):
+                busy = rt.release()
+            self.assertEqual(busy["busy_servers"], ["basalt"])
+            self.assertIn(("basalt", "qwen4-stq4"), rt._touched_local)
+            self.assertEqual(factory.runtime("basalt").stopped, [])
+            with mock.patch.object(R, "unload_basalt_model", return_value="unloaded"):
+                done = rt.release()
+            self.assertEqual(done["unloaded_servers"], ["basalt"])
+            self.assertNotIn(("basalt", "qwen4-stq4"), rt._touched_local)
+
+    def test_release_all_busy_keeps_touched_pair_and_reports(self):
+        with tempfile.TemporaryDirectory() as folder:
+            catalog = _catalog()
+            factory = _FakeFactory(catalog)
+            rt = _runtime_with_factory(Path(folder), factory)
+            rt._touched_local.add(("basalt", "qwen4-stq4"))
+            with mock.patch.object(R, "unload_basalt_model", return_value="busy"):
+                result = rt.release(all=True)
+            self.assertEqual(result["busy_servers"], ["basalt"])
+            self.assertIn(("basalt", "qwen4-stq4"), rt._touched_local)
+
+    def test_workflow_release_cancels_active_turn_then_retries(self):
+        with tempfile.TemporaryDirectory() as folder:
+            catalog = _catalog()
+
+            def slow_stream(chat_session, message):
+                for _ in range(200):
+                    time.sleep(0.01)
+                    yield StreamEvent("content", "x")
+
+            factory = _FakeFactory(catalog, stream=slow_stream)
+            rt = _runtime_with_factory(Path(folder), factory)
+            record = rt.new_session(provider="basalt", model="qwen4-stq4")
+            started = rt.start_turn(record["id"], "hi", provider="basalt", model="qwen4-stq4")
+            turn_id = started["turn_id"]
+            for _ in range(200):
+                if rt.turn_state(turn_id)["content"]:
+                    break
+                time.sleep(0.005)
+            with mock.patch.object(runtime_module, "_DEFAULT_RUNTIME", rt), \
+                    mock.patch.object(R, "unload_basalt_model", side_effect=["busy", "unloaded"]) as unload:
+                result = runtime_module.release_local_resources()
+            self.assertEqual(unload.call_count, 2)
+            self.assertEqual(result["unloaded_servers"], ["basalt"])
+            self.assertEqual(rt.turn_state(turn_id)["status"], "stopped")
+            self.assertNotIn(("basalt", "qwen4-stq4"), rt._touched_local)
+
+    def test_workflow_release_busy_raises_explicit_marker(self):
+        with tempfile.TemporaryDirectory() as folder:
+            catalog = _catalog()
+            factory = _FakeFactory(catalog)
+            rt = _runtime_with_factory(Path(folder), factory)
+            rt._touched_local.add(("basalt", "qwen4-stq4"))
+            with mock.patch.object(runtime_module, "_DEFAULT_RUNTIME", rt), \
+                    mock.patch.object(R, "unload_basalt_model", return_value="busy"):
+                with self.assertRaises(ValueError) as ctx:
+                    runtime_module.release_local_resources()
+            self.assertIn("NEX_AGENT_RELEASE_BUSY", str(ctx.exception))
+            self.assertIn("basalt", str(ctx.exception))
+            self.assertIn(("basalt", "qwen4-stq4"), rt._touched_local)
+
+    def test_node_process_propagates_release_busy_marker(self):
+        with mock.patch("custom_packs.nex.nex_agent.release_local_resources",
+                        side_effect=ValueError("NEX_AGENT_RELEASE_BUSY: basalt")):
+            with self.assertRaises(ValueError) as ctx:
+                node_process({"prompt": "validated"})
+        self.assertIn("NEX_AGENT_RELEASE_BUSY", str(ctx.exception))
+
+
+if __name__ == "__main__":
+    unittest.main()

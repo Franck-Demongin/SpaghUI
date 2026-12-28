@@ -1229,7 +1229,7 @@ function createModal(state) {
         <button type="button" class="nxa-btn nxa-delete-session" title="Delete current session">Delete</button>
         <span class="nxa-spacer"></span>
         <button type="button" class="nxa-btn nxa-refresh">Refresh providers</button>
-        <button type="button" class="nxa-btn nxa-release" title="Unload local Ollama models / stop managed servers">Release local models</button>
+        <button type="button" class="nxa-btn nxa-release" title="Unload local Ollama and managed server models (server stays up)">Release local models</button>
         <button type="button" class="nxa-btn nxa-close">Close</button>
       </div>
       <div class="nxa-config">

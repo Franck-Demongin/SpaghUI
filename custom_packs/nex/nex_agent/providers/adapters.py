@@ -403,6 +403,51 @@ class OllamaNativeAdapter(OpenAIChatAdapter):
         ctx.release_local_models(spec)
 
 
+class BasaltAdapter(OpenAIChatAdapter):
+    """Basalt family: OpenAI chat + /health + /props, managed local server."""
+
+    kind = "basalt"
+    defaults = AdapterDefaults(
+        base_url="http://127.0.0.1:8081/v1",
+        lifecycle="managed",
+        probe_path="/health",
+        capacity_path="/props",
+        check_models=False,
+        local=True,
+        session_header="x-session-id",
+        capabilities=CapabilitiesSpec(seed=True, temperature=True),
+    )
+
+    def list_models(self, spec, ctx):
+        result = super().list_models(spec, ctx)
+        if result.error is None and result.models:
+            return result
+        fallback = self._offline_models(spec)
+        if fallback:
+            return InventoryResult(fallback)
+        return result
+
+    def _offline_models(self, spec):
+        """Synthetic inventory from config so the selector works while the server is off."""
+        names: list[str] = []
+        declared = (spec.default_model or "").strip()
+        if declared:
+            names.append(declared)
+        for name in spec.models:
+            if name not in names:
+                names.append(name)
+        models: list[ModelDescriptor] = []
+        for ident in names:
+            caps = resolve_capabilities(spec, ident)
+            models.append(ModelDescriptor(
+                id=ident, name=ident, capabilities=caps,
+                thinking=self.describe_thinking(spec, ident),
+                local=resolve_local(spec, ident), source="config",
+                eligible_agent=eligible_agent(caps),
+            ))
+        return models
+
+
 class PolystrataAdapter(OpenAIChatAdapter):
     """PolyStrata family: OpenAI chat + upstream managed server, /props."""
 
@@ -762,5 +807,6 @@ for _adapter in (
     OllamaNativeAdapter(),
     PolystrataAdapter(),
     OpencodeAdapter(),
+    BasaltAdapter(),
 ):
     register_adapter(_adapter)

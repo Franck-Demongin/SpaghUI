@@ -2,7 +2,7 @@
 
 - Référence : PRD-012
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : validé
+- État : en cours
 - Date d'ouverture : 2026-12-28
 - Validé par l'utilisateur le : 2026-12-28
 - Branche : aucune PR — implémentation locale directe sur `main` (précédent
@@ -213,7 +213,7 @@ Un tour nexAgent terminé/arrêté libère la voie : la libération suivante
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Kind `basalt`, déchargement `/v1/unload` et contrat `busy`](tickets/TICKET-01-kind-basalt-unload.md) | — | à faire |
+| T01 | [Kind `basalt`, déchargement `/v1/unload` et contrat `busy`](tickets/TICKET-01-kind-basalt-unload.md) | — | validé |
 | T02 | [Cycle de vie managé du serveur Basalt (démarrage à la demande, arrêt propre)](tickets/TICKET-02-cycle-vie-manage.md) | T01 | à faire |
 | T03 | [Tests complémentaires, documentation, runtime et validation IRL](tickets/TICKET-03-tests-docs-irl.md) | T02 | à faire |
 

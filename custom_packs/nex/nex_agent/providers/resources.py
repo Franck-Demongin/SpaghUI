@@ -244,6 +244,61 @@ def unload_polystrata_model(chat_url: str, token: str | None = None, timeout: fl
     return str(status or "unloaded")
 
 
+def unload_basalt_model(chat_url: str, model: str, token: str | None = None,
+                        timeout: float = 60.0) -> str:
+    """Ask a running Basalt server to unload one model (keeps the server alive).
+
+    Returns the server status string: "unloaded", "not loaded" or "busy".
+    Raises ProviderUnavailableError on transport/5xx errors and
+    ProviderConfigError on rejected requests.
+    """
+    import urllib.error
+    import urllib.request
+
+    if not api_root(chat_url):
+        raise ProviderConfigError(f"URL de serveur invalide : {chat_url!r}")
+    url = derive_url(chat_url, "/v1/unload")
+    name = str(model or "").strip()
+    body = json.dumps({"model": name} if name else {}).encode("utf-8")
+    headers = {"Content-Type": "application/json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    request = urllib.request.Request(url, data=body, headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            raw = response.read(65536).decode("utf-8", "replace")
+    except urllib.error.HTTPError as exc:
+        detail = ""
+        try:
+            parsed = json.loads(exc.read(65536).decode("utf-8", "replace"))
+            err = parsed.get("error") if isinstance(parsed, dict) else None
+            if isinstance(err, dict) and isinstance(err.get("message"), str):
+                detail = err["message"]
+        except (OSError, ValueError):
+            pass
+        if exc.code == 409:
+            return "busy"
+        if exc.code >= 500:
+            raise ProviderUnavailableError(
+                f"déchargement du modèle basalt impossible (HTTP {exc.code})"
+                + (f" : {detail}" if detail else "")
+            ) from exc
+        raise ProviderConfigError(
+            f"déchargement du modèle basalt refusé (HTTP {exc.code})"
+            + (f" : {detail}" if detail else "")
+        ) from exc
+    except (OSError, ValueError, urllib.error.URLError) as exc:
+        raise ProviderUnavailableError(
+            f"serveur basalt injoignable pour décharger le modèle : {exc}"
+        ) from exc
+    try:
+        payload = json.loads(raw) if raw.strip() else {}
+    except ValueError:
+        payload = {}
+    status = payload.get("status") if isinstance(payload, dict) else None
+    return str(status or "unloaded")
+
+
 def release_ollama_model(base_url: str, model: str, *, timeout: float = 2.0) -> bool:
     """Unload one specific Ollama model (keep_alive: 0), best-effort."""
     name = str(model or "").strip()

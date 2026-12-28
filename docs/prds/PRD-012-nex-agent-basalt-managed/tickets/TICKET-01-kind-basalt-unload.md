@@ -1,7 +1,7 @@
 # TICKET-01 — Kind `basalt`, déchargement `/v1/unload` et contrat `busy`
 
 - PRD : PRD-012-nex-agent-basalt-managed
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2026-12-28
 
@@ -71,17 +71,27 @@ Hors périmètre : lancement/managed lifecycle (T02), docs finales/runtime/IRL
 
 ## Critères d'acceptation
 
-- [ ] PRD-012 validé par l'utilisateur (date) avant exécution.
-- [ ] `kind = "basalt"` charge la config, expose le modèle hors ligne, et
+- [x] PRD-012 validé par l'utilisateur (2026-12-28) avant exécution.
+- [x] `kind = "basalt"` charge la config, expose le modèle hors ligne, et
       décharge via `POST /v1/unload` sur fermeture modale, run et bouton Release.
-- [ ] `409 model_busy` → `busy_servers`, serveur conservé, paire retenue ;
+- [x] `409 model_busy` → `busy_servers`, serveur conservé, paire retenue ;
       avant workflow, tours actifs annulés puis retry borné ; si toujours busy,
       échec explicite `NEX_AGENT_RELEASE_BUSY`.
-- [ ] Aucune régression PolyStrata/Ollama ; tests pack et cœur au vert ;
+- [x] Aucune régression PolyStrata/Ollama ; tests pack et cœur au vert ;
       `check_install.py` OK.
-- [ ] Traces : `STATUS.md`, PRD (notes/décisions), `CHANGELOG.md` si notable ;
+- [x] Traces : `STATUS.md`, PRD (notes/décisions), `CHANGELOG.md` si notable ;
       commit atomique `[PRD-012/TICKET-01]`.
 
 ## Notes / décisions
 
-<!-- Journal de reprise : choix techniques, références, reste à faire. -->
+Implémenté : `ADAPTER_KINDS`/`ProviderSpec.config` + défauts `BasaltAdapter`
+(`providers/config.py`, `adapters.py`), inventaire hors ligne depuis
+`default_model`/`models` (source `config`), `unload_basalt_model()`
+(`POST /v1/unload {"model": ...}`, 409 → `busy`, 5xx/transport →
+`ProviderUnavailableError`), dispatch `_release_managed` par kind + modèle,
+conserve la paire touchée si `busy` (`release all:true|false`), annulation
+bornée des tours actifs + retry puis `NEX_AGENT_RELEASE_BUSY` dans
+`release_local_resources()` (chemin workflow), tooltip du bouton Release mis à
+jour. Tests : `custom_packs/tests/test_nex_agent_basalt.py` (12 tests) ; pack
+160/160, cœur 168/168, JS OK, `check_install.py --mode cuda --require-cuda`
+OK.
