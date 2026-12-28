@@ -20,8 +20,8 @@
     border:1px solid var(--line); border-radius:8px; color:#b9c7d6; font-size:12px; }
   .grid { max-width:1200px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr));
     gap:12px; }
-  .card { background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:10px 12px 12px;
-    display:grid; gap:8px; align-content:start; }
+  .card { min-width:0; background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:10px 12px 12px;
+    display:grid; grid-template-columns:minmax(0,1fr); gap:8px; align-content:start; }
   .head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
   .name { font-weight:600; font-size:13px; }
   .source { color:var(--muted); font-size:11px; }
@@ -40,9 +40,10 @@
   .preview .nxa-btn { display:inline-flex; align-items:center; justify-content:center;
     min-width:34px; min-height:26px; border:1px solid var(--accent); border-radius:4px;
     background:#23424a; color:var(--text); }
-  .code { position:relative; }
-  .code pre { margin:0; padding:7px 8px; background:#0f1620; border:1px solid var(--line);
-    border-radius:6px; overflow:auto; color:#b9c7d6; font-size:11px; line-height:1.35; max-height:110px; }
+  .code { position:relative; min-width:0; }
+  .code pre { margin:0; padding:7px 58px 7px 8px; background:#0f1620; border:1px solid var(--line);
+    border-radius:6px; overflow:auto; max-width:100%; color:#b9c7d6; font-size:11px; line-height:1.35;
+    max-height:110px; white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-word; }
   .copy { position:absolute; top:5px; right:5px; padding:2px 7px; border:1px solid var(--line2);
     border-radius:4px; background:var(--panel2); color:var(--text); font-size:10px; cursor:pointer; }
   .copy:hover { border-color:var(--accent); }
