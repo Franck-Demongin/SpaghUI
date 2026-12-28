@@ -7,6 +7,19 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexLoader` — galerie d'images du workflow (PRD-015)** : bouton-icône SVG
+  style image (sans label, tooltip « Voir la galerie d'images ») ouvrant une
+  fenêtre modale dans `nex_loader` (pas de nouveau nœud, aucun changement cœur).
+  Inventaire client-only `web/shared/workflow-images.js` : **Entrées** =
+  images des nœuds Load Image (`source`) et `nex_loader` dédupliquées par hash
+  (`demo` une fois, provenance, placeholder) ; **Rendus** = previews en cache
+  des nœuds `editor="preview"` de l'onglet actif (`thumbnail?index=-1`, batch
+  dernière frame + badge compteur). Clic entrée → `source`/`label` ; clic
+  rendu → import pleine résolution vers `POST /api/assets` → `source`/
+  `rendu-<nœud>.png` ; source courante surlignée, fermeture, undo ; refresh
+  bouton + poll léger, timers/listeners/URLs blob nettoyés au dispose. Tests
+  Node du helper + statiques JS ; runtime recopié, validation IRL à confirmer.
+
 - **`nexLoader` — charger le dernier rendu du workflow (PRD-014)** : module
   partagé `custom_packs/nex/web/shared/render-source.js` (détection
   `currentRender(context)` PRD-011 + fetch/validation/upload `/api/assets`)

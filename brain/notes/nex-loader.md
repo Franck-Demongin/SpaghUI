@@ -1,7 +1,7 @@
 ---
 type: entity
 title: Pack nex et nœud nexLoader (source d'image via MCP)
-summary: Pack nex_* et nexLoader : source d'image modifiable par MCP, sélecteur natif, masque alpha.
+summary: Pack nex_* et nexLoader : source MCP, sélecteur natif, galerie workflow, masque alpha.
 tags: [custom-node, mcp, nex, load-image, pack]
 created: 2026-12-26
 updated: 2026-12-28
@@ -62,6 +62,19 @@ le constat initial du blocage MCP.
   "rendu.png"`, déduplication « déjà chargé », poll 700 ms nettoyé au dispose.
   Sans nœud d'aperçu/run image : bouton dernier rendu désactivé avec tooltip.
   Le clic sur l'aperçu ouvre toujours le sélecteur natif.
+- **Galerie d'images du workflow** (PRD-015, 2026-12-28) : bouton-icône
+  « Voir la galerie d'images » (SVG style cœur) ouvrant une modale dans
+  `nex_loader` (pas de nouveau nœud) ; inventaire client-only
+  (`web/shared/workflow-images.js` : `collectWorkflowImages`, sans route pack
+  ni cœur) — **Entrées** = assets des nœuds Load Image (`source`) et
+  `nex_loader` dédupliqués par hash (`demo` une fois), **Rendus** = previews en
+  cache des nœuds `editor="preview"` de l'onglet actif (`thumbnail?index=-1`,
+  batch dernière frame + badge via `X-Series-Length`). Clic entrée → `source`/
+  `label` ; clic rendu → import pleine résolution `image?index=-1` → asset →
+  `source`/`rendu-<nœud>.png` ; surbrillance source, fermeture, undo ; refresh
+  bouton + poll 700 ms signature graphe/previews/onglet, nettoyage au dispose.
+  Limites v1 : onglet actif seul, pas d'intermédiaires non preview, pas de
+  `save_image`/`data/outputs`/audio/comparaisons/masques.
 - `preview_provider=True` (comme `Load Image`) : requis pour que
   `/api/node-editor-inputs/resolve` évalue `nex_loader` en amont d'un MaskPro
   sans run préalable (sinon popup MaskPro refermé).

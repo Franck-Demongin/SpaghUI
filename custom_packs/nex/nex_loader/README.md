@@ -42,6 +42,22 @@ au nœud cœur `Load Image`. Doc du pack : [`../README.md`](../README.md).
   bouton-icône « Upload depuis le navigateur » (icône SVG du cœur, sans label)
   ouvre le même sélecteur natif que le clic sur l'aperçu (comportement du clic
   conservé).
+- **Galerie d'images** (bouton-icône style image, sans label, tooltip/
+  `aria-label` « Voir la galerie d'images » ; `web/shared/workflow-images.js`) :
+  fenêtre modale (Échap/clic fond/×) de vignettes en deux sections —
+  **Entrées** : images des nœuds Load Image (`source`) et `nex_loader` de
+  l'onglet actif, dédupliquées par hash (`demo` une fois, label d'origine,
+  provenance, placeholder si asset manquant) ; **Rendus** : images en cache des
+  nœuds `editor="preview"` du workflow actif (`thumbnail?index=-1`, batch =
+  dernière frame + badge compteur, nom du nœud, placeholder si cache absent).
+  Clic entrée → `source`/`label` directs ; clic rendu → import pleine résolution
+  `/api/previews/.../image?index=-1` vers `POST /api/assets` puis
+  `source`/`label = rendu-<nœud>.png` ; source courante surlignée, modal fermée,
+  undo respecté. Rafraîchissement : ouverture, bouton « Rafraîchir » et poll
+  léger (signature graphe/previews/onglet) ; timers/listeners/URLs blob
+  nettoyés au dispose. Limites v1 : onglet actif uniquement, pas d'images
+  intermédiaires non preview, pas de `save_image`/`data/outputs`, pas d'audio/
+  comparaisons/masques, inventaire client-only.
 - **Menu contextuel de l'image** (clic droit sur l'aperçu d'une image importée,
   comme `Load Image` ; pas sur l'image d'exemple `demo`) :
   **Copy Image** (clipboard navigateur, fallback `POST /api/assets/{asset}/clipboard`),

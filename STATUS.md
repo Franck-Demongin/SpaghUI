@@ -48,8 +48,10 @@
 
 1. **PRD-015 — `nexLoader` : galerie d'images du workflow** : **en cours**
    (validé le 2026-12-28, issu ETUDE-002) — T01 validé (inventaire
-   `workflow-images.js`, icône galerie, modale entrées + previews, sélection) ;
-   T02 (docs/brain/runtime/gates/IRL) à enchaîner
+   `workflow-images.js`, icône galerie, modale entrées + previews, sélection),
+   T02 préparé : docs/brain/catalogue/runtime, gates vertes — **attend la
+   validation IRL** (redémarrer SpaghUI : icône galerie → modale, entrées +
+   previews/batch, sélection entrée/rendu, refresh, non-régression)
    (`docs/prds/PRD-015-nex-loader-image-gallery/`).
 1. **Aucun ticket actif** — PRD-014 `nexLoader` : dernier rendu du workflow
    **terminé et validé IRL le 2026-12-28** (module partagé
@@ -84,7 +86,7 @@
 | PRD-012 | `nexAgent` : provider Basalt géré (unload + cycle de vie) | terminé (validé IRL 2026-12-28) | `docs/prds/PRD-012-nex-agent-basalt-managed/` |
 | PRD-013 | `nexLoader` : sélecteur de fichier natif (remplace Tkinter) | terminé (validé IRL 2026-12-28) | `docs/prds/PRD-013-nex-loader-native-picker/` |
 | PRD-014 | `nexLoader` : dernier rendu du workflow (module partagé) | terminé (validé IRL 2026-12-28) | `docs/prds/PRD-014-nex-loader-workflow-render/` |
-| PRD-015 | `nexLoader` : galerie d'images du workflow (modale entrées + previews) | en cours (T01 validé) | `docs/prds/PRD-015-nex-loader-image-gallery/` |
+| PRD-015 | `nexLoader` : galerie d'images du workflow (modale entrées + previews) | en cours (T01 validé, T02 attente IRL) | `docs/prds/PRD-015-nex-loader-image-gallery/` |
 
 ## Comment reprendre
 

@@ -210,3 +210,7 @@ Note `nex-loader.md` mise à jour : bouton « Dernier rendu » dans le panneau (
 ## [2026-12-28] revise | nex-loader : boutons-icones upload et dernier rendu
 
 Note `nex-loader.md` précisée : le panneau utilise deux boutons-icônes SVG du cœur sans label (tooltip/`aria-label`) — « Ouvrir un cluster » pour charger le dernier rendu et « Upload depuis le navigateur » pour le sélecteur natif — le clic sur l'aperçu ouvre toujours le sélecteur ; `index.py` régénéré.
+
+## [2026-12-28] revise | nex-loader : galerie d'images du workflow (PRD-015)
+
+Note `nex-loader.md` actualisée : bouton-icône « Voir la galerie d'images » ouvrant une modale dans `nexLoader` (pas de nouveau nœud) ; inventaire client-only `web/shared/workflow-images.js` — Entrées Load Image/`nex_loader` dédupliquées par hash (`demo` une fois), Rendus previews en cache `editor="preview"` (`thumbnail?index=-1`, batch dernière frame + badge) ; sélection directe ou import asset (`rendu-<nœud>.png`), refresh + poll, nettoyage au dispose. `index.py` régénéré.
