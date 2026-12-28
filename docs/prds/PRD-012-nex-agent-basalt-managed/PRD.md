@@ -2,19 +2,18 @@
 
 - Référence : PRD-012
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon
+- État : validé
 - Date d'ouverture : 2026-12-28
-- Validé par l'utilisateur le : — (à renseigner avant tout ticket `en cours`)
+- Validé par l'utilisateur le : 2026-12-28
 - Branche : aucune PR — implémentation locale directe sur `main` (précédent
-  pack `nex`, proposition à confirmer à la validation)
+  pack `nex`)
 - Point de reprise global : `STATUS.md` (racine du dépôt)
 
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-012/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : ce PRD est `brouillon` avec des tickets `à faire`.
-> Aucun code, aucune branche, aucun commit de ticket avant validation
-> explicite de l'utilisateur (état `validé`, date renseignée).
+> **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2026-12-28. Les
+> tickets restent `à faire` jusqu'à leur exécution.
 
 ## 1. Contexte et objectif
 
@@ -94,8 +93,10 @@ orphelin.
    - chemins existants branchés : fermeture de la modale (`all:false`),
      consommation par un workflow (`nex_agent.process()`), bouton
      « Release local models » (`all:true`), filtre `provider` ;
-   - le serveur reste vivant ; requête suivante = rechargement automatique
-     (~6 s) ; jamais d'arrêt du serveur sur un simple unload ;
+   - le serveur reste actif, comme pour PolyStrata ; seul le modèle est
+     déchargé (Basalt libère alors la VRAM et la RAM du moteur) ; requête
+     suivante = rechargement automatique (~6 s) ; jamais d'arrêt du serveur
+     sur un simple unload ;
    - contrat `busy` précisé en décision D3 (409 `model_busy`, `busy_servers`,
      nouvelle tentative, comportement avant génération d'image).
 3. **Cycle de vie managé** (T02) :
@@ -186,14 +187,14 @@ orphelin.
 | # | Sujet | Statut | Décision / proposition | Date |
 |---|---|---|---|---|
 | 1 | Kind dédié | tranché (utilisateur) | Créer `kind = "basalt"` (et non surcharger `openai-chat`). | 2026-12-28 |
-| 2 | Libération du modèle | proposition | Utiliser `POST /v1/unload {"model": NAME}` ; le serveur reste vivant, la requête suivante recharge (~6 s) ; pas de `/sleep`. | 2026-12-28 |
-| 3 | Contrat `busy` | proposition | Voir détail ci-dessous (D3). | 2026-12-28 |
-| 4 | Cycle de vie managé | proposition | `lifecycle = "managed"` par défaut ; `directory` + `config` (port déduit de `base_url`, `command` override) ; serveur déjà lancé réutilisé et jamais tué ; serveur possédé arrêté au reload settings et à la sortie propre + superviseur anti-orphelin ; logs `data/nex_agent/basalt.log`. | 2026-12-28 |
-| 5 | Démarrage à la demande | proposition | Pas de lancement à l'ouverture de la modale ni pour l'inventaire ; fallback d'inventaire hors ligne depuis la config ; lancement au premier tour de chat/repair. | 2026-12-28 |
-| 6 | Branche | proposition | Implémentation locale directe sur `main` sans PR (précédent PRD-007 à PRD-011). | 2026-12-28 |
-| 7 | Validation finale | proposition | Gates + recopie runtime + validation IRL utilisateur (arrêt/démarrage, unload avant image, rechargement) avant clôture. | 2026-12-28 |
+| 2 | Libération du modèle | tranché (utilisateur, PRD validé) | Utiliser `POST /v1/unload {"model": NAME}` ; comme pour PolyStrata, le serveur reste actif et seul le modèle est déchargé de la VRAM (Basalt libère VRAM + RAM du moteur) ; la requête suivante recharge (~6 s) ; pas de `/sleep`. | 2026-12-28 |
+| 3 | Contrat `busy` | tranché (PRD validé) | Voir détail ci-dessous (D3). | 2026-12-28 |
+| 4 | Cycle de vie managé | tranché (PRD validé) | `lifecycle = "managed"` par défaut ; `directory` + `config` (port déduit de `base_url`, `command` override) ; serveur déjà lancé réutilisé et jamais tué ; serveur possédé arrêté au reload settings et à la sortie propre + superviseur anti-orphelin ; logs `data/nex_agent/basalt.log`. | 2026-12-28 |
+| 5 | Démarrage à la demande | tranché (PRD validé) | Pas de lancement à l'ouverture de la modale ni pour l'inventaire ; fallback d'inventaire hors ligne depuis la config ; lancement au premier tour de chat/repair. | 2026-12-28 |
+| 6 | Branche | tranché (PRD validé) | Implémentation locale directe sur `main` sans PR (précédent PRD-007 à PRD-011). | 2026-12-28 |
+| 7 | Validation finale | tranché (PRD validé) | Gates + recopie runtime + validation IRL utilisateur (arrêt/démarrage, unload avant image, rechargement) avant clôture. | 2026-12-28 |
 
-### D3 — Contrat `busy` (proposition à valider)
+### D3 — Contrat `busy` (validé avec le PRD)
 
 Déclencheur : Basalt répond `409 {"error": {"type": "model_busy", ...}}` quand
 une requête est en cours ou en file, ou pendant un chargement/déchargement.
@@ -218,7 +219,7 @@ Un tour nexAgent terminé/arrêté libère la voie : la libération suivante
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
+- [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2026-12-28).
 - [ ] Tous les tickets validés (gate au vert, commit référencé).
 - [ ] Critères de réussite observés (preuve : tests, smoke, IRL) : Basalt
       arrêté au lancement de SpaghUI → premier message nexAgent le démarre ;
@@ -231,5 +232,4 @@ Un tour nexAgent terminé/arrêté libère la voie : la libération suivante
 
 ## 7. Validation et clôture
 
-À compléter après validation du PRD et exécution des tickets (dates, preuves,
-réserves éventuelles, commit).
+Validé le 2026-12-28 — implémentation à venir par tickets T01–T03.

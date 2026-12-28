@@ -44,10 +44,10 @@
 
 ## Prochaine action
 
-1. **PRD-012 — `nexAgent` : provider Basalt géré** : cadrage `brouillon`
-   (PRD + 3 tickets) → attend la validation explicite de l'utilisateur avant
-   tout code (`kind = "basalt"`, déchargement `/v1/unload` + contrat `busy`,
-   cycle de vie managé du serveur, validation IRL).
+1. **PRD-012 — `nexAgent` : provider Basalt géré** : **validé le 2026-12-28**
+   (kind `basalt`, déchargement `/v1/unload` + contrat `busy`, cycle de vie
+   managé du serveur, validation IRL) — tickets T01–T03 `à faire`, prêts à
+   exécuter sur accord explicite (`docs/prds/PRD-012-nex-agent-basalt-managed/`).
 1. **Aucun ticket actif** — PRD-011 `nexAgent` (bouton « Ajouter le rendu »)
    **terminé et validé IRL le 2026-12-27**.
 1. **ETUDE-001 / ETUDE-002** : au choix après PRD-011 (accord explicite).
@@ -75,7 +75,7 @@
 | PRD-009 | `nexAgent` : prompts externalisés, hiérarchie, finalisation | terminé (validé IRL 2026-12-27) | `docs/prds/PRD-009-nex-agent-prompts-cleanup/` |
 | PRD-010 | `nexAgent` : ingestion d'images (sélecteur éditeur + vision) | terminé (validé IRL 2026-12-27) | `docs/prds/PRD-010-nex-agent-image-input/` |
 | PRD-011 | `nexAgent` : bouton « Ajouter le rendu » (dernier résultat image) | terminé (validé IRL 2026-12-27) | `docs/prds/PRD-011-nex-agent-add-render/` |
-| PRD-012 | `nexAgent` : provider Basalt géré (unload + cycle de vie) | brouillon — en attente de validation | `docs/prds/PRD-012-nex-agent-basalt-managed/` |
+| PRD-012 | `nexAgent` : provider Basalt géré (unload + cycle de vie) | validé (tickets à faire) | `docs/prds/PRD-012-nex-agent-basalt-managed/` |
 
 ## Comment reprendre
 
