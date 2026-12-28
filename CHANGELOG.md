@@ -20,8 +20,9 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   bouton + poll léger, timers/listeners/URLs blob nettoyés au dispose. Grille
   en **un seul conteneur `flex-wrap`** (badges Entrée/Rendu par carte, largeur
   de carte fixe calculée, colonnes recalculées au resize ; corps limité de 2 à
-  3 rangées de cartes + gaps avant scroll) pour remplir les rangées. Tests Node du helper + statiques JS ; runtime recopié, validation IRL
-  à confirmer.
+  3 rangées de cartes + gaps avant scroll, cartes alignées en haut) pour
+  remplir les rangées. Tests Node du helper + statiques JS ; runtime recopié ;
+  validé IRL 2026-12-28.
 
 - **`nexLoader` — charger le dernier rendu du workflow (PRD-014)** : module
   partagé `custom_packs/nex/web/shared/render-source.js` (détection

@@ -32,7 +32,7 @@ de nature `process` (méthode, outillage, harness, skills, brain) vivent dans
 | PRD-012 | `nexAgent` : provider Basalt géré (déchargement à la demande, cycle de vie du serveur) | feat | terminé (validé IRL 2026-12-28) | 2026-12-28 |
 | PRD-013 | `nexLoader` : sélecteur de fichier natif navigateur/OS à la place de Tkinter | feat | terminé (validé IRL 2026-12-28) | 2026-12-28 |
 | PRD-014 | `nexLoader` : charger le dernier rendu du workflow (module partagé avec `nexAgent`) | feat | terminé (validé IRL 2026-12-28) | 2026-12-28 |
-| PRD-015 | `nexLoader` : galerie d'images du workflow (modale entrées + previews) | feat | en cours (T01 validé, T02 attente IRL) | 2026-12-28 |
+| PRD-015 | `nexLoader` : galerie d'images du workflow (modale entrées + previews) | feat | terminé (validé IRL 2026-12-28) | 2026-12-28 |
 
 <!-- Une ligne par PRD au lancement, état tenu à jour (brouillon / validé /
      en cours / terminé / mergé). Le détail des tickets reste dans le dossier. -->

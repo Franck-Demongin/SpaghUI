@@ -2,7 +2,7 @@
 
 - Référence : PRD-015
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : validé
+- État : terminé
 - Date d'ouverture : 2026-12-28
 - Validé par l'utilisateur le : 2026-12-28 (décisions ETUDE-002 + consigne
   « Go PRD-015 mode autonome »)
@@ -150,22 +150,32 @@ modification du cœur, aucune route serveur : inventaire client-only.
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
 | T01 | [Inventaire images, icône galerie et fenêtre modale](tickets/TICKET-01-galerie-modale.md) | — | validé |
-| T02 | [Documentation, brain, runtime et validation IRL](tickets/TICKET-02-docs-brain-runtime-irl.md) | T01 | en cours (IRL à valider) |
+| T02 | [Documentation, brain, runtime et validation IRL](tickets/TICKET-02-docs-brain-runtime-irl.md) | T01 | validé |
 
 ### Vérification finale du PRD
 
-- [ ] Tous les tickets validés (gate au vert, commit référencé).
-- [ ] Critères de réussite observés (tests + IRL) : bouton-icône galerie ouvre
+- [x] Tous les tickets validés (gate au vert, commit référencé).
+- [x] Critères de réussite observés (tests + IRL) : bouton-icône galerie ouvre
       la modale, entrées Load Image + `nex_loader` dédupliquées et rendus
       previews en cache avec vignettes/badges/placeholders ; clic entrée ou
       rendu met à jour `source`/`label` (upload asset pour un rendu), source
       courante surlignée, modale fermée, undo OK ; refresh après run/onglet ;
-      boutons existants et `nexAgent` inchangés.
-- [ ] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`, README, brain,
-      PRD/tickets).
-- [ ] Aucun push sans accord explicite.
+      boutons existants et `nexAgent` inchangés ; grille `flex-wrap` unique
+      (largeur de carte fixe calculée, hauteur 2–3 rangées + gaps, alignement
+      en haut) validée IRL.
+- [x] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`, README, brain,
+      PRD/tickets, catalogue d'icônes).
+- [x] Aucun push sans accord explicite.
 
 ## 7. Validation et clôture
 
-À compléter après exécution des tickets et validation IRL (dates, preuves,
-commits).
+Validé et terminé le 2026-12-28 : T01–T02 livrés (module
+`web/shared/workflow-images.js`, icône galerie + modale dans `nex_loader`,
+entrées Load Image/`nex_loader` + previews en cache, sélection/import,
+refresh/cleanup, grille flex unique à largeur fixe calculée, hauteur 2–3
+rangées, alignement haut, docs/brain/catalogue/icône/runtime). Gates vertes
+(pack 177/177, cœur 168/168, `node --check` OK, `check_install.py --mode cuda
+--require-cuda` OK, lint brain 12 notes / 0 erreur). Validation IRL utilisateur
+confirmée le 2026-12-28. Commits : `15e11ea` (PRD), `2c109b8` (T01), `9d5c776`
+(T02 préparation), `037fdbf`, `defe6f5`, `923c0e3`, `fe6cb2e` (ajustements UI
+flex/hauteur/alignement), commit de clôture (T02). Aucun push.

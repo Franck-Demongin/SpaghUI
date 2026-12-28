@@ -1,7 +1,7 @@
 # TICKET-02 — Documentation, brain, runtime et validation IRL
 
 - PRD : PRD-015-nex-loader-image-gallery
-- Statut : en cours
+- Statut : validé
 - Dépend de : TICKET-01
 - Dernière maj : 2026-12-28
 
@@ -51,9 +51,9 @@ Hors périmètre : code JS (T01), cœur SpaghUI, route pack, nouveau nœud.
 
 - [x] PRD-015 validé (2026-12-28) avant exécution.
 - [x] Docs/brain/catalogue à jour ; runtime recopié ; gates vertes.
-- [ ] IRL validé : galerie conforme (entrées + previews, sélection, refresh,
+- [x] IRL validé : galerie conforme (entrées + previews, sélection, refresh,
       états manquants, non-régression PRD-011/013/014 et `nexAgent`).
-- [ ] Traces (`STATUS.md`, `CHANGELOG.md`, PRD/tickets) et commits référencés
+- [x] Traces (`STATUS.md`, `CHANGELOG.md`, PRD/tickets) et commits référencés
       `[PRD-015/TICKET-02]`.
 
 ## Notes / décisions
@@ -66,14 +66,11 @@ sélection, limites), catalogue `examples/icons.html` (icône galerie),
 OK, `check_install.py --mode cuda --require-cuda` OK, lint brain 12 notes /
 0 erreur.
 
-**En attente IRL utilisateur** (redémarrage SpaghUI requis) :
-1. Workflow multi-passes avec 2 entrées (Load Image + nexLoader) et plusieurs
-   previews dont batch et cluster imbriqué → clic sur l'icône galerie de
-   `nexLoader` (tooltip « Voir la galerie d'images ») ; vérifier sections
-   Entrées/Rendus, dédup, `demo`, vignettes, badge compteur batch, placeholders.
-2. Cliquer une entrée → `source`/`label`/aperçu/dimensions mis à jour ;
-   rouvrir et cliquer un rendu → import asset + `rendu-<nœud>.png` +
-   surbrillance/fermeture/undo.
-3. Rafraîchir après un nouveau run et changer d'onglet (la galerie suit
-   l'onglet actif) ; fermer par Échap/fond/× ; vérifier clic aperçu, upload,
-   dernier rendu et `nexAgent` inchangés.
+**Validation IRL (2026-12-28)** : parcours complet validé par l'utilisateur
+(« Parfait, c'est validé ! ») : modale galerie, entrées Load Image/nex_loader +
+previews, sélection/import/surbrillance/undo, refresh, états manquants,
+non-régression PRD-011/013/014 et `nexAgent`. Ajustements UI demandés pendant
+l'IRL et livrés : grille `flex-wrap` unique (Entrées puis Rendus, badge
+`Entrée`/`Rendu`, un seul conteneur, largeur de carte fixe calculée),
+hauteur du corps 2 à 3 rangées + gaps avant scroll, alignement des cartes en
+haut. T02 et PRD-015 clôturés.

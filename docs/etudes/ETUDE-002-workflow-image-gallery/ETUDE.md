@@ -233,13 +233,22 @@ Proposition v1 **validée par l'utilisateur le 2026-12-28** :
 | 5 | **Libellés de sélection** : conserver le `label` d'entrée ; preview → `rendu-<nœud>.png` (dédup si conflit) | tranché (PRD validé avec l'étude) | 2026-12-28 |
 | 6 | **Rafraîchissement** : à l'ouverture + changement d'onglet/fin de run + bouton ; cache-bust ; lazy loading | tranché (PRD validé avec l'étude) | 2026-12-28 |
 | 7 | **`demo` et entrées non image** : `demo` inclus s'il est référencé (une fois) ; pas d'audio/vidéo | tranché (PRD validé avec l'étude) | 2026-12-28 |
-| 8 | **Suite** : PRD-015 (tickets UI/inventaire/tests/docs/IRL) — à lancer sur accord explicite | ouvert (attente accord) | — |
+| 8 | **Suite** : PRD-015 (tickets UI/inventaire/tests/docs/IRL) — lancé, exécuté et validé IRL le 2026-12-28 | réalisé | 2026-12-28 |
 
 ## 6. Implémentation et tests
 
-Aucune implémentation — étude validée le 2026-12-28 ; implémentation à cadrer
-via PRD-015 (proposition) après accord explicite. Les preuves viendront du
-PRD/implémentation.
+Étude validée le 2026-12-28, implémentée via PRD-015 (T01–T02 validés le
+2026-12-28) : module client-only `web/shared/workflow-images.js`
+(`collectWorkflowImages`, `sanitizeLabelPart`), bouton-icône galerie et modale
+`nex_loader` (un seul conteneur `flex-wrap`, largeur de carte fixe calculée,
+hauteur 2–3 rangées + gaps avant scroll, alignement en haut, badges
+`Entrée`/`Rendu`), sélection entrée/rendu (import asset `rendu-<nœud>.png`),
+refresh/cleanup, README/brain/catalogue d'icônes/CHANGELOG/STATUS. Tests Node
+du helper (`test_nex_workflow_images.py`), statiques `test_nex_loader.py`,
+gates vertes (pack 177/177, cœur 168/168, JS OK, `check_install.py` cuda OK,
+lint brain 12 notes / 0 erreur), validation IRL utilisateur (« Parfait, c'est
+validé ! »). Commits : `2c109b8` (T01), `9d5c776` (T02 préparation),
+`037fdbf`/`defe6f5`/`923c0e3`/`fe6cb2e` (ajustements UI), clôture PRD-015.
 
 ## 7. Suites possibles
 
