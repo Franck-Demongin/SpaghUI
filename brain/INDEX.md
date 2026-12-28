@@ -1,7 +1,7 @@
 # INDEX — second cerveau (brain/)
 
 > Catalogue généré par `.agents/skills/documentaliste/scripts/index.py` — ne pas éditer à la main.
-> Généré le 2026-12-28 22:10 — 12 note(s).
+> Généré le 2026-12-28 22:48 — 13 note(s).
 
 ## Entités
 
@@ -11,6 +11,7 @@
 - [Modèles partagés avec ComfyUI](notes/modeles-partages-comfyui.md) — Partage de la bibliothèque ComfyUI via Settings > Model directories : roots, overrides, pièges. — modeles · comfyui · model-paths · partage · catalogue
 - [Pack nex et nœud nexLoader (source d'image via MCP)](notes/nex-loader.md) — Pack nex_* et nexLoader : source MCP, sélecteur natif, galerie workflow, masque alpha. — custom-node · mcp · nex · load-image · pack
 - [Scripts d'installation et de lancement Linux](notes/scripts-installation-linux.md) — Scripts d'installation, dépendances (pins torch/cu132) et lancement Linux de SpaghUI. — installation · scripts · dependances · torch · linux
+- [SpaghUI-Registry — registre communautaire des packs de nœuds](notes/spagh-ui-registry.md) — SpaghUI-Registry : catalogue JSON, soumission par issue, releases GitHub et règles d'installation du Manager. — registry · custom-nodes · distribution · github · manager · fork
 
 ## Concepts
 

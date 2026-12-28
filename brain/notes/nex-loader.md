@@ -83,6 +83,7 @@ le constat initial du blocage MCP.
 
 ## Voir aussi
 
+- [spagh-ui-registry](spagh-ui-registry.md) : registre communautaire des packs de nœuds (diffusion de `nex`, ETUDE-003).
 - [krea2-fp8-scaled](krea2-fp8-scaled.md) : autre nœud du pack `nex`
   (`nex_ksampler`) et format Krea 2 FP8 scaled.
 

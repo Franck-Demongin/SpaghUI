@@ -214,3 +214,7 @@ Note `nex-loader.md` précisée : le panneau utilise deux boutons-icônes SVG du
 ## [2026-12-28] revise | nex-loader : galerie d'images du workflow (PRD-015)
 
 Note `nex-loader.md` actualisée : bouton-icône « Voir la galerie d'images » ouvrant une modale dans `nexLoader` (pas de nouveau nœud) ; inventaire client-only `web/shared/workflow-images.js` — Entrées Load Image/`nex_loader` dédupliquées par hash (`demo` une fois), Rendus previews en cache `editor="preview"` (`thumbnail?index=-1`, batch dernière frame + badge) ; sélection directe ou import asset (`rendu-<nœud>.png`), refresh + poll, nettoyage au dispose. `index.py` régénéré.
+
+## [2026-12-28] ingest | SpaghUI-Registry (registre communautaire des packs)
+
+Dépôt `tritant/SpaghUI-Registry` (MIT) : catalogues `catalog/registry.json` et `catalog/releases.json`, manifestes `packs/<login>/<pack-id>.json` (schéma v1), soumission par formulaire d'issue + release GitHub stable, revue mainteneur ; règles d'installation du Manager SpaghUI 0.1.8 (ZIP source racine `__init__.py`, `NODES`, `min_spaghui_version`, `requirements.txt` optionnel, provenance). Source brute `raw/2026-12-28-spagh-ui-registry.md` ; note `spagh-ui-registry.md` ; `index.py` régénéré.
