@@ -28,9 +28,11 @@ function ensureGalleryStyle() {
     .nex-gallery-sections { display:grid; gap:8px; align-content:start; }
     .nex-gallery-section-title { margin:6px 0 2px; font-size:11px; color:#93a4b8;
       text-transform:uppercase; letter-spacing:.05em; }
-    .nex-gallery-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:8px; }
-    .nex-gallery-card { display:grid; gap:4px; padding:5px; text-align:left; cursor:pointer;
-      border:1px solid #2a3849; border-radius:7px; background:#192331; color:#e2e8f2; min-width:0; }
+    .nex-gallery-grid { display:flex; flex-wrap:wrap; gap:8px; align-items:stretch; }
+    .nex-gallery-card { flex:0 0 var(--nex-gallery-card-width,150px);
+      width:var(--nex-gallery-card-width,150px); max-width:100%; min-width:0;
+      display:grid; gap:4px; padding:5px; text-align:left; cursor:pointer;
+      border:1px solid #2a3849; border-radius:7px; background:#192331; color:#e2e8f2; }
     .nex-gallery-card:hover:not(:disabled) { border-color:var(--accent,#84efd5); }
     .nex-gallery-card.current { border-color:var(--accent,#84efd5); box-shadow:0 0 0 1px var(--accent,#84efd5) inset; }
     .nex-gallery-card:disabled { cursor:default; opacity:.7; }
@@ -345,9 +347,33 @@ export function render(panel, context) {
     gallery.thumbUrls = [];
   }
 
+  function layoutGalleryGrids() {
+    if (!gallery) return;
+    const gap = 8;
+    const target = 150;
+    const min = 115;
+    const max = 190;
+    for (const grid of gallery.sections.querySelectorAll(".nex-gallery-grid")) {
+      const width = grid.clientWidth;
+      if (!width) continue;
+      const maxColumns = Math.max(1, Math.floor((width + gap) / (min + gap)));
+      const targetColumns = Math.max(1, Math.round((width + gap) / (target + gap)));
+      const minColumns = Math.max(1, Math.ceil((width + gap) / (max + gap)));
+      let columns = Math.min(maxColumns, Math.max(minColumns, targetColumns));
+      let cardWidth = Math.floor((width - (columns - 1) * gap) / columns);
+      if (cardWidth < min && columns > 1) {
+        columns -= 1;
+        cardWidth = Math.floor((width - (columns - 1) * gap) / columns);
+      }
+      grid.style.setProperty("--nex-gallery-card-width", `${cardWidth}px`);
+    }
+  }
+
   function closeGallery() {
     if (!gallery) return;
     clearInterval(gallery.timer);
+    gallery.observer?.disconnect();
+    if (gallery.onResize) window.removeEventListener("resize", gallery.onResize);
     if (gallery.onKey) document.removeEventListener("keydown", gallery.onKey, true);
     releaseGalleryThumbs();
     gallery.backdrop.remove();
@@ -509,6 +535,7 @@ export function render(panel, context) {
       "Aucune image de Load Image ou nexLoader dans ce workflow.");
     section("Rendus", inventory.previews, entry => galleryCard(entry, generation),
       "Aucun nœud d'aperçu dans ce workflow.");
+    layoutGalleryGrids();
   }
 
   function openGallery() {
@@ -573,6 +600,13 @@ export function render(panel, context) {
     close.addEventListener("click", closeGallery);
     refresh.addEventListener("click", () => refreshGallery(true));
     document.addEventListener("keydown", gallery.onKey, true);
+    if (typeof ResizeObserver !== "undefined") {
+      gallery.observer = new ResizeObserver(() => layoutGalleryGrids());
+      gallery.observer.observe(body);
+    } else {
+      gallery.onResize = () => layoutGalleryGrids();
+      window.addEventListener("resize", gallery.onResize);
+    }
     panel.focus();
     refreshGallery(false);
     gallery.timer = setInterval(() => {
