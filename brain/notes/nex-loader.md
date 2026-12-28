@@ -69,7 +69,9 @@ le constat initial du blocage MCP.
   ni cœur) — **Entrées** = assets des nœuds Load Image (`source`) et
   `nex_loader` dédupliqués par hash (`demo` une fois), **Rendus** = previews en
   cache des nœuds `editor="preview"` de l'onglet actif (`thumbnail?index=-1`,
-  batch dernière frame + badge via `X-Series-Length`). Clic entrée → `source`/
+  batch dernière frame + badge via `X-Series-Length`) ; **un seul flux flex
+  `flex-wrap`** avec largeur de carte fixe calculée (badge `Entrée`/`Rendu`
+  par carte, Entrées puis Rendus). Clic entrée → `source`/
   `label` ; clic rendu → import pleine résolution `image?index=-1` → asset →
   `source`/`rendu-<nœud>.png` ; surbrillance source, fermeture, undo ; refresh
   bouton + poll 700 ms signature graphe/previews/onglet, nettoyage au dispose.

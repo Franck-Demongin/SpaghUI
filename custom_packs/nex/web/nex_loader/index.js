@@ -25,11 +25,8 @@ function ensureGalleryStyle() {
       background:#202b39; color:var(--text,#e2e8f2); cursor:pointer; font-size:12px; }
     .nex-gallery-btn:hover { border-color:var(--accent,#84efd5); }
     .nex-gallery-body { overflow:auto; padding:10px 12px 14px; display:grid; gap:8px; min-height:80px; }
-    .nex-gallery-sections { display:grid; gap:8px; align-content:start; }
-    .nex-gallery-section-title { margin:6px 0 2px; font-size:11px; color:#93a4b8;
-      text-transform:uppercase; letter-spacing:.05em; }
     .nex-gallery-grid { display:flex; flex-wrap:wrap; gap:8px; align-items:stretch; }
-    .nex-gallery-card { flex:0 0 var(--nex-gallery-card-width,150px);
+    .nex-gallery-card { position:relative; flex:0 0 var(--nex-gallery-card-width,150px);
       width:var(--nex-gallery-card-width,150px); max-width:100%; min-width:0;
       display:grid; gap:4px; padding:5px; text-align:left; cursor:pointer;
       border:1px solid #2a3849; border-radius:7px; background:#192331; color:#e2e8f2; }
@@ -42,6 +39,10 @@ function ensureGalleryStyle() {
     .nex-gallery-thumb img { display:block; width:100%; height:100%; object-fit:contain; }
     .nex-gallery-badge { position:absolute; right:3px; bottom:3px; padding:1px 4px; border-radius:4px;
       background:rgba(15,22,32,.85); color:#b9c7d6; font-size:9px; }
+    .nex-gallery-kind { position:absolute; left:8px; top:8px; z-index:1; padding:1px 4px;
+      border-radius:4px; background:rgba(15,22,32,.85); color:#b9c7d6; font-size:9px; }
+    .nex-gallery-card[data-kind="input"] .nex-gallery-kind { color:#9ae5c5; }
+    .nex-gallery-card[data-kind="preview"] .nex-gallery-kind { color:#b3c8f9; }
     .nex-gallery-name { font-size:11px; line-height:1.25; overflow:hidden; text-overflow:ellipsis;
       white-space:nowrap; }
     .nex-gallery-meta { font-size:9px; color:#7f90a3; overflow:hidden; text-overflow:ellipsis;
@@ -353,7 +354,7 @@ export function render(panel, context) {
     const target = 150;
     const min = 115;
     const max = 190;
-    for (const grid of gallery.sections.querySelectorAll(".nex-gallery-grid")) {
+    for (const grid of [gallery.grid]) {
       const width = grid.clientWidth;
       if (!width) continue;
       const maxColumns = Math.max(1, Math.floor((width + gap) / (min + gap)));
@@ -419,12 +420,16 @@ export function render(panel, context) {
     const card = document.createElement("button");
     card.type = "button";
     card.className = "nex-gallery-card";
+    card.dataset.kind = entry.kind;
     if (entry.kind === "input") {
       card.dataset.asset = entry.demo ? "demo" : entry.asset;
       if (current === card.dataset.asset) card.classList.add("current");
     } else {
       card.dataset.preview = entry.nodeId;
     }
+    const kind = document.createElement("span");
+    kind.className = "nex-gallery-kind";
+    kind.textContent = entry.kind === "input" ? "Entrée" : "Rendu";
     const thumb = document.createElement("span");
     thumb.className = "nex-gallery-thumb";
     thumb.textContent = entry.kind === "preview" ? "Chargement…" : "Chargement…";
@@ -442,7 +447,7 @@ export function render(panel, context) {
       meta.textContent = entry.nodeId;
       meta.title = entry.nodeId;
     }
-    card.append(thumb, name, meta);
+    card.append(thumb, name, meta, kind);
 
     if (entry.kind === "input") {
       const image = document.createElement("img");
@@ -499,7 +504,6 @@ export function render(panel, context) {
     const generation = ++gallery.generation;
     releaseGalleryThumbs();
     gallery.grid.replaceChildren();
-    gallery.sections.replaceChildren();
     const tab = currentGalleryTab();
     const signature = gallerySignature();
     gallery.lastSignature = signature;
@@ -507,34 +511,21 @@ export function render(panel, context) {
       const empty = document.createElement("p");
       empty.className = "nex-gallery-empty";
       empty.textContent = "Aucun workflow actif.";
-      gallery.sections.append(empty);
+      gallery.grid.append(empty);
       setGalleryStatus("");
       return;
     }
     const inventory = collectGallery(cacheBust ? Date.now() : null);
     setGalleryStatus("");
-
-    const section = (title, entries, renderEntry, emptyText) => {
-      const heading = document.createElement("h3");
-      heading.className = "nex-gallery-section-title";
-      heading.textContent = `${title} (${entries.length})`;
-      gallery.sections.append(heading);
-      if (!entries.length) {
-        const empty = document.createElement("p");
-        empty.className = "nex-gallery-empty";
-        empty.textContent = emptyText;
-        gallery.sections.append(empty);
-        return;
-      }
-      const grid = document.createElement("div");
-      grid.className = "nex-gallery-grid";
-      for (const entry of entries) grid.append(renderEntry(entry));
-      gallery.sections.append(grid);
-    };
-    section("Entrées", inventory.inputs, entry => galleryCard(entry, generation),
-      "Aucune image de Load Image ou nexLoader dans ce workflow.");
-    section("Rendus", inventory.previews, entry => galleryCard(entry, generation),
-      "Aucun nœud d'aperçu dans ce workflow.");
+    const entries = [...inventory.inputs, ...inventory.previews];
+    if (!entries.length) {
+      const empty = document.createElement("p");
+      empty.className = "nex-gallery-empty";
+      empty.textContent = "Aucune image de Load Image, nexLoader ou nœud d'aperçu dans ce workflow.";
+      gallery.grid.append(empty);
+      return;
+    }
+    for (const entry of entries) gallery.grid.append(galleryCard(entry, generation));
     layoutGalleryGrids();
   }
 
@@ -567,9 +558,9 @@ export function render(panel, context) {
     head.append(title, refresh, close);
     const body = document.createElement("div");
     body.className = "nex-gallery-body";
-    const sections = document.createElement("div");
-    sections.className = "nex-gallery-sections";
-    body.append(sections);
+    const grid = document.createElement("div");
+    grid.className = "nex-gallery-grid";
+    body.append(grid);
     const status = document.createElement("div");
     status.className = "nex-gallery-status";
     status.setAttribute("role", "status");
@@ -578,8 +569,7 @@ export function render(panel, context) {
     document.body.append(backdrop);
 
     gallery = {
-      backdrop, panel, body, sections, status,
-      grid: sections,
+      backdrop, panel, body, grid, status,
       generation: 0,
       timer: null,
       thumbUrls: [],

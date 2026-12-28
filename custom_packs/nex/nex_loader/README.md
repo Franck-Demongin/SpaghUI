@@ -44,7 +44,9 @@ au nœud cœur `Load Image`. Doc du pack : [`../README.md`](../README.md).
   conservé).
 - **Galerie d'images** (bouton-icône style image, sans label, tooltip/
   `aria-label` « Voir la galerie d'images » ; `web/shared/workflow-images.js`) :
-  fenêtre modale (Échap/clic fond/×) de vignettes en deux sections —
+  fenêtre modale (Échap/clic fond/×) de vignettes dans **un seul flux flex
+  `flex-wrap`** (largeur de carte fixe calculée pour remplir les rangées ;
+  badge `Entrée`/`Rendu` sur chaque carte, Entrées puis Rendus) —
   **Entrées** : images des nœuds Load Image (`source`) et `nex_loader` de
   l'onglet actif, dédupliquées par hash (`demo` une fois, label d'origine,
   provenance, placeholder si asset manquant) ; **Rendus** : images en cache des
