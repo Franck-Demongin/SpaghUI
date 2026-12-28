@@ -354,20 +354,35 @@ export function render(panel, context) {
     const target = 150;
     const min = 115;
     const max = 190;
-    for (const grid of [gallery.grid]) {
-      const width = grid.clientWidth;
-      if (!width) continue;
-      const maxColumns = Math.max(1, Math.floor((width + gap) / (min + gap)));
-      const targetColumns = Math.max(1, Math.round((width + gap) / (target + gap)));
-      const minColumns = Math.max(1, Math.ceil((width + gap) / (max + gap)));
-      let columns = Math.min(maxColumns, Math.max(minColumns, targetColumns));
-      let cardWidth = Math.floor((width - (columns - 1) * gap) / columns);
-      if (cardWidth < min && columns > 1) {
-        columns -= 1;
-        cardWidth = Math.floor((width - (columns - 1) * gap) / columns);
-      }
-      grid.style.setProperty("--nex-gallery-card-width", `${cardWidth}px`);
+    const grid = gallery.grid;
+    const width = grid.clientWidth;
+    if (!width) return;
+    const bodyWidth = gallery.body.clientWidth;
+    gallery.lastBodyWidth = bodyWidth;
+    const maxColumns = Math.max(1, Math.floor((width + gap) / (min + gap)));
+    const targetColumns = Math.max(1, Math.round((width + gap) / (target + gap)));
+    const minColumns = Math.max(1, Math.ceil((width + gap) / (max + gap)));
+    let columns = Math.min(maxColumns, Math.max(minColumns, targetColumns));
+    let cardWidth = Math.floor((width - (columns - 1) * gap) / columns);
+    if (cardWidth < min && columns > 1) {
+      columns -= 1;
+      cardWidth = Math.floor((width - (columns - 1) * gap) / columns);
     }
+    grid.style.setProperty("--nex-gallery-card-width", `${cardWidth}px`);
+    const card = grid.querySelector(".nex-gallery-card");
+    if (!card) {
+      gallery.body.style.minHeight = "";
+      gallery.body.style.maxHeight = "";
+      return;
+    }
+    const bodyStyle = getComputedStyle(gallery.body);
+    const padding = (parseFloat(bodyStyle.paddingTop) || 0) + (parseFloat(bodyStyle.paddingBottom) || 0);
+    const cardHeight = card.getBoundingClientRect().height;
+    if (!(cardHeight > 0)) return;
+    const minRows = 2;
+    const maxRows = 3;
+    gallery.body.style.minHeight = `${Math.ceil(minRows * cardHeight + (minRows - 1) * gap + padding)}px`;
+    gallery.body.style.maxHeight = `${Math.ceil(maxRows * cardHeight + (maxRows - 1) * gap + padding)}px`;
   }
 
   function closeGallery() {
@@ -575,6 +590,7 @@ export function render(panel, context) {
       thumbUrls: [],
       busy: false,
       lastSignature: "",
+      lastBodyWidth: 0,
       onKey: event => {
         if (event.key === "Escape") {
           event.preventDefault();
@@ -591,7 +607,12 @@ export function render(panel, context) {
     refresh.addEventListener("click", () => refreshGallery(true));
     document.addEventListener("keydown", gallery.onKey, true);
     if (typeof ResizeObserver !== "undefined") {
-      gallery.observer = new ResizeObserver(() => layoutGalleryGrids());
+      gallery.observer = new ResizeObserver(() => {
+        if (!gallery) return;
+        const width = gallery.body.clientWidth;
+        if (width === gallery.lastBodyWidth) return;
+        layoutGalleryGrids();
+      });
       gallery.observer.observe(body);
     } else {
       gallery.onResize = () => layoutGalleryGrids();
