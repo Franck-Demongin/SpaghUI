@@ -74,6 +74,31 @@ def _fp8_status(device, error=None):
         log.warning("Krea 2 · FP8 projection falling back to BF16 on %s (%s)", device, error)
 
 
+def _fp8_unavailable(exc):
+    """Retry only missing FP8 implementations, never general execution faults."""
+    if isinstance(exc, (ImportError, NotImplementedError)):
+        return True
+    if not isinstance(exc, RuntimeError) or isinstance(exc, torch.cuda.OutOfMemoryError):
+        return False
+
+    # PyTorch and cuBLAS may report a missing kernel as a plain RuntimeError.
+    # Ignore diagnostic text appended after the first line of a CUDA failure.
+    message = str(exc).partition("\n")[0].lower()
+    if "cublas_status_not_supported" in message or "cuda_error_not_supported" in message:
+        return True
+    if message.startswith("cuda error:") and "operation not supported" not in message:
+        return False
+    if any(key in message for key in ("not supported", "unsupported", "not implemented for")):
+        return True
+    try:
+        from comfy_kitchen.exceptions import (
+            BackendNotFoundError, BackendNotImplementedError, NoCapableBackendError,
+        )
+    except ImportError:
+        return False
+    return isinstance(exc, (BackendNotFoundError, BackendNotImplementedError, NoCapableBackendError))
+
+
 class _FP8Linear(ScaledLinear):
     """Krea DiT weights stay packed across DynamicVRAM moves and LoRA hooks."""
 
@@ -115,9 +140,9 @@ class _FP8Linear(ScaledLinear):
         if self._can_kitchen(values):
             try:
                 result = self._kitchen(values)
-            except torch.cuda.OutOfMemoryError:
-                raise
-            except (ImportError, TypeError, RuntimeError) as exc:
+            except (ImportError, RuntimeError) as exc:
+                if not _fp8_unavailable(exc):
+                    raise
                 self.fp8_mm = False
                 _fp8_status(values.device, str(exc))
             else:
@@ -133,6 +158,8 @@ class _FP8Linear(ScaledLinear):
 
 class _FP8Projections:
     """Share one activation quantization across compatible DiT projections."""
+
+    unsupported = staticmethod(_fp8_unavailable)
 
     def __init__(self):
         self.lookup = None
@@ -161,18 +188,8 @@ class _FP8Projections:
         # Keep each original tensor-wise GEMM, including M/N/K, FP32
         # scales and BF16 rounding. Row-wise GEMM or splitting the token
         # dimension can change the result. Only the input conversion is shared.
-        try:
-            packed, scale = layers[0]._pack(x)
-            parts = tuple(m._mm(packed, scale, x.dtype) for m in layers)
-        except torch.cuda.OutOfMemoryError:
-            raise
-        except (ImportError, RuntimeError) as exc:
-            # Let the individual modules handle unsupported devices as usual.
-            # Never retry allocation or asynchronous CUDA faults.
-            if isinstance(exc, RuntimeError) and not any(
-                    key in str(exc).lower() for key in ("not supported", "unsupported", "not_supported")):
-                raise
-            raise NotImplementedError(str(exc)) from exc
+        packed, scale = layers[0]._pack(x)
+        parts = tuple(m._mm(packed, scale, x.dtype) for m in layers)
         _fp8_status(x.device)
         return parts
 

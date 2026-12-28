@@ -563,7 +563,7 @@ def _unsupported(exc):
     # Do not retry an OOM, illegal access or an asynchronous CUDA failure.
     if isinstance(exc, (ValueError, TypeError, NotImplementedError)):
         return True
-    if isinstance(exc, torch.cuda.OutOfMemoryError):
+    if not isinstance(exc, RuntimeError) or isinstance(exc, torch.cuda.OutOfMemoryError):
         return False
     from comfy_kitchen.exceptions import BackendError
     return isinstance(exc, BackendError)
@@ -620,8 +620,9 @@ class _Fusions:
     def project(self, fn, *args):
         try:
             return fn(*args)
-        except (TypeError, ValueError, RuntimeError) as exc:
-            if not _unsupported(exc):
+        except (ImportError, TypeError, ValueError, RuntimeError) as exc:
+            unsupported = getattr(self.projections, "unsupported", _unsupported)
+            if not unsupported(exc):
                 raise
             log.warning("Krea 2 · Using individual projections (%s)", exc)
             self.projections = None
