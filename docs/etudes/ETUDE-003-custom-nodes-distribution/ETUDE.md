@@ -172,6 +172,32 @@ README/tests/sync) + une action manuelle utilisateur (créer le dépôt public,
 pousser, publier la release, ouvrir l'issue du registre). Aucune publication
 automatique par l'agent sans accord explicite (`git push` externe).
 
+### 4.1 Mécanique GitHub Actions et organisation locale (à mettre en place plus tard)
+
+**Constat — le dépôt du fork ne peut pas être le dépôt du pack** : le Manager
+télécharge le ZIP source du commit de release et exige un `__init__.py` à la
+racine ; la racine du fork est l'application SpaghUI (`app.py`,
+`spaghui_app/`, `custom_packs/…`). Il faut un dépôt public dédié dont la racine
+est le pack (ex. `Franck-Demongin/spaghgui_nex`). Le Pack ID `nex` reste le nom
+du dossier installé (`data/custom_nodes/nex`), indépendant du nom du dépôt.
+
+**Question tranchée dans son principe** : peut-on avoir une Action GitHub dans
+le dépôt du fork qui copie automatiquement `custom_packs/nex/` vers le dépôt
+des nodes à chaque release du fork ? Oui, techniquement, avec des précautions :
+
+| Point | Contrainte / option |
+|---|---|
+| Authentification cross-repo | Le `GITHUB_TOKEN` d'une Action est limité au dépôt où elle tourne : impossible de pousser directement dans le dépôt des nodes. Il faut un **fine-grained PAT** (`Contents: Read and write` sur le seul dépôt des nodes) en secret Actions du fork, ou une **GitHub App** (token d'installation), ou une **deploy key** SSH en écriture. |
+| Alternative sans secret cross-repo | Action dans le **dépôt des nodes** (`workflow_dispatch` / `schedule` / `repository_dispatch`) qui clone le fork public en lecture et pousse dans son propre dépôt avec le `GITHUB_TOKEN` local ; moins instantané sans `repository_dispatch`. |
+| Déclencheur | `release: types: [published]` sur le fork, ou tag dédié (éviter les tags amont hérités : préfixe propre ou `workflow_dispatch`). Ne pas déclencher sur `pull_request` pour ne pas exposer le secret. |
+| Versionnage | Une release du fork = version de **SpaghUI** (`0.1.8`…), pas du pack `nex`. Ne pas transformer automatiquement chaque release du fork en release de pack : soit l'Action synchronise seulement le contenu de `main`, et la release du pack (`1.0.0`, `1.1.0`…) reste publiée séparément dans le dépôt des nodes ; soit elle tague à partir d'une version de pack explicite (`nex-v1.0.0` / champ `nex_version`). |
+| Source canonique locale | Le **fork reste la source canonique** de développement (`custom_packs/nex/`, `origin` inchangé) ; le dépôt des nodes est un **miroir généré** (pas d'édition manuelle hors fichiers publics overlay, ou source inversée à trancher). `data/custom_nodes/nex/` reste la copie runtime ignorée du fork. |
+| Fichiers publics | `LICENSE` MIT et README public à placer idéalement **dans `custom_packs/nex/`** pour que la copie soit complète ; les tests `custom_packs/tests/test_nex_*.py` sont aujourd'hui hors préfixe : soit les déplacer dans `custom_packs/nex/tests/` en les adaptant, soit les copier séparément dans `tests/` du dépôt nodes ; préserver les fichiers propres au dépôt nodes (`.github`, etc.) via exclusions. |
+| Copie | `rsync`/copie de `custom_packs/nex/` vers la racine du dépôt nodes, exclusion `__pycache__`, `*.pyc`, `.git`, `.github` ; commit seulement s'il y a un diff ; push `main` ; pas de release automatique par défaut (voir versionnage). |
+| Boucle | Le commit dans le dépôt des nodes ne redéclenche pas l'Action du fork ; limiter le déclenchement aux changements dans `custom_packs/nex/` ou à une release/tag dédié pour éviter le bruit. |
+
+Recommandation pour plus tard : **fork canonique + miroir généré**, Action dans le fork sur release/tag ou `workflow_dispatch` avec un fine-grained PAT limité au dépôt des nodes (ou GitHub App), **sync du contenu uniquement** sans release de pack automatique ; releases de pack séparées dans le dépôt des nodes ; `LICENSE`/README public (et tests adaptés) dans `custom_packs/nex/` pour un miroir autonome.
+
 ## 5. Décisions
 
 | # | Sujet | Statut | Décision / proposition | Date |
@@ -184,6 +210,11 @@ automatique par l'agent sans accord explicite (`git push` externe).
 | 6 | Tests et compatibilité amont | proposition (ouvert) | Adapter `test_nex_*.py` au dépôt autonome et valider sur une installation SpaghUI 0.1.8 amont propre (surtout `nex_ksampler` internes `diffusion` et UIs globals). | 2026-12-28 |
 | 7 | Publication | proposition (ouvert) | Actions humaines : création/push du dépôt public, release GitHub, soumission du formulaire d'issue ; l'agent prépare seulement (aucun push externe sans accord). | 2026-12-28 |
 | 8 | Suite | proposition (ouvert) | Si validée : PRD court pour la préparation + checklist de publication ; pas de code dans l'étude. | 2026-12-28 |
+| 9 | Automatisation GitHub Actions | proposition (ouvert) | Action dans le fork (release/tag/`workflow_dispatch`) pour copier `custom_packs/nex/` vers le dépôt public, avec fine-grained PAT ou GitHub App (pas de `GITHUB_TOKEN` cross-repo) ; alternative Action dans le dépôt nodes. | 2026-12-28 |
+| 10 | Versionnage du pack | proposition (ouvert) | Sync du contenu seulement ; releases du pack (`1.0.0`…) publiées séparément dans le dépôt nodes, pas de conversion automatique des releases SpaghUI en releases de pack. | 2026-12-28 |
+| 11 | Source canonique et miroir | proposition (ouvert) | `custom_packs/nex/` du fork reste la source ; dépôt nodes = miroir généré (pas d'édition manuelle hors overlay public). | 2026-12-28 |
+| 12 | Fichiers publics et tests | proposition (ouvert) | `LICENSE`/README public dans `custom_packs/nex/` ; tests `test_nex_*.py` déplacés/adaptés dans `custom_packs/nex/tests/` ou copiés par l'Action vers `tests/`. | 2026-12-28 |
+| 13 | Mise en pratique | ouvert | À mettre en place plus tard (décision utilisateur) : dépôt nodes, workflow Action, release initiale, soumission registre. | 2026-12-28 |
 
 ## 6. Implémentation et tests
 
@@ -191,6 +222,10 @@ Aucune implémentation — étude à l'état `brouillon` (gate C-003).
 
 ## 7. Suites possibles
 
+- Mettre en place plus tard : dépôt public des nodes, `LICENSE`/README public +
+tests dans `custom_packs/nex/`, Action GitHub de synchronisation (fork → miroir),
+release initiale `1.0.0` et soumission au registre ; décider Action fork (PAT/App)
+vs Action nodes (schedule/manual).
 - Publier d'autres packs (ex. `nex_agent` séparé ou packs d'outils) avec un
   README/versioning propre.
 - Workflow CI de test du pack contre SpaghUI amont (chargement/custom nodes,
