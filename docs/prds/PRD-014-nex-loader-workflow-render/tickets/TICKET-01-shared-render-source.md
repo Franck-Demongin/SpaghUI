@@ -1,7 +1,7 @@
 # TICKET-01 — Module partagé de rendu (`web/shared`) et migration `nexAgent`
 
 - PRD : PRD-014-nex-loader-workflow-render
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2026-12-28
 
@@ -63,14 +63,23 @@ changement de comportement de `nexAgent`, cœur SpaghUI.
 
 ## Critères d'acceptation
 
-- [ ] PRD-014 validé par l'utilisateur (date) avant exécution.
-- [ ] Module partagé `web/shared/render-source.js` créé et importé par
+- [x] PRD-014 validé par l'utilisateur (2026-12-28) avant exécution.
+- [x] Module partagé `web/shared/render-source.js` créé et importé par
       `nexAgent` sans changement de comportement PRD-011.
-- [ ] Tests statiques verts, `node --check` OK, suite pack/cœur au vert,
+- [x] Tests statiques verts, `node --check` OK, suite pack/cœur au vert,
       `check_install.py` OK.
-- [ ] Traces : `STATUS.md`, PRD (décisions/notes) ; commit atomique
+- [x] Traces : `STATUS.md`, PRD (décisions/notes) ; commit atomique
       `[PRD-014/TICKET-01]`.
 
 ## Notes / décisions
 
-<!-- Journal de reprise : choix techniques, références, reste à faire. -->
+Créé `custom_packs/nex/web/shared/render-source.js` : `currentEditorTab`,
+`currentRender(context)`, `fetchRenderBlob(render)`, `uploadRenderAsset(render)`
+(règles PRD-011 et validation fetch/blob/MIME/upload `/api/assets`).
+`custom_packs/nex/web/nex_agent/index.js` importe `currentRender` et
+`uploadRenderAsset` (`currentRender(state.context)`), conserve
+`nextRenderLabel`, déduplication, attachments et polling. Tests :
+`test_nex_render_source.py` (statique + comportement Node : règles de
+sélection, filtres, viewer/fallback, cacheId, fetch/upload/erreurs) et
+`test_nex_agent_ui_images.py` adapté. Gates : pack 174/174, cœur 168/168,
+`node --check` OK, `check_install.py --mode cuda --require-cuda` OK.

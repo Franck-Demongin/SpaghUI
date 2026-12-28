@@ -2,7 +2,7 @@
 
 - Référence : PRD-014
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : validé
+- État : en cours
 - Date d'ouverture : 2026-12-28
 - Validé par l'utilisateur le : 2026-12-28
 - Branche : aucune PR — implémentation locale directe sur `main` (précédent
@@ -182,7 +182,7 @@ Faits observés :
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Module partagé de rendu (`web/shared`) et migration `nexAgent`](tickets/TICKET-01-shared-render-source.md) | — | à faire |
+| T01 | [Module partagé de rendu (`web/shared`) et migration `nexAgent`](tickets/TICKET-01-shared-render-source.md) | — | validé |
 | T02 | [`nexLoader` : bouton « Dernier rendu » (détection, import, poll)](tickets/TICKET-02-nex-loader-dernier-rendu.md) | T01 | à faire |
 | T03 | [Documentation, brain, runtime et validation IRL](tickets/TICKET-03-docs-brain-runtime-irl.md) | T02 | à faire |
 

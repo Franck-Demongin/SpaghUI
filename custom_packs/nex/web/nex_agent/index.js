@@ -7,6 +7,8 @@
 // - The modal opens only on the "Open APP" click, or automatically once per
 //   workflow run when: prompt is empty, the `prompt` output is wired downstream
 //   and the run failed with our NEX_AGENT_EMPTY_PROMPT marker.
+import { currentRender, uploadRenderAsset } from "../shared/render-source.js";
+
 export const replaceFields = true;
 
 const STYLE_ID = "nex-agent-style";
@@ -445,36 +447,6 @@ function sessionHasImages(state) {
     message && message.role === "user" && Array.isArray(message.attachments) && message.attachments.length);
 }
 
-function currentEditorTab() {
-  try {
-    if (typeof activeTab !== "undefined" && activeTab && typeof activeTab === "object") return activeTab;
-  } catch {}
-  return null;
-}
-
-function currentRender(state) {
-  const tab = currentEditorTab();
-  if (!tab?.root || !tab.previews) return null;
-  if (state.context?.cacheId && tab.root.cacheId && tab.root.cacheId !== state.context.cacheId) return null;
-  let snapshot = null;
-  try { snapshot = state.context.getGraphSnapshot(); } catch {}
-  const ids = new Set((snapshot?.nodes || []).map(item => item.id));
-  if (!ids.size) return null;
-  const candidates = [];
-  for (const [nodeId, preview] of tab.previews) {
-    if (!ids.has(nodeId) || !preview || typeof preview.url !== "string" || !preview.url) continue;
-    if (preview.comparison || preview.audio || preview.empty || "value" in preview) continue;
-    candidates.push({ nodeId, url: preview.url });
-  }
-  const viewer = tab.viewer;
-  if (viewer?.image && typeof viewer.url === "string" && viewer.url) {
-    const preferred = candidates.find(item => item.nodeId === viewer.node);
-    if (preferred) return preferred;
-    if (!viewer.node || ids.has(viewer.node)) return { nodeId: viewer.node || "", url: viewer.url };
-  }
-  return candidates.length ? candidates[candidates.length - 1] : null;
-}
-
 function nextRenderLabel(state) {
   const labels = new Set(state.attachments.map(item => item.label));
   if (!labels.has("rendu.png")) return "rendu.png";
@@ -508,7 +480,7 @@ async function addRenderAttachment(state) {
     setModalStatus(state, "Maximum 4 images par message.", true);
     return;
   }
-  const render = currentRender(state);
+  const render = currentRender(state.context);
   if (!render) {
     setModalStatus(state, "Aucun rendu image disponible — lancez le workflow.", true);
     syncControls(state);
@@ -518,17 +490,7 @@ async function addRenderAttachment(state) {
   syncControls(state);
   try {
     setModalStatus(state, "Ajout du rendu…");
-    const response = await fetch(render.url, { cache: "no-store" });
-    if (!response.ok) throw new Error(`Rendu indisponible (HTTP ${response.status}).`);
-    const blob = await response.blob();
-    if (!blob.size) throw new Error("Le rendu image est vide.");
-    if (blob.type && !blob.type.startsWith("image/")) {
-      throw new Error("Le rendu sélectionné n'est pas une image.");
-    }
-    const data = await fetchJSON("/api/assets", {
-      method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: blob,
-    });
-    if (!data.asset) throw new Error("Import du rendu impossible.");
+    const data = await uploadRenderAsset(render);
     if (state.attachments.some(item => item.asset === data.asset)) {
       setModalStatus(state, "Ce rendu est déjà joint.");
       return;
@@ -571,7 +533,7 @@ function syncControls(state) {
   if (els.addImage) els.addImage.disabled = addDisabled;
   if (els.fileInput) els.fileInput.disabled = addDisabled;
   if (els.addRender) {
-    const render = currentRender(state);
+    const render = currentRender(state.context);
     state.currentRender = render;
     els.addRender.disabled = Boolean(addDisabled || !render);
     els.addRender.title = !render

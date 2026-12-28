@@ -33,7 +33,7 @@
   `data/nex_agent/basalt.log` (PRD-012 terminé, validé IRL le 2026-12-28 :
   démarrage à la demande, unload avant image, rechargement auto, arrêt propre à
   la sortie sans orphelin).
-- **Gates** : `unittest` cœur 168/168 ; `custom_packs/tests` 172/172 ;
+- **Gates** : `unittest` cœur 168/168 ; `custom_packs/tests` 174/174 ;
   `check_install.py --mode cuda --require-cuda` OK (CUDA 13.2, RTX 5080
   Laptop, kernel INT8 ConvRot OK, 370 types hors pack custom) ; lint brain
   12 notes, 0 erreur. `tesseract` absent du PATH (OCR indisponible, non
@@ -47,9 +47,9 @@
 ## Prochaine action
 
 1. **PRD-014 — `nexLoader` : charger le dernier rendu du workflow** :
-   **validé le 2026-12-28** — tickets T01–T03 en cours d'exécution en mode
-   autonome (module partagé `web/shared/render-source.js` avec `nexAgent`,
-   bouton « Dernier rendu » dans `nex_loader`, docs/brain/IRL)
+   **en cours** (validé le 2026-12-28) — T01 validé (module partagé
+   `web/shared/render-source.js`, migration `nexAgent`) ; T02 (bouton « Dernier
+   rendu » dans `nex_loader`) puis T03 (docs/brain/runtime/IRL) à enchaîner
    (`docs/prds/PRD-014-nex-loader-workflow-render/`).
 1. **Aucun ticket actif** — PRD-013 `nexLoader` : sélecteur de fichier natif
    **terminé et validé IRL le 2026-12-28**, PRD-012 Basalt géré terminé et
@@ -88,7 +88,7 @@
 | PRD-011 | `nexAgent` : bouton « Ajouter le rendu » (dernier résultat image) | terminé (validé IRL 2026-12-27) | `docs/prds/PRD-011-nex-agent-add-render/` |
 | PRD-012 | `nexAgent` : provider Basalt géré (unload + cycle de vie) | terminé (validé IRL 2026-12-28) | `docs/prds/PRD-012-nex-agent-basalt-managed/` |
 | PRD-013 | `nexLoader` : sélecteur de fichier natif (remplace Tkinter) | terminé (validé IRL 2026-12-28) | `docs/prds/PRD-013-nex-loader-native-picker/` |
-| PRD-014 | `nexLoader` : dernier rendu du workflow (module partagé) | validé (tickets en cours) | `docs/prds/PRD-014-nex-loader-workflow-render/` |
+| PRD-014 | `nexLoader` : dernier rendu du workflow (module partagé) | en cours (T01 validé) | `docs/prds/PRD-014-nex-loader-workflow-render/` |
 
 ## Comment reprendre
 

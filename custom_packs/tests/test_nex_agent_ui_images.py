@@ -26,19 +26,23 @@ class ImageSelectorStaticTests(unittest.TestCase):
 
     def test_add_render_button_and_current_render_detection(self):
         source = JS.read_text(encoding="utf-8")
+        shared = (ROOT / "custom_packs" / "nex" / "web" / "shared" / "render-source.js").read_text(encoding="utf-8")
         self.assertIn("nxa-add-render", source)
         self.assertIn("+ Ajouter le rendu", source)
-        self.assertIn("currentRender", source)
-        self.assertIn("tab.previews", source)
-        self.assertIn("currentEditorTab", source)
-        self.assertIn("tab.viewer", source)
+        self.assertIn('from "../shared/render-source.js"', source)
+        self.assertIn("currentRender(state.context)", source)
+        self.assertIn("uploadRenderAsset(render)", source)
+        self.assertIn("currentEditorTab", shared)
+        self.assertIn("currentRender", shared)
+        self.assertIn("tab.previews", shared)
+        self.assertIn("tab.viewer", shared)
         self.assertIn("Aucun rendu image disponible", source)
         self.assertIn("addRenderAttachment", source)
         self.assertIn("rendu.png", source)
         self.assertIn("startRenderPolling", source)
         self.assertIn("stopRenderPolling", source)
         self.assertIn("POST", source)  # existing asset upload
-        self.assertIn('/api/assets', source)
+        self.assertIn("/api/assets", shared)
 
     def test_vision_blocking_and_history_thumbnails(self):
         source = JS.read_text(encoding="utf-8")
