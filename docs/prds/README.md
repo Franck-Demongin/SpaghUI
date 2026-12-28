@@ -30,7 +30,7 @@ de nature `process` (méthode, outillage, harness, skills, brain) vivent dans
 | PRD-010 | `nexAgent` : ingestion d'images (sélecteur éditeur + capacité vision) | feat | terminé | 2026-12-27 |
 | PRD-011 | `nexAgent` : bouton « Ajouter le rendu » (dernier résultat image du workflow) | feat | terminé | 2026-12-27 |
 | PRD-012 | `nexAgent` : provider Basalt géré (déchargement à la demande, cycle de vie du serveur) | feat | terminé (validé IRL 2026-12-28) | 2026-12-28 |
-| PRD-013 | `nexLoader` : sélecteur de fichier natif navigateur/OS à la place de Tkinter | feat | brouillon | 2026-12-28 |
+| PRD-013 | `nexLoader` : sélecteur de fichier natif navigateur/OS à la place de Tkinter | feat | validé | 2026-12-28 |
 
 <!-- Une ligne par PRD au lancement, état tenu à jour (brouillon / validé /
      en cours / terminé / mergé). Le détail des tickets reste dans le dossier. -->

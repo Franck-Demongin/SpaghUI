@@ -2,19 +2,18 @@
 
 - Référence : PRD-013
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon
+- État : validé
 - Date d'ouverture : 2026-12-28
-- Validé par l'utilisateur le : — (à renseigner avant tout ticket `en cours`)
+- Validé par l'utilisateur le : 2026-12-28
 - Branche : aucune PR — implémentation locale directe sur `main` (précédent
-  pack `nex`, proposition à confirmer à la validation)
+  pack `nex`)
 - Point de reprise global : `STATUS.md` (racine du dépôt)
 
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-013/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : ce PRD est `brouillon` avec des tickets `à faire`.
-> Aucun code, aucune branche, aucun commit de ticket avant validation
-> explicite de l'utilisateur (état `validé`, date renseignée).
+> **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2026-12-28. Les
+> tickets restent `à faire` jusqu'à leur exécution.
 
 ## 1. Contexte et objectif
 
@@ -128,12 +127,12 @@ Faits observés :
 | # | Sujet | Statut | Décision / proposition | Date |
 |---|---|---|---|---|
 | 1 | Périmètre | tranché (utilisateur) | Option A : `nex_loader` seul, pas de changement cœur. | 2026-12-28 |
-| 2 | Mécanisme | proposition | `<input type="file">` caché possédé par l'extension, clic aperçu → `input.click()`, `change` → `upload(file)` existant ; plus d'appel `/api/assets/pick` depuis `nex_loader`. | 2026-12-28 |
-| 3 | Filtre de fichiers | proposition | `accept="image/*"` (comme le cœur), validation réelle `store_asset`/Pillow inchangée. | 2026-12-28 |
-| 4 | Annulation / même fichier | proposition | Aucun `busy` avant ouverture du dialogue ; reset `input.value = ""` après sélection/échec ; annulation sans changement d'état. | 2026-12-28 |
-| 5 | Vérification | proposition | Checks statiques JS + `node --check` + gates existantes + IRL après recopie runtime (pas de harnais DOM). | 2026-12-28 |
-| 6 | Branche | proposition | Implémentation locale directe sur `main` sans PR (précédent pack `nex`). | 2026-12-28 |
-| 7 | Brain | proposition | Mettre à jour `brain/notes/nex-loader.md` (le flux Tkinter disparaît de `nex_loader`) + index/lint/LOG. | 2026-12-28 |
+| 2 | Mécanisme | tranché (PRD validé) | `<input type="file">` caché possédé par l'extension, clic aperçu → `input.click()`, `change` → `upload(file)` existant ; plus d'appel `/api/assets/pick` depuis `nex_loader`. | 2026-12-28 |
+| 3 | Filtre de fichiers | tranché (PRD validé) | `accept="image/*"` (comme le cœur), validation réelle `store_asset`/Pillow inchangée. | 2026-12-28 |
+| 4 | Annulation / même fichier | tranché (PRD validé) | Aucun `busy` avant ouverture du dialogue ; reset `input.value = ""` après sélection/échec ; annulation sans changement d'état. | 2026-12-28 |
+| 5 | Vérification | tranché (PRD validé) | Checks statiques JS + `node --check` + gates existantes + IRL après recopie runtime (pas de harnais DOM). | 2026-12-28 |
+| 6 | Branche | tranché (PRD validé) | Implémentation locale directe sur `main` sans PR (précédent pack `nex`). | 2026-12-28 |
+| 7 | Brain | tranché (PRD validé) | Mettre à jour `brain/notes/nex-loader.md` (le flux Tkinter disparaît de `nex_loader`) + index/lint/LOG. | 2026-12-28 |
 
 ## 6. Plan d'attaque
 
@@ -144,7 +143,7 @@ Faits observés :
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
+- [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2026-12-28).
 - [ ] Tous les tickets validés (gate au vert, commit référencé).
 - [ ] Critères de réussite observés (test statique + IRL) : clic aperçu ouvre
       le sélecteur natif navigateur/OS (pas de fenêtre Tkinter), import →
@@ -157,5 +156,4 @@ Faits observés :
 
 ## 7. Validation et clôture
 
-À compléter après validation du PRD et exécution des tickets (dates, preuves,
-réserves éventuelles, commit).
+Validé le 2026-12-28 — implémentation à venir par tickets T01–T02.
