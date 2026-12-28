@@ -1,7 +1,7 @@
 # TICKET-01 — Sélecteur de fichier natif dans `nex_loader` (remplace Tkinter)
 
 - PRD : PRD-013-nex-loader-native-picker
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2026-12-28
 
@@ -55,17 +55,24 @@ Hors périmètre : README/brain/CHANGELOG/STATUS/runtime/IRL (T02), code Python
 
 ## Critères d'acceptation
 
-- [ ] PRD-013 validé par l'utilisateur (date) avant exécution.
-- [ ] Clic sur l'aperçu → sélecteur natif navigateur/OS, aucun appel
+- [x] PRD-013 validé par l'utilisateur (2026-12-28) avant exécution.
+- [x] Clic sur l'aperçu → sélecteur natif navigateur/OS, aucun appel
       `/api/assets/pick` depuis `nex_loader` ; import via `upload()` et
       `setParams({source, label})`.
-- [ ] Même fichier re-sélectionnable (reset `value`), annulation sans effet,
+- [x] Même fichier re-sélectionnable (reset `value`), annulation sans effet,
       drag-drop/menu contextuel/MCP inchangés.
-- [ ] Checks statiques verts, `node --check` OK, suite pack/cœur au vert,
+- [x] Checks statiques verts, `node --check` OK, suite pack/cœur au vert,
       `check_install.py` OK.
-- [ ] Traces : `STATUS.md`, PRD (décisions/notes) ; commit atomique
+- [x] Traces : `STATUS.md`, PRD (décisions/notes) ; commit atomique
       `[PRD-013/TICKET-01]`.
 
 ## Notes / décisions
 
-<!-- Journal de reprise : choix techniques, références, reste à faire. -->
+Implémenté dans `custom_packs/nex/web/nex_loader/index.js` : `<input
+fileInput.type = "file">` caché (`accept = "image/*"`, sans `multiple`) dans
+le panneau, clic aperçu → `fileInput.click()`, `change` → reset `value` puis
+`upload(file)` existant (`POST /api/assets`, `setParams({source, label})`),
+suppression de `pick()` et de l'appel `/api/assets/pick` ; drag-drop et menu
+contextuel inchangés. Test statique ajouté dans `test_nex_loader.py`.
+Gates : pack 172/172, cœur 168/168, `node --check` OK,
+`check_install.py --mode cuda --require-cuda` OK.

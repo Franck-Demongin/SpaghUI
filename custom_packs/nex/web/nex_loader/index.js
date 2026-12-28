@@ -50,7 +50,13 @@ export function render(panel, context) {
   const status = document.createElement("div");
   status.style.cssText = "font-size:11px;overflow-wrap:anywhere";
 
-  box.append(preview, name, dimensions, status);
+  const fileInput = document.createElement("input");
+  fileInput.type = "file";
+  fileInput.accept = "image/*";
+  fileInput.hidden = true;
+  fileInput.style.display = "none";
+
+  box.append(preview, name, dimensions, status, fileInput);
   panel.append(box);
 
   if (known) {
@@ -94,29 +100,17 @@ export function render(panel, context) {
     }
   }
 
-  async function pick() {
-    if (busy) return;
-    busy = true;
-    preview.disabled = true;
-    status.textContent = "Waiting for the file dialog…";
-    try {
-      const response = await request("/api/assets/pick", { method: "POST" });
-      const { asset, label } = await response.json();
-      if (!asset) {
-        status.textContent = "No image selected.";
-        return;
-      }
-      if (disposed) return;
-      context.setParams({ source: asset, label: basename(label) });
-    } catch (error) {
-      if (!disposed) status.textContent = error?.message || "Could not open the image picker.";
-    } finally {
-      busy = false;
-      if (!disposed) preview.disabled = false;
-    }
-  }
+  fileInput.addEventListener("change", () => {
+    const file = fileInput.files?.[0];
+    fileInput.value = "";
+    if (!file || disposed) return;
+    upload(file);
+  });
 
-  preview.addEventListener("click", pick);
+  preview.addEventListener("click", () => {
+    if (busy || disposed) return;
+    fileInput.click();
+  });
 
   preview.addEventListener("contextmenu", event => {
     // The sample image is not a user asset: keep the generic node menu there.

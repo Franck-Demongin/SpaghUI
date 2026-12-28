@@ -115,5 +115,23 @@ class NexLoaderTests(unittest.TestCase):
                           "out_width": "number", "out_height": "number"})
 
 
+class NexLoaderWebStaticTests(unittest.TestCase):
+    def test_native_file_input_replaces_tkinter_picker(self):
+        js = ROOT / "custom_packs" / "nex" / "web" / "nex_loader" / "index.js"
+        source = js.read_text(encoding="utf-8")
+        self.assertIn('fileInput.type = "file"', source)
+        self.assertIn('fileInput.accept = "image/*"', source)
+        self.assertIn("fileInput.hidden = true", source)
+        self.assertIn("fileInput.click()", source)
+        self.assertIn('fileInput.addEventListener("change"', source)
+        self.assertIn('fileInput.value = ""', source)
+        self.assertIn('request("/api/assets"', source)
+        self.assertIn("context.setParams({ source: asset, label: basename(file.name) })", source)
+        self.assertIn("upload(event.dataTransfer.files[0])", source)
+        self.assertNotIn("/api/assets/pick", source)
+        self.assertNotIn("Waiting for the file dialog", source)
+        self.assertNotIn("preview.disabled = true", source)
+
+
 if __name__ == "__main__":
     unittest.main()

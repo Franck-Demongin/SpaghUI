@@ -33,7 +33,7 @@
   `data/nex_agent/basalt.log` (PRD-012 terminé, validé IRL le 2026-12-28 :
   démarrage à la demande, unload avant image, rechargement auto, arrêt propre à
   la sortie sans orphelin).
-- **Gates** : `unittest` cœur 168/168 ; `custom_packs/tests` 171/171 ;
+- **Gates** : `unittest` cœur 168/168 ; `custom_packs/tests` 172/172 ;
   `check_install.py --mode cuda --require-cuda` OK (CUDA 13.2, RTX 5080
   Laptop, kernel INT8 ConvRot OK, 370 types hors pack custom) ; lint brain
   12 notes, 0 erreur. `tesseract` absent du PATH (OCR indisponible, non
@@ -47,8 +47,9 @@
 ## Prochaine action
 
 1. **PRD-013 — `nexLoader` : sélecteur de fichier natif navigateur/OS** :
-   **validé le 2026-12-28** — tickets T01–T02 `à faire`, exécution en mode
-   autonome (`docs/prds/PRD-013-nex-loader-native-picker/`).
+   **en cours** (validé le 2026-12-28) — T01 validé (input file natif à la place
+   de Tkinter/`/api/assets/pick`) ; T02 (README, brain, runtime, gates, IRL) à
+   enchaîner (`docs/prds/PRD-013-nex-loader-native-picker/`).
 1. **Aucun ticket actif** — PRD-012 `nexAgent` : provider Basalt géré **terminé
    et validé IRL le 2026-12-28** (unload `/v1/unload`, contrat `busy`, cycle de
    vie managé). Prochaine initiative au choix : ETUDE-001 R2–R9 (système
@@ -81,7 +82,7 @@
 | PRD-010 | `nexAgent` : ingestion d'images (sélecteur éditeur + vision) | terminé (validé IRL 2026-12-27) | `docs/prds/PRD-010-nex-agent-image-input/` |
 | PRD-011 | `nexAgent` : bouton « Ajouter le rendu » (dernier résultat image) | terminé (validé IRL 2026-12-27) | `docs/prds/PRD-011-nex-agent-add-render/` |
 | PRD-012 | `nexAgent` : provider Basalt géré (unload + cycle de vie) | terminé (validé IRL 2026-12-28) | `docs/prds/PRD-012-nex-agent-basalt-managed/` |
-| PRD-013 | `nexLoader` : sélecteur de fichier natif (remplace Tkinter) | validé (tickets à faire) | `docs/prds/PRD-013-nex-loader-native-picker/` |
+| PRD-013 | `nexLoader` : sélecteur de fichier natif (remplace Tkinter) | en cours (T01 validé) | `docs/prds/PRD-013-nex-loader-native-picker/` |
 
 ## Comment reprendre
 

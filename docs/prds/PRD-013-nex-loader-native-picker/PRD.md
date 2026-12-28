@@ -2,7 +2,7 @@
 
 - Référence : PRD-013
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : validé
+- État : en cours
 - Date d'ouverture : 2026-12-28
 - Validé par l'utilisateur le : 2026-12-28
 - Branche : aucune PR — implémentation locale directe sur `main` (précédent
@@ -138,7 +138,7 @@ Faits observés :
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Sélecteur de fichier natif dans `nex_loader` (remplace Tkinter)](tickets/TICKET-01-selecteur-natif.md) | — | à faire |
+| T01 | [Sélecteur de fichier natif dans `nex_loader` (remplace Tkinter)](tickets/TICKET-01-selecteur-natif.md) | — | validé |
 | T02 | [Documentation, brain, runtime et validation IRL](tickets/TICKET-02-docs-brain-runtime-irl.md) | T01 | à faire |
 
 ### Vérification finale du PRD
