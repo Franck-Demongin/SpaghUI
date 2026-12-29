@@ -530,6 +530,8 @@ class ToolLoopTests(unittest.TestCase):
             self.assertEqual(state["segments"], expected)
             self.assertEqual(state["reasoning"], "think A\n\nthink B more B")
             self.assertEqual(state["content"], "partial A\n\nfinal B")
+            # The live tool line is anchored after the two segments emitted before the call.
+            self.assertEqual([event["segment_index"] for event in state["tool_events"]], [2])
             session = rt.get_session(started["session_id"], "code")
             assistant = [m for m in session["messages"] if m["role"] == "assistant"][-1]
             self.assertEqual(assistant["segments"], expected)

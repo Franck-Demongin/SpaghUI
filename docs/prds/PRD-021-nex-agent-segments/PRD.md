@@ -124,7 +124,7 @@ politique PRD-019 (réponses/cartes d'outils masquées, ligne `tool_call`
 | 2 | Champs agrégés | tranché (cadrage) | `content`/`reasoning` conservés tels quels pour modèle/copie/stats/compat. | 2026-12-29 |
 | 3 | Rendu | ajusté (utilisateur) | **Une seule carte assistant par message/tour** (largeur fixe 86 %) ; à l'intérieur : un accordéon Thinking par segment reasoning et une bulle/sous-bloc Markdown distinct par segment content (historique et live). | 2026-12-29 |
 | 4 | Outils en historique | tranché (cadrage) | Pas de cartes/réponses ni de marqueur en v1 ; ligne éphémère live PRD-019 insérée entre les segments de la carte assistant. | 2026-12-29 |
-| 5 | Stats/footer | tranché (cadrage) | Sur le dernier segment content uniquement ; Copier/Utiliser portent sur le contenu agrégé du tour ; pas de pied si aucun contenu. | 2026-12-29 |
+| 5 | Stats/footer | tranché (cadrage) | Stats (Prompt/Code) et pied `Copier`/`Utiliser` (Prompt) sur le dernier segment content uniquement ; `Copier`/`Utiliser` portent sur le contenu agrégé du tour ; pas de pied si aucun contenu. | 2026-12-29 |
 | 6 | Frontière de segment | tranché (cadrage) | Une nouvelle étape force un nouveau segment même si deux blocs reasoning se suivent après un outil. | 2026-12-29 |
 
 ## 6. Plan d'attaque
@@ -132,7 +132,7 @@ politique PRD-019 (réponses/cartes d'outils masquées, ligne `tool_call`
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
 | T01 | [Runtime et session : segments ordonnés](tickets/TICKET-01-runtime-session-segments.md) | — | terminé |
-| T02 | [UI Prompt/Code : timeline par segments](tickets/TICKET-02-ui-timeline-segments.md) | T01 | à faire |
+| T02 | [UI Prompt/Code : timeline par segments](tickets/TICKET-02-ui-timeline-segments.md) | T01 | terminé |
 | T03 | [Docs, tests, runtime et IRL](tickets/TICKET-03-docs-tests-irl.md) | T02 | à faire |
 
 ### Vérification finale du PRD

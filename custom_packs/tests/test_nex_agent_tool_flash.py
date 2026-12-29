@@ -33,7 +33,8 @@ class EphemeralToolFlashTests(unittest.TestCase):
         self.assertIn('else if (info.status === "rejected") suffix = " — refusé";', source)
         self.assertIn('line.classList.add("error")', source)
         self.assertIn('line.classList.add("nxa-tool-flash-anim")', source)
-        self.assertIn("appendToolFlash(state.liveEl, toolInfo, animateTool)", source)
+        self.assertIn("appendToolFlash(timeline, toolInfo, animateTool)", source)
+        self.assertIn("if (toolInfo && segmentIndex === flashIndex)", source)
         self.assertIn('state.liveEl.className = "nxa-live"', source)
         # One ephemeral line, not an accumulation of tool cards.
         self.assertNotIn("for (const item of events)", source)

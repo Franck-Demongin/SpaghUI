@@ -984,6 +984,7 @@ class AgentRuntime:
                         "call_id": call_id, "name": name, "result": result,
                         "status": "error" if result.startswith(("Tool error:", "FAILED:")) else (
                             "rejected" if result.startswith("Rejected by user") else "ok"),
+                        "segment_index": len(turn.get("segments", [])),
                     }
                     events.append(event)
                     turn.setdefault("session_tools", []).append(event)

@@ -2,6 +2,7 @@
 // Markdown rendering uses the shared pack parser/renderer.
 import { renderAssistantMarkdown } from "../../shared/markdown.js";
 import { createThinkingAccordion, updateThinkingAccordion } from "../../shared/thinking.js";
+import { displaySegments, hasExplicitSegments, segmentThinkingKey, segmentsSignature, lastContentIndex } from "../../shared/segments.js";
 // Mounted inside the shared nexAgent modal shell; no core changes.
 const POLL_MS = 220;
 const STORAGE_PREFIX = "spaghui.nex-agent.code-session.";
@@ -257,32 +258,46 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
 
   function ephemeralToolInfo(turn) {
     if (!turn) return null;
+    const segments = Array.isArray(turn.segments) ? turn.segments : [];
+    const endIndex = segments.length;
     const pending = turn.status === "awaiting_confirmation" ? turn.pending_approval : null;
     if (pending?.tool) {
       return {
         name: String(pending.tool),
         status: "pending",
         callKey: `approval:${pending.approval_id || pending.tool}`,
+        segmentIndex: endIndex,
       };
     }
     const events = Array.isArray(turn.tool_events) ? turn.tool_events : [];
     const last = events.length ? events[events.length - 1] : null;
     const current = String(turn.current_tool || "");
     if (current && (!last || (last.name || last.tool_name) !== current)) {
-      return { name: current, status: "running", callKey: `current:${current}` };
+      return {
+        name: current, status: "running", callKey: `current:${current}`,
+        segmentIndex: endIndex,
+      };
     }
     if (last) {
       const name = String(last.name || last.tool_name || current || "tool");
       const result = String(last.result ?? "");
       const status = last.status
         || (result.startsWith("Tool error:") || result.startsWith("FAILED:") ? "error" : "ok");
+      const segmentIndex = Number.isInteger(last.segment_index)
+        ? last.segment_index : endIndex;
       return {
         name,
         status,
         callKey: `event:${last.call_id || last.callId || events.length}:${name}`,
+        segmentIndex,
       };
     }
-    if (current) return { name: current, status: "running", callKey: `current:${current}` };
+    if (current) {
+      return {
+        name: current, status: "running", callKey: `current:${current}`,
+        segmentIndex: endIndex,
+      };
+    }
     return null;
   }
 
@@ -315,6 +330,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
       ...messages.map(message => [
         message?.role || "", String(message?.content || "").length,
         String(message?.reasoning || "").length,
+        Array.isArray(message?.segments) ? message.segments.length : 0,
         message?.stats ? 1 : 0,
       ].join(":")),
     ].join("|");
@@ -335,12 +351,32 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
         if (message.role === "user") {
           div.appendChild(document.createTextNode(message.content || ""));
         } else {
-          appendThinking(div, `history:${state.session?.id || ""}:${index}`, message.reasoning || "");
-          const md = document.createElement("div");
-          md.className = "nxa-md";
-          renderAssistantMarkdown(md, message.content || "", { final: true });
-          div.appendChild(md);
-          if (message.stats) appendStats(div, message.stats);
+          const segments = displaySegments(message, {
+            fallbackContent: String(message.content || ""),
+          });
+          const explicit = hasExplicitSegments(message);
+          const baseKey = `history:${state.session?.id || ""}:${index}`;
+          const lastContent = lastContentIndex(segments);
+          const timeline = document.createElement("div");
+          timeline.className = "nxa-segments";
+          segments.forEach((segment, segmentIndex) => {
+            if (segment.type === "reasoning") {
+              appendThinking(timeline, segmentThinkingKey(baseKey, segmentIndex, explicit), segment.text);
+              return;
+            }
+            const contentDiv = document.createElement("div");
+            contentDiv.className = "nxa-content-segment";
+            contentDiv.dataset.segmentType = "content";
+            const md = document.createElement("div");
+            md.className = "nxa-md";
+            renderAssistantMarkdown(md, segment.text, { final: true });
+            contentDiv.appendChild(md);
+            if (segmentIndex === lastContent && message.stats) {
+              appendStats(contentDiv, message.stats);
+            }
+            timeline.appendChild(contentDiv);
+          });
+          div.appendChild(timeline);
         }
         els.msgs.appendChild(div);
       }
@@ -353,11 +389,12 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
       const toolCallKey = toolInfo ? toolInfo.callKey : "";
       const animateTool = Boolean(toolCallKey) && toolCallKey !== state.toolFlashKey;
       if (toolCallKey) state.toolFlashKey = toolCallKey;
+      const segments = displaySegments(state.turn, { fallbackContent: content });
       const liveKey = [
         state.turn.turn_id || "", state.turn.status || "",
-        String(state.turn.reasoning || "").length,
-        String(content).length, String(content).slice(-24),
+        segmentsSignature(segments),
         events.length, toolCallKey, toolInfo?.status || "",
+        toolInfo?.segmentIndex ?? -1,
         state.turn.pending_approval?.approval_id || "",
         state.turn.stats ? 1 : 0,
       ].join("|");
@@ -369,16 +406,40 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
       if (liveKey !== state.liveKey) {
         state.liveKey = liveKey;
         state.liveEl.replaceChildren();
-        appendToolFlash(state.liveEl, toolInfo, animateTool);
-        const bubble = document.createElement("div");
-        bubble.className = "nxa-msg assistant";
-        appendThinking(bubble, `live:${state.turn.turn_id || ""}`, state.turn.reasoning || "");
-        const md = document.createElement("div");
-        md.className = "nxa-md";
-        renderAssistantMarkdown(md, content, { final: false });
-        bubble.appendChild(md);
-        if (state.turn.stats) appendStats(bubble, state.turn.stats);
-        state.liveEl.appendChild(bubble);
+        const card = document.createElement("div");
+        card.className = "nxa-msg assistant";
+        const timeline = document.createElement("div");
+        timeline.className = "nxa-segments";
+        const explicit = hasExplicitSegments(state.turn);
+        const baseKey = `live:${state.turn.turn_id || ""}`;
+        const lastContent = lastContentIndex(segments);
+        const flashIndex = toolInfo
+          ? Math.max(0, Math.min(toolInfo.segmentIndex ?? segments.length, segments.length))
+          : -1;
+        for (let segmentIndex = 0; segmentIndex <= segments.length; segmentIndex += 1) {
+          if (toolInfo && segmentIndex === flashIndex) {
+            appendToolFlash(timeline, toolInfo, animateTool);
+          }
+          if (segmentIndex === segments.length) break;
+          const segment = segments[segmentIndex];
+          if (segment.type === "reasoning") {
+            appendThinking(timeline, segmentThinkingKey(baseKey, segmentIndex, explicit), segment.text);
+            continue;
+          }
+          const contentDiv = document.createElement("div");
+          contentDiv.className = "nxa-content-segment";
+          contentDiv.dataset.segmentType = "content";
+          const md = document.createElement("div");
+          md.className = "nxa-md";
+          renderAssistantMarkdown(md, segment.text, { final: false });
+          contentDiv.appendChild(md);
+          if (segmentIndex === lastContent && state.turn.stats) {
+            appendStats(contentDiv, state.turn.stats);
+          }
+          timeline.appendChild(contentDiv);
+        }
+        card.appendChild(timeline);
+        state.liveEl.appendChild(card);
       }
       if (state.liveEl.parentNode !== els.msgs) els.msgs.appendChild(state.liveEl);
     } else if (state.liveEl) {

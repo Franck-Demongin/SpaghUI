@@ -11,6 +11,7 @@ import { currentRender, uploadRenderAsset } from "../shared/render-source.js";
 import { mountCodeAtelier } from "./ateliers/code.js";
 import { renderAssistantMarkdown } from "../shared/markdown.js";
 import { createThinkingAccordion, updateThinkingAccordion } from "../shared/thinking.js";
+import { displaySegments, hasExplicitSegments, segmentThinkingKey, segmentsSignature, lastContentIndex } from "../shared/segments.js";
 
 export const replaceFields = true;
 
@@ -115,7 +116,7 @@ function ensureStyle() {
     .nxa-msg.user { justify-self:end; background:#22404a; border:1px solid #2f6170; }
     .nxa-msg.assistant { justify-self:start; width:86%; max-width:86%; box-sizing:border-box;
       background:#1b2634; border:1px solid #2e3e52; }
-    .nxa-msg .nxa-cot { margin:0 0 8px; padding:3px; background:#111a24;
+    .nxa-msg .nxa-cot { margin:0; padding:3px; background:#111a24;
       border:1px solid #2a3a4c; border-radius:5px; }
     .nxa-cot > summary { cursor:pointer; list-style:none; padding:5px 9px; font-size:11px;
       font-weight:600; color:#b9c7d6; white-space:nowrap; overflow:hidden;
@@ -159,6 +160,10 @@ function ensureStyle() {
       align-items:flex-end; }
     .nxa-pane-prompt .nxa-compose, .nxa-pane-code .nxa-compose { align-items:flex-start; }
     .nxa-live { display:grid; gap:8px; min-width:0; max-width:100%; justify-self:stretch; }
+    .nxa-segments { display:grid; gap:8px; min-width:0; white-space:normal; }
+    .nxa-content-segment { min-width:0; padding:7px 9px; border:1px solid #28384b; border-radius:6px;
+      background:#16202d; white-space:normal; }
+    .nxa-content-segment .nxa-md { min-width:0; }
     .nxa-compose-main { flex:1; min-width:0; display:grid; gap:6px; }
     .nxa-compose textarea { width:100%; box-sizing:border-box; line-height:18px; font-size:13px;
       font-family:inherit; min-height:calc(3 * 18px + 18px); max-height:calc(10 * 18px + 18px);
@@ -977,29 +982,79 @@ function historySignature(state) {
     ...messages.map(message => [
       message?.role || "", String(message?.content || "").length,
       String(message?.reasoning || "").length,
+      Array.isArray(message?.segments) ? message.segments.length : 0,
       Array.isArray(message?.attachments) ? message.attachments.length : 0,
       message?.stats ? 1 : 0,
     ].join(":")),
   ].join("|");
 }
 
+function appendPromptFooter(container, state, raw, buttonsDisabled) {
+  const footer = document.createElement("div");
+  footer.className = "nxa-msg-footer";
+  const copyBtn = document.createElement("button");
+  copyBtn.type = "button";
+  copyBtn.className = "nxa-msg-btn nxa-copy";
+  copyBtn.textContent = "Copier";
+  copyBtn.title = "Copier la réponse brute du LLM";
+  copyBtn.disabled = buttonsDisabled;
+  copyBtn.addEventListener("click", async () => {
+    const ok = await copyRawResponse(raw);
+    setModalStatus(state, ok ? "Réponse copiée." : "Copie impossible.", !ok);
+  });
+  const useBtn = document.createElement("button");
+  useBtn.type = "button";
+  useBtn.className = "nxa-msg-btn nxa-use";
+  useBtn.textContent = "Utiliser";
+  useBtn.title = "Valider cette réponse et l'écrire dans le nœud";
+  useBtn.disabled = buttonsDisabled;
+  useBtn.addEventListener("click", () => validatePrompt(state, raw));
+  footer.append(copyBtn, useBtn);
+  container.appendChild(footer);
+  return footer;
+}
+
 function appendMessageNode(state, message, buttonsDisabled, index = 0) {
   const div = document.createElement("div");
   div.className = `nxa-msg ${message.role === "user" ? "user" : "assistant"}`;
-  if (message.role !== "user") {
-    const key = `history:${state.session?.id || ""}:${index}`;
-    appendThinking(div, state, key, message.reasoning || "");
-  }
   if (message.role === "user") {
     div.appendChild(document.createTextNode(message.content || ""));
   } else {
-    const md = document.createElement("div");
-    md.className = "nxa-md";
-    renderAssistantMarkdown(md, message.content || "", {
-      final: true,
-      profile: message.prompt_profile || state.session?.prompt_profile || state.params?.prompt_profile || "text",
+    const profile = message.prompt_profile || state.session?.prompt_profile
+      || state.params?.prompt_profile || "text";
+    const segments = displaySegments(message, {
+      fallbackContent: String(message.content || ""),
     });
-    div.appendChild(md);
+    const explicit = hasExplicitSegments(message);
+    const baseKey = `history:${state.session?.id || ""}:${index}`;
+    const lastContent = lastContentIndex(segments);
+    const timeline = document.createElement("div");
+    timeline.className = "nxa-segments";
+    segments.forEach((segment, segmentIndex) => {
+      if (segment.type === "reasoning") {
+        appendThinking(timeline, state,
+          segmentThinkingKey(baseKey, segmentIndex, explicit), segment.text);
+        return;
+      }
+      const contentDiv = document.createElement("div");
+      contentDiv.className = "nxa-content-segment";
+      contentDiv.dataset.segmentType = "content";
+      const md = document.createElement("div");
+      md.className = "nxa-md";
+      renderAssistantMarkdown(md, segment.text, { final: true, profile });
+      contentDiv.appendChild(md);
+      if (segmentIndex === lastContent) {
+        if (message.stats) {
+          const stats = document.createElement("div");
+          stats.className = "nxa-stats";
+          stats.textContent = statsLine(message.stats);
+          contentDiv.appendChild(stats);
+        }
+        appendPromptFooter(contentDiv, state, message.content || "", buttonsDisabled);
+      }
+      timeline.appendChild(contentDiv);
+    });
+    div.appendChild(timeline);
   }
   if (message.role === "user" && Array.isArray(message.attachments) && message.attachments.length) {
     const attachments = document.createElement("div");
@@ -1018,36 +1073,6 @@ function appendMessageNode(state, message, buttonsDisabled, index = 0) {
       attachments.appendChild(link);
     }
     div.appendChild(attachments);
-  }
-  if (message.role !== "user" && message.stats) {
-    const stats = document.createElement("div");
-    stats.className = "nxa-stats";
-    stats.textContent = statsLine(message.stats);
-    div.appendChild(stats);
-  }
-  if (message.role !== "user") {
-    const raw = message.content || "";
-    const footer = document.createElement("div");
-    footer.className = "nxa-msg-footer";
-    const copyBtn = document.createElement("button");
-    copyBtn.type = "button";
-    copyBtn.className = "nxa-msg-btn nxa-copy";
-    copyBtn.textContent = "Copier";
-    copyBtn.title = "Copier la réponse brute du LLM";
-    copyBtn.disabled = buttonsDisabled;
-    copyBtn.addEventListener("click", async () => {
-      const ok = await copyRawResponse(raw);
-      setModalStatus(state, ok ? "Réponse copiée." : "Copie impossible.", !ok);
-    });
-    const useBtn = document.createElement("button");
-    useBtn.type = "button";
-    useBtn.className = "nxa-msg-btn nxa-use";
-    useBtn.textContent = "Utiliser";
-    useBtn.title = "Valider cette réponse et l'écrire dans le nœud";
-    useBtn.disabled = buttonsDisabled;
-    useBtn.addEventListener("click", () => validatePrompt(state, raw));
-    footer.append(copyBtn, useBtn);
-    div.appendChild(footer);
   }
   return div;
 }
@@ -1069,10 +1094,10 @@ function renderMessages(state) {
   }
   if (turnBusy) {
     const content = state.turn.content || "…";
+    const segments = displaySegments(state.turn, { fallbackContent: content });
     const liveKey = [
       state.turn.turn_id || "", state.turn.status || "",
-      String(state.turn.reasoning || "").length,
-      String(content).length, String(content).slice(-24),
+      segmentsSignature(segments),
     ].join("|");
     if (!state.liveEl) {
       state.liveEl = document.createElement("div");
@@ -1082,15 +1107,27 @@ function renderMessages(state) {
     if (liveKey !== state.liveKey) {
       state.liveKey = liveKey;
       state.liveEl.replaceChildren();
-      const liveKeyId = `live:${state.turn.turn_id || ""}`;
-      appendThinking(state.liveEl, state, liveKeyId, state.turn.reasoning || "");
-      const md = document.createElement("div");
-      md.className = "nxa-md";
-      renderAssistantMarkdown(md, content, {
-        final: false,
-        profile: state.params?.prompt_profile || state.session?.prompt_profile || "text",
+      const explicit = hasExplicitSegments(state.turn);
+      const baseKey = `live:${state.turn.turn_id || ""}`;
+      const profile = state.params?.prompt_profile || state.session?.prompt_profile || "text";
+      const timeline = document.createElement("div");
+      timeline.className = "nxa-segments";
+      segments.forEach((segment, segmentIndex) => {
+        if (segment.type === "reasoning") {
+          appendThinking(timeline, state,
+            segmentThinkingKey(baseKey, segmentIndex, explicit), segment.text);
+          return;
+        }
+        const contentDiv = document.createElement("div");
+        contentDiv.className = "nxa-content-segment";
+        contentDiv.dataset.segmentType = "content";
+        const md = document.createElement("div");
+        md.className = "nxa-md";
+        renderAssistantMarkdown(md, segment.text, { final: false, profile });
+        contentDiv.appendChild(md);
+        timeline.appendChild(contentDiv);
       });
-      state.liveEl.appendChild(md);
+      state.liveEl.appendChild(timeline);
     }
     if (state.liveEl.parentNode !== els.msgs) els.msgs.appendChild(state.liveEl);
   } else if (state.liveEl) {
