@@ -256,9 +256,74 @@ class AgentRuntime:
         base_registry, filesystem = build_filesystem_registry(
             self.project_root, write_deny_prefixes=atelier_spec.write_deny_prefixes,
         )
+        if "validate_sandbox_node" in atelier_spec.tool_names:
+            from .tools.validation import build_validation_tool
+
+            base_registry.register(build_validation_tool(self.project_root, self.sandbox_root()))
         allowed = [base_registry.get(name) for name in atelier_spec.tool_names]
         tools = [tool for tool in allowed if tool is not None]
         return ToolRegistry(tools), filesystem
+
+    def sandbox_listing(self, limit: int = 500) -> list[dict[str, Any]]:
+        root = self.sandbox_root()
+        root.mkdir(parents=True, exist_ok=True)
+        entries: list[dict[str, Any]] = []
+        stack = [root]
+        while stack and len(entries) < limit:
+            folder = stack.pop()
+            try:
+                children = sorted(folder.iterdir(), key=lambda item: (not item.is_dir(), item.name.lower()))
+            except OSError:
+                continue
+            for child in children:
+                if child.is_symlink():
+                    continue
+                try:
+                    resolved = child.resolve(strict=False)
+                except (OSError, RuntimeError):
+                    continue
+                if not resolved.is_relative_to(root):
+                    continue
+                rel = child.relative_to(root).as_posix()
+                if child.is_dir():
+                    entries.append({"path": rel, "type": "dir", "size": 0})
+                    stack.append(child)
+                else:
+                    try:
+                        size = child.stat().st_size
+                    except OSError:
+                        size = 0
+                    entries.append({"path": rel, "type": "file", "size": size})
+                if len(entries) >= limit:
+                    break
+        entries.sort(key=lambda item: (item["type"] == "file", item["path"].lower()))
+        return entries
+
+    def sandbox_read(self, raw_path: object, *, max_bytes: int = 200_000) -> dict[str, Any]:
+        root = self.sandbox_root()
+        text = str(raw_path or "").strip()
+        if not text or "\x00" in text:
+            raise ValueError("Invalid sandbox path.")
+        try:
+            path = (root / text).resolve(strict=False)
+            if not path.is_relative_to(root):
+                raise ValueError("Sandbox path escapes the workspace.")
+            if not path.is_file():
+                raise ValueError("Sandbox file not found.")
+            raw = path.read_bytes()
+        except OSError as exc:
+            raise ValueError(f"Cannot read sandbox file: {exc}") from exc
+        if len(raw) > max_bytes:
+            raise ValueError(f"Sandbox file is too large ({len(raw)} bytes).")
+        if b"\x00" in raw[:4096]:
+            raise ValueError("Binary file refused.")
+        return {"path": path.relative_to(root).as_posix(),
+                "content": raw.decode("utf-8", "replace")}
+
+    def validate_sandbox(self, raw_path: object) -> str:
+        from .tools.validation import validate_sandbox_node
+
+        return validate_sandbox_node(self.project_root, self.sandbox_root(), raw_path)
 
     def _approval_pending(self, turn: dict[str, Any]) -> dict[str, Any] | None:
         pending = turn.get("pending_approval")

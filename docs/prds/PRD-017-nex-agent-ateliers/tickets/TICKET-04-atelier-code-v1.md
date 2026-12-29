@@ -1,7 +1,7 @@
 # TICKET-04 — Atelier Code v1 et sandbox
 
 - PRD : `PRD-017-nex-agent-ateliers`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T02, T03
 - Dernière maj : 2026-12-29
 
@@ -55,14 +55,14 @@ auto-validation v2 effective, atelier Workflow, shell/suppression.
 
 ## Critères d'acceptation
 
-- [ ] PRD-017 validé par l'utilisateur (date) avant exécution.
-- [ ] L'onglet Code fonctionne avec sessions/état propres et outils limités à
+- [x] PRD-017 validé par l'utilisateur (2026-12-29) avant exécution.
+- [x] L'onglet Code fonctionne avec sessions/état propres et outils limités à
       son allowlist.
-- [ ] Un brouillon de custom node peut être créé dans le sandbox (après HITL) et
+- [x] Un brouillon de custom node peut être créé dans le sandbox (après HITL) et
       validé en sous-processus sans charger de code dans SpaghUI.
-- [ ] Le sandbox reste ignoré par le Custom Nodes Manager ; aucun pack existant
+- [x] Le sandbox reste ignoré par le Custom Nodes Manager ; aucun pack existant
       n'est modifié sans approbation.
-- [ ] Tests ajoutés/mis à jour ; suites et `node --check` au vert ; commit
+- [x] Tests ajoutés/mis à jour ; suites et `node --check` au vert ; commit
       `[PRD-017/TICKET-04]`.
 
 ## Notes / décisions
@@ -70,3 +70,5 @@ auto-validation v2 effective, atelier Workflow, shell/suppression.
 - Décision PRD : sandbox `data/custom_nodes/nex_agent_sandbox/` sans
   `__init__.py` racine ; promotion/suppression en v2.
 - Décision PRD : validation uniquement en sous-processus en v1.
+
+- Implémentation : outil `validate_sandbox_node` (compile/import sous-processus borné + `WEB_MODULES`/`Routes`/JS), routes sandbox `files`/`file`/`validate`, viewer Code, prompt système Code et allowlist dédiée ; tests `test_nex_agent_code_atelier.py`.

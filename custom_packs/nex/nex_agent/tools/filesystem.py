@@ -306,7 +306,7 @@ class FilesystemTools:
 
 
 def build_filesystem_registry(project_root: Path, *,
-                              write_deny_prefixes: tuple[str, ...] = ()) -> ToolRegistry:
+                              write_deny_prefixes: tuple[str, ...] = ()) -> tuple[ToolRegistry, FilesystemTools]:
     fs = FilesystemTools(project_root, write_deny_prefixes=write_deny_prefixes)
     specs = [
         ToolSpec(
