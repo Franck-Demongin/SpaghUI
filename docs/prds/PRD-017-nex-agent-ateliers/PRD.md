@@ -170,7 +170,7 @@ au-dessus des onglets ; des overrides par atelier pourront venir plus tard.
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
 | T01 | [Socle ateliers, sessions et tours isolés](tickets/TICKET-01-socle-ateliers-sessions.md) | — | validé |
-| T02 | [Registre d'outils, boucle tool-calling, HITL et blacklist](tickets/TICKET-02-outils-hilt-blacklist.md) | T01 | à faire |
+| T02 | [Registre d'outils, boucle tool-calling, HITL et blacklist](tickets/TICKET-02-outils-hilt-blacklist.md) | T01 | validé |
 | T03 | [UI à onglets et préservation de l'atelier Prompt](tickets/TICKET-03-ui-onglets-prompt.md) | T01, T02 | à faire |
 | T04 | [Atelier Code v1 et sandbox](tickets/TICKET-04-atelier-code-v1.md) | T02, T03 | à faire |
 | T05 | [Documentation, runtime et validation IRL](tickets/TICKET-05-docs-runtime-irl.md) | T04 | à faire |

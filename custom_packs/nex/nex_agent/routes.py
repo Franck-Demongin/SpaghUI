@@ -150,6 +150,23 @@ async def agent_stop(request):
         return _error(str(exc))
 
 
+@ROUTES.post("/api/nex_agent/approval")
+async def agent_approval(request):
+    try:
+        data = await _body(request)
+        turn_id = str(data.get("turn_id") or "")
+        runtime = get_runtime()
+        runtime.turn_state(turn_id, "prompt")
+        result = runtime.approve_turn(
+            turn_id,
+            str(data.get("approval_id") or ""),
+            str(data.get("decision") or ""),
+        )
+        return web.json_response(result)
+    except _ERRORS as exc:
+        return _error(str(exc))
+
+
 @ROUTES.post("/api/nex_agent/release")
 async def agent_release(request):
     try:
@@ -312,6 +329,25 @@ def _register_atelier_routes(atelier_id: str) -> None:
                 turn_id=data.get("turn_id") or None,
                 session_id=data.get("session_id") or None,
                 atelier=_atelier,
+            )
+            return web.json_response(result)
+        except _ERRORS as exc:
+            return _error(str(exc))
+
+    @ROUTES.post(f"{base}/approval")
+    async def scoped_approval(request, _atelier=atelier_id):
+        try:
+            data = await _body(request)
+            turn_id = str(data.get("turn_id") or "")
+            runtime = get_runtime()
+            turn = runtime.turn_state(turn_id, _atelier)
+            pending = turn.get("pending_approval") or {}
+            if pending.get("atelier") not in (None, _atelier):
+                raise ValueError("Approval belongs to another atelier.")
+            result = runtime.approve_turn(
+                turn_id,
+                str(data.get("approval_id") or ""),
+                str(data.get("decision") or ""),
             )
             return web.json_response(result)
         except _ERRORS as exc:

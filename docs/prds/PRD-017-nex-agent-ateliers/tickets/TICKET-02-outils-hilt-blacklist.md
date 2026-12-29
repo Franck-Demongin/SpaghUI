@@ -1,7 +1,7 @@
 # TICKET-02 — Registre d'outils, boucle tool-calling, HITL et blacklist
 
 - PRD : `PRD-017-nex-agent-ateliers`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01
 - Dernière maj : 2026-12-29
 
@@ -58,18 +58,20 @@ auto-validation v2 effective, Web/shell.
 
 ## Critères d'acceptation
 
-- [ ] PRD-017 validé par l'utilisateur (date) avant exécution.
-- [ ] Les 5 tools fichiers fonctionnent avec schémas, bornes et erreurs claires.
-- [ ] La boucle exécute les outils uniquement si autorisés par l'atelier ; max
+- [x] PRD-017 validé par l'utilisateur (2026-12-29) avant exécution.
+- [x] Les 5 tools fichiers fonctionnent avec schémas, bornes et erreurs claires.
+- [x] La boucle exécute les outils uniquement si autorisés par l'atelier ; max
       tours, arrêt et erreurs gérés.
-- [ ] Toute écriture/édition passe par HITL en v1 ; rejet et auto-session
+- [x] Toute écriture/édition passe par HITL en v1 ; rejet et auto-session
       correctement persistés/ignorés selon le cas.
-- [ ] Blacklist effective sur lecture/listing/recherche et extensible via
+- [x] Blacklist effective sur lecture/listing/recherche et extensible via
       `tools.toml`.
-- [ ] Tests ajoutés/mis à jour ; suites au vert ; commit `[PRD-017/TICKET-02]`.
+- [x] Tests ajoutés/mis à jour ; suites au vert ; commit `[PRD-017/TICKET-02]`.
 
 ## Notes / décisions
 
 - Décision PRD : v1 HITL sur toute mutation ; le mécanisme de session est prêt
   pour l'auto-validation des fichiers possédés en v2.
 - Décision PRD : pas de shell, pas de suppression/déplacement.
+
+- Implémentation : `tools/` (registre, schémas, filesystem, blacklist `tools.toml`), boucle multi-tours dans `runtime.py`, HITL 3/2 options avec état `awaiting_confirmation` et route `approval` scopée, audit session, tests `test_nex_agent_tools.py`.

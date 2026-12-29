@@ -4,6 +4,7 @@ No workflow execution: conversations live outside the graph engine.
 """
 from __future__ import annotations
 
+import json
 import math
 import threading
 import time
@@ -25,6 +26,7 @@ from .providers import resources as provider_resources
 from .images import MAX_IMAGES_PER_MESSAGE, normalize_asset, validate_asset_id
 from .sessions import SessionStore, agent_root
 from .ateliers import get_atelier, list_ateliers_payload, normalize_atelier
+from .tools import ToolError, ToolRegistry, build_filesystem_registry
 
 MAX_MESSAGE_CHARS = 32768
 MAX_INPUT_CHARS = 65536
@@ -115,6 +117,8 @@ class AgentRuntime:
         self._active_local: dict[str, tuple[str, str]] = {}
         self._threads: dict[str, threading.Thread] = {}
         self._touched_local: set[tuple[str, str]] = set()
+        self._approvals: dict[str, threading.Event] = {}
+        self._approval_choices: dict[str, str] = {}
 
     # --- settings / factory ---
 
@@ -241,6 +245,46 @@ class AgentRuntime:
                     raise ValueError("Cannot delete a session with a running turn.")
         return self.store.delete(session_id, atelier)
 
+    # --- tools / approvals ---
+
+    def sandbox_root(self) -> Path:
+        return (self.project_root / "data" / "custom_nodes" / "nex_agent_sandbox").resolve()
+
+    def _tools_for(self, atelier_spec) -> tuple[ToolRegistry, Any]:
+        if not atelier_spec.tool_names:
+            return ToolRegistry(), None
+        base_registry, filesystem = build_filesystem_registry(
+            self.project_root, write_deny_prefixes=atelier_spec.write_deny_prefixes,
+        )
+        allowed = [base_registry.get(name) for name in atelier_spec.tool_names]
+        tools = [tool for tool in allowed if tool is not None]
+        return ToolRegistry(tools), filesystem
+
+    def _approval_pending(self, turn: dict[str, Any]) -> dict[str, Any] | None:
+        pending = turn.get("pending_approval")
+        return dict(pending) if isinstance(pending, dict) else None
+
+    def approve_turn(self, turn_id: str, approval_id: str, decision: str) -> dict[str, Any]:
+        if decision not in {"once", "session", "reject"}:
+            raise ValueError("decision must be once, session or reject.")
+        with self._lock:
+            turn = self._turns.get(turn_id)
+            if turn is None:
+                raise ValueError("Turn not found.")
+            if turn.get("status") != "awaiting_confirmation":
+                raise ValueError("Turn is not awaiting confirmation.")
+            pending = turn.get("pending_approval")
+            if not isinstance(pending, dict) or pending.get("approval_id") != approval_id:
+                raise ValueError("Unknown or stale approval request.")
+            options = pending.get("options") or []
+            if decision not in options:
+                raise ValueError(f"Decision {decision!r} is not allowed for this request.")
+            self._approval_choices[approval_id] = decision
+            event = self._approvals.get(approval_id)
+            if event is not None:
+                event.set()
+            return dict(turn)
+
     # --- turns ---
 
     def start_turn(
@@ -309,11 +353,17 @@ class AgentRuntime:
         system_prompt = atelier_spec.system_prompt(
             profile=profile, instructions=instructions, source_prompt=source_prompt
         )
+        registry, filesystem = self._tools_for(atelier_spec)
+        schemas = registry.schemas()
         chat = factory.build_session(
             record["id"], provider=provider_id, model=model_id,
             thinking=chosen_thinking, system_prompt=system_prompt,
-            max_history=self.store.max_messages,
+            max_history=self.store.max_messages, tools=schemas or None,
         )
+        try:
+            chat.tools = list(schemas)
+        except Exception:
+            pass
         for item in record.get("messages", []):
             if (isinstance(item, dict) and item.get("role") in {"user", "assistant"}
                     and isinstance(item.get("content"), str)):
@@ -372,14 +422,16 @@ class AgentRuntime:
         if self._turn_runner is None:
             thread = threading.Thread(
                 target=self._run_turn,
-                args=(turn, factory, provider_id, chat, record, message, cancel),
+                args=(turn, factory, provider_id, chat, record, message, cancel,
+                      registry, filesystem, atelier_spec),
                 name=f"nex-agent-{turn_id}", daemon=True,
             )
             with self._lock:
                 self._threads[turn_id] = thread
             thread.start()
         else:
-            runner(turn, factory, provider_id, chat, record, message, cancel)
+            runner(turn, factory, provider_id, chat, record, message, cancel,
+                   registry, filesystem, atelier_spec)
         return {
             "turn_id": turn_id,
             "session_id": record["id"],
@@ -387,39 +439,239 @@ class AgentRuntime:
             "status": turn["status"],
         }
 
-    def _run_turn(self, turn, factory, provider_id, chat, record, message, cancel) -> None:
+    def _tool_message_result(self, value: Any) -> str:
+        if isinstance(value, str):
+            return value
+        try:
+            return json.dumps(value, ensure_ascii=False)
+        except (TypeError, ValueError):
+            return str(value)
+
+    def _tool_target_path(self, args: dict[str, Any], filesystem: Any) -> Path | None:
+        raw = args.get("path")
+        if not isinstance(raw, str) or not raw.strip() or filesystem is None:
+            return None
+        from .tools import canonical_path
+
+        try:
+            return canonical_path(raw, self.project_root)
+        except ToolError:
+            return None
+
+    def _needs_approval(self, registry: ToolRegistry, tool: str) -> bool:
+        return registry.mutating(tool)
+
+    def _request_approval(self, turn: dict[str, Any], record: dict[str, Any], *,
+                          tool: str, args: dict[str, Any], registry: ToolRegistry,
+                          filesystem: Any, cancel: threading.Event) -> tuple[str, bool]:
+        """Ask the UI for approval and wait. Returns (decision, stopped)."""
+        pending_path = self._tool_target_path(args, filesystem)
+        sandbox = self.sandbox_root()
+        inside_sandbox = bool(pending_path is not None and pending_path.is_relative_to(sandbox))
+        owned_paths = record.setdefault("owned_paths", [])
+        path_key = str(pending_path) if pending_path is not None else ""
+        owned = bool(inside_sandbox or (path_key and path_key in owned_paths))
+        if bool(record.get("auto_approve_owned")) and inside_sandbox:
+            self.store.append_audit(record, {
+                "kind": "approval", "tool": tool, "path": path_key or str(args.get("path") or ""),
+                "decision": "auto", "owned": owned, "atelier": turn.get("atelier", "prompt"),
+            })
+            return "once", False
+        options = ["once", "session", "reject"] if owned else ["once", "reject"]
+        preview = filesystem.mutation_preview(tool, args) if filesystem is not None else {
+            "path": str(args.get("path") or ""), "operation": "edit", "exists": False,
+        }
+        approval_id = "a_" + uuid.uuid4().hex[:16]
+        event = threading.Event()
+        pending = {
+            "approval_id": approval_id,
+            "tool": tool,
+            "arguments": args,
+            "path": preview.get("path", ""),
+            "owned": owned,
+            "options": options,
+            "preview": preview,
+            "session_id": record.get("id", ""),
+            "atelier": turn.get("atelier", "prompt"),
+            "created_at": time.time(),
+        }
+        with self._lock:
+            self._approvals[approval_id] = event
+            self._approval_choices.pop(approval_id, None)
+            turn["pending_approval"] = pending
+            turn["status"] = "awaiting_confirmation"
+            turn["phase"] = "awaiting_confirmation"
+            turn["updated_at"] = time.time()
+        self.store.append_audit(record, {
+            "kind": "tool_request", "tool": tool, "path": pending["path"],
+            "owned": owned, "atelier": turn.get("atelier", "prompt"),
+        })
+        choice: str | None = None
+        stopped = False
+        try:
+            while True:
+                if cancel.is_set():
+                    stopped = True
+                    break
+                if event.wait(0.2):
+                    choice = self._approval_choices.get(approval_id)
+                    if choice:
+                        break
+        finally:
+            with self._lock:
+                turn["pending_approval"] = None
+                self._approvals.pop(approval_id, None)
+                self._approval_choices.pop(approval_id, None)
+        if stopped or choice is None:
+            return "reject", True
+        if choice == "session":
+            record["auto_approve_owned"] = True
+        if choice in {"once", "session"} and owned and path_key and path_key not in owned_paths:
+            owned_paths.append(path_key)
+        self.store.append_audit(record, {
+            "kind": "approval", "tool": tool, "path": pending["path"],
+            "decision": choice, "owned": owned, "atelier": turn.get("atelier", "prompt"),
+        })
+        return choice, False
+
+    def _execute_tool_call(self, turn: dict[str, Any], record: dict[str, Any], *,
+                           call: dict[str, Any], registry: ToolRegistry,
+                           filesystem: Any, cancel: threading.Event) -> tuple[str, bool]:
+        """Execute one provider tool call. Returns (result_text, stopped)."""
+        function = call.get("function") if isinstance(call, dict) else None
+        function = function if isinstance(function, dict) else {}
+        name = str(function.get("name") or call.get("name") or "").strip()
+        if not name:
+            return "Tool error: missing tool name.", False
+        raw_arguments = function.get("arguments", call.get("arguments", "{}"))
+        if isinstance(raw_arguments, dict):
+            args = raw_arguments
+        else:
+            text = str(raw_arguments or "{}").strip() or "{}"
+            try:
+                parsed = json.loads(text)
+            except ValueError as exc:
+                return f"Tool error: invalid JSON arguments for {name}: {exc}", False
+            if not isinstance(parsed, dict):
+                return f"Tool error: arguments for {name} must be a JSON object.", False
+            args = parsed
+        self.store.append_audit(record, {
+            "kind": "tool_call", "tool": name, "path": str(args.get("path") or ""),
+            "atelier": turn.get("atelier", "prompt"),
+        })
+        if registry.get(name) is None:
+            return f"Tool error: tool {name!r} is not allowed in this atelier.", False
+        stopped = False
+        decision = "once"
+        if self._needs_approval(registry, name):
+            decision, stopped = self._request_approval(
+                turn, record, tool=name, args=args, registry=registry,
+                filesystem=filesystem, cancel=cancel,
+            )
+            if stopped:
+                return "Stopped by user.", True
+            if decision == "reject":
+                self.store.append_audit(record, {
+                    "kind": "tool_result", "tool": name, "status": "rejected",
+                    "atelier": turn.get("atelier", "prompt"),
+                })
+                return "Rejected by user; no change was made.", False
+        try:
+            result = registry.execute(name, args)
+            status = "ok"
+        except Exception as exc:
+            result = f"Tool error: {exc}"
+            status = "error"
+        self.store.append_audit(record, {
+            "kind": "tool_result", "tool": name, "status": status,
+            "atelier": turn.get("atelier", "prompt"),
+        })
+        return self._tool_message_result(result), False
+
+    def _consume_stream(self, turn: dict[str, Any], stream: Any,
+                        cancel: threading.Event) -> bool:
+        stopped = False
+        try:
+            for event in stream:
+                if cancel.is_set():
+                    stopped = True
+                    close = getattr(stream, "close", None)
+                    if callable(close):
+                        close()
+                    break
+                with self._lock:
+                    if event.phase == "reasoning":
+                        turn["phase"] = "thinking"
+                        turn["reasoning"] += event.text
+                    elif event.phase == "content":
+                        turn["phase"] = "generating"
+                        turn["content"] += event.text
+                    elif event.phase == "tool_call":
+                        turn["phase"] = "generating"
+                        turn["tool_calls"].append({"name": event.name or "", "arguments": event.text})
+                    turn["updated_at"] = time.time()
+        finally:
+            close = getattr(stream, "close", None)
+            if callable(close):
+                try:
+                    close()
+                except Exception:
+                    pass
+        return stopped
+
+    def _run_turn(self, turn, factory, provider_id, chat, record, message, cancel,
+                  registry: ToolRegistry | None = None, filesystem: Any = None,
+                  atelier_spec: Any = None) -> None:
         stopped = False
         try:
             factory.ensure_ready([provider_id], models_by_provider={provider_id: chat.model})
             stream_fn = factory.stream_fn(provider_id)
+            user_text: str | None = message
             images = turn.get("images") or []
-            stream = stream_fn(chat, message, images=images) if images else stream_fn(chat, message)
-            try:
-                for event in stream:
-                    if cancel.is_set():
+            max_rounds = getattr(atelier_spec, "max_tool_rounds", 8)
+            for step in range(max_rounds + 1):
+                if cancel.is_set():
+                    stopped = True
+                    break
+                if user_text is None:
+                    stream = stream_fn(chat, None)
+                else:
+                    stream = stream_fn(chat, user_text, images=images) if images else stream_fn(chat, user_text)
+                stopped = self._consume_stream(turn, stream, cancel)
+                if stopped:
+                    break
+                tool_calls = list(getattr(chat, "last_tool_calls", None) or [])
+                if not tool_calls:
+                    break
+                if step >= max_rounds:
+                    raise RuntimeError(
+                        f"NEX_AGENT_TOOL_LIMIT: maximum {max_rounds} tool rounds reached."
+                    )
+                for call in tool_calls:
+                    call = call if isinstance(call, dict) else {}
+                    call_id = str(call.get("id") or f"call_{step}_{len(turn.get('tool_events', []))}")
+                    result, call_stopped = self._execute_tool_call(
+                        turn, record, call=call, registry=registry or ToolRegistry(),
+                        filesystem=filesystem, cancel=cancel,
+                    )
+                    function = call.get("function") if isinstance(call.get("function"), dict) else {}
+                    name = str(function.get("name") or call.get("name") or "")
+                    events = turn.setdefault("tool_events", [])
+                    event = {
+                        "call_id": call_id, "name": name, "result": result,
+                        "status": "error" if result.startswith("Tool error:") else (
+                            "rejected" if result.startswith("Rejected by user") else "ok"),
+                    }
+                    events.append(event)
+                    turn.setdefault("session_tools", []).append(event)
+                    chat.history.append(ChatMessage("tool", result, tool_call_id=call_id))
+                    if call_stopped:
                         stopped = True
-                        close = getattr(stream, "close", None)
-                        if callable(close):
-                            close()
                         break
-                    with self._lock:
-                        if event.phase == "reasoning":
-                            turn["phase"] = "thinking"
-                            turn["reasoning"] += event.text
-                        elif event.phase == "content":
-                            turn["phase"] = "generating"
-                            turn["content"] += event.text
-                        elif event.phase == "tool_call":
-                            turn["phase"] = "generating"
-                            turn["tool_calls"].append({"name": event.name or "", "arguments": event.text})
-                        turn["updated_at"] = time.time()
-            finally:
-                close = getattr(stream, "close", None)
-                if callable(close):
-                    try:
-                        close()
-                    except Exception:
-                        pass
+                if stopped:
+                    break
+                user_text = None
+                images = []
             if stopped:
                 turn["status"] = "stopped"
             else:
@@ -430,9 +682,10 @@ class AgentRuntime:
         finally:
             with self._lock:
                 turn["stats"] = serialize_stats(getattr(chat, "last_stats", None))
+                turn["pending_approval"] = None
                 if turn["status"] in {"completed", "stopped"}:
                     self._commit_turn(record, message, turn)
-                elif turn["status"] == "error" and turn["content"]:
+                elif turn["status"] == "error" and (turn["content"] or turn.get("session_tools")):
                     self._commit_turn(record, message, turn)
                 self._active_local.pop(turn["turn_id"], None)
                 self._cancel.pop(turn["turn_id"], None)
@@ -444,6 +697,13 @@ class AgentRuntime:
             self.store.append_message(
                 record, "user", message, attachments=turn.get("attachments") or None
             )
+            for tool_event in turn.get("session_tools", []):
+                self.store.append_message(
+                    record, "tool", tool_event.get("result", ""),
+                    tool_name=tool_event.get("name", ""),
+                    tool_call_id=tool_event.get("call_id", ""),
+                    status=tool_event.get("status", ""),
+                )
             self.store.append_message(
                 record, "assistant", turn["content"], reasoning=turn.get("reasoning", ""),
                 stats=turn.get("stats"),
