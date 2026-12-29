@@ -27,6 +27,7 @@ class AtelierTabsStaticTests(unittest.TestCase):
         self.assertIn('postJSON("/api/nex_agent/chat"', source)
         self.assertIn("attachmentPayload", source)
         self.assertIn("p.kind !== p.id", source)
+        self.assertIn(".nxa-pane-prompt .nxa-compose { align-items:flex-start; }", source)
 
     def test_code_atelier_has_own_sessions_turn_composer_and_approval(self):
         source = CODE.read_text(encoding="utf-8")

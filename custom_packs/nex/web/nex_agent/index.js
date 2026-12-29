@@ -147,6 +147,7 @@ function ensureStyle() {
     .nxa-compose.dragover { outline:2px dashed var(--accent,#84efd5); outline-offset:-4px; }
     .nxa-compose { display:flex; gap:8px; padding:10px 12px; border-top:1px solid #2a3849; background:#192331;
       align-items:flex-end; }
+    .nxa-pane-prompt .nxa-compose { align-items:flex-start; }
     .nxa-compose-main { flex:1; min-width:0; display:grid; gap:6px; }
     .nxa-compose textarea { width:100%; box-sizing:border-box; line-height:18px; font-size:13px;
       font-family:inherit; min-height:calc(3 * 18px + 18px); max-height:calc(10 * 18px + 18px);
