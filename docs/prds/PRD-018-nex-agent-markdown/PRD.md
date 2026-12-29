@@ -2,9 +2,9 @@
 
 - Référence : PRD-018
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon
+- État : validé
 - Date d'ouverture : 2026-12-29
-- Validé par l'utilisateur le : — (en attente de validation du cadrage)
+- Validé par l'utilisateur le : 2026-12-29
 - Branche : aucune PR — implémentation locale directe sur `main` (précédent pack
   `nex`)
 - Point de reprise global : `STATUS.md`
@@ -12,9 +12,8 @@
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-018/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : ce PRD est à l'état `brouillon` (proposition). Aucune
-> branche, aucun code, aucun commit avant son passage à `validé` par accord
-> explicite de l'utilisateur.
+> **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2026-12-29. Les
+> tickets restent `à faire` jusqu'à leur exécution.
 
 ## 1. Contexte et objectif
 
@@ -161,7 +160,7 @@ Faits observés :
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
+- [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2026-12-29).
 - [ ] Tous les tickets validés (gate au vert, commit référencé).
 - [ ] Critères de réussite observés : rendu Markdown valide et sûr en Prompt et
       Code, streaming sans balise cassée/clignotement, Copier/Utiliser bruts,
