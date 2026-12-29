@@ -453,6 +453,7 @@ class AgentRuntime:
             "reasoning": "",
             "tool_calls": [],
             "tool_events": [],
+            "current_tool": "",
             "pending_approval": None,
             "error": None,
             "provider": provider_id,
@@ -645,6 +646,10 @@ class AgentRuntime:
                     "atelier": turn.get("atelier", "prompt"),
                 })
                 return "Rejected by user; no change was made.", False
+        with self._lock:
+            turn["phase"] = "tool"
+            turn["current_tool"] = name
+            turn["updated_at"] = time.time()
         try:
             result = registry.execute(name, args)
             status = "ok"

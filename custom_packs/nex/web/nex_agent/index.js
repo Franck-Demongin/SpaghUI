@@ -1389,6 +1389,7 @@ function createModal(state) {
       provider: els.provider.value,
       model: els.model.value,
       thinking: els.thinking.value,
+      local: isLocalModel(state),
     }),
   });
   for (const tab of backdrop.querySelectorAll(".nxa-tab")) {

@@ -57,6 +57,11 @@ class AtelierTabsStaticTests(unittest.TestCase):
         self.assertIn("approvalKey", source)
         self.assertIn("approvalAwaiting", source)
         self.assertIn("closest(\"button[data-decision]\")", source)
+        self.assertIn("function turnStatusText", source)
+        self.assertIn('phase === "tool"', source)
+        self.assertIn("current_tool", source)
+        self.assertIn("Chargement du modèle…", source)
+        self.assertIn("Génération…", source)
 
 
 if __name__ == "__main__":

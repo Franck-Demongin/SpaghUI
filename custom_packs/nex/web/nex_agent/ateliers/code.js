@@ -42,6 +42,18 @@ function approvalLabel(decision) {
   return "Refuser";
 }
 
+function turnStatusText(turn, localModel = false) {
+  if (!turn) return "";
+  if (turn.status === "stopping") return "Arrêt…";
+  if (turn.status === "awaiting_confirmation") return "Confirmation requise.";
+  const phase = turn.phase || "loading";
+  if (phase === "thinking") return "Réflexion…";
+  if (phase === "tool") return turn.current_tool ? `Outil : ${turn.current_tool}…` : "Exécution d'outil…";
+  if (phase === "generating") return "Génération…";
+  if (phase === "loading") return localModel ? "Chargement du modèle…" : "En attente de réponse…";
+  return "En attente de réponse…";
+}
+
 export function mountCodeAtelier(container, { nodeId, getConfig }) {
   const storageKey = STORAGE_PREFIX + String(nodeId || "");
   container.innerHTML = `
@@ -109,7 +121,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     sessions: [], sessionId: storageGet(storageKey), session: null,
     turn: null, polling: null, approvalBusy: false, approvalAwaiting: "",
     messagesKey: "", approvalKey: "", starting: false,
-    pollErrors: 0, disposed: false,
+    localModel: false, pollErrors: 0, disposed: false,
   };
 
   function setStatus(text, error = false, busy = false) {
@@ -355,7 +367,9 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
   async function send() {
     const text = els.input.value.trim();
     if (!text) { setStatus("Écrire un message d'abord.", true); return; }
-    const { provider, model, thinking } = getConfig() || {};
+    const config = getConfig() || {};
+    const { provider, model, thinking } = config;
+    state.localModel = Boolean(config.local);
     if (!provider) { setStatus("Configurer un provider dans data/nex_agent/settings.toml.", true); return; }
     if (!model) { setStatus("Aucun modèle éligible sélectionné.", true); return; }
     state.starting = true;
@@ -384,7 +398,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
       state.session.messages = (state.session.messages || []).concat([{ role: "user", content: text }]);
       renderMessages();
       syncControls();
-      setStatus("Réflexion…", false, true);
+      setStatus(turnStatusText(state.turn, state.localModel), false, true);
       if (state.polling) { clearTimeout(state.polling); state.polling = null; }
       state.polling = setTimeout(pollTurn, 120);
     } catch (error) {
@@ -413,8 +427,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
         storageSet(storageKey, state.sessionId);
       }
       if (["running", "stopping", "awaiting_confirmation"].includes(turn.status)) {
-        setStatus(turn.status === "awaiting_confirmation" ? "Confirmation requise."
-          : (turn.status === "stopping" ? "Arrêt…" : "Réflexion…"), false, true);
+        setStatus(turnStatusText(turn, state.localModel), false, true);
         state.polling = setTimeout(pollTurn, POLL_MS);
         return;
       }
