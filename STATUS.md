@@ -46,6 +46,13 @@
 
 ## Prochaine action
 
+1. **PRD-019 — `nexAgent` : affichage compact du Thinking et des tool calls** :
+   PRD `brouillon` (`docs/prds/PRD-019-nex-agent-chat-compact/`, 3 tickets) —
+   attend validation (CoT en accordéon, tool_call éphémère, réponses d'outils
+   masquées).
+1. **PRD-020 — `nexAgent` : auto-scroll intelligent et badge dernier message** :
+   PRD `brouillon` (`docs/prds/PRD-020-nex-agent-autoscroll/`, 2 tickets) —
+   attend validation (sticky bottom, pause au scroll haut, badge de retour).
 1. **PRD-018 — `nexAgent` : rendu Markdown incrémental des réponses** : PRD
    validé le 2026-12-29 ; T01→T03 livrés, gates vertes, runtime recopié
    (`docs/prds/PRD-018-nex-agent-markdown/`) — **validation IRL utilisateur en
@@ -108,6 +115,8 @@
 | PRD-016 | Favicon SVG de l'éditeur (monogramme SU) | terminé (validé visuellement 2026-12-29) | `docs/prds/PRD-016-favicon-svg/` |
 | PRD-017 | `nexAgent` : socle d'ateliers et outillage (v1) | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-017-nex-agent-ateliers/` |
 | PRD-018 | `nexAgent` : rendu Markdown incrémental des réponses | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-018-nex-agent-markdown/` |
+| PRD-019 | `nexAgent` : affichage compact du Thinking et des tool calls | brouillon — attend validation | `docs/prds/PRD-019-nex-agent-chat-compact/` |
+| PRD-020 | `nexAgent` : auto-scroll intelligent et badge dernier message | brouillon — attend validation | `docs/prds/PRD-020-nex-agent-autoscroll/` |
 
 ## Comment reprendre
 
