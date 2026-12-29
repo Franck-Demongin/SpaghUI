@@ -33,7 +33,7 @@
   `data/nex_agent/basalt.log` (PRD-012 terminé, validé IRL le 2026-12-28 :
   démarrage à la demande, unload avant image, rechargement auto, arrêt propre à
   la sortie sans orphelin).
-- **Gates** : `unittest` cœur 179/179 ; `custom_packs/tests` 198/198 ;
+- **Gates** : `unittest` cœur 179/179 ; `custom_packs/tests` 200/200 ;
   `check_install.py --mode cuda --require-cuda` OK (CUDA 13.2, RTX 5080
   Laptop, kernel INT8 ConvRot OK, 370 types hors pack custom) ; lint brain
   12 notes, 0 erreur. `tesseract` absent du PATH (OCR indisponible, non
@@ -47,8 +47,10 @@
 ## Prochaine action
 
 1. **PRD-018 — `nexAgent` : rendu Markdown incrémental des réponses** : PRD
-   validé le 2026-12-29 (`docs/prds/PRD-018-nex-agent-markdown/`, 3 tickets) —
-   prêt à exécuter (T01 parseur → T02 UI → T03 docs/IRL).
+   validé le 2026-12-29 ; T01→T03 livrés, gates vertes, runtime recopié
+   (`docs/prds/PRD-018-nex-agent-markdown/`) — **validation IRL utilisateur en
+   attente** (Prompt/Code : streaming, titres/listes/code/tableaux/liens,
+   Copier/Utiliser bruts, XSS inoffensif) avant clôture.
 1. **PRD-017 — `nexAgent` : socle d'ateliers et outillage (v1)** : PRD validé le
    2026-12-29 en mode autonome ; T01→T05 livrés, gates vertes, runtime recopié
    (`docs/prds/PRD-017-nex-agent-ateliers/`) — **validation IRL utilisateur en
@@ -105,7 +107,7 @@
 | PRD-015 | `nexLoader` : galerie d'images du workflow (modale entrées + previews) | terminé (validé IRL 2026-12-28) | `docs/prds/PRD-015-nex-loader-image-gallery/` |
 | PRD-016 | Favicon SVG de l'éditeur (monogramme SU) | terminé (validé visuellement 2026-12-29) | `docs/prds/PRD-016-favicon-svg/` |
 | PRD-017 | `nexAgent` : socle d'ateliers et outillage (v1) | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-017-nex-agent-ateliers/` |
-| PRD-018 | `nexAgent` : rendu Markdown incrémental des réponses | validé — tickets à exécuter | `docs/prds/PRD-018-nex-agent-markdown/` |
+| PRD-018 | `nexAgent` : rendu Markdown incrémental des réponses | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-018-nex-agent-markdown/` |
 
 ## Comment reprendre
 

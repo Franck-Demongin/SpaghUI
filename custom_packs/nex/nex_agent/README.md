@@ -309,6 +309,32 @@ quand pertinent et `Guide: read_guide("<sujet>")` ; elles sont aussi marquées
 `status = error` dans l'audit/tool_events/UI. Les dépendances absentes sont
 signalées explicitement (stdlib + deps core uniquement, jamais d'installation).
 
+### Rendu Markdown des réponses (PRD-018)
+
+Les réponses assistant des ateliers Prompt et Code sont rendues en HTML sûr à
+partir du **Markdown brut** via le module pack-local partagé
+`web/shared/markdown.js` (vanilla ES module, aucune dépendance ni build). Les
+messages utilisateur, le raisonnement `Thinking`, les cartes d'outils et les
+pièces jointes restent en texte brut ; **Copier** et **Utiliser** conservent le
+Markdown brut et la finalisation des prompts est inchangée.
+
+- **Sous-ensemble v1** : titres `#`–`######`, paragraphes/retours, listes
+  ul/ol (imbrication simple), citations `>`, séparateurs, blocs de code
+  ```/~~~ (langage optionnel), code inline, gras/italique/barré, liens et
+  autolinks, tableaux GFM simples, échappements. HTML brut affiché
+  littéralement ; images rendues comme lien ; math/Mermaid/coloration hors v1.
+- **Streaming** : le parseur garde un buffer pour les constructions incomplètes
+  (balise inline non fermée, ligne de titre/liste en cours, fence non fermée) :
+  elles restent en texte échappé jusqu'à fermeture, ou sont flushées en texte
+  littéral/code à `final=true`. Pendant le stream, seul le message live est
+  re-rendu (`final=false`), l'historique n'est reconstruit qu'au changement de
+  session/historique.
+- **Sécurité** : rendu DOM par `createElement`/`textContent` uniquement, jamais
+  d'`innerHTML` de contenu modèle ; liens limités à `http`/`https`/`mailto` avec
+  `target="_blank"` et `rel="noopener noreferrer"` ; aucun script/iframe/image.
+- Le parseur minimal du nœud cœur `Note` (`spaghui_app/web/node-notes.js`) n'est
+  pas modifié ni utilisé.
+
 ### Outils fichiers v1 et HITL
 
 Outils partagés exposés uniquement selon l'allowlist de l'atelier :

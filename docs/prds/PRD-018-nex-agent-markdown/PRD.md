@@ -2,7 +2,7 @@
 
 - Référence : PRD-018
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : validé
+- État : en cours — implémentation livrée, validation IRL en attente
 - Date d'ouverture : 2026-12-29
 - Validé par l'utilisateur le : 2026-12-29
 - Branche : aucune PR — implémentation locale directe sur `main` (précédent pack
@@ -156,20 +156,26 @@ Faits observés :
 |---|---|---|---|
 | T01 | [Parseur Markdown incrémental partagé](tickets/TICKET-01-parseur-markdown.md) | — | validé |
 | T02 | [Intégration UI Prompt et Code](tickets/TICKET-02-ui-prompt-code.md) | T01 | validé |
-| T03 | [Docs, tests, runtime et validation IRL](tickets/TICKET-03-docs-tests-irl.md) | T02 | à faire |
+| T03 | [Docs, tests, runtime et validation IRL](tickets/TICKET-03-docs-tests-irl.md) | T02 | validé (gates ; IRL en attente) |
 
 ### Vérification finale du PRD
 
 - [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2026-12-29).
-- [ ] Tous les tickets validés (gate au vert, commit référencé).
-- [ ] Critères de réussite observés : rendu Markdown valide et sûr en Prompt et
-      Code, streaming sans balise cassée/clignotement, Copier/Utiliser bruts,
-      tests Node/UI/gates au vert.
-- [ ] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`,
+- [x] Tickets T01–T03 exécutés (gates au vert, commits référencés).
+- [x] Critères observés hors IRL : parseur Node (streaming/sécurité/render),
+      intégration Prompt/Code, Copier/Utiliser bruts, tests/gates au vert.
+- [x] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`,
       `docs/prds/README.md`, README pack).
-- [ ] Runtime recopié ; validation IRL utilisateur.
+- [x] Runtime recopié dans `data/custom_nodes/nex/`.
+- [ ] Validation IRL utilisateur (Prompt + Code, stream, XSS, copie brute)
+      avant clôture.
 
 ## 7. Validation et clôture
 
-<À compléter après exécution : livrable, résultats des tests/validation IRL,
-réserves.>
+- **Livré** : parseur/renderer Markdown incrémental `web/shared/markdown.js`,
+  intégration Prompt/Code (historique + live), CSS sombre, sécurité DOM/liens,
+  tests Node + UI, docs. Commits `f550015`, `ffa4891`, `[PRD-018/TICKET-03]`.
+- **Tests** : `custom_packs/tests` 200/200 OK ; `spaghui_app/tests` 179/179 OK ;
+  `node --check` OK ; `check_install.py --mode cuda --require-cuda` OK.
+- **Réserves** : validation IRL utilisateur en attente (non exécutée en mode
+  autonome) ; pas de coloration syntaxique/math/HTML brut (hors v1).

@@ -1,7 +1,7 @@
 # TICKET-03 — Docs, tests, runtime et validation IRL
 
 - PRD : `PRD-018-nex-agent-markdown`
-- Statut : à faire
+- Statut : validé (gates ; validation IRL en attente)
 - Dépend de : T02
 - Dernière maj : 2026-12-29
 
@@ -35,13 +35,15 @@ Hors périmètre : code des tickets T01/T02, cœur.
 
 ## Critères d'acceptation
 
-- [ ] PRD-018 validé par l'utilisateur (date) avant exécution.
-- [ ] Documentation à jour et cohérente.
-- [ ] Gates au vert ; runtime recopié.
-- [ ] Recette IRL consignée (dates, preuves, réserves).
-- [ ] PRD/tickets/STATUS/CHANGELOG mis à jour ; commit
+- [x] PRD-018 validé par l'utilisateur (2026-12-29) avant exécution.
+- [x] Documentation à jour et cohérente.
+- [x] Gates au vert ; runtime recopié.
+- [ ] Recette IRL consignée (dates, preuves, réserves) — à confirmer par l'utilisateur après redémarrage de SpaghUI.
+- [x] PRD/tickets/STATUS/CHANGELOG mis à jour ; commit
       `[PRD-018/TICKET-03]`.
 
 ## Notes / décisions
 
 - Validation IRL finale à confirmer par l'utilisateur avant clôture du PRD.
+
+- Gates : `custom_packs/tests` 200/200 OK ; `spaghui_app/tests` 179/179 OK ; `node --check` OK ; `check_install.py --mode cuda --require-cuda` OK. Runtime recopié ; validation IRL utilisateur en attente.

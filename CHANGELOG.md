@@ -7,6 +7,18 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` — rendu Markdown incrémental des réponses (PRD-018)** : module
+  pack-local vanilla `web/shared/markdown.js` (sans dépendance/lib externe,
+  parseur avec buffer de constructions incomplètes + rendu DOM sûr par
+  `textContent`, jamais `innerHTML`) intégré aux ateliers Prompt et Code.
+  Sous-ensemble v1 : titres, paragraphes/retours, listes ul/ol imbriquées,
+  citations, hr, blocs de code ```/~~~, code inline, gras/italique/barré,
+  liens/autolinks limités à `http`/`https`/`mailto`, tableaux GFM simples ;
+  HTML brut littéral, images en lien, pas de script/iframe. Streaming live
+  (`final=false`) avec flush final, historique re-rendu à la demande,
+  Copier/Utiliser conservent le Markdown brut. Tests Node du parseur + checks
+  UI ; parseur cœur `node-notes.js` non modifié.
+
 - **`nexAgent` — ateliers Prompt/Code et outillage fichiers (PRD-017)** : le
   nœud unique `nex_agent` devient une porte d'entrée à onglets complets
   (Prompt conservé à l'identique, Code avec sandbox
