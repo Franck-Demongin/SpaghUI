@@ -518,6 +518,43 @@ function appendBlocks(doc, parent, blocks) {
   }
 }
 
+export function renderCodeBlock(container, text, { language = "json", document: doc = null } = {}) {
+  if (!container) return container;
+  const documentImpl = doc || container.ownerDocument || globalThis.document;
+  if (!documentImpl) return container;
+  if (typeof container.replaceChildren === "function") container.replaceChildren();
+  else while (container.firstChild) container.removeChild(container.firstChild);
+  const pre = documentImpl.createElement("pre");
+  const code = documentImpl.createElement("code");
+  const lang = String(language || "");
+  if (/^[A-Za-z0-9_+.#-]+$/.test(lang)) code.className = `language-${lang}`;
+  code.textContent = String(text ?? "");
+  pre.appendChild(code);
+  container.appendChild(pre);
+  return container;
+}
+
+export function shouldRenderAsJson(text, profile = "") {
+  const raw = String(text ?? "");
+  const trimmed = raw.trimStart();
+  if (!trimmed) return false;
+  if (trimmed.startsWith("```") || trimmed.startsWith("~~~")) return false;
+  const name = String(profile || "").trim();
+  if (name === "ideogram46_json" || name === "fibo2_vgl") return true;
+  if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+    if (trimmed.startsWith("{")) return true;
+    return /^\[\s*(?:\{|\[|"|-?\d|true\b|false\b|null\b|\])/.test(trimmed);
+  }
+  return false;
+}
+
+export function renderAssistantMarkdown(container, text, { final = false, profile = "", document: doc = null } = {}) {
+  if (shouldRenderAsJson(text, profile)) {
+    return renderCodeBlock(container, text, { language: "json", document: doc });
+  }
+  return renderMarkdown(container, text, { final, document: doc });
+}
+
 export function renderMarkdown(container, text, { final = false, document: doc = null } = {}) {
   if (!container) return container;
   const documentImpl = doc || container.ownerDocument || globalThis.document;

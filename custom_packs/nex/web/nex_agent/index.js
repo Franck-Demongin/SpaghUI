@@ -9,7 +9,7 @@
 //   and the run failed with our NEX_AGENT_EMPTY_PROMPT marker.
 import { currentRender, uploadRenderAsset } from "../shared/render-source.js";
 import { mountCodeAtelier } from "./ateliers/code.js";
-import { renderMarkdown } from "../shared/markdown.js";
+import { renderAssistantMarkdown } from "../shared/markdown.js";
 
 export const replaceFields = true;
 
@@ -970,7 +970,10 @@ function appendMessageNode(state, message, buttonsDisabled) {
   } else {
     const md = document.createElement("div");
     md.className = "nxa-md";
-    renderMarkdown(md, message.content || "", { final: true });
+    renderAssistantMarkdown(md, message.content || "", {
+      final: true,
+      profile: message.prompt_profile || state.session?.prompt_profile || state.params?.prompt_profile || "text",
+    });
     div.appendChild(md);
   }
   if (message.role === "user" && Array.isArray(message.attachments) && message.attachments.length) {
@@ -1056,7 +1059,10 @@ function renderMessages(state) {
       const reason = appendReasoning(state.liveEl, state.turn.reasoning || "");
       const md = document.createElement("div");
       md.className = "nxa-md";
-      renderMarkdown(md, content, { final: false });
+      renderAssistantMarkdown(md, content, {
+        final: false,
+        profile: state.params?.prompt_profile || state.session?.prompt_profile || "text",
+      });
       state.liveEl.appendChild(md);
       if (reason) reason.scrollTop = reason.scrollHeight;
     }

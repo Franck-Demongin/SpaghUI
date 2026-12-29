@@ -1,6 +1,6 @@
 // Code atelier UI: independent sessions, turns, approvals and sandbox viewer.
 // Markdown rendering uses the shared pack parser/renderer.
-import { renderMarkdown } from "../../shared/markdown.js";
+import { renderAssistantMarkdown } from "../../shared/markdown.js";
 // Mounted inside the shared nexAgent modal shell; no core changes.
 const POLL_MS = 220;
 const STORAGE_PREFIX = "spaghui.nex-agent.code-session.";
@@ -249,7 +249,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
         } else {
           const md = document.createElement("div");
           md.className = "nxa-md";
-          renderMarkdown(md, message.content || "", { final: true });
+          renderAssistantMarkdown(md, message.content || "", { final: true });
           div.appendChild(md);
         }
         els.msgs.appendChild(div);
@@ -282,7 +282,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
         for (const item of events) appendToolCard(state.liveEl, item);
         const md = document.createElement("div");
         md.className = "nxa-md";
-        renderMarkdown(md, content, { final: false });
+        renderAssistantMarkdown(md, content, { final: false });
         state.liveEl.appendChild(md);
       }
       if (state.liveEl.parentNode !== els.msgs) els.msgs.appendChild(state.liveEl);

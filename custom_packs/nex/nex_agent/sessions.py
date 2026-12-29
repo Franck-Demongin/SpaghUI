@@ -257,7 +257,8 @@ class SessionStore:
                        reasoning: str = "", stats: dict[str, Any] | None = None,
                        attachments: list[dict[str, Any]] | None = None,
                        tool_name: str = "", tool_call_id: str = "",
-                       arguments: Any = None, status: str = "") -> None:
+                       arguments: Any = None, status: str = "",
+                       prompt_profile: str = "") -> None:
         entry: dict[str, Any] = {"role": role, "content": str(content or "")}
         if reasoning:
             entry["reasoning"] = str(reasoning)
@@ -277,6 +278,8 @@ class SessionStore:
             entry["arguments"] = arguments
         if status:
             entry["status"] = str(status)
+        if prompt_profile:
+            entry["prompt_profile"] = str(prompt_profile)
         record.setdefault("messages", []).append(entry)
 
     @staticmethod

@@ -197,6 +197,7 @@ class TurnTests(unittest.TestCase):
             self.assertEqual(session["messages"][0]["content"], "Bonjour")
             self.assertEqual(session["messages"][1]["content"], "Hello world")
             self.assertEqual(session["messages"][1]["reasoning"], "plan")
+            self.assertEqual(session["messages"][1]["prompt_profile"], "text")
             ensured = rt.fake_factory.ensured
             self.assertEqual(ensured[0][0], ["ollama"])
 

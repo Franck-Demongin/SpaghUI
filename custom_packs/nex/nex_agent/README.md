@@ -332,6 +332,14 @@ Markdown brut et la finalisation des prompts est inchangée.
 - **Sécurité** : rendu DOM par `createElement`/`textContent` uniquement, jamais
   d'`innerHTML` de contenu modèle ; liens limités à `http`/`https`/`mailto` avec
   `target="_blank"` et `rel="noopener noreferrer"` ; aucun script/iframe/image.
+- **Réponses JSON** (`ideogram46_json`, `fibo2_vgl`, ou contenu brut commençant
+  par `{`/`[` hors fence) : rendues en bloc de code JSON préformaté
+  (`renderAssistantMarkdown` / `shouldRenderAsJson`) sans parsing Markdown
+  inline, pour préserver indentation et caractères `_`/`*` ; un JSON fencé
+  ```json reste rendu par le parseur Markdown standard. Le JSON brut affiché
+  n'est jamais réinjecté : Copier/Utiliser et `finalize` travaillent toujours
+  sur `message.content` brut ; les messages assistant stockent leur
+  `prompt_profile` de session pour un rendu exact à la relecture.
 - Le parseur minimal du nœud cœur `Note` (`spaghui_app/web/node-notes.js`) n'est
   pas modifié ni utilisé.
 

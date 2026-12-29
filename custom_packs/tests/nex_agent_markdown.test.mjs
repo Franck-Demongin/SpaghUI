@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { parseMarkdown, parseInline, renderMarkdown, isSafeLink } from "../nex/web/shared/markdown.js";
+import { parseMarkdown, parseInline, renderMarkdown, renderAssistantMarkdown, shouldRenderAsJson, isSafeLink } from "../nex/web/shared/markdown.js";
 
 function textOf(tokens) {
   return (tokens || []).map(token => {
@@ -142,6 +142,32 @@ function all(nodes, tag) {
   assert.equal(anchors[0].attributes.target, "_blank");
   assert.match(root.textContent, /<script>/);
   assert.match(root.textContent, /javascript:alert\(1\)/);
+}
+
+// --- Raw JSON responses (Ideogram / FIBO / raw object) ---
+{
+  assert.equal(shouldRenderAsJson('{"a": 1}', "text"), true);
+  assert.equal(shouldRenderAsJson('  [1, 2]', "text"), true);
+  assert.equal(shouldRenderAsJson('```json\n{"a": 1}\n```', "ideogram46_json"), false);
+  assert.equal(shouldRenderAsJson('Here is the prompt', "ideogram46_json"), true);
+  assert.equal(shouldRenderAsJson('[link](https://example.com)', "text"), false);
+  const raw = '{\n  "high_level_description": "a_b * c",\n  "nested": {"k_1": true}\n}';
+  const root = new FakeNode("div");
+  renderAssistantMarkdown(root, raw, { final: true, profile: "ideogram46_json", document: fakeDocument });
+  assert.equal(all(root.children, "pre").length, 1);
+  assert.equal(all(root.children, "pre")[0].children[0].className, "language-json");
+  assert.equal(all(root.children, "em").length, 0);
+  assert.equal(all(root.children, "strong").length, 0);
+  assert.equal(all(root.children, "a").length, 0);
+  assert.equal(root.children[0].children[0].textContent, raw);
+  const partial = new FakeNode("div");
+  renderAssistantMarkdown(partial, '{"high_level_description": "a_b', { final: false, profile: "fibo2_vgl", document: fakeDocument });
+  assert.equal(all(partial.children, "pre").length, 1);
+  assert.equal(partial.children[0].children[0].textContent, '{"high_level_description": "a_b');
+  const fenced = new FakeNode("div");
+  renderAssistantMarkdown(fenced, '```json\n{"a": 1}\n```', { final: true, profile: "ideogram46_json", document: fakeDocument });
+  assert.equal(all(fenced.children, "pre").length, 1);
+  assert.equal(fenced.children[0].children[0].textContent, '{"a": 1}');
 }
 
 console.log("markdown parser tests OK");

@@ -972,7 +972,7 @@ class AgentRuntime:
             if turn.get("content") or turn.get("status") != "error":
                 self.store.append_message(
                     record, "assistant", turn["content"], reasoning=turn.get("reasoning", ""),
-                    stats=turn.get("stats"),
+                    stats=turn.get("stats"), prompt_profile=turn.get("prompt_profile", ""),
                 )
             record["provider"] = turn["provider"]
             record["model"] = turn["model"]

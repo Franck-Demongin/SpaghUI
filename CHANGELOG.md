@@ -17,7 +17,10 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   HTML brut littéral, images en lien, pas de script/iframe. Streaming live
   (`final=false`) avec flush final, historique re-rendu à la demande,
   Copier/Utiliser conservent le Markdown brut. Tests Node du parseur + checks
-  UI ; parseur cœur `node-notes.js` non modifié.
+  UI ; parseur cœur `node-notes.js` non modifié. Les réponses JSON brutes
+  (`ideogram46_json`, `fibo2_vgl` ou contenu `{`/`[` hors fence) sont rendues
+  en bloc `pre/code.language-json` sans parsing inline ; `prompt_profile` est
+  stocké dans les messages assistant.
 
 - **`nexAgent` — ateliers Prompt/Code et outillage fichiers (PRD-017)** : le
   nœud unique `nex_agent` devient une porte d'entrée à onglets complets
