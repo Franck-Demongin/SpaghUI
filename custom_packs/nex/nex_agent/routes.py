@@ -1,15 +1,22 @@
-"""HTTP routes for the nexAgent node (pack-local, served by SpaghUI)."""
+"""HTTP routes for the nexAgent node (pack-local, served by SpaghUI).
+
+Legacy Prompt routes remain under ``/api/nex_agent/...`` for backward
+compatibility.  Scoped routes under ``/api/nex_agent/<atelier>/...`` isolate
+session and turn state per atelier.
+"""
 from __future__ import annotations
 
 from node_extensions import Routes, web
 
 from . import prompts
+from .ateliers import get_atelier
 from .providers import ProviderConfigError, ProviderUnavailableError
 from .runtime import AgentRuntime, default_runtime
 
 ROUTES = Routes()
 
 _ERRORS = (ValueError, OSError, RuntimeError, ProviderConfigError, ProviderUnavailableError)
+_ATELIER_IDS = ("prompt", "code")
 
 
 def get_runtime() -> AgentRuntime:
@@ -30,6 +37,10 @@ async def _body(request) -> dict:
     return data
 
 
+def _request_atelier(value: object = None) -> str:
+    return get_atelier(value).id
+
+
 @ROUTES.get("/api/nex_agent/providers")
 async def agent_providers(request):
     try:
@@ -41,7 +52,8 @@ async def agent_providers(request):
 @ROUTES.get("/api/nex_agent/sessions")
 async def agent_sessions(request):
     try:
-        return web.json_response({"sessions": get_runtime().list_sessions()})
+        atelier = _request_atelier(request.query.get("atelier"))
+        return web.json_response({"sessions": get_runtime().list_sessions(atelier)})
     except _ERRORS as exc:
         return _error(str(exc))
 
@@ -50,7 +62,8 @@ async def agent_sessions(request):
 async def agent_session(request):
     session_id = request.query.get("id", "")
     try:
-        return web.json_response(get_runtime().get_session(session_id))
+        atelier = _request_atelier(request.query.get("atelier"))
+        return web.json_response(get_runtime().get_session(session_id, atelier))
     except _ERRORS as exc:
         return _error(str(exc), 404)
 
@@ -64,6 +77,7 @@ async def agent_session_new(request):
             model=str(data.get("model") or ""),
             thinking=str(data.get("thinking") or ""),
             prompt_profile=str(data.get("prompt_profile") or "text"),
+            atelier=_request_atelier(data.get("atelier")),
         )
         return web.json_response(record)
     except _ERRORS as exc:
@@ -74,7 +88,8 @@ async def agent_session_new(request):
 async def agent_session_reset(request):
     try:
         data = await _body(request)
-        return web.json_response(get_runtime().reset_session(str(data.get("session_id") or "")))
+        atelier = _request_atelier(data.get("atelier"))
+        return web.json_response(get_runtime().reset_session(str(data.get("session_id") or ""), atelier))
     except _ERRORS as exc:
         return _error(str(exc))
 
@@ -83,7 +98,8 @@ async def agent_session_reset(request):
 async def agent_session_delete(request):
     try:
         data = await _body(request)
-        deleted = get_runtime().delete_session(str(data.get("session_id") or ""))
+        atelier = _request_atelier(data.get("atelier"))
+        deleted = get_runtime().delete_session(str(data.get("session_id") or ""), atelier)
         return web.json_response({"deleted": deleted})
     except _ERRORS as exc:
         return _error(str(exc))
@@ -96,6 +112,7 @@ async def agent_chat(request):
         result = get_runtime().start_turn(
             data.get("session_id") or None,
             data.get("message"),
+            atelier=_request_atelier(data.get("atelier")),
             provider=data.get("provider") or None,
             model=data.get("model") or None,
             thinking=data.get("thinking"),
@@ -113,7 +130,8 @@ async def agent_chat(request):
 async def agent_poll(request):
     turn_id = request.query.get("turn_id", "")
     try:
-        return web.json_response(get_runtime().turn_state(turn_id))
+        atelier = _request_atelier(request.query.get("atelier"))
+        return web.json_response(get_runtime().turn_state(turn_id, atelier))
     except _ERRORS as exc:
         return _error(str(exc), 404)
 
@@ -125,6 +143,7 @@ async def agent_stop(request):
         result = get_runtime().stop_turn(
             turn_id=data.get("turn_id") or None,
             session_id=data.get("session_id") or None,
+            atelier=_request_atelier(data.get("atelier")),
         )
         return web.json_response(result)
     except _ERRORS as exc:
@@ -203,3 +222,101 @@ async def agent_validate(request):
 async def agent_finalize(request):
     """Finalize an explicit assistant response (T04 per-message Valider/Utiliser)."""
     return await _finalize_request(request)
+
+
+def _register_atelier_routes(atelier_id: str) -> None:
+    """Register scoped session/turn routes for one atelier."""
+
+    base = f"/api/nex_agent/{atelier_id}"
+
+    @ROUTES.get(f"{base}/sessions")
+    async def scoped_sessions(request, _atelier=atelier_id):
+        try:
+            return web.json_response({"sessions": get_runtime().list_sessions(_atelier)})
+        except _ERRORS as exc:
+            return _error(str(exc))
+
+    @ROUTES.get(f"{base}/session")
+    async def scoped_session(request, _atelier=atelier_id):
+        session_id = request.query.get("id", "")
+        try:
+            return web.json_response(get_runtime().get_session(session_id, _atelier))
+        except _ERRORS as exc:
+            return _error(str(exc), 404)
+
+    @ROUTES.post(f"{base}/session/new")
+    async def scoped_session_new(request, _atelier=atelier_id):
+        try:
+            data = await _body(request)
+            record = get_runtime().new_session(
+                provider=str(data.get("provider") or ""),
+                model=str(data.get("model") or ""),
+                thinking=str(data.get("thinking") or ""),
+                prompt_profile=str(data.get("prompt_profile") or "text"),
+                atelier=_atelier,
+            )
+            return web.json_response(record)
+        except _ERRORS as exc:
+            return _error(str(exc))
+
+    @ROUTES.post(f"{base}/session/reset")
+    async def scoped_session_reset(request, _atelier=atelier_id):
+        try:
+            data = await _body(request)
+            return web.json_response(get_runtime().reset_session(str(data.get("session_id") or ""), _atelier))
+        except _ERRORS as exc:
+            return _error(str(exc))
+
+    @ROUTES.post(f"{base}/session/delete")
+    async def scoped_session_delete(request, _atelier=atelier_id):
+        try:
+            data = await _body(request)
+            deleted = get_runtime().delete_session(str(data.get("session_id") or ""), _atelier)
+            return web.json_response({"deleted": deleted})
+        except _ERRORS as exc:
+            return _error(str(exc))
+
+    @ROUTES.post(f"{base}/chat")
+    async def scoped_chat(request, _atelier=atelier_id):
+        try:
+            data = await _body(request)
+            result = get_runtime().start_turn(
+                data.get("session_id") or None,
+                data.get("message"),
+                atelier=_atelier,
+                provider=data.get("provider") or None,
+                model=data.get("model") or None,
+                thinking=data.get("thinking"),
+                prompt_profile=data.get("prompt_profile") or None,
+                source_prompt=data.get("source_prompt") if isinstance(data.get("source_prompt"), str) else "",
+                instructions=data.get("instructions") if isinstance(data.get("instructions"), str) else "",
+                attachments=data.get("attachments"),
+            )
+            return web.json_response(result)
+        except _ERRORS as exc:
+            return _error(str(exc))
+
+    @ROUTES.get(f"{base}/poll")
+    async def scoped_poll(request, _atelier=atelier_id):
+        turn_id = request.query.get("turn_id", "")
+        try:
+            return web.json_response(get_runtime().turn_state(turn_id, _atelier))
+        except _ERRORS as exc:
+            return _error(str(exc), 404)
+
+    @ROUTES.post(f"{base}/stop")
+    async def scoped_stop(request, _atelier=atelier_id):
+        try:
+            data = await _body(request)
+            result = get_runtime().stop_turn(
+                turn_id=data.get("turn_id") or None,
+                session_id=data.get("session_id") or None,
+                atelier=_atelier,
+            )
+            return web.json_response(result)
+        except _ERRORS as exc:
+            return _error(str(exc))
+
+
+for _atelier_id in _ATELIER_IDS:
+    _register_atelier_routes(_atelier_id)

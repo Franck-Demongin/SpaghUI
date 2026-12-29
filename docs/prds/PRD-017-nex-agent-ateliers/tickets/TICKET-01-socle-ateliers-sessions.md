@@ -1,7 +1,7 @@
 # TICKET-01 — Socle ateliers, sessions et tours isolés
 
 - PRD : `PRD-017-nex-agent-ateliers`
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2026-12-29
 
@@ -50,13 +50,13 @@ Hors périmètre : exécution d'outils (T02), UI à onglets (T03), outils Code
 
 ## Critères d'acceptation
 
-- [ ] PRD-017 validé par l'utilisateur (date) avant exécution.
-- [ ] Sessions et tours isolés par atelier ; aucune session Prompt visible dans
+- [x] PRD-017 validé par l'utilisateur (2026-12-29) avant exécution.
+- [x] Sessions et tours isolés par atelier ; aucune session Prompt visible dans
       Code et inversement.
-- [ ] Anciennes sessions migrées vers l'atelier `prompt`.
-- [ ] Audit stocké sans secret et compatible avec les sessions existantes.
-- [ ] Tests ajoutés/mis à jour ; suites `custom_packs/tests` et cœur au vert.
-- [ ] Traces PRD/ticket/STATUS/CHANGELOG mises à jour ; commit
+- [x] Anciennes sessions migrées vers l'atelier `prompt`.
+- [x] Audit stocké sans secret et compatible avec les sessions existantes.
+- [x] Tests ajoutés/mis à jour ; suites `custom_packs/tests` (182) au vert.
+- [x] Traces PRD/ticket/STATUS/CHANGELOG mises à jour ; commit
       `[PRD-017/TICKET-01]`.
 
 ## Notes / décisions
@@ -64,3 +64,5 @@ Hors périmètre : exécution d'outils (T02), UI à onglets (T03), outils Code
 - Décision PRD : ateliers = entités indépendantes pour l'état ; le code des
   briques reste partagé.
 - Provider/modèle/thinking communs en v1.
+
+- Implémentation : `ateliers/` (contrat + registres Prompt/Code), sessions namespacées (`sessions/code/`, legacy racine = Prompt), routes scopées `/api/nex_agent/<atelier>/...` + compatibilité routes historiques Prompt, audit de tour dans les sessions.

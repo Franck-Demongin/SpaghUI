@@ -24,6 +24,7 @@ from .providers import (
 from .providers import resources as provider_resources
 from .images import MAX_IMAGES_PER_MESSAGE, normalize_asset, validate_asset_id
 from .sessions import SessionStore, agent_root
+from .ateliers import get_atelier, list_ateliers_payload, normalize_atelier
 
 MAX_MESSAGE_CHARS = 32768
 MAX_INPUT_CHARS = 65536
@@ -98,8 +99,10 @@ class AgentRuntime:
         env: Mapping[str, str] | None = None,
         factory_kwargs: Mapping[str, Any] | None = None,
         turn_runner: Callable[..., None] | None = None,
+        project_root: Path | None = None,
     ) -> None:
         self.store = store or SessionStore()
+        self.project_root = Path(project_root) if project_root is not None else agent_root().parents[1]
         self._settings_path_fn = settings_path_fn or default_settings_path
         self._env = env
         self._factory_kwargs = dict(factory_kwargs or {})
@@ -193,6 +196,7 @@ class AgentRuntime:
             "default_provider": catalog.default,
             "providers": items,
             "prompt_profiles": [],
+            "ateliers": list_ateliers_payload(),
         }
         try:
             from .prompts import profiles_payload
@@ -203,27 +207,39 @@ class AgentRuntime:
 
     # --- sessions ---
 
-    def list_sessions(self) -> list[dict[str, Any]]:
-        return self.store.list()
+    def list_sessions(self, atelier: str | None = None) -> list[dict[str, Any]]:
+        if atelier is not None:
+            atelier = normalize_atelier(atelier)
+        return self.store.list(atelier)
 
     def new_session(self, *, provider: str = "", model: str = "",
-                    thinking: str = "", prompt_profile: str = "text") -> dict[str, Any]:
+                    thinking: str = "", prompt_profile: str = "text",
+                    atelier: str = "prompt") -> dict[str, Any]:
+        atelier = normalize_atelier(atelier)
         return self.store.new_session(
-            provider=provider, model=model, thinking=thinking, prompt_profile=prompt_profile
+            provider=provider, model=model, thinking=thinking,
+            prompt_profile=prompt_profile, atelier=atelier,
         )
 
-    def get_session(self, session_id: str) -> dict[str, Any]:
-        return self.store.require(session_id)
+    def get_session(self, session_id: str, atelier: str | None = None) -> dict[str, Any]:
+        if atelier is not None:
+            atelier = normalize_atelier(atelier)
+        record = self.store.require(session_id, atelier)
+        if atelier is not None and record.get("atelier", "prompt") != atelier:
+            raise ValueError("Session belongs to another atelier.")
+        return record
 
-    def reset_session(self, session_id: str) -> dict[str, Any]:
-        return self.store.reset(session_id)
+    def reset_session(self, session_id: str, atelier: str | None = None) -> dict[str, Any]:
+        if atelier is not None:
+            atelier = normalize_atelier(atelier)
+        return self.store.reset(session_id, atelier)
 
-    def delete_session(self, session_id: str) -> bool:
+    def delete_session(self, session_id: str, atelier: str | None = None) -> bool:
         with self._lock:
             for turn in self._turns.values():
                 if turn.get("session_id") == session_id and turn.get("status") == "running":
                     raise ValueError("Cannot delete a session with a running turn.")
-        return self.store.delete(session_id)
+        return self.store.delete(session_id, atelier)
 
     # --- turns ---
 
@@ -232,6 +248,7 @@ class AgentRuntime:
         session_id: str | None,
         message: str,
         *,
+        atelier: str = "prompt",
         provider: str | None = None,
         model: str | None = None,
         thinking: str | None = None,
@@ -240,6 +257,8 @@ class AgentRuntime:
         instructions: str = "",
         attachments: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
+        atelier_id = normalize_atelier(atelier)
+        atelier_spec = get_atelier(atelier_id)
         if not isinstance(message, str) or not message.strip():
             raise ValueError("Message is required.")
         if len(message) > MAX_MESSAGE_CHARS:
@@ -248,7 +267,9 @@ class AgentRuntime:
         instructions = bounded_input(instructions, "instructions")
         attachment_specs = validate_attachments(attachments)
         factory = self.factory()
-        record = self.store.require(session_id) if session_id else None
+        record = self.store.require(session_id, atelier_id) if session_id else None
+        if record is not None and record.get("atelier", "prompt") != atelier_id:
+            raise ValueError("Session belongs to another atelier.")
         chosen_provider = provider if provider is not None and str(provider).strip() else ((record or {}).get("provider") or None)
         chosen_model = model if model is not None and str(model).strip() else ((record or {}).get("model") or None)
         provider_id, model_id = factory.resolve(provider=chosen_provider, model=chosen_model)
@@ -276,6 +297,7 @@ class AgentRuntime:
             record = self.new_session(
                 provider=provider or "", model=model or "",
                 thinking=thinking or "", prompt_profile=prompt_profile or "text",
+                atelier=atelier_id,
             )
         spec = factory.catalog.get(provider_id)
         is_local = resolve_local(spec, model_id)
@@ -284,14 +306,9 @@ class AgentRuntime:
                 self._touched_local.add((provider_id, model_id))
         chosen_thinking = thinking if thinking not in (None, "") else (record.get("thinking") or None)
         profile = prompt_profile or record.get("prompt_profile") or "text"
-        system_prompt = None
-        try:
-            from .prompts import compose_system_prompt
-            system_prompt = compose_system_prompt(
-                profile, instructions=instructions, source_prompt=source_prompt
-            )
-        except ImportError:
-            pass
+        system_prompt = atelier_spec.system_prompt(
+            profile=profile, instructions=instructions, source_prompt=source_prompt
+        )
         chat = factory.build_session(
             record["id"], provider=provider_id, model=model_id,
             thinking=chosen_thinking, system_prompt=system_prompt,
@@ -314,11 +331,14 @@ class AgentRuntime:
         turn = {
             "turn_id": turn_id,
             "session_id": record["id"],
+            "atelier": atelier_id,
             "status": "running",
             "phase": "loading",
             "content": "",
             "reasoning": "",
             "tool_calls": [],
+            "tool_events": [],
+            "pending_approval": None,
             "error": None,
             "provider": provider_id,
             "model": model_id,
@@ -363,6 +383,7 @@ class AgentRuntime:
         return {
             "turn_id": turn_id,
             "session_id": record["id"],
+            "atelier": atelier_id,
             "status": turn["status"],
         }
 
@@ -431,28 +452,42 @@ class AgentRuntime:
             record["model"] = turn["model"]
             record["thinking"] = turn["thinking"]
             record["prompt_profile"] = turn["prompt_profile"]
+            record["atelier"] = turn.get("atelier", record.get("atelier", "prompt"))
+            self.store.append_audit(record, {
+                "kind": "turn", "atelier": record["atelier"],
+                "status": turn.get("status", ""), "turns": len(turn.get("tool_events", [])),
+            })
             self.store.save(record)
         except Exception as exc:  # persistence must not crash the worker
             turn["error"] = f"Session save failed: {exc}"
             turn["status"] = "error"
 
-    def turn_state(self, turn_id: str) -> dict[str, Any]:
+    def turn_state(self, turn_id: str, atelier: str | None = None) -> dict[str, Any]:
         with self._lock:
             turn = self._turns.get(turn_id)
             if turn is None:
                 raise ValueError("Turn not found.")
+            if atelier is not None and turn.get("atelier", "prompt") != normalize_atelier(atelier):
+                raise ValueError("Turn belongs to another atelier.")
             return dict(turn)
 
-    def stop_turn(self, *, turn_id: str | None = None, session_id: str | None = None) -> dict[str, Any]:
+    def stop_turn(self, *, turn_id: str | None = None, session_id: str | None = None,
+                  atelier: str | None = None) -> dict[str, Any]:
+        atelier_id = normalize_atelier(atelier) if atelier is not None else None
         with self._lock:
             targets = []
             if turn_id:
                 if turn_id not in self._turns:
                     raise ValueError("Turn not found.")
+                turn = self._turns[turn_id]
+                if atelier_id is not None and turn.get("atelier", "prompt") != atelier_id:
+                    raise ValueError("Turn belongs to another atelier.")
                 targets.append(turn_id)
             elif session_id:
                 for tid, turn in self._turns.items():
-                    if turn.get("session_id") == session_id and turn.get("status") == "running":
+                    if (turn.get("session_id") == session_id
+                            and turn.get("status") in {"running", "awaiting_confirmation"}
+                            and (atelier_id is None or turn.get("atelier", "prompt") == atelier_id)):
                         targets.append(tid)
                 if not targets:
                     raise ValueError("No running turn for this session.")
@@ -463,8 +498,9 @@ class AgentRuntime:
                 if event is not None:
                     event.set()
                 turn = self._turns.get(tid)
-                if turn is not None and turn.get("status") == "running":
+                if turn is not None and turn.get("status") in {"running", "awaiting_confirmation"}:
                     turn["status"] = "stopping"
+                    turn["updated_at"] = time.time()
             return dict(self._turns[targets[0]])
 
     def _prune_turns(self) -> None:
