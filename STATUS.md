@@ -46,15 +46,14 @@
 
 ## Prochaine action
 
-1. **PRD-019 — `nexAgent` : affichage compact du Thinking et des tool calls** :
-   PRD validé le 2026-12-29 (`docs/prds/PRD-019-nex-agent-chat-compact/`) ;
-   T01→T03 livrés en mode autonome (`d591ae2`, `aff7c40`, + T03), gates vertes,
-   runtime recopié — **validation IRL utilisateur en attente** (redémarrer
-   SpaghUI : Thinking en accordéon Prompt/Code, ligne `tool_call` éphémère +
-   erreur, plus de cartes/réponses d'outils, HITL intact) avant clôture.
 1. **PRD-020 — `nexAgent` : auto-scroll intelligent et badge dernier message** :
    PRD validé le 2026-12-29 (`docs/prds/PRD-020-nex-agent-autoscroll/`, 2
-   tickets à affiner/soumettre) — prochain chantier après validation PRD-019.
+   tickets à affiner et soumettre à validation) — prochain chantier.
+1. **Aucun ticket actif** — PRD-019 `nexAgent` : affichage compact du Thinking
+   et des tool calls **terminé et validé IRL le 2026-12-29**
+   (`d591ae2`, `aff7c40`, `6eeafc4`, polish `aaf84b9` : Thinking en accordéon
+   Prompt/Code, ligne `tool_call` éphémère + erreur, plus de cartes/réponses
+   d'outils, HITL intact, cartes réponse largeur fixe et padding Thinking).
 1. **PRD-018 — `nexAgent` : rendu Markdown incrémental des réponses** : PRD
    validé le 2026-12-29 ; T01→T03 livrés, gates vertes, runtime recopié
    (`docs/prds/PRD-018-nex-agent-markdown/`) — **validation IRL utilisateur en
@@ -117,7 +116,7 @@
 | PRD-016 | Favicon SVG de l'éditeur (monogramme SU) | terminé (validé visuellement 2026-12-29) | `docs/prds/PRD-016-favicon-svg/` |
 | PRD-017 | `nexAgent` : socle d'ateliers et outillage (v1) | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-017-nex-agent-ateliers/` |
 | PRD-018 | `nexAgent` : rendu Markdown incrémental des réponses | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-018-nex-agent-markdown/` |
-| PRD-019 | `nexAgent` : affichage compact du Thinking et des tool calls | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-019-nex-agent-chat-compact/` |
+| PRD-019 | `nexAgent` : affichage compact du Thinking et des tool calls | terminé (validé IRL 2026-12-29) | `docs/prds/PRD-019-nex-agent-chat-compact/` |
 | PRD-020 | `nexAgent` : auto-scroll intelligent et badge dernier message | validé — tickets à affiner | `docs/prds/PRD-020-nex-agent-autoscroll/` |
 
 ## Comment reprendre

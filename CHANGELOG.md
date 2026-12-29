@@ -5,21 +5,12 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ## [Unreleased]
 
-### Added
-
-- **`nexAgent` — affichage compact du Thinking et des appels d'outils
-  (PRD-019)** : les CoT de Prompt et Code deviennent des accordéons repliés
-  par défaut sur une ligne (`web/shared/thinking.js`, `nxa-cot`, corps texte
-  brut borné 168 px + scroll, état ouvert/fermé conservé pendant le stream) et
-  les réponses/cartes d'outils ne sont plus rendues dans le fil Code (données
-  conservées dans `tool_events`/sessions/audit). Pendant un tour Code, une
-  seule ligne éphémère `tool_call: <nom>` (`.nxa-tool-flash`) remplace l'appel
-  suivant avec un fade rapide et disparaît en fin de tour ; un indicateur
-  minimal `— erreur` / `— refusé` reste visible sans réafficher les réponses.
-  La carte d'approbation HITL et la bottom bar restent inchangées. Tests Node
-  `thinking` + `test_nex_agent_tool_flash.py`.
-
 ### Fixed
+
+- **`nexAgent` — cartes réponse et confort du Thinking (PRD-019)** : les cartes
+  réponse assistant ont désormais une largeur fixe (86 %,
+  `box-sizing:border-box`) au lieu de varier avec le contenu ; le conteneur
+  `Thinking` gagne du padding (conteneur 3 px, summary 5×9 px, corps 8×10 px).
 
 - **`nexAgent` — mode d'emploi des standards de code SpaghUI** : guide
   `read_guide("standards")` (réutilisation des helpers/constantes du core,
@@ -42,6 +33,18 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   impose une réponse finale avec appel suivant sans outils.
 
 ### Added
+
+- **`nexAgent` — affichage compact du Thinking et des appels d'outils
+  (PRD-019)** : les CoT de Prompt et Code deviennent des accordéons repliés
+  par défaut sur une ligne (`web/shared/thinking.js`, `nxa-cot`, corps texte
+  brut borné 168 px + scroll, état ouvert/fermé conservé pendant le stream) et
+  les réponses/cartes d'outils ne sont plus rendues dans le fil Code (données
+  conservées dans `tool_events`/sessions/audit). Pendant un tour Code, une
+  seule ligne éphémère `tool_call: <nom>` (`.nxa-tool-flash`) remplace l'appel
+  suivant avec un fade rapide et disparaît en fin de tour ; un indicateur
+  minimal `— erreur` / `— refusé` reste visible sans réafficher les réponses.
+  La carte d'approbation HITL et la bottom bar restent inchangées. Tests Node
+  `thinking` + `test_nex_agent_tool_flash.py`.
 
 - **`nexAgent` — rendu Markdown incrémental des réponses (PRD-018)** : module
   pack-local vanilla `web/shared/markdown.js` (sans dépendance/lib externe,

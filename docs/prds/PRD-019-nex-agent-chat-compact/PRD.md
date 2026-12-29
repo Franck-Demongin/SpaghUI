@@ -2,7 +2,7 @@
 
 - Référence : PRD-019
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — implémentation livrée, validation IRL en attente
+- État : terminé (validé IRL 2026-12-29)
 - Date d'ouverture : 2026-12-29
 - Validé par l'utilisateur le : 2026-12-29
 - Branche : aucune PR — implémentation locale directe sur `main`
@@ -117,25 +117,30 @@ présentation dans la modale `nexAgent` (Prompt + Code).
 |---|---|---|---|
 | T01 | [CoT en accordéon partagé Prompt/Code](tickets/TICKET-01-cot-accordion.md) | — | terminé |
 | T02 | [Tool calls éphémères et suppression des cartes/réponses](tickets/TICKET-02-tool-call-ephemere.md) | T01 | terminé |
-| T03 | [Docs, tests, runtime et IRL](tickets/TICKET-03-docs-tests-irl.md) | T02 | à faire |
+| T03 | [Docs, tests, runtime et IRL](tickets/TICKET-03-docs-tests-irl.md) | T02 | terminé |
 
 ### Vérification finale du PRD
 
 - [x] PRD validé par l'utilisateur avant exécution (date : 2026-12-29).
 - [x] Tous les tickets validés (gate au vert, commit référencé).
-- [ ] CoT repliés lisibles au clic, un seul tool call éphémère animé, aucune
-      réponse/carte d'outil dans le fil, approbation HITL intacte (à confirmer
-      visuellement après redémarrage SpaghUI).
+- [x] CoT repliés lisibles au clic, un seul tool call éphémère animé, aucune
+      réponse/carte d'outil dans le fil, approbation HITL intacte (validé IRL
+      par l'utilisateur le 2026-12-29).
 - [x] Documentation mise à jour ; gates vertes (`custom_packs/tests` 211/211,
       `spaghui_app/tests` 179/179, `node --check`, `check_install.py` CUDA OK) ;
       runtime recopié.
-- [ ] Validation IRL utilisateur avant clôture.
+- [x] Validation IRL utilisateur avant clôture (2026-12-29).
 
 ## 7. Validation et clôture
 
 - Implémentation livrée en mode autonome le 2026-12-29 : commits
-  `d591ae2` (T01), `aff7c40` (T02), puis T03 docs/runtime.
-- Gates automatiques vertes ; recette visuelle IRL restant à confirmer par
-  l'utilisateur après redémarrage de SpaghUI (accords Thinking Prompt/Code,
-  ligne `tool_call` éphémère et erreur, absence de cartes/réponses d'outils,
-  HITL intact). Clôture formelle après ce retour.
+  `d591ae2` (T01), `aff7c40` (T02), `6eeafc4` (T03 docs/runtime).
+- **Validé IRL par l'utilisateur le 2026-12-29** : Thinking en accordéon
+  Prompt/Code, ligne `tool_call` éphémère + indicateur d'erreur, absence de
+  cartes/réponses d'outils, HITL intact.
+- Correction de polish associée (`aaf84b9`, 2026-12-29) : largeur fixe des
+  cartes réponse assistant (86 %, `box-sizing:border-box`) et padding plus
+  confortable du conteneur Thinking (`.nxa-cot` 3 px, summary 5×9, corps 8×10).
+- Gates : `custom_packs/tests` 211/211 OK, `spaghui_app/tests` 179/179 OK,
+  `node --check` OK, `check_install.py` CUDA OK ; runtime recopié.
+- PRD clos.

@@ -34,7 +34,7 @@ Thinking/tool calls.
 
 - [x] PRD-019 et ce ticket validés par l'utilisateur (2026-12-29).
 - [x] Documentation à jour ; gates au vert ; runtime recopié.
-- [ ] Recette IRL visuelle confirmée par l'utilisateur après redémarrage
+- [x] Recette IRL visuelle confirmée par l'utilisateur le 2026-12-29
       (Prompt/Code : Thinking replié/déplié, état conservé, ligne
       `tool_call` éphémère/fade/erreur, absence de cartes et réponses d'outils,
       HITL intact, rechargement session).
@@ -49,4 +49,6 @@ Thinking/tool calls.
   tesseract absent non bloquant).
 - Runtime recopié dans `data/custom_nodes/nex/` (`__pycache__` purgé).
 - Audit Playwright headless non exécuté dans ce run ; validation visuelle IRL
-  laissée à l'utilisateur (serveur à redémarrer pour charger le runtime).
+  confirmée par l'utilisateur le 2026-12-29.
+- Polish post-validation : cartes réponse assistant à largeur fixe (86 %) et
+  padding Thinking augmenté (commit `aaf84b9`).
