@@ -486,6 +486,118 @@ class ToolLoopTests(unittest.TestCase):
             session = rt.get_session(started["session_id"], "code")
             assistant = [m for m in session["messages"] if m["role"] == "assistant"][-1]
             self.assertEqual(assistant["content"], state["content"])
+            self.assertEqual(assistant["segments"], state["segments"])
+            self.assertEqual(assistant["segments"], [
+                {"type": "content", "text": "I will inspect the notes."},
+                {"type": "content", "text": "Here is the final answer."},
+            ])
+
+    def test_segments_preserve_reasoning_and_content_order_across_steps(self):
+        class SegmentFactory(ScriptedFactory):
+            def __init__(self, catalog):
+                super().__init__(catalog)
+                self.calls = 0
+
+            def stream_fn(self, provider_id):
+                def run(chat_session, message, images=None):
+                    self.calls += 1
+                    if self.calls == 1:
+                        call = _tool_call("read_text_file", {"path": "notes.txt"})
+                        yield StreamEvent("reasoning", "think A")
+                        yield StreamEvent("content", "partial A")
+                        yield StreamEvent("tool_call", call["function"]["arguments"], name="read_text_file")
+                        chat_session.last_tool_calls = [call]
+                    else:
+                        chat_session.last_tool_calls = []
+                        yield StreamEvent("reasoning", "think B")
+                        yield StreamEvent("reasoning", " more B")
+                        yield StreamEvent("content", "final B")
+                return run
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "notes.txt").write_text("hello\n", encoding="utf-8")
+            rt = _runtime(root, SegmentFactory(_catalog(root)))
+            started = rt.start_turn(None, "inspect", provider="ollama", atelier="code")
+            state = _wait(rt, started["turn_id"])
+            self.assertEqual(state["status"], "completed")
+            expected = [
+                {"type": "reasoning", "text": "think A"},
+                {"type": "content", "text": "partial A"},
+                {"type": "reasoning", "text": "think B more B"},
+                {"type": "content", "text": "final B"},
+            ]
+            self.assertEqual(state["segments"], expected)
+            self.assertEqual(state["reasoning"], "think A\n\nthink B more B")
+            self.assertEqual(state["content"], "partial A\n\nfinal B")
+            session = rt.get_session(started["session_id"], "code")
+            assistant = [m for m in session["messages"] if m["role"] == "assistant"][-1]
+            self.assertEqual(assistant["segments"], expected)
+            self.assertEqual(assistant["reasoning"], state["reasoning"])
+            self.assertEqual(assistant["content"], state["content"])
+            self.assertFalse(any(seg["type"] == "tool" for seg in assistant["segments"]))
+
+    def test_segments_force_tool_boundary_between_consecutive_reasoning(self):
+        class ReasoningOnlyFactory(ScriptedFactory):
+            def __init__(self, catalog):
+                super().__init__(catalog)
+                self.calls = 0
+
+            def stream_fn(self, provider_id):
+                def run(chat_session, message, images=None):
+                    self.calls += 1
+                    if self.calls == 1:
+                        call = _tool_call("read_text_file", {"path": "notes.txt"})
+                        yield StreamEvent("reasoning", "before tool")
+                        yield StreamEvent("tool_call", call["function"]["arguments"], name="read_text_file")
+                        chat_session.last_tool_calls = [call]
+                    else:
+                        chat_session.last_tool_calls = []
+                        yield StreamEvent("reasoning", "after tool")
+                        yield StreamEvent("reasoning", " again")
+                return run
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "notes.txt").write_text("hello\n", encoding="utf-8")
+            rt = _runtime(root, ReasoningOnlyFactory(_catalog(root)))
+            started = rt.start_turn(None, "inspect", provider="ollama", atelier="code")
+            state = _wait(rt, started["turn_id"])
+            self.assertEqual(state["status"], "completed")
+            self.assertEqual(state["segments"], [
+                {"type": "reasoning", "text": "before tool"},
+                {"type": "reasoning", "text": "after tool again"},
+            ])
+            self.assertEqual(state["reasoning"], "before tool\n\nafter tool again")
+            session = rt.get_session(started["session_id"], "code")
+            assistant = [m for m in session["messages"] if m["role"] == "assistant"][-1]
+            self.assertEqual(assistant["segments"], state["segments"])
+
+    def test_session_store_persists_segments_and_keeps_legacy_sessions(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = SessionStore(Path(folder))
+            record = store.new_session(provider="ollama", model="m", atelier="code")
+            store.append_message(
+                record, "assistant", "final", reasoning="think",
+                segments=[
+                    {"type": "reasoning", "text": "think"},
+                    {"type": "tool", "text": "ignored"},
+                    {"type": "content", "text": ""},
+                    {"type": "content", "text": "final"},
+                ],
+            )
+            saved = store.save(record)
+            self.assertEqual(saved["messages"][0]["segments"], [
+                {"type": "reasoning", "text": "think"},
+                {"type": "content", "text": "final"},
+            ])
+            # Legacy sessions without segments remain valid as-is.
+            legacy = store.new_session(provider="ollama", model="m", atelier="prompt")
+            legacy["messages"] = [{"role": "assistant", "content": "old", "reasoning": "old think"}]
+            store.save(legacy)
+            loaded = store.require(legacy["id"], "prompt")
+            self.assertNotIn("segments", loaded["messages"][0])
+            self.assertEqual(loaded["messages"][0]["content"], "old")
 
     def test_code_route_approval_flow_is_scoped(self):
         with tempfile.TemporaryDirectory() as folder:

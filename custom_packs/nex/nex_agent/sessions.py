@@ -281,10 +281,21 @@ class SessionStore:
                        attachments: list[dict[str, Any]] | None = None,
                        tool_name: str = "", tool_call_id: str = "",
                        arguments: Any = None, status: str = "",
-                       prompt_profile: str = "") -> None:
+                       prompt_profile: str = "",
+                       segments: list[dict[str, Any]] | None = None) -> None:
         entry: dict[str, Any] = {"role": role, "content": str(content or "")}
         if reasoning:
             entry["reasoning"] = str(reasoning)
+        if segments:
+            clean = [
+                {"type": str(item.get("type")), "text": str(item.get("text") or "")}
+                for item in segments
+                if isinstance(item, dict)
+                and item.get("type") in {"reasoning", "content"}
+                and str(item.get("text") or "")
+            ]
+            if clean:
+                entry["segments"] = clean
         if stats is not None:
             entry["stats"] = stats
         if attachments:

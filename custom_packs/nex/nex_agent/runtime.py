@@ -604,6 +604,7 @@ class AgentRuntime:
             "phase": "loading",
             "content": "",
             "reasoning": "",
+            "segments": [],
             "tool_calls": [],
             "tool_events": [],
             "current_tool": "",
@@ -854,11 +855,28 @@ class AgentRuntime:
         })
         return self._tool_message_result(result), False
 
+    @staticmethod
+    def _append_segment(turn: dict[str, Any], kind: str, text: str, *,
+                        force_new: bool = False) -> None:
+        """Append a display segment, merging consecutive chunks of one step."""
+        if not text:
+            return
+        segments = turn.setdefault("segments", [])
+        if not isinstance(segments, list):
+            segments = []
+            turn["segments"] = segments
+        last = segments[-1] if segments else None
+        if force_new or not last or last.get("type") != kind:
+            segments.append({"type": kind, "text": str(text)})
+        else:
+            last["text"] = str(last.get("text", "")) + str(text)
+
     def _consume_stream(self, turn: dict[str, Any], stream: Any,
                         cancel: threading.Event, *, separate: bool = False) -> bool:
         stopped = False
         content_started = False
         reasoning_started = False
+        segment_step_started = False
         try:
             for event in stream:
                 if cancel.is_set():
@@ -875,6 +893,11 @@ class AgentRuntime:
                                 turn["reasoning"] += "\n\n"
                         reasoning_started = True
                         turn["reasoning"] += event.text
+                        self._append_segment(
+                            turn, "reasoning", event.text,
+                            force_new=separate and not segment_step_started,
+                        )
+                        segment_step_started = True
                     elif event.phase == "content":
                         turn["phase"] = "generating"
                         if separate and not content_started and turn["content"]:
@@ -882,6 +905,11 @@ class AgentRuntime:
                                 turn["content"] += "\n\n"
                         content_started = True
                         turn["content"] += event.text
+                        self._append_segment(
+                            turn, "content", event.text,
+                            force_new=separate and not segment_step_started,
+                        )
+                        segment_step_started = True
                     elif event.phase == "tool_call":
                         turn["phase"] = "generating"
                         turn["tool_calls"].append({"name": event.name or "", "arguments": event.text})
@@ -1003,6 +1031,7 @@ class AgentRuntime:
                 self.store.append_message(
                     record, "assistant", turn["content"], reasoning=turn.get("reasoning", ""),
                     stats=turn.get("stats"), prompt_profile=turn.get("prompt_profile", ""),
+                    segments=turn.get("segments") or None,
                 )
             record["provider"] = turn["provider"]
             record["model"] = turn["model"]

@@ -1,12 +1,11 @@
 # TICKET-01 — Runtime et session : segments ordonnés
 
 - PRD : `PRD-021-nex-agent-segments`
-- Statut : à faire
+- Statut : terminé
 - Dépend de : —
 - Dernière maj : 2026-12-29
 
-> **Prérequis (C-003)** : ne pas exécuter ce ticket avant que le PRD-021 soit
-> passé à `validé` et que ce ticket soit validé par l'utilisateur.
+> **Prérequis (C-003)** : PRD-021 validé le 2026-12-29 ; ticket exécuté en mode autonome.
 
 ## Objectif
 
@@ -55,10 +54,22 @@ segment.
 
 ## Critères d'acceptation
 
-- [ ] PRD-021 et ce ticket validés par l'utilisateur (date).
-- [ ] Un tour multi-étapes produit `segments` ordonnés, avec frontière après
+- [x] PRD-021 et ce ticket validés par l'utilisateur (2026-12-29).
+- [x] Un tour multi-étapes produit `segments` ordonnés, avec frontière après
       outil, sans changer `content`/`reasoning` agrégés.
-- [ ] Le message assistant persisté porte `segments` ; anciennes sessions
+- [x] Le message assistant persisté porte `segments` ; anciennes sessions
       sans champ restent valides.
-- [ ] Tests runtime/session et gates au vert ; commit
+- [x] Tests runtime/session et gates au vert ; commit
       `[PRD-021/TICKET-01]`.
+
+## Notes / décisions
+
+- Implémentation : `turn["segments"]` initialisé dans `runtime.py`,
+  `_append_segment` fusionne les chunks d'une même étape et force une nouvelle
+  frontière au premier segment d'une étape suivant un outil (`separate=True`).
+  `_commit_turn` transmet `segments` ; `SessionStore.append_message` filtre et
+  persiste `segments` (types `reasoning`/`content` non vides).
+- `content`/`reasoning` agrégés inchangés (séparation `\n\n`).
+- Tests ajoutés dans `test_nex_agent_tools.py` : ordre reasoning/content,
+  frontière reasoning→outil→reasoning, persistance/legacy, suite
+  `custom_packs/tests` 214/214 OK.
