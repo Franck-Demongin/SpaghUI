@@ -46,11 +46,10 @@
 
 ## Prochaine action
 
-1. **Correctif ciblé `nexAgent` — ouverture des Thinking en live** : signalé
-   après validation PRD-020 (course entre `toggle` et reconstruction du live) ;
-   **corrigé** (mise à jour en place de la timeline live + état ouvert
-   synchrone au clic, `reconcileSegmentNodes`) — **validation IRL en attente**
-   après redémarrage.
+1. **Aucun ticket actif** — correctif `nexAgent` ouverture des Thinking en live
+   (course `toggle`/reconstruction) **validé IRL le 2026-12-29** : mise à jour
+   en place de la timeline live + état ouvert synchrone au clic
+   (`reconcileSegmentNodes`, commits `390d0bc`, `1afd698`).
 1. **Aucun ticket actif** — PRD-020 `nexAgent` : auto-scroll intelligent et
    badge dernier message **terminé et validé IRL le 2026-12-29** (`7432427`,
    `e023d73` : sticky 28 px, badge `↓ Rejoindre le dernier message`, états
