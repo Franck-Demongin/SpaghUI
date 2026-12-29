@@ -66,7 +66,11 @@ class HttpHandlerTests(unittest.TestCase):
     def test_editor_and_static_assets(self):
         headers, page = self.get("/", 200)
         self.assertIn(b'/app.js', page)
+        self.assertIn(b'<link rel="icon" type="image/svg+xml" href="/favicon.svg">', page)
         self.assertEqual(headers["Cache-Control"], "no-store")
+        headers, favicon = self.get("/favicon.svg", 200)
+        self.assertEqual(headers.get_content_type(), "image/svg+xml")
+        self.assertIn(b'<svg', favicon)
         headers, script = self.get("/app.js?v=test", 200)
         self.assertEqual(headers.get_content_type(), "text/javascript")
         self.assertTrue(script)
