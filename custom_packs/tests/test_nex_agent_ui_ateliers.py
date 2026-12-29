@@ -33,6 +33,7 @@ class AtelierTabsStaticTests(unittest.TestCase):
         self.assertIn("renderAssistantMarkdown(md, content, {", source)
         self.assertIn("historySignature", source)
         self.assertIn(".nxa-md", source)
+        self.assertIn("overflow-wrap:anywhere; word-break:break-word", source)
         self.assertIn("Copier la réponse brute du LLM", source)
 
     def test_code_atelier_has_own_sessions_turn_composer_and_approval(self):

@@ -109,7 +109,7 @@ function ensureStyle() {
     .nxa-badge.ok { border-color:#2c4c45; color:#7cc9ba; }
     .nxa-badge.off { opacity:.38; }
     .nxa-msgs { flex:1; overflow:auto; padding:12px; display:grid; gap:8px; align-content:start; }
-    .nxa-msg { max-width:86%; padding:8px 10px; border-radius:8px; white-space:pre-wrap;
+    .nxa-msg { max-width:86%; min-width:0; padding:8px 10px; border-radius:8px; white-space:pre-wrap;
       overflow-wrap:anywhere; font-size:13px; line-height:1.4; }
     .nxa-msg.user { justify-self:end; background:#22404a; border:1px solid #2f6170; }
     .nxa-msg.assistant { justify-self:start; background:#1b2634; border:1px solid #2e3e52; }
@@ -235,7 +235,7 @@ function ensureStyle() {
     .nxa-tool-msg { justify-self:stretch; max-width:100%; background:#111a24; border:1px dashed #3c4d63; }
     .nxa-tool-head { font-size:10px; color:#84efd5; margin-bottom:4px; }
     .nxa-tool-body { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; font-size:11px; color:#b9c7d6; }
-    .nxa-md { white-space:normal; overflow-wrap:anywhere; }
+    .nxa-md { white-space:normal; overflow-wrap:anywhere; min-width:0; max-width:100%; }
     .nxa-md > :first-child { margin-top:0; }
     .nxa-md > :last-child { margin-bottom:0; }
     .nxa-md p { margin:4px 0; }
@@ -251,12 +251,13 @@ function ensureStyle() {
     .nxa-md code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px;
       background:#111a24; border:1px solid #2a3a4c; border-radius:3px; padding:1px 4px; }
     .nxa-md pre { margin:6px 0; padding:8px; background:#0f1620; border:1px solid #2a3a4c;
-      border-radius:5px; overflow-x:auto; white-space:pre; }
+      border-radius:5px; max-width:100%; min-width:0; overflow-x:auto;
+      white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-word; }
     .nxa-md pre code { background:transparent; border:0; padding:0; font-size:11px; }
     .nxa-md blockquote { margin:4px 0; padding:2px 0 2px 9px; border-left:3px solid #3c4d63; color:#b9c7d6; }
     .nxa-md hr { border:0; border-top:1px solid #3a4a5f; margin:8px 0; }
     .nxa-md a { color:#84efd5; text-decoration:underline; }
-    .nxa-md .md-table-wrap { overflow-x:auto; margin:6px 0; }
+    .nxa-md .md-table-wrap { overflow-x:auto; margin:6px 0; max-width:100%; }
     .nxa-md table { border-collapse:collapse; font-size:11px; }
     .nxa-md th, .nxa-md td { border:1px solid #34465a; padding:3px 6px; text-align:left; vertical-align:top; }
     .nxa-md th { background:#111a24; }
