@@ -1277,7 +1277,6 @@ function createModal(state) {
         <label class="nxa-field">Provider <select class="nxa-provider"></select></label>
         <label class="nxa-field">Model <select class="nxa-model"></select></label>
         <label class="nxa-field">Thinking <select class="nxa-thinking"></select></label>
-        <label class="nxa-field">Prompt profile <select class="nxa-profile"></select></label>
       </div>
       <div class="nxa-tabs" role="tablist" aria-label="nexAgent ateliers">
         <button type="button" class="nxa-tab active" data-atelier="prompt" role="tab" aria-selected="true">Prompt</button>
@@ -1288,6 +1287,7 @@ function createModal(state) {
           <button type="button" class="nxa-btn nxa-new">New session</button>
           <select class="nxa-btn nxa-sessions" aria-label="Saved sessions"><option value="">Sessions…</option></select>
           <button type="button" class="nxa-btn nxa-delete-session" title="Delete current session">Delete</button>
+          <label class="nxa-field nxa-prompt-profile">Prompt profile <select class="nxa-profile"></select></label>
         </div>
         <details class="nxa-inputs">
           <summary class="nxa-inputs-summary">Prompt à améliorer &amp; instructions <span class="nxa-inputs-count"></span></summary>
