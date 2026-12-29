@@ -193,8 +193,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     localModel: false, pollErrors: 0, disposed: false,
     projects: [], activeProject: "", cwd: "", explorerDepth: 0,
     historySig: "", liveEl: null, liveKey: "",
-    openTools: new Set(),
-    openThinking: new Set(),
+    openThinking: new Set(), toolFlashKey: "",
   };
 
   function setStatus(text, error = false, busy = false) {
@@ -256,28 +255,57 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     return details;
   }
 
-  function appendToolCard(container, item) {
-    const name = item.name || item.tool_name || "tool";
-    const status = item.status || (String(item.result || "").startsWith("Tool error:") ? "error" : "ok");
-    const result = String(item.result ?? item.content ?? "");
-    const key = String(item.callId || item.call_id || item.tool_call_id
-      || `${name}:${result.slice(0, 32)}`);
-    const details = document.createElement("details");
-    details.className = "nxa-tool-msg nxa-tool-card";
-    if (state.openTools?.has(key)) details.open = true;
-    const summary = document.createElement("summary");
-    summary.className = "nxa-tool-head";
-    summary.textContent = `[${name}] ${status}`;
-    summary.title = "Afficher/masquer le résultat de l'outil";
-    const body = document.createElement("pre");
-    body.className = "nxa-tool-body";
-    body.textContent = result;
-    details.append(summary, body);
-    details.addEventListener("toggle", () => {
-      if (details.open) state.openTools.add(key);
-      else state.openTools.delete(key);
-    });
-    container.appendChild(details);
+  function ephemeralToolInfo(turn) {
+    if (!turn) return null;
+    const pending = turn.status === "awaiting_confirmation" ? turn.pending_approval : null;
+    if (pending?.tool) {
+      return {
+        name: String(pending.tool),
+        status: "pending",
+        callKey: `approval:${pending.approval_id || pending.tool}`,
+      };
+    }
+    const events = Array.isArray(turn.tool_events) ? turn.tool_events : [];
+    const last = events.length ? events[events.length - 1] : null;
+    const current = String(turn.current_tool || "");
+    if (current && (!last || (last.name || last.tool_name) !== current)) {
+      return { name: current, status: "running", callKey: `current:${current}` };
+    }
+    if (last) {
+      const name = String(last.name || last.tool_name || current || "tool");
+      const result = String(last.result ?? "");
+      const status = last.status
+        || (result.startsWith("Tool error:") || result.startsWith("FAILED:") ? "error" : "ok");
+      return {
+        name,
+        status,
+        callKey: `event:${last.call_id || last.callId || events.length}:${name}`,
+      };
+    }
+    if (current) return { name: current, status: "running", callKey: `current:${current}` };
+    return null;
+  }
+
+  function toolFlashText(info) {
+    if (!info) return "";
+    let suffix = "";
+    if (info.status === "error") suffix = " — erreur";
+    else if (info.status === "rejected") suffix = " — refusé";
+    return `tool_call: ${info.name}${suffix}`;
+  }
+
+  function appendToolFlash(container, info, animate = false) {
+    if (!info) return null;
+    const line = document.createElement("div");
+    line.className = "nxa-tool-flash";
+    if (info.status === "error") line.classList.add("error");
+    else if (info.status === "rejected") line.classList.add("rejected");
+    if (animate) line.classList.add("nxa-tool-flash-anim");
+    line.dataset.toolCall = info.name;
+    line.dataset.status = info.status || "";
+    line.textContent = toolFlashText(info);
+    container.appendChild(line);
+    return line;
   }
 
   function historySignature() {
@@ -288,8 +316,6 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
         message?.role || "", String(message?.content || "").length,
         String(message?.reasoning || "").length,
         message?.stats ? 1 : 0,
-        message?.tool_name || "", message?.status || "",
-        message?.tool_call_id || "",
       ].join(":")),
     ].join("|");
   }
@@ -303,16 +329,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
       const history = state.session?.messages || [];
       for (let index = 0; index < history.length; index += 1) {
         const message = history[index];
-        if (!message) continue;
-        if (message.role === "tool") {
-          appendToolCard(els.msgs, {
-            name: message.tool_name || "tool",
-            status: message.status || "ok",
-            result: message.content || "",
-            callId: message.tool_call_id || "",
-          });
-          continue;
-        }
+        if (!message || message.role === "tool") continue;
         const div = document.createElement("div");
         div.className = `nxa-msg ${message.role === "user" ? "user" : "assistant"}`;
         if (message.role === "user") {
@@ -332,11 +349,15 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     if (state.turn && turnBusy()) {
       const content = state.turn.content || (state.turn.status === "awaiting_confirmation" ? "En attente de confirmation…" : "…");
       const events = state.turn.tool_events || [];
+      const toolInfo = ephemeralToolInfo(state.turn);
+      const toolCallKey = toolInfo ? toolInfo.callKey : "";
+      const animateTool = Boolean(toolCallKey) && toolCallKey !== state.toolFlashKey;
+      if (toolCallKey) state.toolFlashKey = toolCallKey;
       const liveKey = [
         state.turn.turn_id || "", state.turn.status || "",
         String(state.turn.reasoning || "").length,
         String(content).length, String(content).slice(-24),
-        events.length, String(events[events.length - 1]?.result || "").length,
+        events.length, toolCallKey, toolInfo?.status || "",
         state.turn.pending_approval?.approval_id || "",
         state.turn.stats ? 1 : 0,
       ].join("|");
@@ -348,7 +369,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
       if (liveKey !== state.liveKey) {
         state.liveKey = liveKey;
         state.liveEl.replaceChildren();
-        for (const item of events) appendToolCard(state.liveEl, item);
+        appendToolFlash(state.liveEl, toolInfo, animateTool);
         const bubble = document.createElement("div");
         bubble.className = "nxa-msg assistant";
         appendThinking(bubble, `live:${state.turn.turn_id || ""}`, state.turn.reasoning || "");
@@ -364,6 +385,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
       state.liveEl.remove();
       state.liveEl = null;
       state.liveKey = "";
+      state.toolFlashKey = "";
     }
     els.msgs.scrollTop = els.msgs.scrollHeight;
   }
@@ -551,6 +573,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
         turn_id: started.turn_id, session_id: started.session_id,
         status: "running", phase: "loading", content: "", reasoning: "", tool_events: [],
       };
+      state.toolFlashKey = "";
       state.session = state.session || { id: state.sessionId, messages: [] };
       state.session.messages = (state.session.messages || []).concat([{ role: "user", content: text }]);
       renderMessages();

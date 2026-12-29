@@ -109,13 +109,14 @@ présentation dans la modale `nexAgent` (Prompt + Code).
 | 2 | Tool call live | tranché (utilisateur) | Une ligne éphémère `tool_call: nom_du_tool` remplacée par l'appel suivant (fade rapide), non persistée dans le fil. | 2026-12-29 |
 | 3 | CoT | tranché (utilisateur) | Accordéon une ligne `Thinking` comme les cartes d'outils, corps scrollable borné ; Prompt + Code. | 2026-12-29 |
 | 4 | HITL | tranché (cadrage) | La carte d'approbation reste affichée à part ; non impactée par la refonte. | 2026-12-29 |
+| 5 | Erreurs d'outils | tranché (utilisateur) | Réponses masquées, mais indicateur d'erreur minimal sur la ligne éphémère (`— erreur` / `— refusé` + style). | 2026-12-29 |
 
 ## 6. Plan d'attaque
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
 | T01 | [CoT en accordéon partagé Prompt/Code](tickets/TICKET-01-cot-accordion.md) | — | terminé |
-| T02 | [Tool calls éphémères et suppression des cartes/réponses](tickets/TICKET-02-tool-call-ephemere.md) | T01 | à faire |
+| T02 | [Tool calls éphémères et suppression des cartes/réponses](tickets/TICKET-02-tool-call-ephemere.md) | T01 | terminé |
 | T03 | [Docs, tests, runtime et IRL](tickets/TICKET-03-docs-tests-irl.md) | T02 | à faire |
 
 ### Vérification finale du PRD
