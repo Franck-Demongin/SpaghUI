@@ -114,7 +114,7 @@ présentation dans la modale `nexAgent` (Prompt + Code).
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [CoT en accordéon partagé Prompt/Code](tickets/TICKET-01-cot-accordion.md) | — | à faire |
+| T01 | [CoT en accordéon partagé Prompt/Code](tickets/TICKET-01-cot-accordion.md) | — | terminé |
 | T02 | [Tool calls éphémères et suppression des cartes/réponses](tickets/TICKET-02-tool-call-ephemere.md) | T01 | à faire |
 | T03 | [Docs, tests, runtime et IRL](tickets/TICKET-03-docs-tests-irl.md) | T02 | à faire |
 

@@ -1,12 +1,11 @@
 # TICKET-01 — CoT en accordéon partagé Prompt/Code
 
 - PRD : `PRD-019-nex-agent-chat-compact`
-- Statut : à faire
+- Statut : terminé
 - Dépend de : —
 - Dernière maj : 2026-12-29
 
-> **Prérequis (C-003)** : ne pas exécuter ce ticket avant que le PRD-019 soit
-> validé et que ce ticket soit validé par l'utilisateur.
+> **Prérequis (C-003)** : PRD-019 validé le 2026-12-29 ; ticket validé et exécuté en mode autonome.
 
 ## Objectif
 
@@ -16,10 +15,10 @@ réutilisable dans Prompt et Code, pour l'historique et le live.
 ## Périmètre
 
 - Nouveau helper partagé `custom_packs/nex/web/shared/thinking.js` (vanilla ES
-  module) rendant un `<details class="nxa-thinking">` :
-  - `<summary class="nxa-thinking-summary">▸ Thinking</summary>` sur une ligne
+  module) rendant un `<details class="nxa-cot">` :
+  - `<summary class="nxa-cot-summary">▸ Thinking</summary>` sur une ligne
     (ellipsis, flèche ▸/▾ CSS comme les accordéons d'outils, `list-style:none`) ;
-  - corps `.nxa-thinking-body` en texte brut (`textContent`, `white-space:
+  - corps `.nxa-cot-body` en texte brut (`textContent`, `white-space:
     pre-wrap`), hauteur bornée à ~10 lignes (168 px) puis scroll vertical ;
   - état ouvert/fermé mémorisé par clé stable (message/index historique, id de
     tour/segment live) dans un `Set` fourni par l'appelant, restauré lors des
@@ -53,18 +52,28 @@ Hors périmètre : Markdown dans le raisonnement, modification du backend, PRD-0
   2. Brancher Prompt puis Code (historique + live) ; supprimer les doublons
      `appendReasoning` et adapter la signature d'historique/live si nécessaire
      (le raisonnement doit continuer à rafraîchir le live).
-  3. Ajouter les styles CSS `.nxa-thinking*` dans `ensureStyle()`.
+  3. Ajouter les styles CSS `.nxa-cot*` dans `ensureStyle()`.
   4. Écrire les tests Node/statiques et vérifier `node --check`.
 - Vérification prévue : test Node du toggle/état ouvert/échappement ; tests
   statiques Prompt/Code ; non-régression des 203 tests existants.
 
 ## Critères d'acceptation
 
-- [ ] PRD-019 et ce ticket validés par l'utilisateur (date).
-- [ ] Un seul accordéon `Thinking` replié par défaut par réponse, lisible au
+- [x] PRD-019 et ce ticket validés par l'utilisateur (2026-12-29).
+- [x] Un seul accordéon `Thinking` replié par défaut par réponse, lisible au
       clic, corps borné + scroll, dans Prompt et Code (historique + live).
-- [ ] L'état ouvert/fermé est conservé pendant les mises à jour du stream.
-- [ ] Le raisonnement reste persisté et affiché en texte brut, sans changement
+- [x] L'état ouvert/fermé est conservé pendant les mises à jour du stream.
+- [x] Le raisonnement reste persisté et affiché en texte brut, sans changement
       backend.
-- [ ] Tests Node/statiques et `node --check` au vert ; commit
+- [x] Tests Node/statiques et `node --check` au vert ; commit
       `[PRD-019/TICKET-01]`.
+
+## Notes / décisions
+
+- Implémentation : `web/shared/thinking.js` (`nxa-cot`, summary `Thinking`, corps
+  texte brut borné 168 px + scroll), import partagé Prompt/Code, état
+  `openThinking` par clé session/message/tour, tests Node
+  `nex_agent_thinking.test.mjs` + wrapper Python.
+- Classe `.nxa-cot` choisie pour éviter la collision avec le `<select
+  class="nxa-thinking">` de configuration.
+- Vérification : 206 tests `custom_packs/tests` OK, `node --check` OK.

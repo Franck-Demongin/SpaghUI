@@ -1,6 +1,7 @@
 // Code atelier UI: independent sessions, turns, approvals and sandbox viewer.
 // Markdown rendering uses the shared pack parser/renderer.
 import { renderAssistantMarkdown } from "../../shared/markdown.js";
+import { createThinkingAccordion, updateThinkingAccordion } from "../../shared/thinking.js";
 // Mounted inside the shared nexAgent modal shell; no core changes.
 const POLL_MS = 220;
 const STORAGE_PREFIX = "spaghui.nex-agent.code-session.";
@@ -193,6 +194,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     projects: [], activeProject: "", cwd: "", explorerDepth: 0,
     historySig: "", liveEl: null, liveKey: "",
     openTools: new Set(),
+    openThinking: new Set(),
   };
 
   function setStatus(text, error = false, busy = false) {
@@ -238,16 +240,20 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     }
   }
 
-  function appendReasoning(container, text) {
+  function appendThinking(container, key, text) {
     if (!text) return null;
-    const reason = document.createElement("div");
-    reason.className = "nxa-reason";
-    const label = document.createElement("div");
-    label.className = "nxa-reason-label";
-    label.textContent = "Thinking";
-    reason.append(label, document.createTextNode(text));
-    container.appendChild(reason);
-    return reason;
+    const details = createThinkingAccordion({
+      key,
+      text,
+      open: state.openThinking.has(key),
+      onToggle: (open) => {
+        if (open) state.openThinking.add(key);
+        else state.openThinking.delete(key);
+      },
+    });
+    container.appendChild(details);
+    if (details.open) updateThinkingAccordion(details, text);
+    return details;
   }
 
   function appendToolCard(container, item) {
@@ -294,7 +300,9 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
       els.msgs.replaceChildren();
       state.liveEl = null;
       state.liveKey = "";
-      for (const message of state.session?.messages || []) {
+      const history = state.session?.messages || [];
+      for (let index = 0; index < history.length; index += 1) {
+        const message = history[index];
         if (!message) continue;
         if (message.role === "tool") {
           appendToolCard(els.msgs, {
@@ -310,7 +318,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
         if (message.role === "user") {
           div.appendChild(document.createTextNode(message.content || ""));
         } else {
-          appendReasoning(div, message.reasoning || "");
+          appendThinking(div, `history:${state.session?.id || ""}:${index}`, message.reasoning || "");
           const md = document.createElement("div");
           md.className = "nxa-md";
           renderAssistantMarkdown(md, message.content || "", { final: true });
@@ -343,14 +351,13 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
         for (const item of events) appendToolCard(state.liveEl, item);
         const bubble = document.createElement("div");
         bubble.className = "nxa-msg assistant";
-        const reason = appendReasoning(bubble, state.turn.reasoning || "");
+        appendThinking(bubble, `live:${state.turn.turn_id || ""}`, state.turn.reasoning || "");
         const md = document.createElement("div");
         md.className = "nxa-md";
         renderAssistantMarkdown(md, content, { final: false });
         bubble.appendChild(md);
         if (state.turn.stats) appendStats(bubble, state.turn.stats);
         state.liveEl.appendChild(bubble);
-        if (reason) reason.scrollTop = reason.scrollHeight;
       }
       if (state.liveEl.parentNode !== els.msgs) els.msgs.appendChild(state.liveEl);
     } else if (state.liveEl) {
