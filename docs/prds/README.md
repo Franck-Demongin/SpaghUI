@@ -34,7 +34,7 @@ de nature `process` (méthode, outillage, harness, skills, brain) vivent dans
 | PRD-014 | `nexLoader` : charger le dernier rendu du workflow (module partagé avec `nexAgent`) | feat | terminé (validé IRL 2026-12-28) | 2026-12-28 |
 | PRD-015 | `nexLoader` : galerie d'images du workflow (modale entrées + previews) | feat | terminé (validé IRL 2026-12-28) | 2026-12-28 |
 | PRD-016 | Favicon SVG de l'éditeur (monogramme SU) | feat | terminé (validé visuellement 2026-12-29) | 2026-12-29 |
-| PRD-017 | `nexAgent` : socle d'ateliers et outillage (v1) | feat | brouillon — attend validation | 2026-12-29 |
+| PRD-017 | `nexAgent` : socle d'ateliers et outillage (v1) | feat | validé — tickets à exécuter (mode autonome) | 2026-12-29 |
 
 <!-- Une ligne par PRD au lancement, état tenu à jour (brouillon / validé /
      en cours / terminé / mergé). Le détail des tickets reste dans le dossier. -->

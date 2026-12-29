@@ -2,9 +2,9 @@
 
 - Référence : PRD-017
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon
+- État : validé
 - Date d'ouverture : 2026-12-29
-- Validé par l'utilisateur le : — (en attente de validation du cadrage)
+- Validé par l'utilisateur le : 2026-12-29 (mode autonome activé)
 - Branche : aucune PR — implémentation locale directe sur `main` (précédent pack
   `nex`)
 - Point de reprise global : `STATUS.md`
@@ -12,9 +12,9 @@
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-017/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : ce PRD est à l'état `brouillon` (proposition). Aucune
-> branche, aucun code, aucun commit avant son passage à `validé` par accord
-> explicite de l'utilisateur.
+> **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2026-12-29 ; tickets
+> exécutés en mode autonome (consigne explicite), arrêt au dernier ticket et
+> remise de la main pour validation IRL.
 
 ## 1. Contexte et objectif
 
@@ -177,7 +177,7 @@ au-dessus des onglets ; des overrides par atelier pourront venir plus tard.
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
+- [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2026-12-29).
 - [ ] Tous les tickets validés (gate au vert, commit référencé).
 - [ ] Critères de réussite observés : onglets Prompt/Code fonctionnels, sessions
       et tours isolés par atelier, outil fichier opérationnel via provider
