@@ -25,6 +25,7 @@ NODE_WEB_TYPES = {
 }
 
 EDITOR_ROUTES = {
+    "/favicon.svg": ("favicon.svg", "image/svg+xml"),
     "/logonode.svg": ("logonode.svg", "image/svg+xml"),
     "/": ("index.html", "text/html; charset=utf-8"),
     "/mcp-graph.js": ("mcp-graph.js", JS_MIME),

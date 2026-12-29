@@ -67,6 +67,14 @@ recognize these components. The local INT8 ConvRot DiT and W4A8 encoder work
 without expanding all weights to floating point. Use Browse for components
 stored under models/unet/ or models/clip/.
 
+For faster sampling with a MOSS-Image INT8 ConvRot checkpoint, enable
+**MOSS Fast** on **Load Diffusion Model**. The checkbox appears for paths
+containing `moss` and is saved with the workflow. It is off by default.
+Fast mode uses CUDA INT8 attention and fused projections. It keeps both CFG
+branches, the sampler, step count and resolution. A fixed seed can produce
+a different image. Turn it off to return to standard sampling.
+Unsupported devices, checkpoints and incompatible hooks use the standard path.
+
 For SFT start with Euler / Simple / 40 steps / CFG 3 and an encoded empty
 negative prompt. Simple uses the official MOSS shifted, nearest-grid schedule;
 the negative branch skips block 22 as in the reference pipeline. Other sampler

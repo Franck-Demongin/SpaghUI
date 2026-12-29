@@ -126,6 +126,10 @@ class MOSSBackend:
             tokens = expected[-2] * expected[-1]
             rows = tokens + max(positive.embeddings.shape[1], negative.embeddings.shape[1] if negative else 0)
             runtime.prepare_transformer(model, max(1024 * 2**20, tokens * 256 * 1024), rows, check)
+            fast = None
+            if getattr(model, "moss_fast", False):
+                from .moss_fast import select
+                fast = select(runtime.transformer, device)
             generator = torch.Generator("cpu").manual_seed(seed)
             def noise():
                 return torch.randn(expected, generator=generator, dtype=torch.float32).to(device)
@@ -137,9 +141,9 @@ class MOSSBackend:
             def predict(values, sigma):
                 check()
                 time = torch.tensor([sigma * 1000], device=device, dtype=torch.float32)
-                direction = runtime.transformer(values, time, cond).sample.float()
+                direction = runtime.transformer(values, time, cond, fast=fast).sample.float()
                 if uncond is not None:
-                    baseline = runtime.transformer(values, time, uncond, skip_layers=(22,)).sample.float()
+                    baseline = runtime.transformer(values, time, uncond, skip_layers=(22,), fast=fast).sample.float()
                     direction = baseline + cfg * (direction - baseline)
                 return direction
             total = len(sigmas) - 1

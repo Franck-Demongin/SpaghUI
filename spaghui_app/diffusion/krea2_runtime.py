@@ -316,28 +316,35 @@ def _rotation_tables(layers, fallback, device):
 
 
 def int8_workspace(transformer, rows, text_tokens, device):
-    """Additional memory for ConvRot caches and concurrent Krea projections."""
+    """Additional memory for ConvRot caches and packed Krea projections."""
+    from .krea2_weights import _FP8Linear
+
     if not hasattr(transformer, "transformer_blocks"):
         return 0
-    layers = [(name, layer) for name, layer in transformer.named_modules()
-              if type(layer) in (convrot.ConvRotLinear, convrot.ConvRotW4A4Linear)]
+    layers, fp8 = [], []
+    for name, layer in transformer.named_modules():
+        if type(layer) in (convrot.ConvRotLinear, convrot.ConvRotW4A4Linear):
+            layers.append((name, layer))
+        elif isinstance(layer, _FP8Linear):
+            fp8.append((name, layer))
     fallback = {type(layer) for _, layer in layers}
     if convrot.ConvRotLinear in fallback and _fast_int8(device):
         fallback.remove(convrot.ConvRotLinear)
     if convrot.ConvRotW4A4Linear in fallback and _fast_w4(device):
         fallback.remove(convrot.ConvRotW4A4Linear)
     tables, builds = _rotation_tables(layers, fallback, device)
-    if not fallback and not builds:
+    if not fallback and not builds and not fp8:
         return 0
 
     # Normalizing a table temporarily needs a second copy, released before
     # projection scratch. Only the normalized copy survives the phase and
     # subsequent steps/CFG branches. Keep the three phase peaks separate.
     peaks = {"time": 0, "text": 0, "image": 0}
-    for name, layer in layers:
+    for name, layer in layers + fp8:
         kind = type(layer)
-        temporary = builds.get((kind, layer.group_size), 0)
-        if kind not in fallback and not temporary:
+        is_fp8 = isinstance(layer, _FP8Linear)
+        temporary = 0 if is_fp8 else builds.get((kind, layer.group_size), 0)
+        if not is_fp8 and kind not in fallback and not temporary:
             continue
         if name == "time_mod_proj" or name.startswith("time_embed."):
             # A single timestep still unpacks the entire eager W4 matrix.
@@ -346,13 +353,19 @@ def int8_workspace(transformer, rows, text_tokens, device):
             phase, count = "text", text_tokens * transformer.config.num_text_layers
         elif name.startswith(("txt_in.", "text_fusion.refiner_blocks.")):
             phase, count = "text", text_tokens
-        elif name.startswith("transformer_blocks."):
+        elif name.startswith("transformer_blocks.") or is_fp8:
             phase, count = "image", rows
         else:
             # Small input/output projections are covered by the base reserve.
             peaks["image"] = max(peaks["image"], temporary)
             continue
-        scratch = _projection_scratch(layer, count, layer.out_features) if kind in fallback else 0
+        if is_fp8:
+            # One BF16 matrix on fallback, or BF16 scratch and FP8 activations
+            # during Kitchen quantization. The two paths never run concurrently.
+            packed = 3 * count * layer.in_features if layer.fp8_mm else 0
+            scratch = max(2 * layer.weight.numel(), packed)
+        else:
+            scratch = _projection_scratch(layer, count, layer.out_features) if kind in fallback else 0
         peaks[phase] = max(peaks[phase], temporary, scratch)
 
     image = peaks["image"]
@@ -550,7 +563,7 @@ def _unsupported(exc):
     # Do not retry an OOM, illegal access or an asynchronous CUDA failure.
     if isinstance(exc, (ValueError, TypeError, NotImplementedError)):
         return True
-    if isinstance(exc, torch.cuda.OutOfMemoryError):
+    if not isinstance(exc, RuntimeError) or isinstance(exc, torch.cuda.OutOfMemoryError):
         return False
     from comfy_kitchen.exceptions import BackendError
     return isinstance(exc, BackendError)
@@ -607,10 +620,11 @@ class _Fusions:
     def project(self, fn, *args):
         try:
             return fn(*args)
-        except (TypeError, ValueError, RuntimeError) as exc:
-            if not _unsupported(exc):
+        except (ImportError, TypeError, ValueError, RuntimeError) as exc:
+            unsupported = getattr(self.projections, "unsupported", _unsupported)
+            if not unsupported(exc):
                 raise
-            log.warning("Krea 2 · Using individual ConvRot projections (%s)", exc)
+            log.warning("Krea 2 · Using individual projections (%s)", exc)
             self.projections = None
             return None
 
@@ -762,8 +776,6 @@ def _kernel(device):
 
 @contextmanager
 def attention(model, device):
-    # Only ConvRot checkpoints opt into INT8 attention automatically.
-    # Other checkpoints retain their original precision unless explicitly requested.
     mode = os.getenv("SPAGHUI_KREA2_ATTENTION", "auto").lower()
     if (not enabled() or convrot.global_hooks() or mode not in ("auto", "kitchen")
             or model.training or torch.is_grad_enabled()
@@ -773,8 +785,12 @@ def attention(model, device):
     kernel = _kernel(device)
     fusion = _fusions(device) if kernel is not None and convrot.enabled(model) else None
     if fusion:
-        import comfy_kitchen as ck
-        fusion.projections = convrot.Projections(ck)
+        if convrot.precision(model) == "FP8":
+            from .krea2_weights import _FP8Projections
+            fusion.projections = _FP8Projections()
+        else:
+            import comfy_kitchen as ck
+            fusion.projections = convrot.Projections(ck)
     with ExitStack() as scope:
         count = 0
         if fusion and fusion.lookup:
@@ -794,7 +810,7 @@ def attention(model, device):
                 scope.callback(layer.set_processor, original)
                 # A hook may remove itself during sampling. Never expand a group
                 # beyond its initial budget, even if it becomes eligible later.
-                limit = len(convrot.attention_layers(layer)) if fusion else 0
+                limit = len(fusion.projections.attention_layers(layer)) if fusion else 0
                 layer.set_processor(_GroupedAttention(original, kernel, fusion, limit))
                 # Keep Module.__call__ and its DynamicVRAM hooks intact.
                 if (fusion and fusion.pointwise and type(block) is Krea2TransformerBlock
@@ -802,7 +818,7 @@ def attention(model, device):
                     block.forward = partial(fusion.pointwise.block, block)
                     scope.callback(delattr, block, "forward")
                 ff = getattr(block, "ff", None)
-                if fusion and type(ff) is Krea2SwiGLU and convrot.pair_eligible(ff):
+                if fusion and type(ff) is Krea2SwiGLU and fusion.projections.pair_eligible(ff):
                     ff.forward = partial(fusion.feed_forward, ff)
                     scope.callback(delattr, ff, "forward")
                 count += 1
@@ -830,5 +846,9 @@ def attention(model, device):
                      ops.modulations, ops.residuals, len(ops.checked))
         if count and fusion and fusion.projections:
             p = fusion.projections
-            log.info("Krea 2 · ConvRot %s · QKV=%d · gate=%d · gate_up=%d · native RMS · BF16 rounding",
-                     convrot.precision(model), p.qkv, p.gates, p.gate_up)
+            if convrot.precision(model) == "FP8":
+                log.info("Krea 2 · FP8 shared input · QKV=%d · gate=%d · gate_up=%d",
+                         p.qkv, p.gates, p.gate_up)
+            else:
+                log.info("Krea 2 · ConvRot %s · QKV=%d · gate=%d · gate_up=%d · native RMS · BF16 rounding",
+                         convrot.precision(model), p.qkv, p.gates, p.gate_up)

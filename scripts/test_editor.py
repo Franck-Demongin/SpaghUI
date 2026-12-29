@@ -468,7 +468,23 @@ def widgets(page):
     page.keyboard.press("Escape")
     page.locator(".node .checkpoint-picker select").select_option("sample.safetensors")
     assert page.evaluate('nodes[0].params.path') == "sample.safetensors"
-    print("Notes, color picker and model catalogue OK")
+    page.evaluate("""() => showWorkflow({version:1, nodes:[newNode("load_diffusion_model", 0, 0)]},
+                                        "MOSS", null, "", true)""")
+    picker = page.locator(".node .checkpoint-picker select")
+    toggle = page.locator(".node").get_by_label("MOSS Fast", exact=True)
+    assert toggle.count() == 0
+    picker.select_option("moss_image_sft_int8_convrot.safetensors")
+    toggle.wait_for()
+    assert not toggle.is_checked()
+    toggle.check()
+    assert page.evaluate("nodes[0].params.moss_fast === true")
+    picker.select_option("other.safetensors")
+    assert toggle.count() == 0
+    picker.select_option("moss_image_sft_int8_convrot.safetensors")
+    assert toggle.is_checked()
+    toggle.uncheck()
+    assert page.evaluate("nodes[0].params.moss_fast === false")
+    print("Notes, color picker, model catalogue and MOSS Fast OK")
 
 
 def image_import(page, root):
@@ -682,6 +698,10 @@ def main():
         vae = root / "models" / "vae"
         vae.mkdir(parents=True)
         (vae / "sample.safetensors").touch()
+        models = root / "models" / "diffusion_models"
+        models.mkdir()
+        (models / "moss_image_sft_int8_convrot.safetensors").touch()
+        (models / "other.safetensors").touch()
         loras = root / "models" / "loras"
         loras.mkdir()
         (loras / "fixture.safetensors").touch()

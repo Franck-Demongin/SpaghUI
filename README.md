@@ -1,4 +1,4 @@
-# SpaghUI · 0.1.8
+# SpaghUI · 0.1.9-dev
 
 <img width="2536" height="1300" alt="image" src="https://github.com/user-attachments/assets/e92cda1c-8145-4840-b02e-17090445ad7e" />
 
@@ -7,6 +7,24 @@ JavaScript interface runs in your browser, and the Python server executes
 workflows locally. TensorRT is optional.
 
 [Install on Windows](#install-on-windows) · [Install on Linux](#install-on-linux) · [Try an upscale workflow](#using-pytorch-upscale-models) · [Set up MCP Live](docs/MCP.md) · [Releases](https://github.com/orion4d/SpaghUI/releases)
+
+## New in 0.1.9-dev
+
+Follow `main` to try the development version. The latest stable release is
+[SpaghUI 0.1.8](https://github.com/orion4d/SpaghUI/releases/tag/0.1.8).
+
+- **[Krea 2 FP8 and FP8 Scaled](#krea-2-fp8-and-fp8-scaled)** checkpoints for
+  Turbo and Raw work with the existing KSampler workflow. Thanks to [@tritant](https://github.com/tritant)
+  for [#38](https://github.com/orion4d/SpaghUI/pull/38).
+  SpaghUI falls back to BF16 when FP8 operations are unavailable and reports
+  unexpected GPU errors, including out-of-memory failures.
+- **[MOSS Fast](nodes/image_models/README.md#moss-image-with-ksampler)** is an
+  optional CUDA acceleration mode for MOSS-Image INT8 ConvRot checkpoints.
+  Enable it in **Load Diffusion Model**. It is off by default and saved with
+  the workflow. The same seed can produce slightly different details.
+- In one RTX 4060 Ti test, KSampler time dropped from **101.95 s to 42.68 s**
+  (2.39× faster) at 1152 × 896, 40 steps, Euler / Simple and CFG 3. This
+  measurement excludes initial model loading, prompt encoding and VAE decoding.
 
 ## New in 0.1.8
 
@@ -1056,6 +1074,21 @@ Set KSampler to **Euler**, **Simple**, **8 steps**, **CFG 1**, and
 **Denoise 1** for text-to-image. At CFG 1 only the positive prompt is evaluated.
 Qwen VAE Encode uses RGB and produces 16-channel latents with this VAE.
 Compatible Krea 2 LoRAs can be applied with **Model Only LoRA Stack**.
+
+#### Krea 2 FP8 and FP8 Scaled
+
+Open [Krea2-turbo-int8](workflow/Krea2/Krea2-turbo-int8.json) and use
+**Load Diffusion Model** to select a checkpoint from `models/diffusion_models/`. Keep the text encoder, VAE and
+connections above.
+
+- **Turbo** — `krea2_turbo_fp8.safetensors` or `krea2_turbo_fp8_scaled.safetensors`
+- **Raw** — `krea2_raw_fp8_scaled.safetensors`
+
+The sampler settings above are for Turbo. For Raw, use the sampling settings
+recommended for that checkpoint. SpaghUI keeps FP8 weights packed and respects
+each layer's scale and precision settings. On compatible GPUs, Comfy Kitchen
+accelerates eligible matrix multiplications. Dynamic VRAM accounts for the
+temporary memory needed for both FP8 and BF16 operations.
 
 ### Model Only LoRA Stack
 

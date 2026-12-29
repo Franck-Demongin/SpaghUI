@@ -1,11 +1,19 @@
-from utility_fields import choice, number, text, utility
+from dataclasses import replace
+
+from utility_fields import choice, flag, number, text, utility
 
 from .values import QwenCheckpoint
 
 
 def loader(name, kind, label, description):
-    def load(path, vram, ram, memory_mode):
-        return QwenCheckpoint.from_path(kind, path, vram, ram, memory_mode)
+    def load(path, vram, ram, memory_mode, moss_fast=False):
+        checkpoint = QwenCheckpoint.from_path(kind, path, vram, ram, memory_mode)
+        return replace(checkpoint, moss_fast=True) if moss_fast else checkpoint
+
+    extra = ()
+    if kind == "diffusion_model":
+        extra = (flag("moss_fast", "MOSS Fast", socket=False),)
+        description += " MOSS Fast uses CUDA INT8 kernels for MOSS-Image ConvRot. The same seed can produce a different image."
 
     return utility(name, "Models", load, (
         text("path", "VAE" if kind == "vae" else "Model", socket=False, maximum=4096),
@@ -13,5 +21,6 @@ def loader(name, kind, label, description):
         number("ram_budget", "RAM budget (GiB)", 0, minimum=0, maximum=1024, step=.5),
         choice("memory_mode", "Memory mode", "dynamic", (
             ("dynamic", "Dynamic VRAM"), ("resident", "Full GPU"))),
+        *extra,
     ), (("out", label, kind),), category="Diffusion", editor="checkpoint", icon="▰", volatile=True,
         description=description)

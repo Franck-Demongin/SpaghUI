@@ -6,6 +6,9 @@ function visibleNodeFields(node, def) {
   if (customFieldEditors.has(def.editor)) return [];
   const hidden = new Set(nodeWeb.get(node.type)?.hiddenFields ?? []);
   let fields = Object.entries(def.fields).filter(([key, spec]) => !spec.hidden && !hidden.has(key));
+  if (node.type === "load_diffusion_model" && !/moss/i.test(node.params.path ?? "")) {
+    fields = fields.filter(([key]) => key !== "moss_fast");
+  }
   if (def.editor === "primitive") {
     fields = fields.filter(([key]) => key === "mode" || key === node.params.mode);
   }
