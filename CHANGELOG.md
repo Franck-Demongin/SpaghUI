@@ -7,6 +7,11 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Fixed
 
+- **`nexAgent` — séparation des réponses assistant entre étapes d'outils** : les
+  contenus émis avant/après chaque appel d'outil sont désormais séparés par une
+  ligne vide (`\n\n`) côté runtime, au lieu d'être concaténés sans saut de ligne
+  (les paragraphes Markdown sont ainsi restitués).
+
 - **`nexAgent` — mémoire conversationnelle et budget d'outils (PRD-017/T09)** :
   la conversation user/assistant n'est plus élaguée par les cartes d'outils
   (caps séparés : 60 messages de conversation, 128 cartes d'outils par session ;

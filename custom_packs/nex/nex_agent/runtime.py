@@ -855,8 +855,10 @@ class AgentRuntime:
         return self._tool_message_result(result), False
 
     def _consume_stream(self, turn: dict[str, Any], stream: Any,
-                        cancel: threading.Event) -> bool:
+                        cancel: threading.Event, *, separate: bool = False) -> bool:
         stopped = False
+        content_started = False
+        reasoning_started = False
         try:
             for event in stream:
                 if cancel.is_set():
@@ -868,9 +870,17 @@ class AgentRuntime:
                 with self._lock:
                     if event.phase == "reasoning":
                         turn["phase"] = "thinking"
+                        if separate and not reasoning_started and turn["reasoning"]:
+                            if not turn["reasoning"].endswith("\n\n"):
+                                turn["reasoning"] += "\n\n"
+                        reasoning_started = True
                         turn["reasoning"] += event.text
                     elif event.phase == "content":
                         turn["phase"] = "generating"
+                        if separate and not content_started and turn["content"]:
+                            if not turn["content"].endswith("\n\n"):
+                                turn["content"] += "\n\n"
+                        content_started = True
                         turn["content"] += event.text
                     elif event.phase == "tool_call":
                         turn["phase"] = "generating"
@@ -910,7 +920,7 @@ class AgentRuntime:
                     stream = stream_fn(chat, None)
                 else:
                     stream = stream_fn(chat, user_text, images=images) if images else stream_fn(chat, user_text)
-                stopped = self._consume_stream(turn, stream, cancel)
+                stopped = self._consume_stream(turn, stream, cancel, separate=step > 0)
                 if stopped:
                     break
                 tool_calls = list(getattr(chat, "last_tool_calls", None) or [])

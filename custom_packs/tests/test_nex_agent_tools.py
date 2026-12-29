@@ -113,6 +113,25 @@ class ScriptedFactory:
         pass
 
 
+class MultiStepContentFactory(ScriptedFactory):
+    def __init__(self, catalog):
+        super().__init__(catalog)
+        self.calls = 0
+
+    def stream_fn(self, provider_id):
+        def run(chat_session, message, images=None):
+            self.calls += 1
+            if self.calls == 1:
+                call = _tool_call("read_text_file", {"path": "notes.txt"})
+                yield StreamEvent("content", "I will inspect the notes.")
+                yield StreamEvent("tool_call", call["function"]["arguments"], name="read_text_file")
+                chat_session.last_tool_calls = [call]
+            else:
+                chat_session.last_tool_calls = []
+                yield StreamEvent("content", "Here is the final answer.")
+        return run
+
+
 class BudgetFactory(ScriptedFactory):
     def __init__(self, catalog):
         super().__init__(catalog)
@@ -452,6 +471,21 @@ class ToolLoopTests(unittest.TestCase):
             conversations = [m["content"] for m in saved["messages"] if m["role"] != "tool"]
             self.assertEqual(len(conversations), 3)
             self.assertEqual(conversations[-2:], ["second request", "second answer"])
+
+    def test_assistant_content_is_paragraph_separated_across_tool_steps(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "notes.txt").write_text("hello\n", encoding="utf-8")
+            factory = MultiStepContentFactory(_catalog(root))
+            rt = _runtime(root, factory)
+            started = rt.start_turn(None, "inspect", provider="ollama", atelier="code")
+            state = _wait(rt, started["turn_id"])
+            self.assertEqual(state["status"], "completed")
+            self.assertEqual(state["content"],
+                             "I will inspect the notes.\n\nHere is the final answer.")
+            session = rt.get_session(started["session_id"], "code")
+            assistant = [m for m in session["messages"] if m["role"] == "assistant"][-1]
+            self.assertEqual(assistant["content"], state["content"])
 
     def test_code_route_approval_flow_is_scoped(self):
         with tempfile.TemporaryDirectory() as folder:

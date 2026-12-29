@@ -19,6 +19,10 @@ function textOf(tokens) {
   assert.equal(blocks[1].level, 2);
   assert.equal(blocks[2].type, "paragraph");
   assert.equal(blocks[2].inline.filter(t => t.type === "br").length, 1);
+  const paragraphs = parseMarkdown("First paragraph.\n\nSecond paragraph.\n", { final: true });
+  assert.deepEqual(paragraphs.map(block => block.type), ["paragraph", "paragraph"]);
+  assert.equal(textOf(paragraphs[0].inline), "First paragraph.");
+  assert.equal(textOf(paragraphs[1].inline), "Second paragraph.");
 }
 
 // --- Inline formatting ---
