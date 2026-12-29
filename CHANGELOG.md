@@ -5,6 +5,20 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- **`nexAgent` — affichage compact du Thinking et des appels d'outils
+  (PRD-019)** : les CoT de Prompt et Code deviennent des accordéons repliés
+  par défaut sur une ligne (`web/shared/thinking.js`, `nxa-cot`, corps texte
+  brut borné 168 px + scroll, état ouvert/fermé conservé pendant le stream) et
+  les réponses/cartes d'outils ne sont plus rendues dans le fil Code (données
+  conservées dans `tool_events`/sessions/audit). Pendant un tour Code, une
+  seule ligne éphémère `tool_call: <nom>` (`.nxa-tool-flash`) remplace l'appel
+  suivant avec un fade rapide et disparaît en fin de tour ; un indicateur
+  minimal `— erreur` / `— refusé` reste visible sans réafficher les réponses.
+  La carte d'approbation HITL et la bottom bar restent inchangées. Tests Node
+  `thinking` + `test_nex_agent_tool_flash.py`.
+
 ### Fixed
 
 - **`nexAgent` — mode d'emploi des standards de code SpaghUI** : guide

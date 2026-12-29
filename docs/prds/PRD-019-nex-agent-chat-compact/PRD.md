@@ -2,7 +2,7 @@
 
 - Référence : PRD-019
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : validé
+- État : en cours — implémentation livrée, validation IRL en attente
 - Date d'ouverture : 2026-12-29
 - Validé par l'utilisateur le : 2026-12-29
 - Branche : aucune PR — implémentation locale directe sur `main`
@@ -122,11 +122,20 @@ présentation dans la modale `nexAgent` (Prompt + Code).
 ### Vérification finale du PRD
 
 - [x] PRD validé par l'utilisateur avant exécution (date : 2026-12-29).
-- [ ] Tous les tickets validés (gate au vert, commit référencé).
+- [x] Tous les tickets validés (gate au vert, commit référencé).
 - [ ] CoT repliés lisibles au clic, un seul tool call éphémère animé, aucune
-      réponse/carte d'outil dans le fil, approbation HITL intacte.
-- [ ] Documentation mise à jour ; runtime recopié ; validation IRL.
+      réponse/carte d'outil dans le fil, approbation HITL intacte (à confirmer
+      visuellement après redémarrage SpaghUI).
+- [x] Documentation mise à jour ; gates vertes (`custom_packs/tests` 211/211,
+      `spaghui_app/tests` 179/179, `node --check`, `check_install.py` CUDA OK) ;
+      runtime recopié.
+- [ ] Validation IRL utilisateur avant clôture.
 
 ## 7. Validation et clôture
 
-<À compléter après exécution.>
+- Implémentation livrée en mode autonome le 2026-12-29 : commits
+  `d591ae2` (T01), `aff7c40` (T02), puis T03 docs/runtime.
+- Gates automatiques vertes ; recette visuelle IRL restant à confirmer par
+  l'utilisateur après redémarrage de SpaghUI (accords Thinking Prompt/Code,
+  ligne `tool_call` éphémère et erreur, absence de cartes/réponses d'outils,
+  HITL intact). Clôture formelle après ce retour.

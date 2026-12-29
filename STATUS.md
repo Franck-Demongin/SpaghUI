@@ -33,7 +33,7 @@
   `data/nex_agent/basalt.log` (PRD-012 terminé, validé IRL le 2026-12-28 :
   démarrage à la demande, unload avant image, rechargement auto, arrêt propre à
   la sortie sans orphelin).
-- **Gates** : `unittest` cœur 179/179 ; `custom_packs/tests` 203/203 ;
+- **Gates** : `unittest` cœur 179/179 ; `custom_packs/tests` 211/211 ;
   `check_install.py --mode cuda --require-cuda` OK (CUDA 13.2, RTX 5080
   Laptop, kernel INT8 ConvRot OK, 370 types hors pack custom) ; lint brain
   12 notes, 0 erreur. `tesseract` absent du PATH (OCR indisponible, non
@@ -47,11 +47,14 @@
 ## Prochaine action
 
 1. **PRD-019 — `nexAgent` : affichage compact du Thinking et des tool calls** :
-   PRD validé le 2026-12-29 (`docs/prds/PRD-019-nex-agent-chat-compact/`, 3
-   tickets) — tickets rédigés et soumis à validation avant exécution.
+   PRD validé le 2026-12-29 (`docs/prds/PRD-019-nex-agent-chat-compact/`) ;
+   T01→T03 livrés en mode autonome (`d591ae2`, `aff7c40`, + T03), gates vertes,
+   runtime recopié — **validation IRL utilisateur en attente** (redémarrer
+   SpaghUI : Thinking en accordéon Prompt/Code, ligne `tool_call` éphémère +
+   erreur, plus de cartes/réponses d'outils, HITL intact) avant clôture.
 1. **PRD-020 — `nexAgent` : auto-scroll intelligent et badge dernier message** :
    PRD validé le 2026-12-29 (`docs/prds/PRD-020-nex-agent-autoscroll/`, 2
-   tickets) — à traiter après PRD-019.
+   tickets à affiner/soumettre) — prochain chantier après validation PRD-019.
 1. **PRD-018 — `nexAgent` : rendu Markdown incrémental des réponses** : PRD
    validé le 2026-12-29 ; T01→T03 livrés, gates vertes, runtime recopié
    (`docs/prds/PRD-018-nex-agent-markdown/`) — **validation IRL utilisateur en
@@ -114,7 +117,7 @@
 | PRD-016 | Favicon SVG de l'éditeur (monogramme SU) | terminé (validé visuellement 2026-12-29) | `docs/prds/PRD-016-favicon-svg/` |
 | PRD-017 | `nexAgent` : socle d'ateliers et outillage (v1) | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-017-nex-agent-ateliers/` |
 | PRD-018 | `nexAgent` : rendu Markdown incrémental des réponses | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-018-nex-agent-markdown/` |
-| PRD-019 | `nexAgent` : affichage compact du Thinking et des tool calls | validé — tickets soumis à validation | `docs/prds/PRD-019-nex-agent-chat-compact/` |
+| PRD-019 | `nexAgent` : affichage compact du Thinking et des tool calls | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-019-nex-agent-chat-compact/` |
 | PRD-020 | `nexAgent` : auto-scroll intelligent et badge dernier message | validé — tickets à affiner | `docs/prds/PRD-020-nex-agent-autoscroll/` |
 
 ## Comment reprendre

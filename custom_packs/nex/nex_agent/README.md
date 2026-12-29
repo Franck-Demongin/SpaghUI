@@ -320,9 +320,10 @@ signalées explicitement (stdlib + deps core uniquement, jamais d'installation).
 Les réponses assistant des ateliers Prompt et Code sont rendues en HTML sûr à
 partir du **Markdown brut** via le module pack-local partagé
 `web/shared/markdown.js` (vanilla ES module, aucune dépendance ni build). Les
-messages utilisateur, le raisonnement `Thinking`, les cartes d'outils et les
-pièces jointes restent en texte brut ; **Copier** et **Utiliser** conservent le
-Markdown brut et la finalisation des prompts est inchangée.
+messages utilisateur, le raisonnement `Thinking` (accordéon texte brut), la
+ligne éphémère d'outil et les pièces jointes restent en texte brut ;
+**Copier** et **Utiliser** conservent le Markdown brut et la finalisation des
+prompts est inchangée.
 
 - **Sous-ensemble v1** : titres `#`–`######`, paragraphes/retours, listes
   ul/ol (imbrication simple), citations `>`, séparateurs, blocs de code
@@ -351,10 +352,18 @@ Markdown brut et la finalisation des prompts est inchangée.
 
 ### Outils fichiers v1 et HITL
 
-Les cartes d'appels d'outils dans l'atelier Code sont des accordéons repliés par
-défaut (une ligne `[outil] statut`) ; le résultat s'ouvre au clic dans un corps
-limité à ~10 lignes puis scrollable, l'état ouvert/fermé étant conservé par
-appel.
+**Affichage compact (PRD-019)** : dans Prompt et Code, chaque raisonnement
+(`Thinking`/CoT) est un accordéon replié par défaut sur une ligne (`<details
+class="nxa-cot">`, corps texte brut borné à ~10 lignes/168 px puis scrollable,
+état ouvert/fermé conservé par message/tour pendant le stream). Dans l'atelier
+Code, les réponses et cartes d'appels d'outils ne sont plus affichées dans le
+fil (live et historique) : les données restent dans `tool_events`, les sessions
+et l'audit pour le modèle et une future vue détaillée. Pendant un tour, une
+seule ligne éphémère `tool_call: <nom>` (`.nxa-tool-flash`) est affichée dans la
+zone des messages, remplacée par l'appel suivant avec un fade rapide, puis
+retirée en fin de tour/arrêt/erreur ; un indicateur d'erreur minimal
+(`— erreur` / `— refusé`) reste lisible sur cette ligne sans réafficher les
+réponses d'outils. La carte d'approbation HITL reste affichée à part.
 
 **Historique et budget d'outils** : les messages de conversation
 (user/assistant, max 60 par session) sont élagués séparément des cartes d'outils
@@ -541,7 +550,8 @@ images jointes/vision (normalisation, payloads multimodaux, persistance),
 ateliers/sessions isolées, outils fichiers/blacklist, boucle tool-calling/HITL,
 sandbox Code et validation en sous-processus (`test_nex_agent_ateliers.py`,
 `test_nex_agent_tools.py`, `test_nex_agent_code_atelier.py`,
-`test_nex_agent_ui_ateliers.py`).
+`test_nex_agent_ui_ateliers.py`, `test_nex_agent_thinking.py`,
+`test_nex_agent_tool_flash.py`).
 
 ## Migration des anciennes sessions
 
