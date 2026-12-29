@@ -39,6 +39,11 @@ export function createThinkingAccordion({
   details.open = Boolean(open);
   if (typeof details.addEventListener === "function" && typeof onToggle === "function") {
     details.addEventListener("toggle", () => onToggle(Boolean(details.open), details));
+    if (typeof summary.addEventListener === "function") {
+      // Record the intended state synchronously on activation so an in-flight
+      // live re-render cannot race the asynchronous toggle event.
+      summary.addEventListener("click", () => onToggle(!details.open, details));
+    }
   }
   return details;
 }

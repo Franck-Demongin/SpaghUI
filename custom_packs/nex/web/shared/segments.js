@@ -50,3 +50,25 @@ export function lastContentIndex(segments) {
   }
   return -1;
 }
+
+export function reconcileSegmentNodes(nodes, segments, { create, update } = {}) {
+  const list = Array.isArray(nodes) ? nodes.slice() : [];
+  const next = Array.isArray(segments) ? segments : [];
+  let common = 0;
+  while (common < list.length && common < next.length
+      && list[common]?.type === next[common]?.type) {
+    if (typeof update === "function") update(list[common], next[common], common);
+    common += 1;
+  }
+  for (let index = list.length - 1; index >= common; index -= 1) {
+    const entry = list[index];
+    if (entry?.el?.remove) entry.el.remove();
+    else if (entry?.el?.parentNode?.removeChild) entry.el.parentNode.removeChild(entry.el);
+  }
+  list.length = common;
+  for (let index = common; index < next.length; index += 1) {
+    const entry = typeof create === "function" ? create(next[index], index) : null;
+    if (entry) list.push(entry);
+  }
+  return list;
+}

@@ -5,6 +5,7 @@ import {
   segmentThinkingKey,
   segmentsSignature,
   lastContentIndex,
+  reconcileSegmentNodes,
 } from "../nex/web/shared/segments.js";
 
 // Explicit segments keep order and ignore invalid/empty entries.
@@ -63,3 +64,41 @@ import {
 }
 
 console.log("segments helper tests OK");
+
+// Live reconciliation keeps same-type nodes in place and appends new segments.
+{
+  const parent = { removed: [], children: [] };
+  const makeNode = (label) => ({
+    label,
+    remove() { parent.removed.push(label); },
+  });
+  const calls = [];
+  const nodes = [{ type: "reasoning", el: makeNode("r0"), text: "a" }];
+  const next = reconcileSegmentNodes(nodes, [
+    { type: "reasoning", text: "ab" },
+    { type: "content", text: "c" },
+  ], {
+    create(segment) {
+      calls.push(`create:${segment.type}:${segment.text}`);
+      return { type: segment.type, el: makeNode(`${segment.type}:${segment.text}`), text: segment.text };
+    },
+    update(entry, segment) {
+      calls.push(`update:${entry.type}:${segment.text}`);
+      entry.text = segment.text;
+    },
+  });
+  assert.equal(next.length, 2);
+  assert.equal(next[0].el.label, "r0");
+  assert.equal(next[0].text, "ab");
+  assert.deepEqual(calls, ["update:reasoning:ab", "create:content:c"]);
+  // Type change removes trailing stale nodes and creates new ones.
+  const shrunk = reconcileSegmentNodes(next, [{ type: "content", text: "new" }], {
+    create(segment) {
+      return { type: segment.type, el: makeNode(segment.text), text: segment.text };
+    },
+    update() { throw new Error("must not update mismatched type"); },
+  });
+  assert.equal(shrunk.length, 1);
+  assert.equal(shrunk[0].type, "content");
+  assert.deepEqual(parent.removed, ["content:c", "r0"]);
+}

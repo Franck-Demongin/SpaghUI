@@ -11,7 +11,7 @@ import { currentRender, uploadRenderAsset } from "../shared/render-source.js";
 import { mountCodeAtelier } from "./ateliers/code.js";
 import { renderAssistantMarkdown } from "../shared/markdown.js";
 import { createThinkingAccordion, updateThinkingAccordion } from "../shared/thinking.js";
-import { displaySegments, hasExplicitSegments, segmentThinkingKey, segmentsSignature, lastContentIndex } from "../shared/segments.js";
+import { displaySegments, hasExplicitSegments, segmentThinkingKey, lastContentIndex, reconcileSegmentNodes } from "../shared/segments.js";
 import { createAutoScrollController } from "../shared/autoscroll.js";
 
 export const replaceFields = true;
@@ -346,7 +346,8 @@ function getState(nodeId, context) {
       modal: null, isOpen: false, mini: null,
       providers: null, sessions: [], session: null, turn: null,
       activeAtelier: "prompt", codeAtelier: null,
-      historySig: "", liveEl: null, liveKey: "", openThinking: new Set(),
+      historySig: "", liveEl: null, liveTurnId: "", liveTimeline: null, liveSegmentNodes: [],
+      openThinking: new Set(),
       scroll: null, scrollSession: "",
       polling: null, watcher: null, watchBusy: false, baseline: null,
       starting: false, validating: false, busyTimer: null,
@@ -1091,6 +1092,14 @@ function appendMessageNode(state, message, buttonsDisabled, index = 0) {
   return div;
 }
 
+function clearLiveMessage(state) {
+  if (state.liveEl?.parentNode) state.liveEl.remove();
+  state.liveEl = null;
+  state.liveTurnId = "";
+  state.liveTimeline = null;
+  state.liveSegmentNodes = [];
+}
+
 function renderMessages(state) {
   const els = modalEls(state);
   const scrollSnapshot = state.scroll?.capture() || null;
@@ -1099,8 +1108,7 @@ function renderMessages(state) {
   const signature = historySignature(state);
   if (signature !== state.historySig) {
     els.msgs.replaceChildren();
-    state.liveEl = null;
-    state.liveKey = "";
+    clearLiveMessage(state);
     const history = state.session?.messages || [];
     for (let index = 0; index < history.length; index += 1) {
       els.msgs.appendChild(appendMessageNode(state, history[index], buttonsDisabled, index));
@@ -1110,28 +1118,29 @@ function renderMessages(state) {
   if (turnBusy) {
     const content = state.turn.content || "…";
     const segments = displaySegments(state.turn, { fallbackContent: content });
-    const liveKey = [
-      state.turn.turn_id || "", state.turn.status || "",
-      segmentsSignature(segments),
-    ].join("|");
-    if (!state.liveEl) {
+    const turnId = state.turn.turn_id || "";
+    if (!state.liveEl || state.liveTurnId !== turnId || !state.liveTimeline) {
+      if (state.liveEl?.parentNode) state.liveEl.remove();
       state.liveEl = document.createElement("div");
       state.liveEl.className = "nxa-msg assistant";
       state.liveEl.dataset.live = "1";
-    }
-    if (liveKey !== state.liveKey) {
-      state.liveKey = liveKey;
-      state.liveEl.replaceChildren();
-      const explicit = hasExplicitSegments(state.turn);
-      const baseKey = `live:${state.turn.turn_id || ""}`;
-      const profile = state.params?.prompt_profile || state.session?.prompt_profile || "text";
       const timeline = document.createElement("div");
       timeline.className = "nxa-segments";
-      segments.forEach((segment, segmentIndex) => {
+      state.liveEl.appendChild(timeline);
+      state.liveTimeline = timeline;
+      state.liveSegmentNodes = [];
+      state.liveTurnId = turnId;
+    }
+    const timeline = state.liveTimeline;
+    const explicit = hasExplicitSegments(state.turn);
+    const baseKey = `live:${turnId}`;
+    const profile = state.params?.prompt_profile || state.session?.prompt_profile || "text";
+    state.liveSegmentNodes = reconcileSegmentNodes(state.liveSegmentNodes, segments, {
+      create(segment, segmentIndex) {
         if (segment.type === "reasoning") {
-          appendThinking(timeline, state,
+          const details = appendThinking(timeline, state,
             segmentThinkingKey(baseKey, segmentIndex, explicit), segment.text);
-          return;
+          return { type: "reasoning", el: details, text: segment.text };
         }
         const contentDiv = document.createElement("div");
         contentDiv.className = "nxa-content-segment";
@@ -1141,14 +1150,18 @@ function renderMessages(state) {
         renderAssistantMarkdown(md, segment.text, { final: false, profile });
         contentDiv.appendChild(md);
         timeline.appendChild(contentDiv);
-      });
-      state.liveEl.appendChild(timeline);
-    }
+        return { type: "content", el: contentDiv, md, text: segment.text };
+      },
+      update(entry, segment) {
+        if (entry.text === segment.text) return;
+        entry.text = segment.text;
+        if (segment.type === "reasoning") updateThinkingAccordion(entry.el, segment.text);
+        else renderAssistantMarkdown(entry.md, segment.text, { final: false, profile });
+      },
+    });
     if (state.liveEl.parentNode !== els.msgs) els.msgs.appendChild(state.liveEl);
-  } else if (state.liveEl) {
-    state.liveEl.remove();
-    state.liveEl = null;
-    state.liveKey = "";
+  } else if (state.liveEl || state.liveTurnId) {
+    clearLiveMessage(state);
   }
   if (state.scroll) state.scroll.afterRender(scrollSnapshot);
   else els.msgs.scrollTop = els.msgs.scrollHeight;

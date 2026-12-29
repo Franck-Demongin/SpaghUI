@@ -2,7 +2,7 @@
 // Markdown rendering uses the shared pack parser/renderer.
 import { renderAssistantMarkdown } from "../../shared/markdown.js";
 import { createThinkingAccordion, updateThinkingAccordion } from "../../shared/thinking.js";
-import { displaySegments, hasExplicitSegments, segmentThinkingKey, segmentsSignature, lastContentIndex } from "../../shared/segments.js";
+import { displaySegments, hasExplicitSegments, segmentThinkingKey, lastContentIndex, reconcileSegmentNodes } from "../../shared/segments.js";
 import { createAutoScrollController } from "../../shared/autoscroll.js";
 // Mounted inside the shared nexAgent modal shell; no core changes.
 const POLL_MS = 220;
@@ -198,7 +198,8 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     messagesKey: "", approvalKey: "", starting: false,
     localModel: false, pollErrors: 0, disposed: false,
     projects: [], activeProject: "", cwd: "", explorerDepth: 0,
-    historySig: "", liveEl: null, liveKey: "",
+    historySig: "", liveEl: null, liveTurnId: "", liveCard: null, liveTimeline: null,
+    liveSegmentNodes: [], liveFlashEl: null,
     openThinking: new Set(), toolFlashKey: "",
     scroll: null, scrollSession: "",
   };
@@ -316,18 +317,37 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     return `tool_call: ${info.name}${suffix}`;
   }
 
-  function appendToolFlash(container, info, animate = false) {
-    if (!info) return null;
-    const line = document.createElement("div");
-    line.className = "nxa-tool-flash";
-    if (info.status === "error") line.classList.add("error");
-    else if (info.status === "rejected") line.classList.add("rejected");
-    if (animate) line.classList.add("nxa-tool-flash-anim");
+  function updateToolFlash(line, info, animate = false) {
+    if (!line || !info) return line;
+    line.classList.toggle("error", info.status === "error");
+    line.classList.toggle("rejected", info.status === "rejected");
     line.dataset.toolCall = info.name;
     line.dataset.status = info.status || "";
     line.textContent = toolFlashText(info);
-    container.appendChild(line);
+    if (animate) {
+      line.classList.remove("nxa-tool-flash-anim");
+      if (typeof line.getBoundingClientRect === "function") line.getBoundingClientRect();
+      line.classList.add("nxa-tool-flash-anim");
+    }
     return line;
+  }
+
+  function createToolFlash(info, animate = false) {
+    if (!info) return null;
+    const line = document.createElement("div");
+    line.className = "nxa-tool-flash";
+    return updateToolFlash(line, info, animate);
+  }
+
+  function clearLiveMessage() {
+    if (state.liveEl?.parentNode) state.liveEl.remove();
+    state.liveEl = null;
+    state.liveCard = null;
+    state.liveTimeline = null;
+    state.liveSegmentNodes = [];
+    state.liveFlashEl = null;
+    state.liveTurnId = "";
+    state.toolFlashKey = "";
   }
 
   function historySignature() {
@@ -348,8 +368,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     const signature = historySignature();
     if (signature !== state.historySig) {
       els.msgs.replaceChildren();
-      state.liveEl = null;
-      state.liveKey = "";
+      clearLiveMessage();
       const history = state.session?.messages || [];
       for (let index = 0; index < history.length; index += 1) {
         const message = history[index];
@@ -392,47 +411,39 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     }
     if (state.turn && turnBusy()) {
       const content = state.turn.content || (state.turn.status === "awaiting_confirmation" ? "En attente de confirmation…" : "…");
-      const events = state.turn.tool_events || [];
+      const turnId = state.turn.turn_id || "";
+      if (state.liveTurnId && state.liveTurnId !== turnId) state.toolFlashKey = "";
       const toolInfo = ephemeralToolInfo(state.turn);
       const toolCallKey = toolInfo ? toolInfo.callKey : "";
       const animateTool = Boolean(toolCallKey) && toolCallKey !== state.toolFlashKey;
       if (toolCallKey) state.toolFlashKey = toolCallKey;
       const segments = displaySegments(state.turn, { fallbackContent: content });
-      const liveKey = [
-        state.turn.turn_id || "", state.turn.status || "",
-        segmentsSignature(segments),
-        events.length, toolCallKey, toolInfo?.status || "",
-        toolInfo?.segmentIndex ?? -1,
-        state.turn.pending_approval?.approval_id || "",
-        state.turn.stats ? 1 : 0,
-      ].join("|");
-      if (!state.liveEl) {
+      if (!state.liveEl || state.liveTurnId !== turnId || !state.liveTimeline) {
+        if (state.liveEl?.parentNode) state.liveEl.remove();
         state.liveEl = document.createElement("div");
         state.liveEl.className = "nxa-live";
         state.liveEl.dataset.live = "1";
-      }
-      if (liveKey !== state.liveKey) {
-        state.liveKey = liveKey;
-        state.liveEl.replaceChildren();
         const card = document.createElement("div");
         card.className = "nxa-msg assistant";
         const timeline = document.createElement("div");
         timeline.className = "nxa-segments";
-        const explicit = hasExplicitSegments(state.turn);
-        const baseKey = `live:${state.turn.turn_id || ""}`;
-        const lastContent = lastContentIndex(segments);
-        const flashIndex = toolInfo
-          ? Math.max(0, Math.min(toolInfo.segmentIndex ?? segments.length, segments.length))
-          : -1;
-        for (let segmentIndex = 0; segmentIndex <= segments.length; segmentIndex += 1) {
-          if (toolInfo && segmentIndex === flashIndex) {
-            appendToolFlash(timeline, toolInfo, animateTool);
-          }
-          if (segmentIndex === segments.length) break;
-          const segment = segments[segmentIndex];
+        card.appendChild(timeline);
+        state.liveEl.appendChild(card);
+        state.liveCard = card;
+        state.liveTimeline = timeline;
+        state.liveSegmentNodes = [];
+        state.liveFlashEl = null;
+        state.liveTurnId = turnId;
+      }
+      const timeline = state.liveTimeline;
+      const explicit = hasExplicitSegments(state.turn);
+      const baseKey = `live:${turnId}`;
+      state.liveSegmentNodes = reconcileSegmentNodes(state.liveSegmentNodes, segments, {
+        create(segment, segmentIndex) {
           if (segment.type === "reasoning") {
-            appendThinking(timeline, segmentThinkingKey(baseKey, segmentIndex, explicit), segment.text);
-            continue;
+            const details = appendThinking(timeline,
+              segmentThinkingKey(baseKey, segmentIndex, explicit), segment.text);
+            return { type: "reasoning", el: details, text: segment.text };
           }
           const contentDiv = document.createElement("div");
           contentDiv.className = "nxa-content-segment";
@@ -441,20 +452,49 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
           md.className = "nxa-md";
           renderAssistantMarkdown(md, segment.text, { final: false });
           contentDiv.appendChild(md);
-          if (segmentIndex === lastContent && state.turn.stats) {
-            appendStats(contentDiv, state.turn.stats);
-          }
           timeline.appendChild(contentDiv);
+          return { type: "content", el: contentDiv, md, text: segment.text, statsEl: null };
+        },
+        update(entry, segment) {
+          if (entry.text === segment.text) return;
+          entry.text = segment.text;
+          if (segment.type === "reasoning") updateThinkingAccordion(entry.el, segment.text);
+          else renderAssistantMarkdown(entry.md, segment.text, { final: false });
+        },
+      });
+      const lastContent = lastContentIndex(segments);
+      for (let segmentIndex = 0; segmentIndex < state.liveSegmentNodes.length; segmentIndex += 1) {
+        const entry = state.liveSegmentNodes[segmentIndex];
+        if (entry.type !== "content") continue;
+        const keepStats = segmentIndex === lastContent && state.turn.stats;
+        if (keepStats) {
+          if (!entry.statsEl) entry.statsEl = appendStats(entry.el, state.turn.stats);
+          else {
+            const line = statsLine(state.turn.stats);
+            if (entry.statsEl.textContent !== line) entry.statsEl.textContent = line;
+          }
+        } else if (entry.statsEl) {
+          entry.statsEl.remove();
+          entry.statsEl = null;
         }
-        card.appendChild(timeline);
-        state.liveEl.appendChild(card);
+      }
+      if (toolInfo) {
+        if (!state.liveFlashEl) {
+          state.liveFlashEl = createToolFlash(toolInfo, animateTool);
+        } else {
+          updateToolFlash(state.liveFlashEl, toolInfo, animateTool);
+        }
+        const flashIndex = Math.max(0, Math.min(toolInfo.segmentIndex ?? segments.length, segments.length));
+        const anchor = state.liveSegmentNodes[flashIndex]?.el || null;
+        if (anchor) timeline.insertBefore(state.liveFlashEl, anchor);
+        else timeline.appendChild(state.liveFlashEl);
+      } else if (state.liveFlashEl) {
+        state.liveFlashEl.remove();
+        state.liveFlashEl = null;
       }
       if (state.liveEl.parentNode !== els.msgs) els.msgs.appendChild(state.liveEl);
-    } else if (state.liveEl) {
-      state.liveEl.remove();
-      state.liveEl = null;
-      state.liveKey = "";
-      state.toolFlashKey = "";
+    } else if (state.liveEl || state.liveTurnId) {
+      clearLiveMessage();
     }
     if (state.scroll) state.scroll.afterRender(scrollSnapshot);
     else els.msgs.scrollTop = els.msgs.scrollHeight;

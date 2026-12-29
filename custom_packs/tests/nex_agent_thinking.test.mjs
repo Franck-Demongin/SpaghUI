@@ -83,6 +83,13 @@ const fakeDocument = {
   details.open = true;
   details.dispatch("toggle");
   assert.equal(openKeys.has("live:t1"), true);
+  // Summary click records the intended state synchronously (before toggle event).
+  details.open = false;
+  details.children[0].dispatch("click");
+  assert.equal(openKeys.has("live:t1"), true);
+  details.open = true; // browser default activation toggles details after click handler
+  details.dispatch("toggle"); // toggle event arrives late and stays idempotent
+  assert.equal(openKeys.has("live:t1"), true);
   updateThinkingAccordion(details, "step 1\nstep 2");
   assert.equal(details.querySelector(".nxa-cot-body").textContent, "step 1\nstep 2");
   assert.equal(details.open, true);

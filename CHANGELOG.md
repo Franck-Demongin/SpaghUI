@@ -7,6 +7,15 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Fixed
 
+- **`nexAgent` — ouverture fiable des accordéons Thinking pendant un run** :
+  le live n'est plus reconstruit (`replaceChildren`) à chaque token ; la
+  timeline met à jour les nœuds existants en place (corps Thinking via
+  `updateThinkingAccordion`, Markdown dans son conteneur, ligne `tool_call`
+  réutilisée/déplacée, stats sur le dernier contenu). L'état ouvert est aussi
+  enregistré synchroniquement au clic sur le `summary`, supprimant la course
+  avec l'événement `toggle` asynchrone. Ajout de `reconcileSegmentNodes` et
+  tests Node associés.
+
 - **`nexAgent` — cartes réponse et confort du Thinking (PRD-019)** : les cartes
   réponse assistant ont désormais une largeur fixe (86 %,
   `box-sizing:border-box`) au lieu de varier avec le contenu ; le conteneur
