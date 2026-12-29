@@ -376,6 +376,11 @@ class ToolLoopTests(unittest.TestCase):
             state = _wait(rt2, limited["turn_id"])
             self.assertEqual(state["status"], "error")
             self.assertIn("NEX_AGENT_TOOL_LIMIT", state["error"])
+            self.assertEqual(rt2._threads, {})
+            self.assertEqual(rt2._cancel, {})
+            self.assertEqual(rt2._active_local, {})
+            session = rt2.get_session(limited["session_id"], "code")
+            self.assertTrue(all(m.get("content") for m in session["messages"] if m["role"] == "assistant"))
 
     def test_code_route_approval_flow_is_scoped(self):
         with tempfile.TemporaryDirectory() as folder:

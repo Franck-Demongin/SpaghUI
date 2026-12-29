@@ -769,10 +769,11 @@ class AgentRuntime:
                     tool_call_id=tool_event.get("call_id", ""),
                     status=tool_event.get("status", ""),
                 )
-            self.store.append_message(
-                record, "assistant", turn["content"], reasoning=turn.get("reasoning", ""),
-                stats=turn.get("stats"),
-            )
+            if turn.get("content") or turn.get("status") != "error":
+                self.store.append_message(
+                    record, "assistant", turn["content"], reasoning=turn.get("reasoning", ""),
+                    stats=turn.get("stats"),
+                )
             record["provider"] = turn["provider"]
             record["model"] = turn["model"]
             record["thinking"] = turn["thinking"]

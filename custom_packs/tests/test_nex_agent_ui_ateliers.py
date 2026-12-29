@@ -48,6 +48,12 @@ class AtelierTabsStaticTests(unittest.TestCase):
                 self.assertIn(needle, source)
         self.assertNotIn("/api/nex_agent/chat", source)
         self.assertNotIn("/api/nex_agent/sessions", source)
+        # Stop/stopping must keep polling and return the hand on terminal errors.
+        self.assertIn('["running", "stopping", "awaiting_confirmation"]', source)
+        self.assertIn('nxa-icon-send', source)
+        self.assertIn('nxa-icon-stop', source)
+        self.assertIn('state.turn = { ...state.turn, status: "stopping" }', source)
+        self.assertIn("state.turn = null", source)
 
 
 if __name__ == "__main__":

@@ -79,7 +79,10 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
           <div class="nxa-compose-main">
             <textarea class="nxa-input nxa-code-input" rows="3" placeholder="Demander à l'atelier Code… (Ctrl+Entrée pour envoyer)"></textarea>
           </div>
-          <button type="button" class="nxa-btn primary nxa-action nxa-code-action" title="Envoyer (Ctrl+Entrée)" aria-label="Envoyer">Envoyer</button>
+          <button type="button" class="nxa-btn primary nxa-action nxa-code-action" title="Envoyer (Ctrl+Entrée)" aria-label="Envoyer">
+            <svg class="nxa-icon nxa-icon-send" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 20.4 22 12 3.4 3.6 3.4 10.2 16 12 3.4 13.8Z" fill="currentColor"/></svg>
+            <svg class="nxa-icon nxa-icon-stop" viewBox="0 0 24 24" aria-hidden="true" hidden><rect x="5" y="5" width="14" height="14" rx="1.5" fill="currentColor"/></svg>
+          </button>
         </div>
         <div class="nxa-status nxa-code-status" role="status"></div>
       </div>
@@ -92,6 +95,8 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     approval: container.querySelector(".nxa-code-approval"),
     input: container.querySelector(".nxa-code-input"),
     action: container.querySelector(".nxa-code-action"),
+    iconSend: container.querySelector(".nxa-code-action .nxa-icon-send"),
+    iconStop: container.querySelector(".nxa-code-action .nxa-icon-stop"),
     status: container.querySelector(".nxa-code-status"),
     source: container.querySelector(".nxa-code-source"),
     instructions: container.querySelector(".nxa-code-instructions"),
@@ -102,7 +107,8 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
   const state = {
     nodeId, container, els, getConfig,
     sessions: [], sessionId: storageGet(storageKey), session: null,
-    turn: null, polling: null, approvalBusy: false, disposed: false,
+    turn: null, polling: null, approvalBusy: false, starting: false,
+    pollErrors: 0, disposed: false,
   };
 
   function setStatus(text, error = false, busy = false) {
@@ -118,12 +124,16 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
   }
 
   function syncControls() {
-    const busy = Boolean(turnBusy() || state.approvalBusy);
-    els.action.textContent = turnBusy() && state.turn?.status !== "awaiting_confirmation" ? "Arrêter" : "Envoyer";
-    els.action.title = turnBusy() ? "Arrêter la génération" : "Envoyer (Ctrl+Entrée)";
-    els.action.setAttribute("aria-label", turnBusy() ? "Arrêter" : "Envoyer");
-    els.action.disabled = Boolean(state.approvalBusy || els.action.dataset.starting === "1");
-    els.input.disabled = Boolean(turnBusy() || state.approvalBusy);
+    const active = turnBusy();
+    const stopping = state.turn?.status === "stopping";
+    const busy = Boolean(active || state.approvalBusy || state.starting);
+    els.action.dataset.state = active ? "stop" : "send";
+    els.action.title = active ? "Arrêter la génération" : "Envoyer (Ctrl+Entrée)";
+    els.action.setAttribute("aria-label", active ? "Arrêter" : "Envoyer");
+    els.action.disabled = Boolean(state.starting || state.approvalBusy || stopping);
+    els.iconSend.toggleAttribute("hidden", active);
+    els.iconStop.toggleAttribute("hidden", !active);
+    els.input.disabled = Boolean(busy);
     els.newBtn.disabled = busy;
     els.deleteBtn.disabled = busy;
     els.sessions.disabled = busy;
@@ -293,11 +303,26 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
 
   async function stopTurn() {
     if (!state.turn?.turn_id) return;
+    state.turn = { ...state.turn, status: "stopping" };
+    state.approvalBusy = false;
+    syncControls();
+    setStatus("Arrêt…", false, true);
     try {
-      await postJSON("/api/nex_agent/code/stop", { turn_id: state.turn.turn_id });
-      setStatus("Arrêt…", false, true);
+      const turn = await postJSON("/api/nex_agent/code/stop", { turn_id: state.turn.turn_id });
+      if (turn && typeof turn === "object" && turn.status) state.turn = turn;
+      if (state.turn && !turnBusy()) {
+        state.polling = null;
+        setStatus(state.turn.status === "error" ? (state.turn.error || "Échec du tour.") : "Arrêté.",
+                  state.turn.status === "error");
+        await refreshSessions();
+      } else if (!state.polling) {
+        state.polling = setTimeout(pollTurn, POLL_MS);
+      }
     } catch (error) {
+      state.turn = { ...state.turn, status: "error" };
       setStatus(error.message || String(error), true);
+    } finally {
+      syncControls();
     }
   }
 
@@ -307,7 +332,8 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     const { provider, model, thinking } = getConfig() || {};
     if (!provider) { setStatus("Configurer un provider dans data/nex_agent/settings.toml.", true); return; }
     if (!model) { setStatus("Aucun modèle éligible sélectionné.", true); return; }
-    els.action.dataset.starting = "1";
+    state.starting = true;
+    state.pollErrors = 0;
     syncControls();
     setStatus("Envoi…", false, true);
     try {
@@ -323,7 +349,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
         storageSet(storageKey, state.sessionId);
       }
       els.input.value = "";
-      els.action.dataset.starting = "0";
+      state.starting = false;
       state.turn = {
         turn_id: started.turn_id, session_id: started.session_id,
         status: "running", phase: "loading", content: "", reasoning: "", tool_events: [],
@@ -336,7 +362,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
       if (state.polling) { clearTimeout(state.polling); state.polling = null; }
       state.polling = setTimeout(pollTurn, 120);
     } catch (error) {
-      els.action.dataset.starting = "0";
+      state.starting = false;
       syncControls();
       setStatus(error.message || String(error), true);
     }
@@ -346,6 +372,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     if (state.disposed || !state.turn?.turn_id) return;
     try {
       const turn = await fetchJSON(`/api/nex_agent/code/poll?turn_id=${encodeURIComponent(state.turn.turn_id)}`);
+      state.pollErrors = 0;
       state.turn = turn;
       renderMessages();
       renderApproval();
@@ -354,21 +381,36 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
         state.sessionId = turn.session_id;
         storageSet(storageKey, state.sessionId);
       }
-      if (["running", "awaiting_confirmation"].includes(turn.status)) {
-        setStatus(turn.status === "awaiting_confirmation" ? "Confirmation requise." : "Réflexion…", false, true);
+      if (["running", "stopping", "awaiting_confirmation"].includes(turn.status)) {
+        setStatus(turn.status === "awaiting_confirmation" ? "Confirmation requise."
+          : (turn.status === "stopping" ? "Arrêt…" : "Réflexion…"), false, true);
         state.polling = setTimeout(pollTurn, POLL_MS);
         return;
       }
       state.polling = null;
+      state.starting = false;
+      state.approvalBusy = false;
       if (turn.status === "error") setStatus(turn.error || "Échec du tour.", true);
       else if (turn.status === "stopped") setStatus("Arrêté.");
       else setStatus(`Terminé (${turn.model || ""}).`);
       await refreshSessions();
       syncControls();
     } catch (error) {
+      state.pollErrors += 1;
+      if (state.pollErrors <= 2) {
+        state.polling = setTimeout(pollTurn, 500);
+        setStatus("Reconnexion…", true, true);
+        return;
+      }
       state.polling = null;
-      setStatus(error.message || String(error), true);
+      state.pollErrors = 0;
+      state.starting = false;
+      state.approvalBusy = false;
+      state.turn = null;
+      renderApproval();
+      renderMessages();
       syncControls();
+      setStatus(error.message || String(error), true);
     }
   }
 
