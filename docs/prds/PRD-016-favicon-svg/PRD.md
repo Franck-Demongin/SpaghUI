@@ -2,7 +2,7 @@
 
 - Référence : PRD-016
 - Nature : `feat` (destination : `docs/prds/`) — correction minime du cœur
-- État : validé
+- État : en cours
 - Date d'ouverture : 2026-12-29
 - Validé par l'utilisateur le : 2026-12-29
 - Branche : `feat/favicon` (worktree `/home/franck/Dev/SpaghUI-upstream`, base
@@ -104,20 +104,29 @@ fond sombre arrondi) servie par `/favicon.svg` et référencée par la page
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Créer et déclarer le favicon SVG](tickets/TICKET-01-favicon-svg.md) | — | à faire |
+| T01 | [Créer et déclarer le favicon SVG](tickets/TICKET-01-favicon-svg.md) | — | validé (`e1cd4df`, merge local `b848da0`) |
 
 ### Vérification finale du PRD
 
 - [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2026-12-29).
-- [ ] T01 validé (gate au vert, commit référencé).
-- [ ] Critères de réussite observés : `/favicon.svg` servi en `image/svg+xml`,
-      référencé dans `/`, tests HTTP au vert, onglet du navigateur affichant
-      l'icône SU (validation visuelle).
-- [ ] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`,
+- [x] T01 validé (gate au vert, commit référencé).
+- [x] Critères de réussite observés : `/favicon.svg` servi en `image/svg+xml`,
+      référencé dans `/`, tests HTTP au vert, rendu SVG contrôlé (monogramme SU).
+- [ ] Validation visuelle de l'onglet du navigateur par l'utilisateur (après
+      redémarrage du serveur SpaghUI pour charger la nouvelle route).
+- [x] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`,
       `docs/prds/README.md`).
-- [ ] Intégration locale dans `main` faite ; push/PR amont après accord explicite.
+- [x] Intégration locale dans `main` faite ; push/PR amont après accord explicite.
+- [ ] Décision utilisateur sur la PR amont (`feat/favicon` prête, `check` OK).
 
 ## 7. Validation et clôture
 
-<À compléter après exécution : livrable, résultats des tests/validation
-visuelle, intégration locale, PR amont éventuelle, réserves.>
+- **Livré** : `favicon.svg` + route `/favicon.svg` + lien `index.html` + test
+  HTTP ; commit upstream-compatible `e1cd4df` sur `feat/favicon`, intégré dans
+  `main` via `b848da0` (C-010, sans push).
+- **Tests** : `spaghui_app.tests.test_http_handler` 22/22 OK ; découverte cœur
+  179/179 OK ; `check_install.py --mode cuda --require-cuda` OK ;
+  `pr_workflow.py check` OK ; rendu SVG 256 px contrôlé.
+- **Réserves** : validation visuelle de l'onglet navigateur à confirmer par
+  l'utilisateur après redémarrage du serveur ; PR amont non poussée (en attente
+  de feu vert explicite).

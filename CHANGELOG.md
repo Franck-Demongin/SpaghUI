@@ -7,6 +7,12 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **Favicon SVG de l'éditeur (PRD-016)** : ajout de `spaghui_app/web/favicon.svg`
+  (monogramme **SU** à partir des tracés de `logonode.svg`, S blanc `#fff`, U
+  cyan `#69c5da`, fond arrondi `#171d27`), route `/favicon.svg` dans
+  l'allowlist des assets de l'éditeur et `<link rel="icon">` dans `index.html`.
+  Test HTTP ajouté (`test_http_handler.py`).
+
 - **`nexLoader` — galerie d'images du workflow (PRD-015)** : bouton-icône SVG
   style image (sans label, tooltip « Voir la galerie d'images ») ouvrant une
   fenêtre modale dans `nex_loader` (pas de nouveau nœud, aucun changement cœur).

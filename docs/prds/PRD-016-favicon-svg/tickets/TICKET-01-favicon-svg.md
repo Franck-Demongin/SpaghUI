@@ -1,7 +1,7 @@
 # TICKET-01 — Créer et déclarer le favicon SVG
 
 - PRD : `PRD-016-favicon-svg`
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2026-12-29
 
@@ -48,18 +48,25 @@ de `logonode.svg`, du CSS/JS ou d'autres routes.
 
 ## Critères d'acceptation
 
-- [ ] PRD-016 validé par l'utilisateur (date) avant exécution.
-- [ ] `spaghui_app/web/favicon.svg` existe et affiche le monogramme SU dans les
+- [x] PRD-016 validé par l'utilisateur (date : 2026-12-29) avant exécution.
+- [x] `spaghui_app/web/favicon.svg` existe et affiche le monogramme SU dans les
       couleurs `#fff` / `#69c5da` sur fond `#171d27`.
-- [ ] `/` contient `<link rel="icon" type="image/svg+xml" href="/favicon.svg">`.
-- [ ] `/favicon.svg` répond `200` avec `Content-Type: image/svg+xml`.
-- [ ] Tests `unittest` au vert ; `pr_workflow.py check` sort 0.
-- [ ] Traces mises à jour : `STATUS.md`, `CHANGELOG.md`, PRD-016,
+- [x] `/` contient `<link rel="icon" type="image/svg+xml" href="/favicon.svg">`.
+- [x] `/favicon.svg` répond `200` avec `Content-Type: image/svg+xml`.
+- [x] Tests `unittest` au vert (22/22 HTTP, 179/179 cœur) ; `pr_workflow.py check`
+      sort 0 ; `check_install.py --mode cuda --require-cuda` OK.
+- [x] Traces mises à jour : `STATUS.md`, `CHANGELOG.md`, PRD-016,
       `docs/prds/README.md`.
-- [ ] Commit atomique référencé `[PRD-016/TICKET-01]` (branche PR) puis
-      intégration locale `main` via `sync-main`.
+- [x] Commit upstream `e1cd4df` sur `feat/favicon`, puis intégration locale
+      `main` via `sync-main` (`b848da0`) et commit de traçabilité local
+      `[PRD-016/TICKET-01]`.
 
 ## Notes / décisions
 
 - Décision utilisateur 2026-12-29 : monogramme SU retenu.
 - Aucun bitmap nécessaire pour les navigateurs modernes ciblés.
+- Implémentation : `favicon.svg` 64×64 (fond `#171d27` `rx=14`, tracés S/U de
+  `logonode.svg` transformés, S `#fff`, U `#69c5da`) ; route allowlist ; lien
+  `/index.html` ; test HTTP.
+- Intégration locale `main` : merge `--no-ff` `b848da0` de `feat/favicon`
+  (`e1cd4df`). Branche PR conservée dans le worktree, non poussée.

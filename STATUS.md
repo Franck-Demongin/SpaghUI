@@ -33,7 +33,7 @@
   `data/nex_agent/basalt.log` (PRD-012 terminé, validé IRL le 2026-12-28 :
   démarrage à la demande, unload avant image, rechargement auto, arrêt propre à
   la sortie sans orphelin).
-- **Gates** : `unittest` cœur 168/168 ; `custom_packs/tests` 177/177 ;
+- **Gates** : `unittest` cœur 179/179 ; `custom_packs/tests` 177/177 ;
   `check_install.py --mode cuda --require-cuda` OK (CUDA 13.2, RTX 5080
   Laptop, kernel INT8 ConvRot OK, 370 types hors pack custom) ; lint brain
   12 notes, 0 erreur. `tesseract` absent du PATH (OCR indisponible, non
@@ -46,9 +46,11 @@
 
 ## Prochaine action
 
-1. **PRD-016 — Favicon SVG de l'éditeur (monogramme SU)** : PRD validé le
-   2026-12-29 (`docs/prds/PRD-016-favicon-svg/`, 1 ticket) — exécuter T01 sur
-   `feat/favicon` dans le worktree PR, puis intégration locale.
+1. **PRD-016 — Favicon SVG de l'éditeur (monogramme SU)** : T01 livré et
+   intégré dans `main` (`e1cd4df` → merge `b848da0`, branche `feat/favicon`
+   prête dans le worktree PR, non poussée) — attend validation visuelle de
+   l'onglet par l'utilisateur (redémarrer SpaghUI) puis feu vert éventuel pour
+   la PR amont.
 1. **ETUDE-003 — Diffusion de nos custom nodes (SpaghUI-Registry)** : étude
    `brouillon` (registre `tritant/SpaghUI-Registry`, dépôt public dédié au pack
    `nex`, licence/README, `min_spaghui_version 0.1.8`, release stable,
@@ -93,7 +95,7 @@
 | PRD-013 | `nexLoader` : sélecteur de fichier natif (remplace Tkinter) | terminé (validé IRL 2026-12-28) | `docs/prds/PRD-013-nex-loader-native-picker/` |
 | PRD-014 | `nexLoader` : dernier rendu du workflow (module partagé) | terminé (validé IRL 2026-12-28) | `docs/prds/PRD-014-nex-loader-workflow-render/` |
 | PRD-015 | `nexLoader` : galerie d'images du workflow (modale entrées + previews) | terminé (validé IRL 2026-12-28) | `docs/prds/PRD-015-nex-loader-image-gallery/` |
-| PRD-016 | Favicon SVG de l'éditeur (monogramme SU) | validé — ticket à exécuter | `docs/prds/PRD-016-favicon-svg/` |
+| PRD-016 | Favicon SVG de l'éditeur (monogramme SU) | en cours — validation visuelle en attente | `docs/prds/PRD-016-favicon-svg/` |
 
 ## Comment reprendre
 
