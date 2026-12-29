@@ -62,6 +62,9 @@ class AtelierTabsStaticTests(unittest.TestCase):
         self.assertIn("current_tool", source)
         self.assertIn("Chargement du modèle…", source)
         self.assertIn("Génération…", source)
+        self.assertIn("nxa-hitl-badge", source)
+        self.assertIn("renderHitlIndicator", source)
+        self.assertIn("HITL : auto-session active", source)
 
 
 if __name__ == "__main__":

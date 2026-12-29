@@ -71,6 +71,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
           <select class="nxa-btn nxa-code-sessions" aria-label="Code sessions"><option value="">Sessions…</option></select>
           <button type="button" class="nxa-btn nxa-code-new">New session</button>
           <button type="button" class="nxa-btn nxa-code-delete">Delete</button>
+          <span class="nxa-hitl-badge" hidden title="Les écritures dans le sandbox sont auto-validées pour cette session ; les fichiers hors sandbox demandent toujours confirmation.">HITL : auto-session active</span>
         </div>
         <details class="nxa-inputs nxa-code-inputs">
           <summary class="nxa-inputs-summary">Contexte / tâche &amp; instructions</summary>
@@ -110,6 +111,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     iconSend: container.querySelector(".nxa-code-action .nxa-icon-send"),
     iconStop: container.querySelector(".nxa-code-action .nxa-icon-stop"),
     status: container.querySelector(".nxa-code-status"),
+    hitlBadge: container.querySelector(".nxa-hitl-badge"),
     source: container.querySelector(".nxa-code-source"),
     instructions: container.querySelector(".nxa-code-instructions"),
     files: container.querySelector(".nxa-code-files"),
@@ -150,6 +152,12 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     els.newBtn.disabled = busy;
     els.deleteBtn.disabled = busy;
     els.sessions.disabled = busy;
+  }
+
+  function renderHitlIndicator() {
+    const active = Boolean(state.session?.auto_approve_owned);
+    els.hitlBadge.hidden = !active;
+    els.hitlBadge.textContent = active ? "HITL : auto-session active" : "";
   }
 
   function renderSessions() {
@@ -267,6 +275,10 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
       });
       state.approvalBusy = false;
       state.approvalAwaiting = pending.approval_id;
+      if (decision === "session" && state.session) {
+        state.session = { ...state.session, auto_approve_owned: true };
+        renderHitlIndicator();
+      }
       setStatus("Décision transmise.", false, true);
       if (!state.polling) state.polling = setTimeout(pollTurn, POLL_MS);
     } catch (error) {
@@ -282,10 +294,12 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
   async function loadSession(id) {
     if (!id) {
       state.session = null;
+      renderHitlIndicator();
       renderMessages();
       return;
     }
     state.session = await fetchJSON(`/api/nex_agent/code/session?id=${encodeURIComponent(id)}`);
+    renderHitlIndicator();
     renderMessages();
   }
 
@@ -316,6 +330,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
       storageSet(storageKey, record.id);
       state.session = record;
       state.turn = null;
+      renderHitlIndicator();
       await refreshSessions();
       setStatus("Nouvelle session Code.");
     } catch (error) {
@@ -332,6 +347,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
       state.session = null;
       state.turn = null;
       storageSet(storageKey, "");
+      renderHitlIndicator();
       await refreshSessions();
       setStatus("Session Code supprimée.");
     } catch (error) {
@@ -531,6 +547,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
   });
 
   syncControls();
+  renderHitlIndicator();
   renderMessages();
   renderApproval();
 

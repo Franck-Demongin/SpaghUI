@@ -191,6 +191,9 @@ function ensureStyle() {
     .nxa-code-side { border-right:1px solid #2a3849; display:flex; flex-direction:column; min-height:0; background:#111a24; }
     .nxa-code-bar, .nxa-code-toolbar { display:flex; gap:6px; align-items:center; flex-wrap:wrap; padding:8px 10px;
       border-bottom:1px solid #2a3849; font-size:12px; }
+    .nxa-hitl-badge { padding:2px 7px; border-radius:8px; background:#2a2116; border:1px solid #7a5a2e;
+      color:#f2d29b; font-size:10px; white-space:nowrap; }
+    .nxa-hitl-badge[hidden] { display:none; }
     .nxa-code-bar strong { margin-right:auto; }
     .nxa-code-files { overflow:auto; padding:6px; display:grid; gap:4px; align-content:start; max-height:36%; }
     .nxa-code-file { text-align:left; font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }

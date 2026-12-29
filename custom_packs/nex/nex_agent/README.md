@@ -305,7 +305,9 @@ l'annulation sont respectés.
   uniquement, même si l'auto-validation de session est active.
 - `auto_approve_owned` et `owned_paths` sont stockés dans la session JSON ;
   le flag d'auto-validation est réinitialisé à chaque nouvelle session. En v1,
-  l'auto-validation ne couvre que les écritures dans le sandbox Code.
+  l'auto-validation ne couvre que les écritures dans le sandbox Code. Un badge
+  **« HITL : auto-session active »** rappelle en permanence l'état dans la barre
+  de l'atelier Code tant que le flag est actif.
 - Audit dans la session (`audit`) : `tool_call`, `tool_request`, `approval`
   (décision `once`/`session`/`auto`/`reject`), `tool_result`, `turn` ; aucune
   valeur secrète.
