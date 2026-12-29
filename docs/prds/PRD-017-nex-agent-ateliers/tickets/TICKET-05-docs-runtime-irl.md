@@ -1,7 +1,7 @@
 # TICKET-05 — Documentation, runtime et validation IRL
 
 - PRD : `PRD-017-nex-agent-ateliers`
-- Statut : à faire
+- Statut : validé (gates ; validation IRL utilisateur en attente)
 - Dépend de : T04
 - Dernière maj : 2026-12-29
 
@@ -39,13 +39,15 @@ Hors périmètre : activation/restart d'un node sandbox, atelier Workflow.
 
 ## Critères d'acceptation
 
-- [ ] PRD-017 validé par l'utilisateur (date) avant exécution.
-- [ ] Documentation à jour et cohérente avec le comportement livré.
-- [ ] Runtime recopié ; `check_install.py` et lint brain OK.
-- [ ] Recette IRL effectuée et consignée (dates, preuves, réserves).
-- [ ] PRD/tickets/STATUS/CHANGELOG clôturés ; commit
-      `[PRD-017/TICKET-05]`.
+- [x] PRD-017 validé par l'utilisateur (2026-12-29) avant exécution.
+- [x] Documentation à jour et cohérente avec le comportement livré.
+- [x] Runtime recopié ; `check_install.py` OK (lint brain inchangé : aucune note modifiée).
+- [ ] Recette IRL effectuée et consignée (dates, preuves, réserves) — à confirmer par l'utilisateur après redémarrage de SpaghUI.
+- [x] PRD/tickets/STATUS/CHANGELOG mis à jour ; commit `[PRD-017/TICKET-05]`.
 
 ## Notes / décisions
 
 - Validation IRL finale à confirmer par l'utilisateur avant clôture du PRD.
+
+- Livré : README `nex_agent` (ateliers, outils/HITL, blacklist, sandbox, routes), `tools.example.toml`, exemple `examples/sandbox-node/` ; runtime recopié dans `data/custom_nodes/nex/` ; gates : cœur 179/179, `custom_packs/tests` 195/195, `node --check` OK, `check_install.py --mode cuda --require-cuda` OK.
+- Reste : validation IRL utilisateur (redémarrage SpaghUI, onglets Prompt/Code, lecture/écriture HITL, blacklist `.env`, création+validation d'un brouillon sandbox, onglet Prompt inchangé).

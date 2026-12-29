@@ -4,6 +4,15 @@ Nœud custom SpaghUI minimal pour un **chat multi-tour multi-providers**,
 l'amélioration de prompts (profils `text` / `ideogram46_json`), l'injection
 dans un nœud du workflow actif et des garde-fous de ressources locales (VRAM).
 
+**Ateliers (PRD-017)** : le nœud unique `nex_agent` est la porte d'entrée de
+plusieurs ateliers présentés comme onglets complets dans la même modale
+(`Prompt` et `Code` en v1 ; `Workflow` plus tard). Chaque atelier est une
+entité indépendante pour ses sessions/historique, son tour en cours
+(streaming/polling), son composer et son bouton Envoyer/Arrêter, ses outils, sa
+politique HITL, sa blacklist et son audit ; le socle providers/tools/sessions
+et les composants UI sont mutualisés. Provider/modèle/thinking restent communs
+au-dessus des onglets en v1.
+
 > 100 % dans le custom node : aucune modification du cœur. Le socle providers
 > est adapté d'AI Studio (MIT, même auteur — voir
 > `providers/LICENSE-AI_Studio.txt`), en bibliothèque standard uniquement
@@ -260,6 +269,99 @@ catalogue console (`api.chat-completions` + tools).
   un `prompt` vide échoue explicitement (`NEX_AGENT_EMPTY_PROMPT`).
 - Aucune injection MCP dans un autre nœud (retirée du PoC).
 
+## Ateliers et outillage (PRD-017, 2026-12-29)
+
+### Onglets et isolation
+
+- **Prompt** : comportement historique conservé à l'identique (profils de
+  sortie, finalisation, `source_prompt`/`instructions`, images/vision,
+  Copier/Utiliser, migration des sessions existantes vers `prompt`).
+- **Code** : espace de travail d'édition de custom nodes, avec viewer sandbox,
+  chat et approbations propres. Ses sessions vivent dans
+  `data/nex_agent/sessions/code/` (les sessions historiques à la racine
+  `sessions/` restent l'espace `prompt`).
+- Chaque atelier a ses propres sessions/tours/outils/audit ; les routes
+  historiques `/api/nex_agent/*` restent l'atelier Prompt, les routes scopées
+  sont `/api/nex_agent/<atelier>/*` (`prompt`, `code`). Impossible de lire ou
+  d'arrêter un tour/session d'un autre atelier via le scope.
+- Le bouton Envoyer/Arrêter est celui du **tour de chat** de l'onglet actif
+  (pas le lancement d'un workflow) ; changer d'onglet ne pilote pas le tour de
+  l'autre atelier.
+
+### Outils fichiers v1 et HITL
+
+Outils partagés exposés uniquement selon l'allowlist de l'atelier :
+`list_directory`, `read_text_file`, `search_files`, `write_text_file`,
+`edit_text_file` (+ `validate_sandbox_node` pour Code). Boucle tool-calling
+bornée (8 tours Prompt, 12 tours Code) : les `tool_calls` sont exécutés,
+renvoyés en messages `tool`, les erreurs reviennent au modèle, l'arrêt et
+l'annulation sont respectés.
+
+- **v1 : toute création/édition de fichier passe par HITL** (état
+  `awaiting_confirmation`, polling UI, approbation/rejet). Fichier considéré
+  comme appartenant à l'agent (sandbox Code ou `owned_paths` de la session) :
+  `Accepter ponctuellement` / `Accepter et auto-valider pour la session` /
+  `Refuser`. Hors fichier possédé : `Accepter ponctuellement` / `Refuser`
+  uniquement, même si l'auto-validation de session est active.
+- `auto_approve_owned` et `owned_paths` sont stockés dans la session JSON ;
+  le flag d'auto-validation est réinitialisé à chaque nouvelle session. En v1,
+  l'auto-validation ne couvre que les écritures dans le sandbox Code.
+- Audit dans la session (`audit`) : `tool_call`, `tool_request`, `approval`
+  (décision `once`/`session`/`auto`/`reject`), `tool_result`, `turn` ; aucune
+  valeur secrète.
+
+### Blacklist de lecture
+
+Appliquée sur le chemin canonique résolu (symlinks/`..`), avant lecture,
+listing ou recherche. `list_directory`/`search_files` ignorent les entrées
+bloquées ; une lecture directe renvoie une erreur explicite au modèle.
+
+Défauts : `.env`/`.env.*` (`.env.example` reste lisible), clés/certificats
+(`*.key`, `*.pem`, `*.p12`, `*.pfx`, `id_rsa*`, `id_ed25519*`), `.git`,
+`.venv`, `node_modules`, `__pycache__`, caches, `.ssh/.aws/.gnupg/.kube`,
+`.docker/config.json`, `models/`, poids/binaires (`*.safetensors`, `*.ckpt`,
+`*.pth`, `*.pt`, `*.gguf`, `*.bin`, `*.pyc`), `data/nex_agent/sessions/`.
+Extension facile via `data/nex_agent/tools.toml` (voir
+[`tools.example.toml`](tools.example.toml)) :
+
+```toml
+read_deny = ["*.log", "data/private/**"]
+```
+
+### Atelier Code et sandbox
+
+- **Sandbox** : `data/custom_nodes/nex_agent_sandbox/` **sans `__init__.py`
+  racine** ; les brouillons vivent dans des sous-dossiers
+  (`projects/<pack>/__init__.py`, `web/...`). Le `CustomNodesManager` ne scanne
+  que les packs ayant un `__init__.py` racine : le sandbox est donc ignoré et
+  aucun brouillon n'est chargé/exécuté par SpaghUI. Voir l'exemple
+  [`examples/sandbox-node/__init__.py`](examples/sandbox-node/__init__.py).
+- **Écriture** : le Code atelier refuse toute écriture directe dans
+  `custom_packs/` (source de dev absente en prod) ; les autres chemins restent
+  soumis au HITL. Pas de shell, suppression ni déplacement en v1.
+- **Validation** : outil `validate_sandbox_node` (ou route
+  `POST /api/nex_agent/code/validate`) → compilation Python, import borné en
+  sous-processus avec timeout (contrôle `NODE`/`NODES`, `Node.describe()`,
+  `WEB_MODULES`, `Routes`), `node --input-type=module --check` sur les JS. Le
+  code n'est **jamais** chargé dans le processus SpaghUI ; aucune activation ni
+  redémarrage.
+- Le sandbox n'est pas une sandbox d'exécution OS : la promotion vers un vrai
+  custom node et l'activation/restart restent des décisions explicites (v2).
+
+### Routes ajoutées (PRD-017)
+
+Routes scopées par atelier : `GET /api/nex_agent/<atelier>/sessions`,
+`GET /api/nex_agent/<atelier>/session?id=…`,
+`POST /api/nex_agent/<atelier>/session/new|reset|delete`,
+`POST /api/nex_agent/<atelier>/chat`, `GET /api/nex_agent/<atelier>/poll?turn_id=…`,
+`POST /api/nex_agent/<atelier>/stop`, `POST /api/nex_agent/<atelier>/approval`
+(`turn_id`, `approval_id`, `decision` = `once|session|reject`).
+Routes Code : `GET /api/nex_agent/code/sandbox/files`,
+`GET /api/nex_agent/code/sandbox/file?path=…`,
+`POST /api/nex_agent/code/validate`. Les routes historiques
+`/api/nex_agent/chat|sessions|session|poll|stop|approval` restent l'atelier
+Prompt (compatibilité). `GET /api/nex_agent/providers` expose `ateliers`.
+
 ## Ressources locales / VRAM (v0)
 
 - **Un seul couple local distinct actif à la fois** entre tours de chat ; deux
@@ -328,7 +430,11 @@ catalogue console (`api.chat-completions` + tools).
 Tests sans GPU ni réseau (sondes/streams/LLM mockés) : socle providers,
 garde-fous ressources, routes/sessions/chat, prompt store/manifestes/overrides,
 hiérarchie, nettoyage déterministe, validation `jsonschema`/finalisation,
-images jointes/vision (normalisation, payloads multimodaux, persistance).
+images jointes/vision (normalisation, payloads multimodaux, persistance),
+ateliers/sessions isolées, outils fichiers/blacklist, boucle tool-calling/HITL,
+sandbox Code et validation en sous-processus (`test_nex_agent_ateliers.py`,
+`test_nex_agent_tools.py`, `test_nex_agent_code_atelier.py`,
+`test_nex_agent_ui_ateliers.py`).
 
 ## Migration des anciennes sessions
 

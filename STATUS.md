@@ -33,7 +33,7 @@
   `data/nex_agent/basalt.log` (PRD-012 terminé, validé IRL le 2026-12-28 :
   démarrage à la demande, unload avant image, rechargement auto, arrêt propre à
   la sortie sans orphelin).
-- **Gates** : `unittest` cœur 179/179 ; `custom_packs/tests` 177/177 ;
+- **Gates** : `unittest` cœur 179/179 ; `custom_packs/tests` 195/195 ;
   `check_install.py --mode cuda --require-cuda` OK (CUDA 13.2, RTX 5080
   Laptop, kernel INT8 ConvRot OK, 370 types hors pack custom) ; lint brain
   12 notes, 0 erreur. `tesseract` absent du PATH (OCR indisponible, non
@@ -47,8 +47,11 @@
 ## Prochaine action
 
 1. **PRD-017 — `nexAgent` : socle d'ateliers et outillage (v1)** : PRD validé le
-   2026-12-29 en mode autonome (`docs/prds/PRD-017-nex-agent-ateliers/`, 5
-   tickets) — en cours d'exécution T01→T05.
+   2026-12-29 en mode autonome ; T01→T05 livrés, gates vertes, runtime recopié
+   (`docs/prds/PRD-017-nex-agent-ateliers/`) — **validation IRL utilisateur en
+   attente** (redémarrer SpaghUI : onglets Prompt/Code, lecture/écriture HITL,
+   blacklist `.env`, brouillon sandbox + validation, onglet Prompt inchangé)
+   avant clôture.
 1. **Aucun ticket actif** — PRD-016 Favicon SVG (monogramme SU) **terminé et
    validé visuellement le 2026-12-29** (`favicon.svg`, route `/favicon.svg`,
    lien `index.html`, test HTTP ; commit `e1cd4df`, merge local `b848da0`,
@@ -98,7 +101,7 @@
 | PRD-014 | `nexLoader` : dernier rendu du workflow (module partagé) | terminé (validé IRL 2026-12-28) | `docs/prds/PRD-014-nex-loader-workflow-render/` |
 | PRD-015 | `nexLoader` : galerie d'images du workflow (modale entrées + previews) | terminé (validé IRL 2026-12-28) | `docs/prds/PRD-015-nex-loader-image-gallery/` |
 | PRD-016 | Favicon SVG de l'éditeur (monogramme SU) | terminé (validé visuellement 2026-12-29) | `docs/prds/PRD-016-favicon-svg/` |
-| PRD-017 | `nexAgent` : socle d'ateliers et outillage (v1) | validé — en cours d'exécution (mode autonome) | `docs/prds/PRD-017-nex-agent-ateliers/` |
+| PRD-017 | `nexAgent` : socle d'ateliers et outillage (v1) | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-017-nex-agent-ateliers/` |
 
 ## Comment reprendre
 

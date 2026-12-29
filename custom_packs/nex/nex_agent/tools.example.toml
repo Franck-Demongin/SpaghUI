@@ -1,0 +1,8 @@
+# Exemple d'extension de la blacklist de lecture des outils nexAgent.
+# Copier vers data/nex_agent/tools.toml (runtime ignoré par git).
+# Les motifs sans "/" matchent le nom de fichier ; ceux avec "/" matchent le
+# chemin relatif à la racine SpaghUI (globs fnmatch).
+read_deny = [
+  "*.log",
+  "data/private/**",
+]

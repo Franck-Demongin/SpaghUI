@@ -17,23 +17,29 @@ custom_packs/nex/
 │   ├── __init__.py        # Node + process
 │   └── README.md          # doc du nœud
 ├── nex_ksampler/          # KSampler drop-in + Krea 2 FP8 scaled
-├── nex_agent/             # socle providers, runtime, routes, prompts
+├── nex_agent/             # socle providers, ateliers, outils, runtime, routes, prompts
 │   ├── __init__.py        # Node nex_agent + process
 │   ├── providers/         # socle providers (adapté AI Studio, MIT)
-│   ├── sessions.py        # stockage sessions (data/nex_agent/sessions)
-│   ├── runtime.py         # tours de chat, catalogue, libération locale
-│   ├── routes.py          # /api/nex_agent/*
+│   ├── ateliers/          # contrat + registre Prompt/Code (rôle, outils, UI)
+│   ├── tools/             # registre d'outils, fichiers, blacklist, validation
+│   ├── sessions.py        # sessions isolées par atelier (data/nex_agent/sessions)
+│   ├── runtime.py         # tours, boucle tool-calling, HITL, audit, VRAM
+│   ├── routes.py          # /api/nex_agent/* (Prompt legacy + scopes ateliers)
 │   ├── images.py          # assets images : validation, normalisation, data URI
 │   ├── prompt_store.py    # manifeste + prompts .md externalisés + overrides + schémas
 │   ├── prompts.py         # composition hiérarchique + nettoyage/validation jsonschema
-│   ├── prompts/           # prompts par défaut (anglais) + manifest.toml + schemas/
+│   ├── prompts/           # prompts par défaut + manifest.toml + schemas/ + ateliers/
+│   ├── examples/          # exemple de brouillon sandbox Code
 │   ├── settings.example.toml
+│   ├── tools.example.toml
 │   └── README.md          # doc du nœud
 ├── web/                   # assets web servis par SpaghUI
 │   ├── nex_loader/
 │   │   └── index.js       # panneau du nœud
 │   └── nex_agent/
-│       └── index.js       # panneau + modale chat/Copier/Utiliser par réponse
+│       ├── index.js       # shell modale à onglets + atelier Prompt
+│       └── ateliers/
+│           └── code.js    # atelier Code (sessions, sandbox, approbations)
 └── examples/
     └── icons.html         # catalogue autonome des icônes SVG de l'UI (cœur + nex)
 ```

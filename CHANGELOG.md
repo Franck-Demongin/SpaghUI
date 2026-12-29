@@ -7,6 +7,26 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` — ateliers Prompt/Code et outillage fichiers (PRD-017)** : le
+  nœud unique `nex_agent` devient une porte d'entrée à onglets complets
+  (Prompt conservé à l'identique, Code avec sandbox
+  `data/custom_nodes/nex_agent_sandbox/` sans `__init__.py` racine). Chaque
+  atelier isole ses sessions (`sessions/code/`, migration legacy → `prompt`),
+  ses tours/streaming, son composer et bouton Envoyer/Arrêter, ses outils et
+  son audit ; provider/modèle/thinking restent communs en v1. Socle d'outils
+  fichiers (`list_directory`, `read_text_file`, `search_files`,
+  `write_text_file`, `edit_text_file`) avec boucle tool-calling bornée,
+  HITL 3 options sur fichier possédé / 2 options hors fichier possédé (v1 :
+  toute écriture demande confirmation, flag d'auto-session stocké et reset à
+  chaque session), blacklist lecture par défaut + extension
+  `data/nex_agent/tools.toml`, audit de session. Atelier Code :
+  `validate_sandbox_node` en sous-processus borné (compile/import/`Node`/
+  `WEB_MODULES`/`Routes`/JS) sans chargement dans SpaghUI, routes scopées
+  `/api/nex_agent/<atelier>/*` + `approval`/sandbox, viewer sandbox et
+  approbations/diff dans l'UI. Tests `test_nex_agent_ateliers.py`,
+  `test_nex_agent_tools.py`, `test_nex_agent_code_atelier.py`,
+  `test_nex_agent_ui_ateliers.py`.
+
 - **Favicon SVG de l'éditeur (PRD-016)** : ajout de `spaghui_app/web/favicon.svg`
   (monogramme **SU** à partir des tracés de `logonode.svg`, S blanc `#fff`, U
   cyan `#69c5da`, fond arrondi `#171d27`), route `/favicon.svg` dans

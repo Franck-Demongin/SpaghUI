@@ -2,7 +2,7 @@
 
 - Référence : PRD-017
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : validé
+- État : en cours — implémentation livrée, validation IRL en attente
 - Date d'ouverture : 2026-12-29
 - Validé par l'utilisateur le : 2026-12-29 (mode autonome activé)
 - Branche : aucune PR — implémentation locale directe sur `main` (précédent pack
@@ -173,21 +173,31 @@ au-dessus des onglets ; des overrides par atelier pourront venir plus tard.
 | T02 | [Registre d'outils, boucle tool-calling, HITL et blacklist](tickets/TICKET-02-outils-hilt-blacklist.md) | T01 | validé |
 | T03 | [UI à onglets et préservation de l'atelier Prompt](tickets/TICKET-03-ui-onglets-prompt.md) | T01, T02 | validé |
 | T04 | [Atelier Code v1 et sandbox](tickets/TICKET-04-atelier-code-v1.md) | T02, T03 | validé |
-| T05 | [Documentation, runtime et validation IRL](tickets/TICKET-05-docs-runtime-irl.md) | T04 | à faire |
+| T05 | [Documentation, runtime et validation IRL](tickets/TICKET-05-docs-runtime-irl.md) | T04 | validé (gates ; IRL en attente) |
 
 ### Vérification finale du PRD
 
 - [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2026-12-29).
-- [ ] Tous les tickets validés (gate au vert, commit référencé).
-- [ ] Critères de réussite observés : onglets Prompt/Code fonctionnels, sessions
-      et tours isolés par atelier, outil fichier opérationnel via provider
-      tool-capable, HITL 3 options, blacklist effective, sandbox Code ignoré par
-      le manager, validation compile/import OK.
-- [ ] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`,
-      `docs/prds/README.md`, README pack).
-- [ ] Runtime recopié dans `data/custom_nodes/nex/` ; validation IRL utilisateur.
+- [x] Tickets T01–T05 exécutés (gates au vert, commits référencés).
+- [x] Critères de réussite observés hors IRL : onglets Prompt/Code, sessions et
+      tours isolés par atelier, outils fichiers + boucle tool-calling, HITL
+      3/2 options, blacklist effective, sandbox Code ignoré par le manager,
+      validation compile/import/JS en sous-processus.
+- [x] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`,
+      `docs/prds/README.md`, README pack, exemples).
+- [x] Runtime recopié dans `data/custom_nodes/nex/`.
+- [ ] Validation IRL utilisateur (redémarrage SpaghUI, onglets, HITL/blacklist,
+      brouillon sandbox, non-régression Prompt) avant clôture.
 
 ## 7. Validation et clôture
 
-<À compléter après exécution : livrable, résultats des tests/validation IRL,
-réserves.>
+- **Livré** : ateliers Prompt/Code dans le nœud unique `nex_agent`, sessions et
+  tours isolés par atelier, outils fichiers + boucle tool-calling + HITL +
+  blacklist + audit, atelier Code avec sandbox et validation en sous-processus,
+  UI à onglets/routes scopées, docs/exemples. Commits `d32460b`, `3a55183`,
+  `d27568d`, `0e877f8`, `[PRD-017/TICKET-05]`.
+- **Tests** : `custom_packs/tests` 195/195 OK ; `spaghui_app/tests` 179/179 OK ;
+  `node --check` OK ; `check_install.py --mode cuda --require-cuda` OK.
+- **Réserves** : validation IRL utilisateur en attente (non exécutée en mode
+  autonome) ; pas de promotion sandbox/activation/restart, pas d'atelier
+  Workflow (v2/PRD ultérieurs).
