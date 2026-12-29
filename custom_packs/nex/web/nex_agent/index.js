@@ -232,9 +232,16 @@ function ensureStyle() {
     .nxa-approval-path { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; color:#e2e8f2; }
     .nxa-approval-preview { margin:0; max-height:120px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere;
       font-size:11px; color:#cbd7e6; }
-    .nxa-tool-msg { justify-self:stretch; max-width:100%; background:#111a24; border:1px dashed #3c4d63; }
-    .nxa-tool-head { font-size:10px; color:#84efd5; margin-bottom:4px; }
-    .nxa-tool-body { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; font-size:11px; color:#b9c7d6; }
+    .nxa-tool-msg { display:block; justify-self:stretch; max-width:100%; min-width:0; background:#111a24;
+      border:1px dashed #3c4d63; border-radius:5px; overflow:hidden; }
+    .nxa-tool-card > summary { cursor:pointer; list-style:none; padding:5px 8px; font-size:10px;
+      color:#84efd5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .nxa-tool-card > summary::-webkit-details-marker { display:none; }
+    .nxa-tool-card > summary::before { content:"▸ "; }
+    .nxa-tool-card[open] > summary::before { content:"▾ "; }
+    .nxa-tool-card[open] > summary { border-bottom:1px solid #2a3a4c; }
+    .nxa-tool-body { margin:0; padding:7px 8px; max-height:calc(10 * 1.4em + 14px); overflow:auto;
+      white-space:pre-wrap; overflow-wrap:anywhere; font-size:11px; line-height:1.4; color:#b9c7d6; }
     .nxa-md { white-space:normal; overflow-wrap:anywhere; min-width:0; max-width:100%; }
     .nxa-md > :first-child { margin-top:0; }
     .nxa-md > :last-child { margin-bottom:0; }

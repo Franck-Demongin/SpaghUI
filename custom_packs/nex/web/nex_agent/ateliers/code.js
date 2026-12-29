@@ -155,6 +155,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     localModel: false, pollErrors: 0, disposed: false,
     projects: [], activeProject: "", cwd: "", explorerDepth: 0,
     historySig: "", liveEl: null, liveKey: "",
+    openTools: new Set(),
   };
 
   function setStatus(text, error = false, busy = false) {
@@ -201,17 +202,27 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
   }
 
   function appendToolCard(container, item) {
-    const div = document.createElement("div");
-    div.className = "nxa-msg nxa-tool-msg";
-    const header = document.createElement("div");
-    header.className = "nxa-tool-head";
+    const name = item.name || item.tool_name || "tool";
     const status = item.status || (String(item.result || "").startsWith("Tool error:") ? "error" : "ok");
-    header.textContent = `[${item.name || item.tool_name || "tool"}] ${status}`;
+    const result = String(item.result ?? item.content ?? "");
+    const key = String(item.callId || item.call_id || item.tool_call_id
+      || `${name}:${result.slice(0, 32)}`);
+    const details = document.createElement("details");
+    details.className = "nxa-tool-msg nxa-tool-card";
+    if (state.openTools?.has(key)) details.open = true;
+    const summary = document.createElement("summary");
+    summary.className = "nxa-tool-head";
+    summary.textContent = `[${name}] ${status}`;
+    summary.title = "Afficher/masquer le résultat de l'outil";
     const body = document.createElement("pre");
     body.className = "nxa-tool-body";
-    body.textContent = String(item.result ?? item.content ?? "");
-    div.append(header, body);
-    container.appendChild(div);
+    body.textContent = result;
+    details.append(summary, body);
+    details.addEventListener("toggle", () => {
+      if (details.open) state.openTools.add(key);
+      else state.openTools.delete(key);
+    });
+    container.appendChild(details);
   }
 
   function historySignature() {
@@ -239,6 +250,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
             name: message.tool_name || "tool",
             status: message.status || "ok",
             result: message.content || "",
+            callId: message.tool_call_id || "",
           });
           continue;
         }
