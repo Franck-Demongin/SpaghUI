@@ -2,7 +2,7 @@
 
 - Référence : PRD-020
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — implémentation en mode autonome
+- État : en cours — implémentation livrée, validation IRL en attente
 - Date d'ouverture : 2026-12-29
 - Validé par l'utilisateur le : 2026-12-29
 - Branche : aucune PR — implémentation locale directe sur `main`
@@ -98,16 +98,27 @@ Objectif : comportement type `pi` —
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
 | T01 | [Auto-scroll sticky et badge dernier message](tickets/TICKET-01-autoscroll-badge.md) | — | terminé |
-| T02 | [Docs, tests, runtime et IRL](tickets/TICKET-02-docs-tests-irl.md) | T01 | à faire |
+| T02 | [Docs, tests, runtime et IRL](tickets/TICKET-02-docs-tests-irl.md) | T01 | terminé |
 
 ### Vérification finale du PRD
 
 - [x] PRD validé par l'utilisateur avant exécution (date : 2026-12-29).
-- [ ] Tous les tickets validés (gate au vert, commit référencé).
-- [ ] Auto-scroll suit tant qu'on est en bas, se coupe au scroll haut, badge
-      cliquable réactive et masque, position conservée hors sticky.
-- [ ] Documentation mise à jour ; runtime recopié ; validation IRL.
+- [x] Tous les tickets validés (gate au vert, commit référencé).
+- [x] Auto-scroll suit tant qu'on est en bas, se coupe au scroll haut, badge
+      cliquable réactive et masque, position conservée hors sticky (tests Node/
+      UI ; à confirmer visuellement en IRL).
+- [x] Documentation mise à jour ; gates vertes ; runtime recopié ;
+      **validation IRL utilisateur en attente**.
 
 ## 7. Validation et clôture
 
-<À compléter après exécution.>
+- Implémentation livrée en mode autonome le 2026-12-29 : commit `7432427`
+  (T01 auto-scroll/badge), puis T02 docs/runtime.
+- Gates : `custom_packs/tests` 221/221 OK, `spaghui_app` 179/179 OK,
+  `node --check` OK, `check_install.py --mode cuda --require-cuda` OK
+  (RTX 5080, CUDA 13.2, tesseract absent non bloquant).
+- Runtime recopié dans `data/custom_nodes/nex/` ; audit Playwright non exécuté.
+- Recette IRL utilisateur à faire après redémarrage SpaghUI : stream long dans
+  Prompt et Code, remontée manuelle pendant la génération, badge visible,
+  clic retour + auto-scroll réactivé, retour manuel en bas, changement de
+  session/onglet et nouveau message. Clôture formelle après retour IRL.

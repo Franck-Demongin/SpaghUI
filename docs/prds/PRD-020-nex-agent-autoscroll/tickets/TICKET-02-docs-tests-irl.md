@@ -1,12 +1,11 @@
 # TICKET-02 — Docs, tests, runtime et IRL
 
 - PRD : `PRD-020-nex-agent-autoscroll`
-- Statut : à faire
+- Statut : terminé
 - Dépend de : T01
 - Dernière maj : 2026-12-29
 
-> **Prérequis (C-003)** : ne pas exécuter ce ticket avant que le PRD-020 soit
-> passé à `validé` par accord explicite de l'utilisateur.
+> **Prérequis (C-003)** : PRD-020 validé le 2026-12-29 ; ticket exécuté en mode autonome.
 
 ## Objectif
 
@@ -24,7 +23,18 @@ Documenter, tester, recopier le runtime et valider IRL l'auto-scroll intelligent
 
 ## Critères d'acceptation
 
-- [ ] PRD-020 validé (date) avant exécution.
-- [ ] Documentation à jour ; gates au vert ; runtime recopié.
-- [ ] Recette IRL consignée ; PRD/tickets/STATUS/CHANGELOG clos ;
-      commit `[PRD-020/TICKET-02]`.
+- [x] PRD-020 validé (2026-12-29) avant exécution.
+- [x] Documentation à jour ; gates au vert ; runtime recopié.
+- [ ] Recette IRL visuelle confirmée par l'utilisateur après redémarrage
+      SpaghUI (bilan IRL demandé).
+- [x] PRD/tickets/STATUS/CHANGELOG mis à jour ; commit
+      `[PRD-020/TICKET-02]`.
+
+## Notes / décisions
+
+- Gates : `custom_packs/tests` 221/221 OK (helper Node autoscroll + wrapper
+  UI), `spaghui_app/tests` 179/179 OK, `node --check` OK,
+  `check_install.py --mode cuda --require-cuda` OK.
+- Runtime recopié dans `data/custom_nodes/nex/` (`__pycache__` purgé).
+- Audit Playwright headless non exécuté ; recette visuelle IRL laissée à
+  l'utilisateur au retour.

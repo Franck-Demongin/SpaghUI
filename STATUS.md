@@ -33,7 +33,7 @@
   `data/nex_agent/basalt.log` (PRD-012 terminé, validé IRL le 2026-12-28 :
   démarrage à la demande, unload avant image, rechargement auto, arrêt propre à
   la sortie sans orphelin).
-- **Gates** : `unittest` cœur 179/179 ; `custom_packs/tests` 218/218 ;
+- **Gates** : `unittest` cœur 179/179 ; `custom_packs/tests` 221/221 ;
   `check_install.py --mode cuda --require-cuda` OK (CUDA 13.2, RTX 5080
   Laptop, kernel INT8 ConvRot OK, 370 types hors pack custom) ; lint brain
   12 notes, 0 erreur. `tesseract` absent du PATH (OCR indisponible, non
@@ -47,8 +47,11 @@
 ## Prochaine action
 
 1. **PRD-020 — `nexAgent` : auto-scroll intelligent et badge dernier message** :
-   PRD validé le 2026-12-29 (`docs/prds/PRD-020-nex-agent-autoscroll/`, 2
-   tickets à affiner et soumettre à validation) — **prochain chantier**.
+   PRD validé le 2026-12-29 (`docs/prds/PRD-020-nex-agent-autoscroll/`) ;
+   T01/T02 livrés en mode autonome (`7432427`, + T02 docs/runtime), gates
+   vertes, runtime recopié — **validation IRL utilisateur en attente**
+   (stream long Prompt/Code, remontée manuelle, badge + clic retour, retour
+   manuel en bas, changement session/onglet, nouveau message) avant clôture.
 1. **Aucun ticket actif** — PRD-021 `nexAgent` : segments ordonnés thinking /
    réponses par étape **terminé et validé IRL le 2026-12-29** (`0e36308`,
    `a38b0e0`, `f8ca1b4` : une carte assistant unique, Thinking/bulles internes
@@ -121,7 +124,7 @@
 | PRD-017 | `nexAgent` : socle d'ateliers et outillage (v1) | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-017-nex-agent-ateliers/` |
 | PRD-018 | `nexAgent` : rendu Markdown incrémental des réponses | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-018-nex-agent-markdown/` |
 | PRD-019 | `nexAgent` : affichage compact du Thinking et des tool calls | terminé (validé IRL 2026-12-29) | `docs/prds/PRD-019-nex-agent-chat-compact/` |
-| PRD-020 | `nexAgent` : auto-scroll intelligent et badge dernier message | validé — tickets à affiner | `docs/prds/PRD-020-nex-agent-autoscroll/` |
+| PRD-020 | `nexAgent` : auto-scroll intelligent et badge dernier message | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-020-nex-agent-autoscroll/` |
 | PRD-021 | `nexAgent` : segments ordonnés thinking / réponses par étape | terminé (validé IRL 2026-12-29) | `docs/prds/PRD-021-nex-agent-segments/` |
 
 ## Comment reprendre

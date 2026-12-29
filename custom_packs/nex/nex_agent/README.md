@@ -352,6 +352,17 @@ prompts est inchangée.
 
 ### Outils fichiers v1 et HITL
 
+**Auto-scroll intelligent (PRD-020)** : dans Prompt et Code, le fil reste
+automatiquement collé en bas (`DEFAULT_BOTTOM_THRESHOLD = 28 px`) tant que
+l'utilisateur est en bas ; un scroll vers le haut (molette, tactile ou scroll)
+désactive sticky et préserve la position de lecture pendant le stream et les
+reconstructions d'historique. Un badge `↓ Rejoindre le dernier message`
+(`.nxa-jump-bottom`) apparaît en bas de la zone des messages ; le clic redescend,
+réactive auto-scroll et masque le badge, et un retour manuel en bas fait de même.
+Chaque atelier a son propre contrôleur (`web/shared/autoscroll.js`), réinitialisé
+à l'ouverture, au changement de session et à l'envoi d'un nouveau message ;
+listeners nettoyés au dispose.
+
 **Timeline par segments (PRD-021)** : chaque tour conserve en session une liste
 ordonnée optionnelle `segments` (`reasoning`/`content`, fusionnés par étape avec
 une frontière après chaque outil) en plus des champs agrégés `content`/
@@ -566,7 +577,8 @@ ateliers/sessions isolées, outils fichiers/blacklist, boucle tool-calling/HITL,
 sandbox Code et validation en sous-processus (`test_nex_agent_ateliers.py`,
 `test_nex_agent_tools.py`, `test_nex_agent_code_atelier.py`,
 `test_nex_agent_ui_ateliers.py`, `test_nex_agent_thinking.py`,
-`test_nex_agent_tool_flash.py`, `test_nex_agent_ui_segments.py`).
+`test_nex_agent_tool_flash.py`, `test_nex_agent_ui_segments.py`,
+`test_nex_agent_ui_autoscroll.py`).
 
 ## Migration des anciennes sessions
 

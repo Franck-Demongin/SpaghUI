@@ -34,6 +34,15 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` — auto-scroll intelligent et badge dernier message (PRD-020)** :
+  module partagé `web/shared/autoscroll.js` (seuil 28 px, sticky par défaut,
+  détection scroll/molette/tactile sans boucle programmatique, préservation de
+  la position hors sticky y compris aux reconstructions d'historique). Prompt et
+  Code affichent un badge `↓ Rejoindre le dernier message` quand l'utilisateur
+  est remonté ; clic ou retour manuel en bas réactive l'auto-scroll et masque le
+  badge. Contrôleurs indépendants par atelier, reset à l'ouverture/session/
+  nouveau message, nettoyage au dispose ; tests Node + UI statiques.
+
 - **`nexAgent` — segments ordonnés thinking / réponses par étape (PRD-021)** :
   le runtime enregistre une liste `segments` (`reasoning`/`content`) fusionnée
   par étape avec frontière après chaque outil, persistée en option sur le
