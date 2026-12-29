@@ -2,9 +2,10 @@
 
 - Référence : PRD-016
 - Nature : `feat` (destination : `docs/prds/`) — correction minime du cœur
-- État : en cours
+- État : terminé
 - Date d'ouverture : 2026-12-29
-- Validé par l'utilisateur le : 2026-12-29
+- Validé par l'utilisateur le : 2026-12-29 (cadrage, puis validation visuelle
+de l'onglet le 2026-12-29)
 - Branche : `feat/favicon` (worktree `/home/franck/Dev/SpaghUI-upstream`, base
   `upstream/main`) — intégration locale `main` après commit (C-010)
 - Point de reprise global : `STATUS.md`
@@ -112,12 +113,11 @@ fond sombre arrondi) servie par `/favicon.svg` et référencée par la page
 - [x] T01 validé (gate au vert, commit référencé).
 - [x] Critères de réussite observés : `/favicon.svg` servi en `image/svg+xml`,
       référencé dans `/`, tests HTTP au vert, rendu SVG contrôlé (monogramme SU).
-- [ ] Validation visuelle de l'onglet du navigateur par l'utilisateur (après
-      redémarrage du serveur SpaghUI pour charger la nouvelle route).
+- [x] Validation visuelle de l'onglet du navigateur par l'utilisateur (2026-12-29).
 - [x] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`,
       `docs/prds/README.md`).
-- [x] Intégration locale dans `main` faite ; push/PR amont après accord explicite.
-- [ ] Décision utilisateur sur la PR amont (`feat/favicon` prête, `check` OK).
+- [x] Intégration locale dans `main` faite (`b848da0`).
+- [x] Aucune PR amont : correction minime intégrée localement uniquement.
 
 ## 7. Validation et clôture
 
@@ -127,6 +127,6 @@ fond sombre arrondi) servie par `/favicon.svg` et référencée par la page
 - **Tests** : `spaghui_app.tests.test_http_handler` 22/22 OK ; découverte cœur
   179/179 OK ; `check_install.py --mode cuda --require-cuda` OK ;
   `pr_workflow.py check` OK ; rendu SVG 256 px contrôlé.
-- **Réserves** : validation visuelle de l'onglet navigateur à confirmer par
-  l'utilisateur après redémarrage du serveur ; PR amont non poussée (en attente
-  de feu vert explicite).
+- **Réserves** : aucune. Validation visuelle de l'onglet confirmée par
+  l'utilisateur le 2026-12-29 ; aucun push ni PR amont (merge local `main`
+  uniquement).

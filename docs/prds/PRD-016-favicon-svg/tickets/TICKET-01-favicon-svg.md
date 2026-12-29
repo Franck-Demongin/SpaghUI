@@ -1,7 +1,7 @@
 # TICKET-01 — Créer et déclarer le favicon SVG
 
 - PRD : `PRD-016-favicon-svg`
-- Statut : validé
+- Statut : mergé
 - Dépend de : —
 - Dernière maj : 2026-12-29
 
@@ -69,4 +69,5 @@ de `logonode.svg`, du CSS/JS ou d'autres routes.
   `logonode.svg` transformés, S `#fff`, U `#69c5da`) ; route allowlist ; lien
   `/index.html` ; test HTTP.
 - Intégration locale `main` : merge `--no-ff` `b848da0` de `feat/favicon`
-  (`e1cd4df`). Branche PR conservée dans le worktree, non poussée.
+  (`e1cd4df`). Validation visuelle confirmée le 2026-12-29 ; aucun push ni PR
+  amont. Branche et worktree PR nettoyés.

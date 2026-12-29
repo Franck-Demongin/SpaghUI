@@ -46,11 +46,10 @@
 
 ## Prochaine action
 
-1. **PRD-016 — Favicon SVG de l'éditeur (monogramme SU)** : T01 livré et
-   intégré dans `main` (`e1cd4df` → merge `b848da0`, branche `feat/favicon`
-   prête dans le worktree PR, non poussée) — attend validation visuelle de
-   l'onglet par l'utilisateur (redémarrer SpaghUI) puis feu vert éventuel pour
-   la PR amont.
+1. **Aucun ticket actif** — PRD-016 Favicon SVG (monogramme SU) **terminé et
+   validé visuellement le 2026-12-29** (`favicon.svg`, route `/favicon.svg`,
+   lien `index.html`, test HTTP ; commit `e1cd4df`, merge local `b848da0`,
+   aucun push ni PR amont).
 1. **ETUDE-003 — Diffusion de nos custom nodes (SpaghUI-Registry)** : étude
    `brouillon` (registre `tritant/SpaghUI-Registry`, dépôt public dédié au pack
    `nex`, licence/README, `min_spaghui_version 0.1.8`, release stable,
@@ -95,7 +94,7 @@
 | PRD-013 | `nexLoader` : sélecteur de fichier natif (remplace Tkinter) | terminé (validé IRL 2026-12-28) | `docs/prds/PRD-013-nex-loader-native-picker/` |
 | PRD-014 | `nexLoader` : dernier rendu du workflow (module partagé) | terminé (validé IRL 2026-12-28) | `docs/prds/PRD-014-nex-loader-workflow-render/` |
 | PRD-015 | `nexLoader` : galerie d'images du workflow (modale entrées + previews) | terminé (validé IRL 2026-12-28) | `docs/prds/PRD-015-nex-loader-image-gallery/` |
-| PRD-016 | Favicon SVG de l'éditeur (monogramme SU) | en cours — validation visuelle en attente | `docs/prds/PRD-016-favicon-svg/` |
+| PRD-016 | Favicon SVG de l'éditeur (monogramme SU) | terminé (validé visuellement 2026-12-29) | `docs/prds/PRD-016-favicon-svg/` |
 
 ## Comment reprendre
 
