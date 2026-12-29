@@ -7,6 +7,12 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Fixed
 
+- **`nexAgent` — mode d'emploi des standards de code SpaghUI** : guide
+  `read_guide("standards")` (réutilisation des helpers/constantes du core,
+  validation fail-fast, erreurs étroites, budgets pixels/ressources avant
+  allocation, UI accessible/nettoyée, checklist pré-code) rendu obligatoire
+  avant toute création/édition de code par la constitution Code.
+
 - **`nexAgent` — séparation des réponses assistant entre étapes d'outils** : les
   contenus émis avant/après chaque appel d'outil sont désormais séparés par une
   ligne vide (`\n\n`) côté runtime, au lieu d'être concaténés sans saut de ligne

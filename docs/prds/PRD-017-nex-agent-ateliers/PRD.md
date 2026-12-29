@@ -179,6 +179,7 @@ au-dessus des onglets ; des overrides par atelier pourront venir plus tard.
 | T07 | [Guide architectural read_guide et constitution Code](tickets/TICKET-07-guide-read-guide.md) | T04 | validé |
 | T08 | [Erreurs outils/validation actionnables](tickets/TICKET-08-erreurs-actionnables.md) | T07 | validé |
 | T09 | [Mémoire conversationnelle et budget d'outils](tickets/TICKET-09-memoire-budget-outils.md) | T02 | validé |
+| T10 | [Mode d'emploi des standards de code SpaghUI](tickets/TICKET-10-standards-code.md) | T07 | validé |
 
 ### Vérification finale du PRD
 

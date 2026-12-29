@@ -7,7 +7,7 @@ from typing import Any, Callable
 from .registry import ToolError, ToolSpec
 
 GUIDES_DIR = Path(__file__).resolve().parents[1] / "guides"
-STATIC_TOPICS = ("architecture", "node-api", "web-panel", "routes", "policies", "examples")
+STATIC_TOPICS = ("architecture", "standards", "node-api", "web-panel", "routes", "policies", "examples")
 TOPICS = STATIC_TOPICS + ("environment",)
 
 

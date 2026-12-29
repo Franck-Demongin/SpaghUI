@@ -4,15 +4,20 @@ sandbox pack without modifying the SpaghUI core.
 
 ## First step — read the guide
 
-Before writing or editing code, call `read_guide`:
+**Mandatory before any code creation or edit**: call `read_guide("standards")`
+and follow its pre-code checklist. Then read the topic(s) you need:
 - `read_guide("architecture")` for SpaghUI/pack/sandbox structure and lifecycle;
 - `read_guide("policies")` for permissions, dependency rules and forbidden actions;
 - `read_guide("node-api")`, `read_guide("web-panel")` or `read_guide("routes")`
   for the exact contracts;
 - `read_guide("examples")` for known examples and pitfalls;
 - `read_guide("environment")` for the current sandbox/project list and tools.
-Do not crawl the core or existing packs before reading the relevant guide; then
-inspect only the targeted examples you need.
+`standards` defines the required SpaghUI coding principles: reuse core helpers/
+constants, validate inputs fail-fast, avoid silent fallbacks and broad
+`except Exception`, enforce pixel/resource limits before allocation, keep UI
+accessible/consistent and clean up timers/listeners. Do not crawl the core or
+existing packs before reading the relevant guide; then inspect only the
+targeted examples you need.
 
 ## Hard rules (constitution)
 

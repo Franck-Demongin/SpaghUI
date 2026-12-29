@@ -294,9 +294,15 @@ Le prompt système Code est une **constitution courte** (rôle, sandbox, HITL,
 interdiction d'installation de dépendances, pas de modification du core,
 validation en sous-processus, panneaux vanilla) qui renvoie vers l'outil lecture
 seule **`read_guide(topic)`** (sans HITL), enregistré dans l'allowlist Code.
-Sujets : `architecture`, `node-api`, `web-panel`, `routes`, `policies`,
-`examples`, `environment` (`environment` est généré dynamiquement : racine
-SpaghUI, racine sandbox, projets, outils autorisés). Les guides sont des
+Sujets : `architecture`, `standards`, `node-api`, `web-panel`, `routes`,
+`policies`, `examples`, `environment` (`environment` est généré dynamiquement :
+racine SpaghUI, racine sandbox, projets, outils autorisés). **`standards` est
+obligatoire avant toute création/édition de code** : principes de codage
+SpaghUI (réutilisation des helpers/constantes du core comme `utility_fields`,
+`local_nodes`, `utility_text.MAX_TEXT`, `raster.size_ok`/`MAX_IMAGE_PIXELS`,
+`Image.Resampling`, validation fail-fast, gestion d'erreurs étroite, garde-fous
+pixels/ressources avant allocation, accessibilité des panneaux, nettoyage
+timers/listeners, pas de fichier mort, checklist pré-code). Les guides sont des
 Markdown versionnés dans `nex_agent/guides/` ; ils évitent à l'agent de lire
 tout le core pour comprendre l'architecture et rappellent les règles
 (dépendances = stdlib + deps core uniquement, `custom_packs/` interdit,

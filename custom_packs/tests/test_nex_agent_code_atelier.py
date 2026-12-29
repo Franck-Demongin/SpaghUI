@@ -229,7 +229,7 @@ class CodeAtelierBackendTests(unittest.TestCase):
             root = Path(folder)
             rt = AgentRuntime(SessionStore(root / "sessions"), project_root=root, env={})
             registry, _ = rt._tools_for(get_atelier("code"))
-            for topic in ("architecture", "node-api", "web-panel", "routes", "policies", "examples"):
+            for topic in ("architecture", "standards", "node-api", "web-panel", "routes", "policies", "examples"):
                 with self.subTest(topic=topic):
                     text = registry.execute("read_guide", {"topic": topic})
                     self.assertTrue(len(text) > 100)
@@ -238,12 +238,14 @@ class CodeAtelierBackendTests(unittest.TestCase):
             self.assertIn("Sandbox pack", env)
             self.assertIn("read_guide", env)
             self.assertIn("policies", env)
+            self.assertIn("standards", env)
             with self.assertRaises(ToolError):
                 registry.execute("read_guide", {"topic": "unknown"})
             # The Code system prompt must point to the guide and hard rules.
             prompt = get_atelier("code").system_prompt()
             self.assertIn("read_guide", prompt)
             self.assertIn("Never install dependencies", prompt)
+            self.assertIn('read_guide("standards")', prompt)
             self.assertIn("nex_agent_sandbox", prompt)
 
 if __name__ == "__main__":
