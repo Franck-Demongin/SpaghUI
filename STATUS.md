@@ -46,6 +46,11 @@
 
 ## Prochaine action
 
+1. **PRD-017 — `nexAgent` : socle d'ateliers et outillage (v1)** : PRD
+   `brouillon` (`docs/prds/PRD-017-nex-agent-ateliers/`, 5 tickets) — attend la
+   validation explicite du cadrage avant exécution (nœud unique `nex_agent`,
+   onglets Prompt/Code, ateliers indépendants, outils fichiers + HITL +
+   blacklist, sandbox Code).
 1. **Aucun ticket actif** — PRD-016 Favicon SVG (monogramme SU) **terminé et
    validé visuellement le 2026-12-29** (`favicon.svg`, route `/favicon.svg`,
    lien `index.html`, test HTTP ; commit `e1cd4df`, merge local `b848da0`,
@@ -95,6 +100,7 @@
 | PRD-014 | `nexLoader` : dernier rendu du workflow (module partagé) | terminé (validé IRL 2026-12-28) | `docs/prds/PRD-014-nex-loader-workflow-render/` |
 | PRD-015 | `nexLoader` : galerie d'images du workflow (modale entrées + previews) | terminé (validé IRL 2026-12-28) | `docs/prds/PRD-015-nex-loader-image-gallery/` |
 | PRD-016 | Favicon SVG de l'éditeur (monogramme SU) | terminé (validé visuellement 2026-12-29) | `docs/prds/PRD-016-favicon-svg/` |
+| PRD-017 | `nexAgent` : socle d'ateliers et outillage (v1) | brouillon — attend validation | `docs/prds/PRD-017-nex-agent-ateliers/` |
 
 ## Comment reprendre
 
