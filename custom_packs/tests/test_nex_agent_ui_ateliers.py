@@ -36,7 +36,7 @@ class AtelierTabsStaticTests(unittest.TestCase):
         self.assertIn("overflow-wrap:anywhere; word-break:break-word", source)
         self.assertIn("Copier la réponse brute du LLM", source)
         self.assertIn(".nxa-tool-card > summary", source)
-        self.assertIn("max-height:calc(10 * 1.4em + 14px)", source)
+        self.assertIn("height:168px; max-height:40vh", source)
 
     def test_code_atelier_has_own_sessions_turn_composer_and_approval(self):
         source = CODE.read_text(encoding="utf-8")

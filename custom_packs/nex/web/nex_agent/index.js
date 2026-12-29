@@ -240,7 +240,7 @@ function ensureStyle() {
     .nxa-tool-card > summary::before { content:"▸ "; }
     .nxa-tool-card[open] > summary::before { content:"▾ "; }
     .nxa-tool-card[open] > summary { border-bottom:1px solid #2a3a4c; }
-    .nxa-tool-body { margin:0; padding:7px 8px; max-height:calc(10 * 1.4em + 14px); overflow:auto;
+    .nxa-tool-body { margin:0; padding:7px 8px; height:168px; max-height:40vh; overflow:auto;
       white-space:pre-wrap; overflow-wrap:anywhere; font-size:11px; line-height:1.4; color:#b9c7d6; }
     .nxa-md { white-space:normal; overflow-wrap:anywhere; min-width:0; max-width:100%; }
     .nxa-md > :first-child { margin-top:0; }
