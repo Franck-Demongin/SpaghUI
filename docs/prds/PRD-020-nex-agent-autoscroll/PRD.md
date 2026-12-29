@@ -2,7 +2,7 @@
 
 - Référence : PRD-020
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — implémentation livrée, validation IRL en attente
+- État : terminé (validé IRL 2026-12-29)
 - Date d'ouverture : 2026-12-29
 - Validé par l'utilisateur le : 2026-12-29
 - Branche : aucune PR — implémentation locale directe sur `main`
@@ -107,8 +107,8 @@ Objectif : comportement type `pi` —
 - [x] Auto-scroll suit tant qu'on est en bas, se coupe au scroll haut, badge
       cliquable réactive et masque, position conservée hors sticky (tests Node/
       UI ; à confirmer visuellement en IRL).
-- [x] Documentation mise à jour ; gates vertes ; runtime recopié ;
-      **validation IRL utilisateur en attente**.
+- [x] Documentation mise à jour ; gates vertes ; runtime recopié ; validation
+      IRL utilisateur confirmée le 2026-12-29.
 
 ## 7. Validation et clôture
 
@@ -118,7 +118,9 @@ Objectif : comportement type `pi` —
   `node --check` OK, `check_install.py --mode cuda --require-cuda` OK
   (RTX 5080, CUDA 13.2, tesseract absent non bloquant).
 - Runtime recopié dans `data/custom_nodes/nex/` ; audit Playwright non exécuté.
-- Recette IRL utilisateur à faire après redémarrage SpaghUI : stream long dans
-  Prompt et Code, remontée manuelle pendant la génération, badge visible,
-  clic retour + auto-scroll réactivé, retour manuel en bas, changement de
-  session/onglet et nouveau message. Clôture formelle après retour IRL.
+- **Validé IRL par l'utilisateur le 2026-12-29** : « c'est bien réalisé et
+  fonctionnel » (auto-scroll sticky, remontée manuelle, badge de retour).
+- Point mineur signalé hors périmètre PRD-020 : ouverture des accordéons
+  `Thinking` pendant un run parfois capricieuse (course course entre `toggle`
+  asynchrone et reconstruction du live) → correction ciblée séparée.
+- PRD clos.

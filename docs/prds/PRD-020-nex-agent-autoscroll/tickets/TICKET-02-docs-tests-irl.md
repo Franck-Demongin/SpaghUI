@@ -25,8 +25,8 @@ Documenter, tester, recopier le runtime et valider IRL l'auto-scroll intelligent
 
 - [x] PRD-020 validé (2026-12-29) avant exécution.
 - [x] Documentation à jour ; gates au vert ; runtime recopié.
-- [ ] Recette IRL visuelle confirmée par l'utilisateur après redémarrage
-      SpaghUI (bilan IRL demandé).
+- [x] Recette IRL visuelle confirmée par l'utilisateur le 2026-12-29
+      (auto-scroll et badge validés).
 - [x] PRD/tickets/STATUS/CHANGELOG mis à jour ; commit
       `[PRD-020/TICKET-02]`.
 
@@ -36,5 +36,5 @@ Documenter, tester, recopier le runtime et valider IRL l'auto-scroll intelligent
   UI), `spaghui_app/tests` 179/179 OK, `node --check` OK,
   `check_install.py --mode cuda --require-cuda` OK.
 - Runtime recopié dans `data/custom_nodes/nex/` (`__pycache__` purgé).
-- Audit Playwright headless non exécuté ; recette visuelle IRL laissée à
-  l'utilisateur au retour.
+- Audit Playwright headless non exécuté ; recette visuelle IRL confirmée par
+  l'utilisateur le 2026-12-29.

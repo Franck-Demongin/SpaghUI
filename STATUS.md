@@ -46,12 +46,14 @@
 
 ## Prochaine action
 
-1. **PRD-020 — `nexAgent` : auto-scroll intelligent et badge dernier message** :
-   PRD validé le 2026-12-29 (`docs/prds/PRD-020-nex-agent-autoscroll/`) ;
-   T01/T02 livrés en mode autonome (`7432427`, + T02 docs/runtime), gates
-   vertes, runtime recopié — **validation IRL utilisateur en attente**
-   (stream long Prompt/Code, remontée manuelle, badge + clic retour, retour
-   manuel en bas, changement session/onglet, nouveau message) avant clôture.
+1. **Correctif ciblé `nexAgent` — ouverture des Thinking en live** : signalé
+   après validation PRD-020 (course entre `toggle` et reconstruction du live) ;
+   mise à jour en place de la timeline live + état ouvert synchrone, en attente
+   de validation IRL.
+1. **Aucun ticket actif** — PRD-020 `nexAgent` : auto-scroll intelligent et
+   badge dernier message **terminé et validé IRL le 2026-12-29** (`7432427`,
+   `e023d73` : sticky 28 px, badge `↓ Rejoindre le dernier message`, états
+   Prompt/Code indépendants).
 1. **Aucun ticket actif** — PRD-021 `nexAgent` : segments ordonnés thinking /
    réponses par étape **terminé et validé IRL le 2026-12-29** (`0e36308`,
    `a38b0e0`, `f8ca1b4` : une carte assistant unique, Thinking/bulles internes
@@ -124,7 +126,7 @@
 | PRD-017 | `nexAgent` : socle d'ateliers et outillage (v1) | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-017-nex-agent-ateliers/` |
 | PRD-018 | `nexAgent` : rendu Markdown incrémental des réponses | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-018-nex-agent-markdown/` |
 | PRD-019 | `nexAgent` : affichage compact du Thinking et des tool calls | terminé (validé IRL 2026-12-29) | `docs/prds/PRD-019-nex-agent-chat-compact/` |
-| PRD-020 | `nexAgent` : auto-scroll intelligent et badge dernier message | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-020-nex-agent-autoscroll/` |
+| PRD-020 | `nexAgent` : auto-scroll intelligent et badge dernier message | terminé (validé IRL 2026-12-29) | `docs/prds/PRD-020-nex-agent-autoscroll/` |
 | PRD-021 | `nexAgent` : segments ordonnés thinking / réponses par étape | terminé (validé IRL 2026-12-29) | `docs/prds/PRD-021-nex-agent-segments/` |
 
 ## Comment reprendre
