@@ -587,6 +587,10 @@ class AgentRuntime:
                 turn["pending_approval"] = None
                 self._approvals.pop(approval_id, None)
                 self._approval_choices.pop(approval_id, None)
+                if not stopped and choice is not None:
+                    turn["status"] = "running"
+                    turn["phase"] = "generating"
+                    turn["updated_at"] = time.time()
         if stopped or choice is None:
             return "reject", True
         if choice == "session":

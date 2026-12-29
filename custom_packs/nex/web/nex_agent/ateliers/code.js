@@ -107,7 +107,8 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
   const state = {
     nodeId, container, els, getConfig,
     sessions: [], sessionId: storageGet(storageKey), session: null,
-    turn: null, polling: null, approvalBusy: false, starting: false,
+    turn: null, polling: null, approvalBusy: false, approvalAwaiting: "",
+    messagesKey: "", approvalKey: "", starting: false,
     pollErrors: 0, disposed: false,
   };
 
@@ -163,8 +164,22 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
   }
 
   function renderMessages() {
+    const messages = state.session?.messages || [];
+    const last = messages.length ? messages[messages.length - 1] : null;
+    const events = state.turn?.tool_events || [];
+    const key = [
+      state.session?.id || "", messages.length, last?.role || "",
+      String(last?.content || "").length,
+      state.turn?.turn_id || "", state.turn?.status || "",
+      String(state.turn?.content || "").length,
+      String(state.turn?.reasoning || "").length,
+      events.length, String(events[events.length - 1]?.result || "").length,
+      state.turn?.pending_approval?.approval_id || "",
+    ].join("|");
+    if (key === state.messagesKey) return;
+    state.messagesKey = key;
     els.msgs.innerHTML = "";
-    for (const message of state.session?.messages || []) {
+    for (const message of messages) {
       if (!message) continue;
       if (message.role === "tool") {
         appendToolCard(els.msgs, {
@@ -195,45 +210,56 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
   function renderApproval() {
     const pending = state.turn?.status === "awaiting_confirmation" ? state.turn.pending_approval : null;
     if (!pending) {
-      els.approval.hidden = true;
-      els.approval.innerHTML = "";
+      if (state.approvalKey || !els.approval.hidden) {
+        state.approvalKey = "";
+        els.approval.hidden = true;
+        els.approval.innerHTML = "";
+      }
       return;
     }
     const preview = pending.preview || {};
     const details = preview.operation === "edit"
       ? `Remplacer : ${preview.old || ""} → ${preview.new || ""}`
       : `${preview.operation === "create" ? "Créer" : "Écraser"} (${preview.chars || 0} caractères) : ${preview.preview || ""}`;
-    els.approval.hidden = false;
-    els.approval.innerHTML = `
-      <div class="nxa-approval-title">Confirmation requise — ${esc(pending.tool)}</div>
-      <div class="nxa-approval-path">${esc(preview.path || pending.path || "")}</div>
-      <pre class="nxa-approval-preview">${esc(details)}</pre>
-      <div class="nxa-row nxa-approval-actions">
-        ${(pending.options || []).map(decision =>
-          `<button type="button" class="nxa-btn ${decision === "reject" ? "danger" : "primary"}" data-decision="${esc(decision)}">${esc(approvalLabel(decision))}</button>`).join("")}
-      </div>`;
+    const key = JSON.stringify([pending.approval_id, pending.tool, pending.path,
+      pending.options, preview]);
+    if (key !== state.approvalKey) {
+      state.approvalKey = key;
+      els.approval.hidden = false;
+      els.approval.innerHTML = `
+        <div class="nxa-approval-title">Confirmation requise — ${esc(pending.tool)}</div>
+        <div class="nxa-approval-path">${esc(preview.path || pending.path || "")}</div>
+        <pre class="nxa-approval-preview">${esc(details)}</pre>
+        <div class="nxa-row nxa-approval-actions">
+          ${(pending.options || []).map(decision =>
+            `<button type="button" class="nxa-btn ${decision === "reject" ? "danger" : "primary"}" data-decision="${esc(decision)}">${esc(approvalLabel(decision))}</button>`).join("")}
+        </div>`;
+    }
+    const locked = Boolean(state.approvalBusy || state.approvalAwaiting === pending.approval_id);
     for (const button of els.approval.querySelectorAll("button[data-decision]")) {
-      button.disabled = state.approvalBusy;
-      button.addEventListener("click", () => approve(button.dataset.decision));
+      button.disabled = locked;
     }
   }
 
   async function approve(decision) {
     const pending = state.turn?.pending_approval;
-    if (!pending || state.approvalBusy) return;
+    const turnId = state.turn?.turn_id;
+    if (!pending || !turnId || state.approvalBusy || state.approvalAwaiting) return;
     state.approvalBusy = true;
     renderApproval();
     syncControls();
     setStatus("Envoi de la décision…", false, true);
     try {
       await postJSON("/api/nex_agent/code/approval", {
-        turn_id: state.turn.turn_id, approval_id: pending.approval_id, decision,
+        turn_id: turnId, approval_id: pending.approval_id, decision,
       });
       state.approvalBusy = false;
+      state.approvalAwaiting = pending.approval_id;
       setStatus("Décision transmise.", false, true);
       if (!state.polling) state.polling = setTimeout(pollTurn, POLL_MS);
     } catch (error) {
       state.approvalBusy = false;
+      state.approvalAwaiting = "";
       setStatus(error.message || String(error), true);
     } finally {
       renderApproval();
@@ -374,6 +400,11 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
       const turn = await fetchJSON(`/api/nex_agent/code/poll?turn_id=${encodeURIComponent(state.turn.turn_id)}`);
       state.pollErrors = 0;
       state.turn = turn;
+      if (state.approvalAwaiting && (turn.pending_approval?.approval_id !== state.approvalAwaiting
+          || turn.status !== "awaiting_confirmation")) {
+        state.approvalAwaiting = "";
+        state.approvalBusy = false;
+      }
       renderMessages();
       renderApproval();
       syncControls();
@@ -390,6 +421,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
       state.polling = null;
       state.starting = false;
       state.approvalBusy = false;
+      state.approvalAwaiting = "";
       if (turn.status === "error") setStatus(turn.error || "Échec du tour.", true);
       else if (turn.status === "stopped") setStatus("Arrêté.");
       else setStatus(`Terminé (${turn.model || ""}).`);
@@ -406,6 +438,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
       state.pollErrors = 0;
       state.starting = false;
       state.approvalBusy = false;
+      state.approvalAwaiting = "";
       state.turn = null;
       renderApproval();
       renderMessages();
@@ -464,6 +497,11 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     storageSet(storageKey, state.sessionId);
     try { await loadSession(state.sessionId); setStatus(`Session ${state.sessionId}.`); }
     catch (error) { setStatus(error.message || String(error), true); }
+  });
+  els.approval.addEventListener("click", event => {
+    const button = event.target.closest("button[data-decision]");
+    if (!button || button.disabled) return;
+    approve(button.dataset.decision);
   });
   els.newBtn.addEventListener("click", newSession);
   els.deleteBtn.addEventListener("click", deleteSession);

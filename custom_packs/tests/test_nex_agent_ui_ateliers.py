@@ -54,6 +54,9 @@ class AtelierTabsStaticTests(unittest.TestCase):
         self.assertIn('nxa-icon-stop', source)
         self.assertIn('state.turn = { ...state.turn, status: "stopping" }', source)
         self.assertIn("state.turn = null", source)
+        self.assertIn("approvalKey", source)
+        self.assertIn("approvalAwaiting", source)
+        self.assertIn("closest(\"button[data-decision]\")", source)
 
 
 if __name__ == "__main__":
