@@ -21,7 +21,7 @@ Thinking/tool calls.
   intact, limites v1.
 - `CHANGELOG.md`, `STATUS.md`, PRD/tickets, `docs/prds/README.md`.
 - Gates : `.venv/bin/python -m unittest discover -s custom_packs/tests`,
-  `.venv/bin/python -m unittest discover -s spagh_app/tests`, `node --check`
+  `.venv/bin/python -m unittest discover -s spaghui_app/tests`, `node --check`
   des JS modifiés, `check_install.py --mode cuda --require-cuda` (ou cpu).
   Audit Playwright headless si disponible (Prompt/Code, CoT replié/déplié,
   ligne éphémère, absence de cartes/réponses).

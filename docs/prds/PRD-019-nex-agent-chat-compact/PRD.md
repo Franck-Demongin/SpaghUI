@@ -90,7 +90,7 @@ présentation dans la modale `nexAgent` (Prompt + Code).
   timers non nettoyés (`onDispose`/dispose).
 - Accessibilité : `<details>/<summary>` ou bouton clavier pour CoT ; labels
   explicites ; la ligne éphémère ne doit pas voler le focus.
-- Gates : `custom_packs/tests`, `spagh_app/tests`, `node --check`,
+- Gates : `custom_packs/tests`, `spaghui_app/tests`, `node --check`,
   `check_install.py` ; hook brain inchangé.
 
 ## 4. Backlog du PRD
