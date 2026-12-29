@@ -2,18 +2,17 @@
 
 - Référence : PRD-020
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon
+- État : validé
 - Date d'ouverture : 2026-12-29
-- Validé par l'utilisateur le : — (en attente de validation du cadrage)
+- Validé par l'utilisateur le : 2026-12-29
 - Branche : aucune PR — implémentation locale directe sur `main`
 - Point de reprise global : `STATUS.md`
 
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-020/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : ce PRD est à l'état `brouillon` (proposition). Aucune
-> branche, aucun code, aucun commit avant son passage à `validé` par accord
-> explicite de l'utilisateur.
+> **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2026-12-29 ; les
+> tickets restent `à faire` jusqu'à leur validation/exécution.
 
 ## 1. Contexte et objectif
 
@@ -103,7 +102,7 @@ Objectif : comportement type `pi` —
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant exécution (date : …).
+- [x] PRD validé par l'utilisateur avant exécution (date : 2026-12-29).
 - [ ] Tous les tickets validés (gate au vert, commit référencé).
 - [ ] Auto-scroll suit tant qu'on est en bas, se coupe au scroll haut, badge
       cliquable réactive et masque, position conservée hors sticky.

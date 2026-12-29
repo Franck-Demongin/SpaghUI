@@ -6,7 +6,7 @@
 - Dernière maj : 2026-12-29
 
 > **Prérequis (C-003)** : ne pas exécuter ce ticket avant que le PRD-019 soit
-> passé à `validé` par accord explicite de l'utilisateur.
+> validé et que ce ticket soit validé par l'utilisateur.
 
 ## Objectif
 
@@ -15,18 +15,25 @@ Thinking/tool calls.
 
 ## Périmètre
 
-- README `nex_agent` (CoT accordéon, ligne tool_call éphémère, réponses d'outils
-  masquées, limites), `CHANGELOG.md`, `STATUS.md`, PRD/tickets,
-  `docs/prds/README.md`.
-- Gates : `custom_packs/tests`, `spaghui_app/tests`, `node --check`,
-  `check_install.py` ; audit Playwright headless si disponible.
-- Runtime recopié dans `data/custom_nodes/nex/` ; recette IRL Prompt + Code
-  (CoT replié/déplié, enchaînement d'appels sans accumulation, approbation HITL,
-  réponses d'outils absentes, conversation lisible).
+- README `nex_agent` : CoT en accordéon (Prompt/Code, état ouvert, hauteur
+  bornée), tool_call éphémère Code (fade, remplacement, retrait fin de tour),
+  réponses/cartes d'outils masquées mais conservées en session/audit, HITL
+  intact, limites v1.
+- `CHANGELOG.md`, `STATUS.md`, PRD/tickets, `docs/prds/README.md`.
+- Gates : `.venv/bin/python -m unittest discover -s custom_packs/tests`,
+  `.venv/bin/python -m unittest discover -s spagh_app/tests`, `node --check`
+  des JS modifiés, `check_install.py --mode cuda --require-cuda` (ou cpu).
+  Audit Playwright headless si disponible (Prompt/Code, CoT replié/déplié,
+  ligne éphémère, absence de cartes/réponses).
+- Recopie runtime `custom_packs/nex` → `data/custom_nodes/nex/`.
+- Recette IRL : Prompt (Thinking replié/déplié, état conservé), Code
+  (enchaînement d'appels sans empilement, fade/remplacement du nom, approbation
+  HITL, Thinking accordéon, réponses d'outils absentes, rechargement session
+  sans cartes d'outils).
 
 ## Critères d'acceptation
 
-- [ ] PRD-019 validé (date) avant exécution.
+- [ ] PRD-019 et ce ticket validés par l'utilisateur (date).
 - [ ] Documentation à jour ; gates au vert ; runtime recopié.
-- [ ] Recette IRL consignée ; PRD/tickets/STATUS/CHANGELOG clos ;
-      commit `[PRD-019/TICKET-03]`.
+- [ ] Recette IRL consignée (preuves, réserves) ; PRD/tickets/STATUS/CHANGELOG
+      mis à jour ; commit `[PRD-019/TICKET-03]`.

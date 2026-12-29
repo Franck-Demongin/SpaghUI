@@ -6,30 +6,67 @@
 - Dernière maj : 2026-12-29
 
 > **Prérequis (C-003)** : ne pas exécuter ce ticket avant que le PRD-019 soit
-> passé à `validé` par accord explicite de l'utilisateur.
+> validé et que ce ticket soit validé par l'utilisateur.
 
 ## Objectif
 
-Retirer les cartes et réponses d'outils du fil Code et afficher une unique
-ligne éphémère `tool_call: <nom>` animée, remplacée à chaque appel suivant.
+Retirer du fil Code les cartes et réponses d'outils et n'y afficher qu'une seule
+ligne éphémère `tool_call: <nom_du_tool>`, remplacée à chaque appel suivant.
 
 ## Périmètre
 
-- Historique Code : ne plus rendre les messages `role=tool` (données conservées
-  dans session/audit).
-- Live Code : ne plus empiler les cartes d'outils ; afficher une seule ligne
-  `tool_call: <nom>` remplacée par l'appel suivant via animation CSS rapide
-  fade-out/fade-in (ou fade-in sur changement de nom), sans bloquer le flux ;
-  retirée à la fin du tour/arrêt/erreur.
-- Conserver la carte d'approbation HITL et le statut bottom bar ; pas de
-  changement backend/routes/sessions/audit.
-- Tests statiques (absence de rendu des tool messages/cartes, ligne éphémère,
-  animation, approbation toujours rendue) + `node --check`.
+- **Historique Code** : ne plus rendre les messages `role == "tool"` dans
+  `renderMessages` (les cartes d'outils disparaissent aussi pour les anciennes
+  sessions) ; conserver les données dans la session/audit/`tool_events` et le
+  rendu des messages user/assistant + Thinking T01.
+- **Live Code** :
+  - suppression de l'empilement de cartes (`appendToolCard` retiré du rendu ;
+    les cartes d'outils ne sont plus construites dans le fil) ;
+  - une seule ligne `.nxa-tool-flash` dans la zone live, texte
+    `tool_call: <nom_du_tool>` (nom issu de `turn.tool_events` le plus récent ou
+    `turn.current_tool`), visible pendant le tour et retirée à la fin/arrêt/
+    erreur ;
+  - quand le nom change (appel suivant), l'ancien contenu est remplacé et une
+    animation CSS rapide fade-out/fade-in est rejouée (classe/keyframe ou
+    `animation` réinitialisée) sans bloquer le flux ni créer de timers non
+    nettoyés ; si le nom est identique, rester stable/éviter de clignoter ;
+  - la ligne ne doit pas interférer avec la bulle assistant ni avec la carte
+    d'approbation HITL, qui reste affichée et fonctionnelle (`pending_approval`,
+    3/2 options) ;
+  - les erreurs/réponses d'outils restent masquées en v1 (consultables dans
+    l'audit/session) ; la bottom bar continue d'afficher la phase
+    (`Outil : <nom>…` / `Confirmation requise.`).
+- **Prompt** : aucun changement de rendu des outils (il n'en a pas) ; conserver
+  son fonctionnement actuel.
+- Tests : tests statiques UI Code (aucun rendu `role=tool`/`.nxa-tool-card` dans
+  le fil, présence de `.nxa-tool-flash`, texte `tool_call:`, animation CSS,
+  carte d'approbation conservée), non-régression des tests HITL/backend et
+  Prompt ; `node --check`.
+
+Hors périmètre : modification du backend/runtime/sessions/audit, nouvelle vue
+détaillée des tools, affichage des réponses/erreurs d'outils, auto-scroll.
+
+## Plan d'attaque
+
+- Faits : `renderMessages` Code parcourt `session.messages` (role tool →
+  `appendToolCard`) et `turn.tool_events` (live) ; `_execute_tool_call` alimente
+  `turn.current_tool` et `turn.tool_events` ; la carte d'approbation est rendue
+  séparément par `renderApproval`.
+- Étapes :
+  1. Retirer le rendu des cartes d'outils historique/live et nettoyer les
+     signatures/méthodes devenues inutiles (`appendToolCard`/`openTools`).
+  2. Ajouter dans le wrapper live la ligne éphémère, dont le texte suit le
+     dernier appel du tour, avec animation CSS de remplacement.
+  3. Adapter les tests statiques UI et vérifier la non-régression HITL/Prompt.
+- Vérification prévue : tests statiques ciblés + suite `custom_packs/tests` +
+  `node --check` ; audit visuel IRL T03.
 
 ## Critères d'acceptation
 
-- [ ] PRD-019 validé (date) avant exécution.
+- [ ] PRD-019 et ce ticket validés par l'utilisateur (date).
 - [ ] Plus aucune carte/réponse d'outil dans le fil Code (live et historique).
-- [ ] Une seule ligne éphémère affichée et remplacée proprement à chaque appel.
-- [ ] HITL et statut de phase opérationnels ; backend inchangé.
+- [ ] Une seule ligne éphémère `tool_call: nom` affichée, remplacée avec fade
+      lors des appels suivants et retirée en fin de tour.
+- [ ] Approbation HITL et bottom bar opérationnelles ; backend/session/audit
+      inchangés.
 - [ ] Tests/gates au vert ; commit `[PRD-019/TICKET-02]`.
