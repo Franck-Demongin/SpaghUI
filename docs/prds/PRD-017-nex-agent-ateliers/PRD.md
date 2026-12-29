@@ -176,6 +176,7 @@ au-dessus des onglets ; des overrides par atelier pourront venir plus tard.
 | T04 | [Atelier Code v1 et sandbox](tickets/TICKET-04-atelier-code-v1.md) | T02, T03 | validé |
 | T05 | [Documentation, runtime et validation IRL](tickets/TICKET-05-docs-runtime-irl.md) | T04 | validé (gates ; IRL en attente) |
 | T06 | [Sandbox par projet chargeable et explorateur à plat](tickets/TICKET-06-sandbox-projets-explorateur.md) | T04 | validé |
+| T07 | [Guide architectural read_guide et constitution Code](tickets/TICKET-07-guide-read-guide.md) | T04 | validé |
 
 ### Vérification finale du PRD
 

@@ -288,6 +288,22 @@ catalogue console (`api.chat-completions` + tools).
   (pas le lancement d'un workflow) ; changer d'onglet ne pilote pas le tour de
   l'autre atelier.
 
+### Guide intégré de l'atelier Code (`read_guide`)
+
+Le prompt système Code est une **constitution courte** (rôle, sandbox, HITL,
+interdiction d'installation de dépendances, pas de modification du core,
+validation en sous-processus, panneaux vanilla) qui renvoie vers l'outil lecture
+seule **`read_guide(topic)`** (sans HITL), enregistré dans l'allowlist Code.
+Sujets : `architecture`, `node-api`, `web-panel`, `routes`, `policies`,
+`examples`, `environment` (`environment` est généré dynamiquement : racine
+SpaghUI, racine sandbox, projets, outils autorisés). Les guides sont des
+Markdown versionnés dans `nex_agent/guides/` ; ils évitent à l'agent de lire
+tout le core pour comprendre l'architecture et rappellent les règles
+(dépendances = stdlib + deps core uniquement, `custom_packs/` interdit,
+activation/restart = utilisateur). Le validateur renforce ces contrats :
+préfixe `sandbox_`, types de champs whitelist, `WEB_MODULES`/fichiers web,
+`export function render(panel, context)`, rejet de Lit/`/js/` inexistant.
+
 ### Outils fichiers v1 et HITL
 
 Outils partagés exposés uniquement selon l'allowlist de l'atelier :

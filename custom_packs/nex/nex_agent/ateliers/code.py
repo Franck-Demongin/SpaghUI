@@ -7,6 +7,7 @@ from .base import Atelier
 
 CODE_SYSTEM_PROMPT_FILE = Path(__file__).resolve().parents[1] / "prompts" / "ateliers" / "code.md"
 CODE_TOOLS = (
+    "read_guide",
     "list_directory",
     "read_text_file",
     "search_files",

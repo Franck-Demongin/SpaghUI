@@ -32,7 +32,7 @@ WEB_MODULES = {"sandbox_demo": "panel.js"}
 '''
 
 
-def _write_draft(root: Path, name: str, init: str, js: str = "export const ready = true;\n") -> Path:
+def _write_draft(root: Path, name: str, init: str, js: str = "export function render(panel, context) {}\n") -> Path:
     if not (root / "nodes").exists():
         (root / "nodes").symlink_to(ROOT / "nodes", target_is_directory=True)
     folder = root / "data" / "custom_nodes" / "nex_agent_sandbox" / "projects" / name
@@ -66,7 +66,7 @@ class CodeAtelierBackendTests(unittest.TestCase):
             self.assertIsNone(prompt_fs)
             code_registry, _ = rt._tools_for(get_atelier("code"))
             self.assertEqual(code_registry.names(), [
-                "list_directory", "read_text_file", "search_files",
+                "read_guide", "list_directory", "read_text_file", "search_files",
                 "write_text_file", "edit_text_file", "validate_sandbox_node",
             ])
             draft = _write_draft(root, "demo", VALID_DRAFT)
@@ -100,7 +100,7 @@ class CodeAtelierBackendTests(unittest.TestCase):
             self.assertTrue(nonode.startswith("FAILED:"), nonode)
             self.assertIn("Invalid node definition", nonode)
 
-            _write_draft(root, "badjs", VALID_DRAFT.replace("panel.js", "panel.js"), js="export const = ;\n")
+            _write_draft(root, "badjs", VALID_DRAFT, js="export function render(panel, context) {}\nexport const = ;\n")
             badjs = validate_sandbox_node(root, sandbox, "projects/badjs")
             self.assertTrue(badjs.startswith("FAILED:"), badjs)
             self.assertIn("JS syntax error", badjs)
@@ -144,7 +144,7 @@ class CodeAtelierBackendTests(unittest.TestCase):
             (sandbox / "web" / "switcher").mkdir(parents=True)
             switcher_draft = VALID_DRAFT.replace('"panel.js"', '"switcher/panel.js"')
             (direct / "__init__.py").write_text(switcher_draft, encoding="utf-8")
-            (sandbox / "web" / "switcher" / "panel.js").write_text("export const ok = true;\n", encoding="utf-8")
+            (sandbox / "web" / "switcher" / "panel.js").write_text("export function render(panel, context) {}\n", encoding="utf-8")
             # Existing real pack outside the sandbox root is never listed as a project.
             real = root / "data" / "custom_nodes" / "nex"
             real.mkdir(parents=True)
@@ -165,7 +165,7 @@ class CodeAtelierBackendTests(unittest.TestCase):
             content = rt.sandbox_project_read("switcher", "__init__.py")
             self.assertIn("NODES", content["content"])
             web_content = rt.sandbox_project_read("switcher", "web/panel.js")
-            self.assertIn("export const ok", web_content["content"])
+            self.assertIn("export function render", web_content["content"])
             with self.assertRaises(ValueError):
                 rt.sandbox_project_tree("../nex")
             with self.assertRaises(ValueError):
@@ -189,11 +189,59 @@ class CodeAtelierBackendTests(unittest.TestCase):
                 self.assertEqual(tree_payload["depth"], 1)
                 status, file_payload = _call_route(
                     "GET", "/api/nex_agent/code/projects/file?project=switcher&path=web/panel.js")
-                self.assertIn("export const ok", file_payload["content"])
+                self.assertIn("export function render", file_payload["content"])
                 status, error = _call_route(
                     "GET", "/api/nex_agent/code/projects/file?project=switcher&path=../nex/__init__.py")
                 self.assertEqual(status, 404)
 
+
+
+    def test_validation_rejects_missing_render_export_and_lit_import(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            if not (root / "nodes").exists():
+                (root / "nodes").symlink_to(ROOT / "nodes", target_is_directory=True)
+            sandbox = root / "data" / "custom_nodes" / "nex_agent_sandbox"
+            for name, js in (
+                ("norender", "export const ready = true;\n"),
+                ("lit", 'import { html } from "/js/vendor/lit-all.min.js";\nexport function render(panel, context) {}\n'),
+            ):
+                folder_project = sandbox / name
+                web_project = sandbox / "web" / name
+                folder_project.mkdir(parents=True)
+                web_project.mkdir(parents=True)
+                (folder_project / "__init__.py").write_text(
+                    VALID_DRAFT.replace('"sandbox_demo"', f'"sandbox_{name}"')
+                    .replace('"panel.js"', f'"{name}/panel.js"'), encoding="utf-8")
+                (web_project / "panel.js").write_text(js, encoding="utf-8")
+            result = validate_sandbox_node(root, sandbox, "norender")
+            self.assertTrue(result.startswith("FAILED:"), result)
+            self.assertIn("render(panel, context)", result)
+            result = validate_sandbox_node(root, sandbox, "lit")
+            self.assertTrue(result.startswith("FAILED:"), result)
+            self.assertIn("Lit", result)
+
+    def test_read_guide_topics_environment_and_unknown_topic(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            rt = AgentRuntime(SessionStore(root / "sessions"), project_root=root, env={})
+            registry, _ = rt._tools_for(get_atelier("code"))
+            for topic in ("architecture", "node-api", "web-panel", "routes", "policies", "examples"):
+                with self.subTest(topic=topic):
+                    text = registry.execute("read_guide", {"topic": topic})
+                    self.assertTrue(len(text) > 100)
+            env = registry.execute("read_guide", {"topic": "environment"})
+            self.assertIn("Racine SpaghUI", env)
+            self.assertIn("Pack sandbox", env)
+            self.assertIn("read_guide", env)
+            self.assertIn("policies", env)
+            with self.assertRaises(ToolError):
+                registry.execute("read_guide", {"topic": "unknown"})
+            # The Code system prompt must point to the guide and hard rules.
+            prompt = get_atelier("code").system_prompt()
+            self.assertIn("read_guide", prompt)
+            self.assertIn("Never install dependencies", prompt)
+            self.assertIn("nex_agent_sandbox", prompt)
 
 if __name__ == "__main__":
     unittest.main()

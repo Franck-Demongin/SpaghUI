@@ -400,6 +400,14 @@ class AgentRuntime:
         base_registry, filesystem = build_filesystem_registry(
             self.project_root, write_deny_prefixes=atelier_spec.write_deny_prefixes,
         )
+        if "read_guide" in atelier_spec.tool_names:
+            from .tools.guides import build_guide_tool
+
+            base_registry.register(build_guide_tool(
+                self.project_root, self.sandbox_root(),
+                list_projects=self.list_sandbox_projects,
+                allowed_tools=atelier_spec.tool_names,
+            ))
         if "validate_sandbox_node" in atelier_spec.tool_names:
             from .tools.validation import build_validation_tool
 

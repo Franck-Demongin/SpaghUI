@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -56,6 +57,8 @@ if not isinstance(entries, dict):
     raise RuntimeError("WEB_MODULES must be a dict.")
 local_web = (folder / "web").resolve()
 for kind, rel in entries.items():
+    if kind not in definitions:
+        raise RuntimeError(f"WEB_MODULES references unknown node: {kind!r}")
     if not isinstance(rel, str) or not rel:
         raise RuntimeError(f"Invalid WEB_MODULES entry for {kind!r}.")
     candidates = []
@@ -70,7 +73,7 @@ if routes is not None:
     from node_extensions import Routes
     if not isinstance(routes, Routes):
         raise RuntimeError("ROUTES must use node_extensions.Routes.")
-print(json.dumps({"ok": True, "nodes": sorted(kinds)}))
+print(json.dumps({"ok": True, "nodes": sorted(kinds), "web": entries}))
 """
 
 
@@ -139,6 +142,20 @@ def validate_sandbox_node(project_root: Path, sandbox_root: Path, raw_path: obje
     except (ValueError, IndexError) as exc:
         return f"FAILED: validation returned unreadable output: {exc}"
     nodes = payload.get("nodes") or []
+    web_entries = payload.get("web") or {}
+    for kind, rel in web_entries.items():
+        targets = []
+        for base in (pack_web, folder / "web"):
+            target = (base / rel).resolve()
+            if target.is_relative_to(base.resolve()) and target.is_file():
+                targets.append(target)
+        if not targets:
+            return f"FAILED: missing web module for {kind!r}: {rel!r}"
+        source = targets[0].read_text(encoding="utf-8", errors="replace")
+        if not re.search(r"\bexport\s+(?:async\s+)?function\s+render\b|\bexport\s+(?:const|let|var)\s+render\b", source):
+            return f"FAILED: web module {rel!r} must export a render(panel, context) function."
+        if re.search(r"lit-all|from\s+[\"']/js/|import\s*\(?\s*[\"']/js/", source):
+            return f"FAILED: web module {rel!r} uses an unavailable /js or Lit dependency."
     js_files = set(folder.rglob("*.js"))
     project_web = pack_web / folder.name
     if project_web.is_dir():

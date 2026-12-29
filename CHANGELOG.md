@@ -29,7 +29,12 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   migrés dans ce pack ; sidebar Code = liste des
   projets + explorateur à plat (retour `←`, chemin + profondeur, contenu
   immédiat) et aperçu fichier hors sidebar ; routes
-  `/api/nex_agent/code/projects*`. Tests `test_nex_agent_ateliers.py`,
+  `/api/nex_agent/code/projects*`. **T07** : outil `read_guide(topic)`
+  (`architecture`, `node-api`, `web-panel`, `routes`, `policies`, `examples`,
+  `environment`), guides Markdown dans `nex_agent/guides/`, constitution Code
+  (dépendances stdlib + core uniquement, permissions/HITL, pas de Lit) et
+  validateur renforcé (préfixe `sandbox_`, kinds whitelist, `WEB_MODULES`,
+  export `render`, rejet Lit). Tests `test_nex_agent_ateliers.py`,
   `test_nex_agent_tools.py`, `test_nex_agent_code_atelier.py`,
   `test_nex_agent_ui_ateliers.py`.
 
