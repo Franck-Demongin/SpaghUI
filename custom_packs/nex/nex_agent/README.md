@@ -330,25 +330,35 @@ Extension facile via `data/nex_agent/tools.toml` (voir
 read_deny = ["*.log", "data/private/**"]
 ```
 
-### Atelier Code et projets sandbox
+### Atelier Code et pack sandbox commun
 
-- **Un projet = un pack directement chargeable** : chaque projet sandbox vit
-  dans `data/custom_nodes/<projet>/` avec `__init__.py` racine, `web/` et un
-  marqueur `.nex_agent_sandbox.json`. Il est ainsi découvert par le
-  `CustomNodesManager` (affiché comme pack), activable dans le Manager puis
-  chargé après redémarrage, sans copie manuelle. Plusieurs projets coexistent ;
-  les dossiers non marqués (`data/custom_nodes/nex`, packs installés) ne sont
-  jamais traités comme sandbox. Le marqueur est créé automatiquement à la
-  première écriture approuvée dans un nouveau dossier projet.
-- Les anciens projets imbriqués `data/custom_nodes/nex_agent_sandbox/projects/*`
-  sont migrés vers `data/custom_nodes/<projet>/` avec le marqueur (le dossier
-  `nex_agent_sandbox` legacy n'est plus la racine des projets).
+- **Tous les nodes sandbox vivent dans un pack commun**
+  `data/custom_nodes/nex_agent_sandbox/`, à activer **une seule fois** dans le
+  Custom Nodes Manager (puis redémarrage). Structure :
+  - `nex_agent_sandbox/<projet>/__init__.py` : code du projet, exportant
+    `NODES` (ids préfixés `sandbox_`, ex. `sandbox_switcher`) et
+    éventuellement `WEB_MODULES`/`EDITOR_INPUTS`/`ROUTES` ;
+  - `nex_agent_sandbox/web/<projet>/index.js` : panneau vanilla éventuel
+    (`export function render(panel, context)`), sans Lit ni build ;
+  - `nex_agent_sandbox/__init__.py` : agrégateur qui découvre dynamiquement
+    les sous-dossiers projets et fusionne `NODES`/`WEB_MODULES` ; un projet
+    cassé est signalé au démarrage sans bloquer les autres ;
+  - marqueur racine `.nex_agent_sandbox.json`.
+  Ajouter/éditer un projet ne demande plus de réactiver le pack : un simple
+  redémarrage recharge le contenu sandbox.
+- Les dossiers réels (`data/custom_nodes/nex`, packs installés) restent hors
+  sandbox (non marqués, jamais auto-validés). Les anciens projets directs
+  `data/custom_nodes/{switcher,hello}` ont été migrés dans le pack commun.
+- **Nommage** : type de node `sandbox_<slug>` (préfixe imposé et vérifié par le
+  validateur), nom affiché `Sandbox <Nom>`, catégorie `Sandbox`.
 - **Sidebar Code** : liste des projets sandbox en haut, explorateur à plat
   dossier par dossier en dessous (flèche retour `←` dans le header, chemin
   courant + `Profondeur N`, liste du contenu immédiat dossiers/fichiers).
   L'aperçu d'un fichier s'ouvre dans un panneau lecture de la zone principale,
   pas dans la sidebar. Voir l'exemple
-  [`examples/sandbox-node/`](examples/sandbox-node/).
+  [`examples/sandbox-node/`](examples/sandbox-node/) (copier le code dans
+  `nex_agent_sandbox/example/` et le panneau dans
+  `nex_agent_sandbox/web/example/index.js`).
 - **Écriture** : le Code atelier refuse toute écriture directe dans
   `custom_packs/` (source de dev absente en prod) ; les autres chemins restent
   soumis au HITL. L'auto-validation de session ne couvre que les dossiers
@@ -359,11 +369,12 @@ read_deny = ["*.log", "data/private/**"]
   `number`, `select`, `boolean`, `color` ; un pack exporte `NODES` (ou `NODE`)
   et `WEB_MODULES` si un panneau est fourni.
 - **Validation** : outil `validate_sandbox_node` (ou route
-  `POST /api/nex_agent/code/validate`) → compilation Python, import borné en
-  sous-processus avec timeout (contrôle `NODE`/`NODES`, `Node.describe()`,
+  `POST /api/nex_agent/code/validate`, ex. `path="switcher"`) → compilation
+  Python, import borné en sous-processus avec timeout (contrôle `NODES`,
+  préfixe `sandbox_`, types de champs whitelist, `Node.describe()`,
   `WEB_MODULES`, `Routes`), `node --input-type=module --check` sur les JS. Le
   code n'est **jamais** chargé dans le processus SpaghUI ; aucune activation ni
-  redémarrage.
+  redémarrage automatique.
 - Le sandbox n'est pas une sandbox d'exécution OS : la promotion vers un vrai
   custom node et l'activation/restart restent des décisions explicites (v2).
 

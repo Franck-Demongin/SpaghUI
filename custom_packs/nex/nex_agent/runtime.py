@@ -251,132 +251,75 @@ class AgentRuntime:
     # --- tools / approvals ---
 
     def sandbox_root(self) -> Path:
-        """Legacy nested sandbox root (kept for compatibility)."""
+        """Common sandbox pack root: data/custom_nodes/nex_agent_sandbox."""
         return (self.project_root / "data" / "custom_nodes" / "nex_agent_sandbox").resolve()
-
-    def sandbox_projects_root(self) -> Path:
-        return (self.project_root / "data" / "custom_nodes").resolve()
-
-    def _sandbox_project_dir(self, path: Path) -> Path | None:
-        """Return the direct project dir if path belongs to a marked sandbox project."""
-        root = self.sandbox_projects_root()
-        resolved = Path(path).resolve(strict=False)
-        if not resolved.is_relative_to(root):
-            return None
-        rel = resolved.relative_to(root)
-        if len(rel.parts) < 1:
-            return None
-        project = root / rel.parts[0]
-        if not _PROJECT_NAME.fullmatch(project.name) or project.is_symlink():
-            return None
-        marker = project / SANDBOX_PROJECT_MARKER
-        if project.is_dir() and marker.is_file() and not marker.is_symlink():
-            return project
-        return None
-
-    def _sandbox_candidate_dir(self, path: Path) -> Path | None:
-        """Return a direct project dir that is marked OR can be created (new folder)."""
-        root = self.sandbox_projects_root()
-        resolved = Path(path).resolve(strict=False)
-        if not resolved.is_relative_to(root):
-            return None
-        rel = resolved.relative_to(root)
-        if len(rel.parts) < 2:
-            return None
-        project = root / rel.parts[0]
-        if not _PROJECT_NAME.fullmatch(project.name) or project.is_symlink():
-            return None
-        marker = project / SANDBOX_PROJECT_MARKER
-        if project.exists():
-            if not project.is_dir() or marker.is_symlink():
-                return None
-            if not marker.is_file():
-                return None  # existing real pack: never treat as sandbox
-            return project
-        return project
 
     def _is_sandbox_path(self, path: Path | None) -> bool:
         if path is None:
             return False
         resolved = Path(path).resolve(strict=False)
-        if resolved.is_relative_to(self.sandbox_root()):
-            return True
-        return self._sandbox_project_dir(resolved) is not None or self._sandbox_candidate_dir(resolved) is not None
-
-    def _ensure_sandbox_project(self, path: Path) -> Path | None:
-        project = self._sandbox_candidate_dir(path)
-        if project is None:
-            return None
-        marker = project / SANDBOX_PROJECT_MARKER
-        if not marker.is_file():
-            try:
-                project.mkdir(parents=True, exist_ok=True)
-                marker.write_text(json.dumps({
-                    "version": 1, "kind": "nex_agent_sandbox", "project": project.name,
-                }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-            except OSError:
-                return None
-        return project
+        return resolved.is_relative_to(self.sandbox_root())
 
     def list_sandbox_projects(self) -> list[dict[str, Any]]:
-        root = self.sandbox_projects_root()
+        root = self.sandbox_root()
         if not root.is_dir():
             return []
+        reserved = {"web", "tests", "__pycache__"}
         projects: list[dict[str, Any]] = []
         for child in sorted(root.iterdir(), key=lambda item: item.name.lower()):
-            if not _PROJECT_NAME.fullmatch(child.name) or child.is_symlink() or not child.is_dir():
-                continue
-            marker = child / SANDBOX_PROJECT_MARKER
-            if not marker.is_file() or marker.is_symlink():
+            if (child.name in reserved or child.name.startswith(".")
+                    or not _PROJECT_NAME.fullmatch(child.name)
+                    or child.is_symlink() or not child.is_dir()):
                 continue
             projects.append({
                 "name": child.name,
                 "has_init": (child / "__init__.py").is_file(),
+                "has_web": (root / "web" / child.name).is_dir(),
             })
         return projects
 
     def _project_dir(self, project: object) -> Path:
         name = str(project or "").strip()
-        if not _PROJECT_NAME.fullmatch(name):
+        if not _PROJECT_NAME.fullmatch(name) or name in {"web", "tests", "__pycache__"} or name.startswith("."):
             raise ValueError("Invalid sandbox project name.")
-        root = self.sandbox_projects_root()
+        root = self.sandbox_root()
         folder = root / name
-        marker = folder / SANDBOX_PROJECT_MARKER
-        if (folder.is_symlink() or not folder.is_dir() or marker.is_symlink()
-                or not marker.is_file()):
+        if folder.is_symlink() or not folder.is_dir() or not folder.resolve().is_relative_to(root):
             raise ValueError(f"Unknown sandbox project: {name}.")
         return folder.resolve()
 
-    def sandbox_project_tree(self, project: object, raw_path: object = "", *, limit: int = 500) -> dict[str, Any]:
-        root = self._project_dir(project)
-        text = str(raw_path or "").strip().replace("\\", "/")
-        if text.startswith("/") or "\x00" in text:
-            raise ValueError("Invalid project path.")
-        try:
-            current = (root / text).resolve(strict=False) if text else root
-        except (OSError, RuntimeError, ValueError) as exc:
-            raise ValueError(f"Invalid project path: {exc}") from exc
-        if not current.is_relative_to(root):
-            raise ValueError("Path escapes the sandbox project.")
-        if not current.is_dir():
-            raise ValueError("Project path is not a directory.")
-        rel = current.relative_to(root)
-        depth = len(rel.parts)
+    def _project_web_dir(self, project: object, *, create: bool = False) -> Path:
+        root = self.sandbox_root()
+        name = str(project or "").strip()
+        if not _PROJECT_NAME.fullmatch(name):
+            raise ValueError("Invalid sandbox project name.")
+        folder = root / "web" / name
+        if folder.is_symlink() or not folder.resolve(strict=False).is_relative_to(root / "web"):
+            raise ValueError("Invalid sandbox web directory.")
+        if create:
+            folder.mkdir(parents=True, exist_ok=True)
+        return folder.resolve()
+
+    @staticmethod
+    def _tree_entries(current: Path, base: Path, *, prefix: str = "", skip: set[str] | None = None,
+                     limit: int = 500) -> list[dict[str, Any]]:
+        skip = skip or set()
         entries: list[dict[str, Any]] = []
         try:
             children = sorted(current.iterdir(), key=lambda item: (not item.is_dir(), item.name.lower()))
-        except OSError as exc:
-            raise ValueError(f"Cannot list project directory: {exc}") from exc
+        except OSError:
+            return entries
         for child in children:
-            if child.name in {SANDBOX_PROJECT_MARKER, "__pycache__"} or child.is_symlink():
+            if child.name in skip or child.name.startswith(".") or child.is_symlink():
                 continue
             try:
                 resolved = child.resolve(strict=False)
             except (OSError, RuntimeError):
                 continue
-            if not resolved.is_relative_to(root):
+            if not resolved.is_relative_to(base):
                 continue
-            item_path = resolved.relative_to(root).as_posix()
+            rel = resolved.relative_to(base).as_posix()
+            item_path = f"{prefix}/{rel}" if prefix else rel
             if child.is_dir():
                 entries.append({"name": child.name, "path": item_path, "type": "dir", "size": 0})
             else:
@@ -387,18 +330,57 @@ class AgentRuntime:
                 entries.append({"name": child.name, "path": item_path, "type": "file", "size": size})
             if len(entries) >= limit:
                 break
-        return {"project": root.name, "path": rel.as_posix() if text else "", "depth": depth, "entries": entries}
+        return entries
+
+    def sandbox_project_tree(self, project: object, raw_path: object = "", *, limit: int = 500) -> dict[str, Any]:
+        name = str(project or "").strip()
+        root = self._project_dir(name)
+        web_root = self._project_web_dir(name)
+        text = str(raw_path or "").strip().replace("\\", "/").strip("/")
+        if "\x00" in text or ".." in Path(text).parts:
+            raise ValueError("Invalid project path.")
+        if text == "web" or text.startswith("web/"):
+            base = web_root
+            sub = text[3:].strip("/") if text.startswith("web/") else ""
+        else:
+            base = root
+            sub = text
+        current = (base / sub).resolve(strict=False) if sub else base
+        if not current.is_relative_to(base):
+            raise ValueError("Path escapes the sandbox project.")
+        if not current.is_dir():
+            raise ValueError("Project path is not a directory.")
+        depth = len(text.split("/")) if text else 0
+        if text.startswith("web"):
+            rel_display = text
+            prefix = text
+        else:
+            rel_display = current.relative_to(root).as_posix() if sub else ""
+            prefix = rel_display
+        skip = {SANDBOX_PROJECT_MARKER, "__pycache__"}
+        entries = self._tree_entries(current, base, prefix=prefix, skip=skip, limit=limit)
+        if not text and web_root.is_dir():
+            entries.insert(0, {"name": "web", "path": "web", "type": "dir", "size": 0})
+        return {"project": name, "path": rel_display, "depth": depth, "entries": entries}
 
     def sandbox_project_read(self, project: object, raw_path: object, *, max_bytes: int = 200_000) -> dict[str, Any]:
-        root = self._project_dir(project)
-        text = str(raw_path or "").strip().replace("\\", "/")
-        if not text or text.startswith("/") or "\x00" in text:
+        name = str(project or "").strip()
+        root = self._project_dir(name)
+        web_root = self._project_web_dir(name)
+        text = str(raw_path or "").strip().replace("\\", "/").strip("/")
+        if not text or "\x00" in text or ".." in Path(text).parts:
             raise ValueError("Invalid project file path.")
+        if text.startswith("web/"):
+            base = web_root
+            sub = text[4:]
+        else:
+            base = root
+            sub = text
         try:
-            path = (root / text).resolve(strict=False)
+            path = (base / sub).resolve(strict=False)
         except (OSError, RuntimeError, ValueError) as exc:
             raise ValueError(f"Invalid project file path: {exc}") from exc
-        if not path.is_relative_to(root):
+        if not path.is_relative_to(base):
             raise ValueError("Path escapes the sandbox project.")
         if not path.is_file():
             raise ValueError("Project file not found.")
@@ -410,8 +392,7 @@ class AgentRuntime:
             raise ValueError(f"Project file is too large ({len(raw)} bytes).")
         if b"\x00" in raw[:4096]:
             raise ValueError("Binary file refused.")
-        return {"project": root.name, "path": path.relative_to(root).as_posix(),
-                "content": raw.decode("utf-8", "replace")}
+        return {"project": name, "path": text, "content": raw.decode("utf-8", "replace")}
 
     def _tools_for(self, atelier_spec) -> tuple[ToolRegistry, Any]:
         if not atelier_spec.tool_names:
@@ -813,10 +794,6 @@ class AgentRuntime:
             turn["current_tool"] = name
             turn["updated_at"] = time.time()
         try:
-            if name in {"write_text_file", "edit_text_file"}:
-                target = self._tool_target_path(args, filesystem)
-                if target is not None:
-                    self._ensure_sandbox_project(target)
             result = registry.execute(name, args)
             status = "ok"
         except Exception as exc:
