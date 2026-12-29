@@ -47,4 +47,9 @@ inspect only the targeted examples you need.
 3. Write the focused draft in the sandbox project (after HITL approval).
 4. Run `validate_sandbox_node` on the project; fix issues reported (field kinds,
    `NODES`, `WEB_MODULES` path, render export, JS syntax).
-5. Summarize files changed, validation result, how to enable/restart and test.
+5. Every tool result ends with a `[tool budget: used X/64 tool rounds, Y remaining]`
+   note. When `remaining` reaches 0 (or you see the budget exhausted warning),
+   stop calling tools immediately and provide your final answer to the user.
+   Never wait to be cut by the system.
+
+6. Summarize files changed, validation result, how to enable/restart and test.

@@ -572,10 +572,11 @@ class AgentRuntime:
         )
         registry, filesystem = self._tools_for(atelier_spec)
         schemas = registry.schemas()
+        max_history = 0 if atelier_spec.tool_names else self.store.max_messages
         chat = factory.build_session(
             record["id"], provider=provider_id, model=model_id,
             thinking=chosen_thinking, system_prompt=system_prompt,
-            max_history=self.store.max_messages, tools=schemas or None,
+            max_history=max_history, tools=schemas or None,
         )
         try:
             chat.tools = list(schemas)
@@ -898,6 +899,13 @@ class AgentRuntime:
                 if cancel.is_set():
                     stopped = True
                     break
+                if step == max_rounds:
+                    # Final answer call: no more tools are offered, so the model
+                    # hands control back instead of being cut by the limit.
+                    try:
+                        chat.tools = []
+                    except Exception:
+                        pass
                 if user_text is None:
                     stream = stream_fn(chat, None)
                 else:
@@ -912,6 +920,17 @@ class AgentRuntime:
                     raise RuntimeError(
                         f"NEX_AGENT_TOOL_LIMIT: maximum {max_rounds} tool rounds reached."
                     )
+                used_rounds = step + 1
+                remaining_rounds = max_rounds - used_rounds
+                budget_note = (
+                    f"\n\n[tool budget: used {used_rounds}/{max_rounds} tool rounds, "
+                    f"{remaining_rounds} remaining]"
+                )
+                if remaining_rounds <= 0:
+                    budget_note += (
+                        "\n[tool budget exhausted: 0 tool rounds remaining. Do not call any "
+                        "other tool. Provide your final answer now and hand control back to the user.]"
+                    )
                 for call in tool_calls:
                     call = call if isinstance(call, dict) else {}
                     call_id = str(call.get("id") or f"call_{step}_{len(turn.get('tool_events', []))}")
@@ -919,6 +938,7 @@ class AgentRuntime:
                         turn, record, call=call, registry=registry or ToolRegistry(),
                         filesystem=filesystem, cancel=cancel,
                     )
+                    result = f"{result}{budget_note}"
                     function = call.get("function") if isinstance(call.get("function"), dict) else {}
                     name = str(function.get("name") or call.get("name") or "")
                     events = turn.setdefault("tool_events", [])

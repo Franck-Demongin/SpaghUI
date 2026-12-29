@@ -21,7 +21,8 @@ from app_paths import PROJECT_ROOT
 SESSION_ID = re.compile(r"[a-zA-Z0-9_-]{1,64}")
 ATELIER_ID = re.compile(r"[a-z][a-z0-9_-]{0,31}")
 MAX_SESSIONS = 50
-MAX_MESSAGES = 20
+MAX_MESSAGES = 60
+MAX_TOOL_MESSAGES = 128
 MAX_AUDIT = 200
 
 
@@ -37,10 +38,12 @@ class SessionStore:
     """Small persistent store: one JSON file per session, bounded size."""
 
     def __init__(self, root: Path | None = None, *, max_sessions: int = MAX_SESSIONS,
-                 max_messages: int = MAX_MESSAGES) -> None:
+                 max_messages: int = MAX_MESSAGES,
+                 max_tool_messages: int = MAX_TOOL_MESSAGES) -> None:
         self.root = Path(root) if root is not None else default_sessions_dir()
         self.max_sessions = max_sessions
         self.max_messages = max_messages
+        self.max_tool_messages = max_tool_messages
         self._lock = threading.RLock()
 
     def _validate(self, session_id: str) -> str:
@@ -143,13 +146,33 @@ class SessionStore:
             raise ValueError("Session not found.")
         return record
 
+    def _trim_messages(self, messages: list[Any]) -> list[Any]:
+        """Keep conversation history bounded without letting tool cards evict it."""
+        if not messages:
+            return []
+        if self.max_messages <= 0 and self.max_tool_messages <= 0:
+            return list(messages)
+        conversation = [
+            index for index, item in enumerate(messages)
+            if not (isinstance(item, dict) and item.get("role") == "tool")
+        ]
+        kept_conv = conversation[-(self.max_messages):] if self.max_messages > 0 else conversation
+        cutoff = kept_conv[0] if kept_conv else 0
+        tools = [
+            index for index, item in enumerate(messages)
+            if isinstance(item, dict) and item.get("role") == "tool" and index >= cutoff
+        ]
+        kept_tools = tools[-(self.max_tool_messages):] if self.max_tool_messages > 0 else tools
+        kept = sorted(set(kept_conv) | set(kept_tools))
+        return [messages[index] for index in kept]
+
     def save(self, record: dict[str, Any]) -> dict[str, Any]:
         session_id = self._validate(str(record.get("id", "")))
         atelier = self._validate_atelier(record.get("atelier", "prompt"))
         record["atelier"] = atelier
         messages = record.get("messages")
         messages = messages if isinstance(messages, list) else []
-        record["messages"] = messages[-self.max_messages:]
+        record["messages"] = self._trim_messages(messages)
         audit = record.get("audit")
         if not isinstance(audit, list):
             audit = []

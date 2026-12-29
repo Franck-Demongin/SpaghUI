@@ -350,6 +350,15 @@ défaut (une ligne `[outil] statut`) ; le résultat s'ouvre au clic dans un corp
 limité à ~10 lignes puis scrollable, l'état ouvert/fermé étant conservé par
 appel.
 
+**Historique et budget d'outils** : les messages de conversation
+(user/assistant, max 60 par session) sont élagués séparément des cartes d'outils
+(max 128) pour qu'un long tour d'outils n'efface plus le début de la
+conversation ; pendant un tour Code, l'historique du provider n'est pas tronqué
+(`max_history=0`). Chaque réponse d'outil injectée au modèle se termine par
+`[tool budget: used X/64 tool rounds, Y remaining]` ; à 0, un avertissement
+explicite demande une réponse finale et l'appel suivant est fait sans outils
+(`chat.tools=[]`), pour rendre la main proprement au lieu de couper brutalement.
+
 Outils partagés exposés uniquement selon l'allowlist de l'atelier :
 `list_directory`, `read_text_file`, `search_files`, `write_text_file`,
 `edit_text_file` (+ `validate_sandbox_node` pour Code). Boucle tool-calling

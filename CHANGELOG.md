@@ -5,6 +5,17 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ## [Unreleased]
 
+### Fixed
+
+- **`nexAgent` — mémoire conversationnelle et budget d'outils (PRD-017/T09)** :
+  la conversation user/assistant n'est plus élaguée par les cartes d'outils
+  (caps séparés : 60 messages de conversation, 128 cartes d'outils par session ;
+  migration des sessions déjà tronquées impossible) ; le tour Code garde son
+  historique complet (`max_history=0`) pour ne plus oublier le début en cours de
+  boucle ; chaque résultat d'outil porte
+  `[tool budget: used X/64 tool rounds, Y remaining]` et, à 0, un avertissement
+  impose une réponse finale avec appel suivant sans outils.
+
 ### Added
 
 - **`nexAgent` — rendu Markdown incrémental des réponses (PRD-018)** : module

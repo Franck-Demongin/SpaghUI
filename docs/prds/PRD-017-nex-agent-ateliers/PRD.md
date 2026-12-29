@@ -178,6 +178,7 @@ au-dessus des onglets ; des overrides par atelier pourront venir plus tard.
 | T06 | [Sandbox par projet chargeable et explorateur à plat](tickets/TICKET-06-sandbox-projets-explorateur.md) | T04 | validé |
 | T07 | [Guide architectural read_guide et constitution Code](tickets/TICKET-07-guide-read-guide.md) | T04 | validé |
 | T08 | [Erreurs outils/validation actionnables](tickets/TICKET-08-erreurs-actionnables.md) | T07 | validé |
+| T09 | [Mémoire conversationnelle et budget d'outils](tickets/TICKET-09-memoire-budget-outils.md) | T02 | validé |
 
 ### Vérification finale du PRD
 

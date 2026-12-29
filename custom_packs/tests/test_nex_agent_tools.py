@@ -113,6 +113,29 @@ class ScriptedFactory:
         pass
 
 
+class BudgetFactory(ScriptedFactory):
+    def __init__(self, catalog):
+        super().__init__(catalog)
+        self.max_history_seen = None
+        self.saw_no_tools = False
+
+    def build_session(self, handle, **kwargs):
+        self.max_history_seen = kwargs.get("max_history")
+        return super().build_session(handle, **kwargs)
+
+    def stream_fn(self, provider_id):
+        def run(chat_session, message, images=None):
+            if chat_session.tools:
+                call = _tool_call("read_text_file", {"path": "notes.txt"})
+                yield StreamEvent("tool_call", call["function"]["arguments"], name="read_text_file")
+                chat_session.last_tool_calls = [call]
+            else:
+                self.saw_no_tools = True
+                chat_session.last_tool_calls = []
+                yield StreamEvent("content", "final answer")
+        return run
+
+
 def _tool_call(name, args, call_id="call_1"):
     return {
         "id": call_id, "type": "function",
@@ -384,6 +407,51 @@ class ToolLoopTests(unittest.TestCase):
             self.assertEqual(rt2._active_local, {})
             session = rt2.get_session(limited["session_id"], "code")
             self.assertTrue(all(m.get("content") for m in session["messages"] if m["role"] == "assistant"))
+
+    def test_tool_budget_is_injected_and_final_answer_gets_no_tools(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "notes.txt").write_text("hello\n", encoding="utf-8")
+            factory = BudgetFactory(_catalog(root))
+            rt = _runtime(root, factory)
+            with mock.patch("custom_packs.nex.nex_agent.ateliers.code.CodeAtelier.max_tool_rounds", 2):
+                started = rt.start_turn(None, "read notes", provider="ollama", atelier="code")
+                state = _wait(rt, started["turn_id"])
+            self.assertEqual(state["status"], "completed")
+            self.assertEqual(state["content"], "final answer")
+            self.assertEqual(factory.max_history_seen, 0)
+            self.assertTrue(factory.saw_no_tools)
+            session = rt.get_session(started["session_id"], "code")
+            tool_messages = [m["content"] for m in session["messages"] if m["role"] == "tool"]
+            self.assertEqual(len(tool_messages), 2)
+            self.assertIn("[tool budget: used 1/2 tool rounds, 1 remaining]", tool_messages[0])
+            self.assertIn("[tool budget: used 2/2 tool rounds, 0 remaining]", tool_messages[1])
+            self.assertIn("tool budget exhausted", tool_messages[1])
+            self.assertEqual(session["messages"][0]["role"], "user")
+            self.assertEqual(session["messages"][-1]["content"], "final answer")
+
+    def test_session_store_keeps_conversation_when_tools_are_numerous(self):
+        with tempfile.TemporaryDirectory() as folder:
+            store = SessionStore(Path(folder), max_messages=3, max_tool_messages=5)
+            record = store.new_session(provider="ollama", model="m", atelier="code")
+            store.append_message(record, "user", "initial request")
+            for index in range(10):
+                store.append_message(record, "tool", f"result-{index}",
+                                     tool_name="read_text_file", tool_call_id=f"c{index}")
+            store.append_message(record, "assistant", "final answer")
+            saved = store.save(record)
+            roles = [m["role"] for m in saved["messages"]]
+            self.assertEqual(saved["messages"][0]["content"], "initial request")
+            self.assertEqual(saved["messages"][-1]["content"], "final answer")
+            self.assertEqual(roles.count("tool"), 5)
+            self.assertEqual(saved["messages"][1]["content"], "result-5")
+            # Conversation itself stays bounded by max_messages and remains ordered.
+            store.append_message(record, "user", "second request")
+            store.append_message(record, "assistant", "second answer")
+            saved = store.save(record)
+            conversations = [m["content"] for m in saved["messages"] if m["role"] != "tool"]
+            self.assertEqual(len(conversations), 3)
+            self.assertEqual(conversations[-2:], ["second request", "second answer"])
 
     def test_code_route_approval_flow_is_scoped(self):
         with tempfile.TemporaryDirectory() as folder:
