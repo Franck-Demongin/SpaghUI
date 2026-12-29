@@ -2,9 +2,9 @@
 
 - Référence : PRD-016
 - Nature : `feat` (destination : `docs/prds/`) — correction minime du cœur
-- État : brouillon
+- État : validé
 - Date d'ouverture : 2026-12-29
-- Validé par l'utilisateur le : — (en attente de validation du cadrage)
+- Validé par l'utilisateur le : 2026-12-29
 - Branche : `feat/favicon` (worktree `/home/franck/Dev/SpaghUI-upstream`, base
   `upstream/main`) — intégration locale `main` après commit (C-010)
 - Point de reprise global : `STATUS.md`
@@ -12,9 +12,8 @@
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-016/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : ce PRD est à l'état `brouillon` (proposition). Aucune
-> branche, aucun code, aucun commit avant son passage à `validé` par accord
-> explicite de l'utilisateur.
+> **Gate PRD (C-003)** : ce PRD est validé par l'utilisateur le 2026-12-29.
+> Le ticket passe `en cours` à l'ouverture de la branche `feat/favicon`.
 
 ## 1. Contexte et objectif
 
@@ -99,7 +98,7 @@ fond sombre arrondi) servie par `/favicon.svg` et référencée par la page
 | 2 | Fond | tranché (cadrage) | Carré arrondi sombre `#171d27` pour rester lisible sur onglets clairs et sombres. | 2026-12-29 |
 | 3 | Format | tranché (cadrage) | SVG seul, pas de bitmap de repli en v1. | 2026-12-29 |
 | 4 | Cible | tranché (cadrage) | Correction cœur upstream-compatible : branche `feat/favicon` dans le worktree PR, puis intégration locale `main` (C-010). | 2026-12-29 |
-| 5 | PR amont | ouvert | Proposition : préparer la PR et ne pousser qu'après feu vert explicite. | 2026-12-29 |
+| 5 | PR amont | tranché (cadrage) | Préparer la PR et ne pousser qu'après feu vert explicite. | 2026-12-29 |
 
 ## 6. Plan d'attaque
 
@@ -109,7 +108,7 @@ fond sombre arrondi) servie par `/favicon.svg` et référencée par la page
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
+- [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2026-12-29).
 - [ ] T01 validé (gate au vert, commit référencé).
 - [ ] Critères de réussite observés : `/favicon.svg` servi en `image/svg+xml`,
       référencé dans `/`, tests HTTP au vert, onglet du navigateur affichant
