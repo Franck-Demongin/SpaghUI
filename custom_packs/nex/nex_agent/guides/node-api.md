@@ -1,16 +1,16 @@
-# Contrat d'un custom node SpaghUI
+# SpaghUI custom node contract
 
-## Exports d'un projet sandbox
+## Sandbox project exports
 
-Dans `nex_agent_sandbox/<projet>/__init__.py` :
+In `nex_agent_sandbox/<project>/__init__.py`:
 
-- définir un `Node` et exporter `NODES = {"sandbox_<slug>": NODE}` ;
-- l'identifiant (`kind`) doit être `snake_case`, préfixé **`sandbox_`** et
-  unique dans tout le catalogue ; 48 caractères maximum ;
-- le nom affiché (`Node.name`) est lisible (ex. `"Sandbox Switcher"`), la
-  catégorie conseillée est `"Sandbox"` ;
-- exporter éventuellement `WEB_MODULES = {"sandbox_<slug>": "<projet>/index.js"}`
-  (chemin relatif à `nex_agent_sandbox/web/`), `EDITOR_INPUTS`, `ROUTES`.
+- define a `Node` and export `NODES = {"sandbox_<slug>": NODE}`;
+- the identifier (`kind`) must be `snake_case`, prefixed with **`sandbox_`** and
+  unique in the whole catalogue; max 48 characters;
+- the display name (`Node.name`) is readable (e.g. `"Sandbox Switcher"`), the
+  recommended category is `"Sandbox"`;
+- optionally export `WEB_MODULES = {"sandbox_<slug>": "<project>/index.js"}`
+  (path relative to `nex_agent_sandbox/web/`), `EDITOR_INPUTS`, `ROUTES`.
 
 ## Node
 
@@ -25,48 +25,48 @@ def process(params, *linked, node_context=None):
 
 NODE = Node(
     "Sandbox Example", "◇", "Sandbox", process,
-    ports=(("input", "Entrée"),),
+    ports=(("input", "Input"),),
     port_types={"input": "text"},
     optional_ports=frozenset({"input"}),
-    outputs=(("out", "Sortie"),),
+    outputs=(("out", "Output"),),
     output_types={"out": "text"},
     fields={
-        "name": {"kind": "text", "label": "Nom", "default": "World", "maximumLength": 64},
+        "name": {"kind": "text", "label": "Name", "default": "World", "maximumLength": 64},
     },
-    description="Exemple de node sandbox.",
+    description="Example sandbox node.",
 )
 NODES = {"sandbox_example": NODE}
 ```
 
-- `params` : dict des champs résolus par le workflow (valeurs par défaut des
-  champs si absents).
-- `*linked` : valeurs des ports d'entrée dans l'ordre de `ports` ; un port
-  optionnel non branché vaut `None` (ou vide selon le type). Ne pas supposer
-  qu'un port est relié sans vérifier.
-- `node_context=None` : si `uses_node_context=True`, `node_context.save(dict)`
-  stocke un petit état UI (visible via `context.getEditorState()` côté panneau).
-- Retour : dict aligné sur `outputs` ; les images sont des `PIL.Image`, les
-  types texte/nombre/booléen/couleur sont des valeurs Python natives.
-- Erreurs : lever `ValueError` avec un message clair. `process` doit être
-  déterministe et ne pas appeler de LLM/réseau sauf nœud agentique explicite.
-- Ne pas utiliser de chemins absolus machine, de secrets ni d'accès hors des
-  chemins autorisés.
+- `params`: resolved workflow fields (field defaults when absent).
+- `*linked`: input port values in `ports` order; an unconnected optional port is
+  `None` (or empty depending on type). Never assume a port is connected without
+  checking.
+- `node_context=None`: with `uses_node_context=True`, `node_context.save(dict)`
+  stores small UI state (readable via `context.getEditorState()` in the panel).
+- Return: dict aligned with `outputs`; images are `PIL.Image`, text/number/
+  boolean/color are native Python values.
+- Errors: raise `ValueError` with a clear message. `process` must be
+  deterministic and must not call an LLM/network except for an explicit agentic
+  node.
+- Do not use machine-specific absolute paths, secrets or paths outside allowed
+  locations.
 
-## Types de champs autorisés
+## Allowed field kinds
 
-`text`, `number`, `select`, `boolean`, `color` (pas `bool` ni `booléen`).
-Un champ `select` utilise `options: [[valeur, "Libellé"], ...]`.
+`text`, `number`, `select`, `boolean`, `color` (not `bool` or `boolean` aliases).
+A `select` field uses `options: [[value, "Label"], ...]`.
 
-## Types de ports/sorties usuels
+## Usual port/output types
 
-`image`, `text`, `number`, `boolean`, `color`, `any` (selon les définitions
-cœur existantes). Pour plusieurs ports : `ports=(("a", "A"), ("b", "B"))`,
+`image`, `text`, `number`, `boolean`, `color`, `any` (according to existing core
+definitions). For multiple ports: `ports=(("a", "A"), ("b", "B"))`,
 `port_types={"a": "image", "b": "image"}`,
 `optional_ports=frozenset({"a", "b"})`.
 
-## Bonnes pratiques
+## Best practices
 
-- Préfixer tous les kinds sandbox par `sandbox_` ; ne jamais réutiliser un kind
-  existant (`nex_*`, nœuds cœur).
-- Valider les paramètres et renvoyer des erreurs courtes et actionnables.
-- Tester la logique via `validate_sandbox_node` après chaque modification.
+- Prefix all sandbox kinds with `sandbox_`; never reuse an existing kind
+  (`nex_*`, core nodes).
+- Validate parameters and return short, actionable errors.
+- Test the logic with `validate_sandbox_node` after every change.

@@ -1,7 +1,7 @@
-# Routes HTTP d'un pack custom
+# Custom pack HTTP routes
 
-Un pack peut exposer des routes via `ROUTES = Routes()` dans son module racine
-ou un projet sandbox exportant `ROUTES` (l'agrégateur les fusionne).
+A pack can expose routes via `ROUTES = Routes()` in its root module or in a
+sandbox project exporting `ROUTES` (the aggregator merges them).
 
 ```python
 from node_extensions import Routes, web
@@ -20,16 +20,14 @@ async def run(request):
     return web.json_response({"echo": data})
 ```
 
-- Les routes sont servies par le serveur local SpaghUI ; pas de framework async
-  supplémentaire, le handler peut être `async` et utiliser `await request.json()`.
-- `web.json_response(payload, status=200)` renvoie une réponse JSON ;
-  `web.response(...)` / `web.FileResponse(...)` existent dans
-  `node_extensions.web`.
-- Toujours valider les entrées et limiter tailles/travail ; renvoyer des
-  erreurs explicites (`ValueError` → réponse 400).
-- Ne jamais exposer de secrets, clés API ou chemins système sensibles dans une
-  réponse, un log ou un workflow.
-- Les routes ne doivent pas permettre d'écrire/exécuter hors des chemins prévus
-  par le nœud ; éviter les opérations destructives globales.
-- Les routes sont chargées au démarrage avec le pack ; un redémarrage est
-  nécessaire après modification.
+- Routes are served by the local SpaghUI server; no extra async framework. The
+  handler may be `async` and use `await request.json()`.
+- `web.json_response(payload, status=200)` returns a JSON response;
+  `web.response(...)` / `web.FileResponse(...)` exist in `node_extensions.web`.
+- Always validate inputs and bound sizes/work; return explicit errors
+  (`ValueError` -> 400 response).
+- Never expose secrets, API keys or sensitive system paths in a response, log or
+  workflow.
+- Routes must not allow writing/executing outside the paths intended by the
+  node; avoid global destructive operations.
+- Routes are loaded at startup with the pack; a restart is required after edits.

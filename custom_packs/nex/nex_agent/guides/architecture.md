@@ -1,61 +1,58 @@
-# Architecture SpaghUI pour l'agent Code
+# SpaghUI architecture for the Code atelier
 
-## Vue d'ensemble
+## Overview
 
-- SpaghUI est une application locale : serveur HTTP Python (`ThreadingHTTPServer`,
-  bibliothèque standard) + éditeur web vanilla dans `spaghui_app/web/` (pas de
-  build Node, pas de framework front).
-- Un workflow est un graphe JSON d'onglets contenant des nœuds. Chaque nœud a un
-  type, des champs (`fields`), des ports d'entrée et des sorties. Le moteur
-  exécute `process(params, *linked, node_context=None)` dans l'ordre des ports
-  déclarés ; `linked` contient les valeurs des ports (dans l'ordre de
-  déclaration, `None`/vide pour un port optionnel non branché). Le retour est un
-  dict dont les clés correspondent aux sorties du nœud.
-- Les nœuds cœur vivent dans `nodes/` et `spaghui_app/`. **Ne jamais modifier le
-  cœur dans l'atelier Code** sans demande utilisateur explicite et séparée.
+- SpaghUI is a local application: Python HTTP server (`ThreadingHTTPServer`,
+  standard library) + vanilla web editor in `spaghui_app/web/` (no Node build,
+  no front-end framework).
+- A workflow is a JSON tab graph containing nodes. Each node has a type,
+  `fields`, input ports and outputs. The engine runs
+  `process(params, *linked, node_context=None)` in declared port order; `linked`
+  holds port values (in `ports` order, `None`/empty for an unconnected optional
+  port). The return value is a dict keyed by the node outputs.
+- Core nodes live in `nodes/` and `spaghui_app/`. **Never modify the core in
+  the Code atelier** without a separate, explicit user request.
 
-## Packs et découverte
+## Packs and discovery
 
-- Les custom nodes sont chargés depuis `data/custom_nodes/<pack>/` uniquement :
-  le `CustomNodesManager` scanne les enfants **directs** de `data/custom_nodes`
-  qui contiennent un `__init__.py` racine. Un sous-dossier imbriqué n'est pas
-  découvert tout seul.
-- Le pack racine exporte `NODES` (dict `kind -> Node`) ou `NODE`, et
-  optionnellement `WEB_MODULES`, `EDITOR_INPUTS`, `ROUTES`.
-- L'activation se fait dans le Custom Nodes Manager (`enabled` dans
-  `data/custom_nodes_manager.json`) et **le code n'est chargé qu'au redémarrage
-  de SpaghUI**. Un pack désactivé n'apparaît pas dans la bibliothèque de nœuds.
-- Le code des custom nodes s'exécute **dans le processus SpaghUI**, sans
-  sandbox OS : toute activation est un choix explicite de l'utilisateur.
+- Custom nodes are loaded only from `data/custom_nodes/<pack>/`: the
+  `CustomNodesManager` scans **direct** children of `data/custom_nodes` that
+  contain a root `__init__.py`. Nested folders are not discovered by themselves.
+- A pack root exports `NODES` (dict `kind -> Node`) or `NODE`, and optionally
+  `WEB_MODULES`, `EDITOR_INPUTS`, `ROUTES`.
+- Activation happens in the Custom Nodes Manager (`enabled` in
+  `data/custom_nodes_manager.json`) and **code is loaded only on SpaghUI
+  restart**. A disabled pack does not appear in the node library.
+- Custom node code runs **inside the SpaghUI process**, without OS sandboxing:
+  any activation is an explicit user choice.
 
-## Pack sandbox de l'atelier Code
+## Code atelier sandbox pack
 
-- Tous les nodes en cours vivent dans un pack commun :
-  `data/custom_nodes/nex_agent_sandbox/`, à activer **une seule fois** dans le
-  Manager puis à recharger par redémarrage.
-- Structure d'un projet sandbox :
-  - `nex_agent_sandbox/<projet>/__init__.py` : code du projet, exporte `NODES`
-    avec des identifiants préfixés `sandbox_` ;
-  - `nex_agent_sandbox/web/<projet>/index.js` : panneau web optionnel ;
-  - `nex_agent_sandbox/__init__.py` : agrégateur racine qui importe les
-    sous-dossiers projets et fusionne `NODES`, `WEB_MODULES`, `EDITOR_INPUTS`,
-    `ROUTES` ;
-  - marqueur racine `.nex_agent_sandbox.json`.
-- L'agrégateur ignore `web`, `tests`, les caches et les dossiers cachés. Un
-  projet qui échoue à l'import est signalé au démarrage sans bloquer les autres.
-- L'explorateur de l'atelier Code présente la liste des sous-projets sandbox et
-  le contenu de chaque projet (le dossier `web/` du projet est affiché comme un
-  dossier virtuel pointant vers `nex_agent_sandbox/web/<projet>/`).
-- `custom_packs/` est la source de développement du fork, absente en production :
-  ne jamais écrire dedans.
+- In-progress nodes live in one common pack:
+  `data/custom_nodes/nex_agent_sandbox/`, enabled **once** in the Manager and
+  reloaded on restart.
+- Sandbox project layout:
+  - `nex_agent_sandbox/<project>/__init__.py`: project code, exports `NODES`
+    with `sandbox_` prefixed ids;
+  - `nex_agent_sandbox/web/<project>/index.js`: optional web panel;
+  - `nex_agent_sandbox/__init__.py`: root aggregator importing project
+    subfolders and merging `NODES`, `WEB_MODULES`, `EDITOR_INPUTS`, `ROUTES`;
+  - root `.nex_agent_sandbox.json` marker.
+- The aggregator skips `web`, `tests`, caches and hidden folders. A project that
+  fails to import is reported at startup without blocking the others.
+- The Code explorer shows the sandbox projects and each project content (the
+  project `web/` folder is shown as a virtual folder mapping to
+  `nex_agent_sandbox/web/<project>/`).
+- `custom_packs/` is the fork development source, absent in production: never
+  write there.
 
-## Cycle de travail recommandé
+## Recommended workflow
 
-1. Lire `read_guide("policies")`, puis `read_guide("node-api")` et
-   `read_guide("web-panel")` avant d'écrire du code.
-2. Écrire le projet dans `nex_agent_sandbox/<projet>/` (et son panneau dans
-   `nex_agent_sandbox/web/<projet>/`) après approbation HITL.
-3. Valider avec `validate_sandbox_node` (sous-processus borné, sans charger le
-   code dans SpaghUI).
-4. Demander à l'utilisateur d'activer le pack `nex_agent_sandbox` s'il ne
-   l'est pas, puis de redémarrer SpaghUI pour tester le nœud.
+1. Read `read_guide("policies")`, then `read_guide("node-api")` and
+   `read_guide("web-panel")` before writing code.
+2. Write the project under `nex_agent_sandbox/<project>/` (and its panel under
+   `nex_agent_sandbox/web/<project>/`) after HITL approval.
+3. Validate with `validate_sandbox_node` (bounded subprocess, never loads code
+   into SpaghUI).
+4. Ask the user to enable `nex_agent_sandbox` if needed, then restart SpaghUI
+   to test the node.

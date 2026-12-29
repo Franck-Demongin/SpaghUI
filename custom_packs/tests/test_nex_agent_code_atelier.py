@@ -234,8 +234,8 @@ class CodeAtelierBackendTests(unittest.TestCase):
                     text = registry.execute("read_guide", {"topic": topic})
                     self.assertTrue(len(text) > 100)
             env = registry.execute("read_guide", {"topic": "environment"})
-            self.assertIn("Racine SpaghUI", env)
-            self.assertIn("Pack sandbox", env)
+            self.assertIn("SpaghUI root", env)
+            self.assertIn("Sandbox pack", env)
             self.assertIn("read_guide", env)
             self.assertIn("policies", env)
             with self.assertRaises(ToolError):

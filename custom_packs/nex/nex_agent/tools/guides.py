@@ -36,38 +36,38 @@ def build_guide_tool(
             except Exception:
                 projects = []
         project_lines = ", ".join(
-            f"{item.get('name', '?')}{' (sans __init__.py)' if item.get('has_init') is False else ''}"
+            f"{item.get('name', '?')}{' (missing __init__.py)' if item.get('has_init') is False else ''}"
             for item in projects
-        ) or "(aucun projet)"
+        ) or "(no project)"
         return "\n".join([
-            "# Environnement courant",
+            "# Current environment",
             "",
-            f"- Racine SpaghUI : `{root}`",
-            f"- Pack sandbox : `{sandbox}`",
-            f"- Projets sandbox : {project_lines}",
-            f"- Outils autorisés dans cet atelier : {', '.join(allowed_tools) or '(aucun)'}",
-            "- Écritures : HITL obligatoire ; auto-validation de session uniquement sur les fichiers du sandbox.",
-            "- Dépendances : bibliothèque standard + dépendances déjà présentes dans le core SpaghUI uniquement ; aucune installation.",
-            "- Activation/restart : geste utilisateur uniquement (Custom Nodes Manager + redémarrage).",
-            "- Blacklist lecture active : secrets/.env, clés, .git, .venv, caches, poids de modèles, sessions.",
-            f"- Sujets du guide : {', '.join(TOPICS)}",
+            f"- SpaghUI root: `{root}`",
+            f"- Sandbox pack: `{sandbox}`",
+            f"- Sandbox projects: {project_lines}",
+            f"- Allowed tools in this atelier: {', '.join(allowed_tools) or '(none)'}",
+            "- Writes: HITL mandatory; session auto-approval only covers sandbox files.",
+            "- Dependencies: standard library + dependencies already present in the SpaghUI core only; no installation.",
+            "- Activation/restart: user action only (Custom Nodes Manager + restart).",
+            "- Read blacklist active: secrets/.env, keys, .git, .venv, caches, model weights, sessions.",
+            f"- Guide topics: {', '.join(TOPICS)}",
         ])
 
     def handler(args: dict[str, Any]) -> str:
         topic = _normalize_topic(args.get("topic"))
         if topic in {"list", "topics", "help"}:
-            return "Sujets disponibles : " + ", ".join(TOPICS)
+            return "Available topics: " + ", ".join(TOPICS)
         if topic == "environment":
             return environment_text()[:24000]
         if topic not in STATIC_TOPICS:
             raise ToolError(
-                f"Sujet de guide inconnu : {topic!r}. Sujets : {', '.join(TOPICS)}"
+                f"Unknown guide topic: {topic!r}. Topics: {', '.join(TOPICS)}"
             )
         path = GUIDES_DIR / f"{topic}.md"
         try:
             text = path.read_text(encoding="utf-8")
         except OSError as exc:
-            raise ToolError(f"Guide indisponible ({topic}): {exc}") from exc
+            raise ToolError(f"Guide unavailable ({topic}): {exc}") from exc
         return text[:24000]
 
     return ToolSpec(
