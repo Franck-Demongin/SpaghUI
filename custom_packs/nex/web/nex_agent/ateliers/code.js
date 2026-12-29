@@ -56,6 +56,43 @@ function turnStatusText(turn, localModel = false) {
   return "En attente de réponse…";
 }
 
+function formatDuration(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return "";
+  const totalMs = Math.round(seconds * 1000);
+  const ms = String(totalMs % 1000).padStart(3, "0");
+  const totalS = Math.floor(totalMs / 1000);
+  const s = totalS % 60;
+  const m = Math.floor(totalS / 60) % 60;
+  const h = Math.floor(totalS / 3600);
+  if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${ms}`;
+  if (m > 0) return `${m}:${String(s).padStart(2, "0")}.${ms}`;
+  return `${s}.${ms} s`;
+}
+
+function statsLine(stats) {
+  if (!stats || typeof stats !== "object") return "";
+  const parts = [];
+  if (Number.isFinite(stats.duration_s)) parts.push(`durée ${formatDuration(stats.duration_s)}`);
+  const input = stats.prompt_tokens;
+  const output = stats.completion_tokens;
+  let tokens = `E/S ${input === null || input === undefined ? "—" : input}/${output === null || output === undefined ? "—" : output} tokens`;
+  if (stats.completion_estimated) tokens += " (estimé)";
+  parts.push(tokens);
+  const rate = Number.isFinite(stats.tokens_per_s) ? Number(stats.tokens_per_s).toFixed(1) : "—";
+  parts.push(`${rate} tok/s`);
+  return parts.join(" · ");
+}
+
+function appendStats(container, stats) {
+  const line = statsLine(stats);
+  if (!line) return null;
+  const div = document.createElement("div");
+  div.className = "nxa-stats";
+  div.textContent = line;
+  container.appendChild(div);
+  return div;
+}
+
 export function mountCodeAtelier(container, { nodeId, getConfig }) {
   const storageKey = STORAGE_PREFIX + String(nodeId || "");
   container.innerHTML = `
@@ -244,6 +281,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
       ...messages.map(message => [
         message?.role || "", String(message?.content || "").length,
         String(message?.reasoning || "").length,
+        message?.stats ? 1 : 0,
         message?.tool_name || "", message?.status || "",
         message?.tool_call_id || "",
       ].join(":")),
@@ -277,6 +315,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
           md.className = "nxa-md";
           renderAssistantMarkdown(md, message.content || "", { final: true });
           div.appendChild(md);
+          if (message.stats) appendStats(div, message.stats);
         }
         els.msgs.appendChild(div);
       }
@@ -291,27 +330,26 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
         String(content).length, String(content).slice(-24),
         events.length, String(events[events.length - 1]?.result || "").length,
         state.turn.pending_approval?.approval_id || "",
+        state.turn.stats ? 1 : 0,
       ].join("|");
       if (!state.liveEl) {
         state.liveEl = document.createElement("div");
-        state.liveEl.className = "nxa-msg assistant";
+        state.liveEl.className = "nxa-live";
         state.liveEl.dataset.live = "1";
-        state.liveEl.style.display = "grid";
-        state.liveEl.style.gap = "8px";
-        state.liveEl.style.background = "transparent";
-        state.liveEl.style.border = "0";
-        state.liveEl.style.padding = "0";
-        state.liveEl.style.maxWidth = "100%";
       }
       if (liveKey !== state.liveKey) {
         state.liveKey = liveKey;
         state.liveEl.replaceChildren();
         for (const item of events) appendToolCard(state.liveEl, item);
-        const reason = appendReasoning(state.liveEl, state.turn.reasoning || "");
+        const bubble = document.createElement("div");
+        bubble.className = "nxa-msg assistant";
+        const reason = appendReasoning(bubble, state.turn.reasoning || "");
         const md = document.createElement("div");
         md.className = "nxa-md";
         renderAssistantMarkdown(md, content, { final: false });
-        state.liveEl.appendChild(md);
+        bubble.appendChild(md);
+        if (state.turn.stats) appendStats(bubble, state.turn.stats);
+        state.liveEl.appendChild(bubble);
         if (reason) reason.scrollTop = reason.scrollHeight;
       }
       if (state.liveEl.parentNode !== els.msgs) els.msgs.appendChild(state.liveEl);

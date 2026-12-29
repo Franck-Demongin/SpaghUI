@@ -27,7 +27,8 @@ class AtelierTabsStaticTests(unittest.TestCase):
         self.assertIn('postJSON("/api/nex_agent/chat"', source)
         self.assertIn("attachmentPayload", source)
         self.assertIn("p.kind !== p.id", source)
-        self.assertIn(".nxa-pane-prompt .nxa-compose { align-items:flex-start; }", source)
+        self.assertIn(".nxa-pane-prompt .nxa-compose, .nxa-pane-code .nxa-compose { align-items:flex-start; }", source)
+        self.assertIn(".nxa-live { display:grid", source)
         self.assertIn('from "../shared/markdown.js"', source)
         self.assertIn("renderAssistantMarkdown(md, message.content", source)
         self.assertIn("renderAssistantMarkdown(md, content, {", source)
@@ -96,6 +97,10 @@ class AtelierTabsStaticTests(unittest.TestCase):
         self.assertIn("function appendReasoning", source)
         self.assertIn("message.reasoning", source)
         self.assertIn("state.turn.reasoning", source)
+        self.assertIn("function statsLine", source)
+        self.assertIn("appendStats(bubble", source)
+        self.assertIn("appendStats(div, message.stats)", source)
+        self.assertIn("nxa-live", source)
 
 
 if __name__ == "__main__":
