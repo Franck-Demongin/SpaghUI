@@ -33,7 +33,7 @@
   `data/nex_agent/basalt.log` (PRD-012 terminé, validé IRL le 2026-12-28 :
   démarrage à la demande, unload avant image, rechargement auto, arrêt propre à
   la sortie sans orphelin).
-- **Gates** : `unittest` cœur 179/179 ; `custom_packs/tests` 195/195 ;
+- **Gates** : `unittest` cœur 179/179 ; `custom_packs/tests` 196/196 ;
   `check_install.py --mode cuda --require-cuda` OK (CUDA 13.2, RTX 5080
   Laptop, kernel INT8 ConvRot OK, 370 types hors pack custom) ; lint brain
   12 notes, 0 erreur. `tesseract` absent du PATH (OCR indisponible, non

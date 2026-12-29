@@ -66,24 +66,54 @@ print(json.dumps({"ok": True, "nodes": sorted(kinds)}))
 """
 
 
+SANDBOX_PROJECT_MARKER = ".nex_agent_sandbox.json"
+
+
+def _marked_project_for(projects_root: Path, candidate: Path) -> tuple[Path, Path] | None:
+    resolved = candidate.resolve(strict=False)
+    if not resolved.is_relative_to(projects_root):
+        return None
+    rel = resolved.relative_to(projects_root)
+    if not rel.parts:
+        return None
+    project = projects_root / rel.parts[0]
+    marker = project / SANDBOX_PROJECT_MARKER
+    if (project.is_symlink() or not project.is_dir() or marker.is_symlink()
+            or not marker.is_file()):
+        return None
+    return project, resolved
+
+
 def resolve_sandbox_folder(project_root: Path, sandbox_root: Path, raw_path: object) -> Path:
     if not isinstance(raw_path, str) or not raw_path.strip():
         raise ToolError("path is required.")
     root = Path(project_root).resolve()
     sandbox = Path(sandbox_root).resolve()
+    projects_root = (root / "data" / "custom_nodes").resolve()
     text = raw_path.strip()
     candidate = Path(text).expanduser()
-    if not candidate.is_absolute():
-        direct = (root / candidate).resolve(strict=False)
-        if direct.is_relative_to(sandbox):
-            folder = direct
-        else:
-            folder = (sandbox / candidate).resolve(strict=False)
-    else:
-        folder = candidate.resolve(strict=False)
-    if not folder.is_relative_to(sandbox):
+    if candidate.is_absolute():
+        resolved = candidate.resolve(strict=False)
+        if _marked_project_for(projects_root, resolved) is not None:
+            return resolved
+        if resolved.is_relative_to(sandbox):
+            return resolved
         raise ToolError("Validation path must stay inside the agent sandbox.")
-    return folder
+    # New layout: project slug or data/custom_nodes/<project>/... directly.
+    for base in (root, projects_root):
+        resolved = (base / candidate).resolve(strict=False)
+        if _marked_project_for(projects_root, resolved) is not None:
+            return resolved
+        if resolved.is_relative_to(projects_root):
+            rel = resolved.relative_to(projects_root)
+            project = projects_root / rel.parts[0] if rel.parts else None
+            if project is not None and project.exists():
+                raise ToolError("Validation path must stay inside a marked sandbox project.")
+    # Legacy nested sandbox: data/custom_nodes/nex_agent_sandbox/projects/<name>.
+    legacy = (sandbox / candidate).resolve(strict=False)
+    if legacy.is_relative_to(sandbox):
+        return legacy
+    raise ToolError("Validation path must stay inside the agent sandbox.")
 
 
 def validate_sandbox_node(project_root: Path, sandbox_root: Path, raw_path: object) -> str:

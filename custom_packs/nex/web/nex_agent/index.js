@@ -187,19 +187,41 @@ function ensureStyle() {
     .nxa-pane-toolbar .nxa-prompt-profile { display:flex; flex-direction:row; align-items:center;
       gap:6px; white-space:nowrap; margin-left:auto; }
     .nxa-pane-toolbar .nxa-prompt-profile select { width:auto; min-width:140px; height:32px; }
-    .nxa-code-layout { display:grid; grid-template-columns:minmax(170px,230px) minmax(0,1fr); flex:1; min-height:0; }
+    .nxa-code-layout { display:grid; grid-template-columns:minmax(190px,250px) minmax(0,1fr); flex:1; min-height:0; }
     .nxa-code-side { border-right:1px solid #2a3849; display:flex; flex-direction:column; min-height:0; background:#111a24; }
+    .nxa-code-section { display:flex; flex-direction:column; min-height:0; }
+    .nxa-projects-section { flex:0 0 auto; max-height:32%; border-bottom:1px solid #2a3849; }
+    .nxa-explorer-section { flex:1; min-height:0; }
     .nxa-code-bar, .nxa-code-toolbar { display:flex; gap:6px; align-items:center; flex-wrap:wrap; padding:8px 10px;
       border-bottom:1px solid #2a3849; font-size:12px; }
     .nxa-hitl-badge { padding:2px 7px; border-radius:8px; background:#2a2116; border:1px solid #7a5a2e;
       color:#f2d29b; font-size:10px; white-space:nowrap; }
     .nxa-hitl-badge[hidden] { display:none; }
     .nxa-code-bar strong { margin-right:auto; }
-    .nxa-code-files { overflow:auto; padding:6px; display:grid; gap:4px; align-content:start; max-height:36%; }
+    .nxa-code-projects { overflow:auto; padding:5px 6px; display:grid; gap:3px; align-content:start; }
+    .nxa-project-btn { text-align:left; font-size:11px; padding:4px 7px; overflow:hidden; text-overflow:ellipsis;
+      white-space:nowrap; }
+    .nxa-project-btn.active { border-color:var(--accent,#84efd5); color:#e2e8f2; background:#1b2c36; }
+    .nxa-explorer-bar { gap:5px; }
+    .nxa-explorer-back { min-width:28px; padding:2px 6px; font-size:14px; }
+    .nxa-explorer-loc { flex:1; min-width:0; display:grid; gap:1px; }
+    .nxa-explorer-path { font-size:11px; color:#dce6f2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .nxa-explorer-depth { font-size:9px; color:#7f90a3; }
+    .nxa-explorer-refresh { padding:2px 6px; }
+    .nxa-code-files { overflow:auto; padding:5px 6px; display:grid; gap:3px; align-content:start; flex:1; min-height:0; }
     .nxa-code-file { text-align:left; font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .nxa-code-preview { flex:1; margin:0; padding:8px; overflow:auto; font-size:11px; line-height:1.4;
-      white-space:pre-wrap; overflow-wrap:anywhere; color:#b9c7d6; }
-    .nxa-code-main { display:flex; flex-direction:column; min-width:0; min-height:0; }
+    .nxa-code-file.dir { color:#b9e3f5; }
+    .nxa-empty { padding:6px; font-size:11px; color:#7f90a3; }
+    .nxa-file-viewer { margin:0 12px 8px; border:1px solid #3c4d63; border-radius:6px; background:#0f1620;
+      display:flex; flex-direction:column; max-height:38%; min-height:70px; }
+    .nxa-file-viewer[hidden] { display:none; }
+    .nxa-file-viewer-bar { display:flex; align-items:center; gap:6px; padding:5px 8px; border-bottom:1px solid #2a3849;
+      background:#192331; font-size:11px; }
+    .nxa-file-viewer-path { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#b9c7d6; }
+    .nxa-file-viewer-close { padding:1px 6px; }
+    .nxa-file-viewer-body { margin:0; padding:8px; overflow:auto; font-size:11px; line-height:1.4;
+      white-space:pre-wrap; overflow-wrap:anywhere; color:#cbd7e6; }
+    .nxa-code-main { display:flex; flex-direction:column; min-width:0; min-height:0; position:relative; }
     .nxa-code-inputs { flex:none; }
     .nxa-code-approval { margin:0 12px 8px; padding:8px 10px; border:1px solid #7a5a2e; border-radius:6px;
       background:#2a2116; color:#f2d29b; display:grid; gap:6px; font-size:12px; }

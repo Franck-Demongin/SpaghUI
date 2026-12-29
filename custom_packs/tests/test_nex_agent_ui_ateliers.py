@@ -37,7 +37,12 @@ class AtelierTabsStaticTests(unittest.TestCase):
             "/api/nex_agent/code/poll",
             "/api/nex_agent/code/stop",
             "/api/nex_agent/code/approval",
-            "/api/nex_agent/code/sandbox/files",
+            "/api/nex_agent/code/projects",
+            "/api/nex_agent/code/projects/tree",
+            "/api/nex_agent/code/projects/file",
+            "nxa-explorer-back",
+            "Profondeur ",
+            "nxa-file-viewer",
             "Accepter ponctuellement",
             "Accepter et auto-valider pour la session",
             "Refuser",
@@ -65,6 +70,9 @@ class AtelierTabsStaticTests(unittest.TestCase):
         self.assertIn("nxa-hitl-badge", source)
         self.assertIn("renderHitlIndicator", source)
         self.assertIn("HITL : auto-session active", source)
+        self.assertIn("function selectProject", source)
+        self.assertIn("function backDirectory", source)
+        self.assertNotIn("nxa-code-preview", source)
 
 
 if __name__ == "__main__":

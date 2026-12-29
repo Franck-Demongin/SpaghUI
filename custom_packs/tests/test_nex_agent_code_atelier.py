@@ -132,5 +132,63 @@ class CodeAtelierBackendTests(unittest.TestCase):
                 self.assertIn("OK:", validated["result"])
 
 
+
+    def test_direct_marked_project_listing_tree_file_and_validation(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            rt = AgentRuntime(SessionStore(root / "sessions"), project_root=root, env={})
+            draft = _write_draft(root, "demo", VALID_DRAFT)
+            # New layout: direct child of data/custom_nodes with sandbox marker.
+            direct = root / "data" / "custom_nodes" / "switcher"
+            direct.mkdir(parents=True)
+            (direct / ".nex_agent_sandbox.json").write_text('{"version": 1}\n', encoding="utf-8")
+            (direct / "web").mkdir()
+            (direct / "__init__.py").write_text(VALID_DRAFT, encoding="utf-8")
+            (direct / "web" / "panel.js").write_text("export const ok = true;\n", encoding="utf-8")
+            # Existing real pack without marker is not listed or treated as sandbox.
+            real = root / "data" / "custom_nodes" / "real"
+            real.mkdir()
+            (real / "__init__.py").write_text("VALUE = 1\n", encoding="utf-8")
+            projects = rt.list_sandbox_projects()
+            self.assertEqual([p["name"] for p in projects], ["switcher"])
+            tree = rt.sandbox_project_tree("switcher")
+            self.assertEqual(tree["depth"], 0)
+            names = {entry["name"]: entry["type"] for entry in tree["entries"]}
+            self.assertEqual(names.get("web"), "dir")
+            self.assertEqual(names.get("__init__.py"), "file")
+            self.assertNotIn(".nex_agent_sandbox.json", names)
+            sub = rt.sandbox_project_tree("switcher", "web")
+            self.assertEqual(sub["depth"], 1)
+            self.assertEqual(sub["entries"][0]["path"], "web/panel.js")
+            content = rt.sandbox_project_read("switcher", "__init__.py")
+            self.assertIn("NODES", content["content"])
+            with self.assertRaises(ValueError):
+                rt.sandbox_project_tree("../real")
+            with self.assertRaises(ValueError):
+                rt.sandbox_project_tree("switcher", "..")
+            with self.assertRaises(ValueError):
+                rt.sandbox_project_read("switcher", "../real/__init__.py")
+            with self.assertRaises(ValueError):
+                rt.sandbox_project_tree("real")
+            self.assertTrue(rt.validate_sandbox("switcher").startswith("OK:"))
+            self.assertTrue(rt.validate_sandbox("data/custom_nodes/switcher").startswith("OK:"))
+            with self.assertRaises(ToolError):
+                rt.validate_sandbox("real")
+            # New direct marked projects are recognized as sandbox for auto-HITL scope.
+            self.assertTrue(rt._is_sandbox_path(direct / "web" / "panel.js"))
+            self.assertFalse(rt._is_sandbox_path(real / "__init__.py"))
+            with mock.patch.object(routes_module, "get_runtime", return_value=rt):
+                status, payload = _call_route("GET", "/api/nex_agent/code/projects")
+                self.assertEqual([p["name"] for p in payload["projects"]], ["switcher"])
+                status, tree_payload = _call_route(
+                    "GET", "/api/nex_agent/code/projects/tree?project=switcher&path=web")
+                self.assertEqual(tree_payload["depth"], 1)
+                status, file_payload = _call_route(
+                    "GET", "/api/nex_agent/code/projects/file?project=switcher&path=__init__.py")
+                self.assertIn("NODES", file_payload["content"])
+                status, error = _call_route(
+                    "GET", "/api/nex_agent/code/projects/file?project=switcher&path=../real/__init__.py")
+                self.assertEqual(status, 404)
+
 if __name__ == "__main__":
     unittest.main()

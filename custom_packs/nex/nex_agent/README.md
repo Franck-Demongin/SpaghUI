@@ -330,17 +330,34 @@ Extension facile via `data/nex_agent/tools.toml` (voir
 read_deny = ["*.log", "data/private/**"]
 ```
 
-### Atelier Code et sandbox
+### Atelier Code et projets sandbox
 
-- **Sandbox** : `data/custom_nodes/nex_agent_sandbox/` **sans `__init__.py`
-  racine** ; les brouillons vivent dans des sous-dossiers
-  (`projects/<pack>/__init__.py`, `web/...`). Le `CustomNodesManager` ne scanne
-  que les packs ayant un `__init__.py` racine : le sandbox est donc ignoré et
-  aucun brouillon n'est chargé/exécuté par SpaghUI. Voir l'exemple
-  [`examples/sandbox-node/__init__.py`](examples/sandbox-node/__init__.py).
+- **Un projet = un pack directement chargeable** : chaque projet sandbox vit
+  dans `data/custom_nodes/<projet>/` avec `__init__.py` racine, `web/` et un
+  marqueur `.nex_agent_sandbox.json`. Il est ainsi découvert par le
+  `CustomNodesManager` (affiché comme pack), activable dans le Manager puis
+  chargé après redémarrage, sans copie manuelle. Plusieurs projets coexistent ;
+  les dossiers non marqués (`data/custom_nodes/nex`, packs installés) ne sont
+  jamais traités comme sandbox. Le marqueur est créé automatiquement à la
+  première écriture approuvée dans un nouveau dossier projet.
+- Les anciens projets imbriqués `data/custom_nodes/nex_agent_sandbox/projects/*`
+  sont migrés vers `data/custom_nodes/<projet>/` avec le marqueur (le dossier
+  `nex_agent_sandbox` legacy n'est plus la racine des projets).
+- **Sidebar Code** : liste des projets sandbox en haut, explorateur à plat
+  dossier par dossier en dessous (flèche retour `←` dans le header, chemin
+  courant + `Profondeur N`, liste du contenu immédiat dossiers/fichiers).
+  L'aperçu d'un fichier s'ouvre dans un panneau lecture de la zone principale,
+  pas dans la sidebar. Voir l'exemple
+  [`examples/sandbox-node/`](examples/sandbox-node/).
 - **Écriture** : le Code atelier refuse toute écriture directe dans
   `custom_packs/` (source de dev absente en prod) ; les autres chemins restent
-  soumis au HITL. Pas de shell, suppression ni déplacement en v1.
+  soumis au HITL. L'auto-validation de session ne couvre que les dossiers
+  projets sandbox marqués. Pas de shell, suppression ni déplacement en v1.
+- **Contrat web** : panneaux en ES module vanilla (`export function
+  render(panel, context)`), imports relatifs autorisés dans `web/` du pack,
+  pas de Lit ni de dépendance externe. Les types de champs SpaghUI sont `text`,
+  `number`, `select`, `boolean`, `color` ; un pack exporte `NODES` (ou `NODE`)
+  et `WEB_MODULES` si un panneau est fourni.
 - **Validation** : outil `validate_sandbox_node` (ou route
   `POST /api/nex_agent/code/validate`) → compilation Python, import borné en
   sous-processus avec timeout (contrôle `NODE`/`NODES`, `Node.describe()`,
@@ -358,9 +375,11 @@ Routes scopées par atelier : `GET /api/nex_agent/<atelier>/sessions`,
 `POST /api/nex_agent/<atelier>/chat`, `GET /api/nex_agent/<atelier>/poll?turn_id=…`,
 `POST /api/nex_agent/<atelier>/stop`, `POST /api/nex_agent/<atelier>/approval`
 (`turn_id`, `approval_id`, `decision` = `once|session|reject`).
-Routes Code : `GET /api/nex_agent/code/sandbox/files`,
-`GET /api/nex_agent/code/sandbox/file?path=…`,
-`POST /api/nex_agent/code/validate`. Les routes historiques
+Routes Code : `GET /api/nex_agent/code/projects`,
+`GET /api/nex_agent/code/projects/tree?project=…&path=…`,
+`GET /api/nex_agent/code/projects/file?project=…&path=…`,
+`POST /api/nex_agent/code/validate` (les anciennes routes legacy
+`/code/sandbox/files|file` restent servies pour compatibilité). Les routes historiques
 `/api/nex_agent/chat|sessions|session|poll|stop|approval` restent l'atelier
 Prompt (compatibilité). `GET /api/nex_agent/providers` expose `ateliers`.
 

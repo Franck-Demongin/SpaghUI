@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import threading
 import time
 import uuid
@@ -29,6 +30,8 @@ from .ateliers import get_atelier, list_ateliers_payload, normalize_atelier
 from .tools import ToolError, ToolRegistry, build_filesystem_registry
 
 MAX_MESSAGE_CHARS = 32768
+SANDBOX_PROJECT_MARKER = ".nex_agent_sandbox.json"
+_PROJECT_NAME = re.compile(r"[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}")
 MAX_INPUT_CHARS = 65536
 TURN_TTL_S = 300.0
 RELEASE_CANCEL_TIMEOUT_S = 10.0
@@ -248,7 +251,167 @@ class AgentRuntime:
     # --- tools / approvals ---
 
     def sandbox_root(self) -> Path:
+        """Legacy nested sandbox root (kept for compatibility)."""
         return (self.project_root / "data" / "custom_nodes" / "nex_agent_sandbox").resolve()
+
+    def sandbox_projects_root(self) -> Path:
+        return (self.project_root / "data" / "custom_nodes").resolve()
+
+    def _sandbox_project_dir(self, path: Path) -> Path | None:
+        """Return the direct project dir if path belongs to a marked sandbox project."""
+        root = self.sandbox_projects_root()
+        resolved = Path(path).resolve(strict=False)
+        if not resolved.is_relative_to(root):
+            return None
+        rel = resolved.relative_to(root)
+        if len(rel.parts) < 1:
+            return None
+        project = root / rel.parts[0]
+        if not _PROJECT_NAME.fullmatch(project.name) or project.is_symlink():
+            return None
+        marker = project / SANDBOX_PROJECT_MARKER
+        if project.is_dir() and marker.is_file() and not marker.is_symlink():
+            return project
+        return None
+
+    def _sandbox_candidate_dir(self, path: Path) -> Path | None:
+        """Return a direct project dir that is marked OR can be created (new folder)."""
+        root = self.sandbox_projects_root()
+        resolved = Path(path).resolve(strict=False)
+        if not resolved.is_relative_to(root):
+            return None
+        rel = resolved.relative_to(root)
+        if len(rel.parts) < 2:
+            return None
+        project = root / rel.parts[0]
+        if not _PROJECT_NAME.fullmatch(project.name) or project.is_symlink():
+            return None
+        marker = project / SANDBOX_PROJECT_MARKER
+        if project.exists():
+            if not project.is_dir() or marker.is_symlink():
+                return None
+            if not marker.is_file():
+                return None  # existing real pack: never treat as sandbox
+            return project
+        return project
+
+    def _is_sandbox_path(self, path: Path | None) -> bool:
+        if path is None:
+            return False
+        resolved = Path(path).resolve(strict=False)
+        if resolved.is_relative_to(self.sandbox_root()):
+            return True
+        return self._sandbox_project_dir(resolved) is not None or self._sandbox_candidate_dir(resolved) is not None
+
+    def _ensure_sandbox_project(self, path: Path) -> Path | None:
+        project = self._sandbox_candidate_dir(path)
+        if project is None:
+            return None
+        marker = project / SANDBOX_PROJECT_MARKER
+        if not marker.is_file():
+            try:
+                project.mkdir(parents=True, exist_ok=True)
+                marker.write_text(json.dumps({
+                    "version": 1, "kind": "nex_agent_sandbox", "project": project.name,
+                }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            except OSError:
+                return None
+        return project
+
+    def list_sandbox_projects(self) -> list[dict[str, Any]]:
+        root = self.sandbox_projects_root()
+        if not root.is_dir():
+            return []
+        projects: list[dict[str, Any]] = []
+        for child in sorted(root.iterdir(), key=lambda item: item.name.lower()):
+            if not _PROJECT_NAME.fullmatch(child.name) or child.is_symlink() or not child.is_dir():
+                continue
+            marker = child / SANDBOX_PROJECT_MARKER
+            if not marker.is_file() or marker.is_symlink():
+                continue
+            projects.append({
+                "name": child.name,
+                "has_init": (child / "__init__.py").is_file(),
+            })
+        return projects
+
+    def _project_dir(self, project: object) -> Path:
+        name = str(project or "").strip()
+        if not _PROJECT_NAME.fullmatch(name):
+            raise ValueError("Invalid sandbox project name.")
+        root = self.sandbox_projects_root()
+        folder = root / name
+        marker = folder / SANDBOX_PROJECT_MARKER
+        if (folder.is_symlink() or not folder.is_dir() or marker.is_symlink()
+                or not marker.is_file()):
+            raise ValueError(f"Unknown sandbox project: {name}.")
+        return folder.resolve()
+
+    def sandbox_project_tree(self, project: object, raw_path: object = "", *, limit: int = 500) -> dict[str, Any]:
+        root = self._project_dir(project)
+        text = str(raw_path or "").strip().replace("\\", "/")
+        if text.startswith("/") or "\x00" in text:
+            raise ValueError("Invalid project path.")
+        try:
+            current = (root / text).resolve(strict=False) if text else root
+        except (OSError, RuntimeError, ValueError) as exc:
+            raise ValueError(f"Invalid project path: {exc}") from exc
+        if not current.is_relative_to(root):
+            raise ValueError("Path escapes the sandbox project.")
+        if not current.is_dir():
+            raise ValueError("Project path is not a directory.")
+        rel = current.relative_to(root)
+        depth = len(rel.parts)
+        entries: list[dict[str, Any]] = []
+        try:
+            children = sorted(current.iterdir(), key=lambda item: (not item.is_dir(), item.name.lower()))
+        except OSError as exc:
+            raise ValueError(f"Cannot list project directory: {exc}") from exc
+        for child in children:
+            if child.name in {SANDBOX_PROJECT_MARKER, "__pycache__"} or child.is_symlink():
+                continue
+            try:
+                resolved = child.resolve(strict=False)
+            except (OSError, RuntimeError):
+                continue
+            if not resolved.is_relative_to(root):
+                continue
+            item_path = resolved.relative_to(root).as_posix()
+            if child.is_dir():
+                entries.append({"name": child.name, "path": item_path, "type": "dir", "size": 0})
+            else:
+                try:
+                    size = child.stat().st_size
+                except OSError:
+                    size = 0
+                entries.append({"name": child.name, "path": item_path, "type": "file", "size": size})
+            if len(entries) >= limit:
+                break
+        return {"project": root.name, "path": rel.as_posix() if text else "", "depth": depth, "entries": entries}
+
+    def sandbox_project_read(self, project: object, raw_path: object, *, max_bytes: int = 200_000) -> dict[str, Any]:
+        root = self._project_dir(project)
+        text = str(raw_path or "").strip().replace("\\", "/")
+        if not text or text.startswith("/") or "\x00" in text:
+            raise ValueError("Invalid project file path.")
+        try:
+            path = (root / text).resolve(strict=False)
+        except (OSError, RuntimeError, ValueError) as exc:
+            raise ValueError(f"Invalid project file path: {exc}") from exc
+        if not path.is_relative_to(root):
+            raise ValueError("Path escapes the sandbox project.")
+        if not path.is_file():
+            raise ValueError("Project file not found.")
+        try:
+            raw = path.read_bytes()
+        except OSError as exc:
+            raise ValueError(f"Cannot read project file: {exc}") from exc
+        if len(raw) > max_bytes:
+            raise ValueError(f"Project file is too large ({len(raw)} bytes).")
+        if b"\x00" in raw[:4096]:
+            raise ValueError("Binary file refused.")
+        return {"project": root.name, "path": path.relative_to(root).as_posix(),
+                "content": raw.decode("utf-8", "replace")}
 
     def _tools_for(self, atelier_spec) -> tuple[ToolRegistry, Any]:
         if not atelier_spec.tool_names:
@@ -532,8 +695,7 @@ class AgentRuntime:
                           filesystem: Any, cancel: threading.Event) -> tuple[str, bool]:
         """Ask the UI for approval and wait. Returns (decision, stopped)."""
         pending_path = self._tool_target_path(args, filesystem)
-        sandbox = self.sandbox_root()
-        inside_sandbox = bool(pending_path is not None and pending_path.is_relative_to(sandbox))
+        inside_sandbox = self._is_sandbox_path(pending_path)
         owned_paths = record.setdefault("owned_paths", [])
         path_key = str(pending_path) if pending_path is not None else ""
         owned = bool(inside_sandbox or (path_key and path_key in owned_paths))
@@ -651,6 +813,10 @@ class AgentRuntime:
             turn["current_tool"] = name
             turn["updated_at"] = time.time()
         try:
+            if name in {"write_text_file", "edit_text_file"}:
+                target = self._tool_target_path(args, filesystem)
+                if target is not None:
+                    self._ensure_sandbox_project(target)
             result = registry.execute(name, args)
             status = "ok"
         except Exception as exc:

@@ -59,12 +59,24 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
   container.innerHTML = `
     <div class="nxa-code-layout">
       <aside class="nxa-code-side">
-        <div class="nxa-code-bar">
-          <strong>Sandbox</strong>
-          <button type="button" class="nxa-btn nxa-code-refresh-files">Refresh</button>
-        </div>
-        <div class="nxa-code-files" role="list"></div>
-        <pre class="nxa-code-preview" aria-label="Selected sandbox file preview">Select a sandbox file…</pre>
+        <section class="nxa-code-section nxa-projects-section">
+          <div class="nxa-code-bar">
+            <strong>Projets sandbox</strong>
+            <button type="button" class="nxa-btn nxa-code-refresh-projects" title="Rafraîchir les projets">Refresh</button>
+          </div>
+          <div class="nxa-code-projects" role="list"></div>
+        </section>
+        <section class="nxa-code-section nxa-explorer-section">
+          <div class="nxa-code-bar nxa-explorer-bar">
+            <button type="button" class="nxa-btn nxa-explorer-back" title="Dossier parent" aria-label="Dossier parent" disabled>←</button>
+            <div class="nxa-explorer-loc">
+              <div class="nxa-explorer-path">Aucun projet</div>
+              <div class="nxa-explorer-depth"></div>
+            </div>
+            <button type="button" class="nxa-btn nxa-explorer-refresh" title="Rafraîchir le dossier">↻</button>
+          </div>
+          <div class="nxa-code-files" role="list"></div>
+        </section>
       </aside>
       <div class="nxa-code-main">
         <div class="nxa-code-toolbar">
@@ -86,6 +98,13 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
             </label>
           </div>
         </details>
+        <div class="nxa-file-viewer" hidden>
+          <div class="nxa-file-viewer-bar">
+            <span class="nxa-file-viewer-path"></span>
+            <button type="button" class="nxa-btn nxa-file-viewer-close" title="Fermer l'aperçu" aria-label="Fermer l'aperçu">×</button>
+          </div>
+          <pre class="nxa-file-viewer-body"></pre>
+        </div>
         <div class="nxa-msgs nxa-code-msgs"></div>
         <div class="nxa-approval nxa-code-approval" hidden role="alert"></div>
         <div class="nxa-compose nxa-code-compose">
@@ -114,9 +133,17 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     hitlBadge: container.querySelector(".nxa-hitl-badge"),
     source: container.querySelector(".nxa-code-source"),
     instructions: container.querySelector(".nxa-code-instructions"),
+    projects: container.querySelector(".nxa-code-projects"),
+    refreshProjects: container.querySelector(".nxa-code-refresh-projects"),
+    explorerBack: container.querySelector(".nxa-explorer-back"),
+    explorerPath: container.querySelector(".nxa-explorer-path"),
+    explorerDepth: container.querySelector(".nxa-explorer-depth"),
+    explorerRefresh: container.querySelector(".nxa-explorer-refresh"),
     files: container.querySelector(".nxa-code-files"),
-    preview: container.querySelector(".nxa-code-preview"),
-    refreshFiles: container.querySelector(".nxa-code-refresh-files"),
+    viewer: container.querySelector(".nxa-file-viewer"),
+    viewerPath: container.querySelector(".nxa-file-viewer-path"),
+    viewerBody: container.querySelector(".nxa-file-viewer-body"),
+    viewerClose: container.querySelector(".nxa-file-viewer-close"),
   };
   const state = {
     nodeId, container, els, getConfig,
@@ -124,6 +151,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     turn: null, polling: null, approvalBusy: false, approvalAwaiting: "",
     messagesKey: "", approvalKey: "", starting: false,
     localModel: false, pollErrors: 0, disposed: false,
+    projects: [], activeProject: "", cwd: "", explorerDepth: 0,
   };
 
   function setStatus(text, error = false, busy = false) {
@@ -476,36 +504,125 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     }
   }
 
-  async function refreshFiles() {
+  function renderProjects() {
+    els.projects.innerHTML = "";
+    if (!state.projects.length) {
+      els.projects.innerHTML = `<div class="nxa-empty">Aucun projet sandbox.</div>`;
+      return;
+    }
+    for (const item of state.projects) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = `nxa-btn nxa-project-btn${item.name === state.activeProject ? " active" : ""}`;
+      button.textContent = item.has_init === false ? `${item.name} (sans __init__.py)` : item.name;
+      button.title = `Ouvrir le projet sandbox ${item.name}`;
+      button.addEventListener("click", () => selectProject(item.name));
+      els.projects.appendChild(button);
+    }
+  }
+
+  function renderExplorer() {
+    els.files.innerHTML = "";
+    const entries = state.entries || [];
+    if (!entries.length) {
+      els.files.innerHTML = `<div class="nxa-empty">Dossier vide.</div>`;
+      return;
+    }
+    for (const item of entries) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = `nxa-btn nxa-code-file${item.type === "dir" ? " dir" : ""}`;
+      button.textContent = item.type === "dir" ? `📁 ${item.name}/` : `📄 ${item.name} (${item.size || 0} o)`;
+      button.title = item.path;
+      if (item.type === "dir") button.addEventListener("click", () => navigate(item.path));
+      else button.addEventListener("click", () => openFile(item.path));
+      els.files.appendChild(button);
+    }
+  }
+
+  async function refreshExplorer() {
+    if (!state.activeProject) {
+      state.entries = [];
+      state.cwd = "";
+      state.explorerDepth = 0;
+      els.explorerPath.textContent = "Aucun projet";
+      els.explorerDepth.textContent = "";
+      els.explorerBack.disabled = true;
+      renderExplorer();
+      return;
+    }
     try {
-      const data = await fetchJSON("/api/nex_agent/code/sandbox/files");
-      const files = data.files || [];
-      els.files.innerHTML = "";
-      if (!files.length) {
-        els.files.innerHTML = `<div class="nxa-muted">Sandbox vide.</div>`;
-        return;
-      }
-      for (const item of files) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "nxa-btn nxa-code-file";
-        button.textContent = item.type === "dir" ? `${item.path}/` : item.path;
-        if (item.type !== "dir") {
-          button.addEventListener("click", async () => {
-            try {
-              const file = await fetchJSON(`/api/nex_agent/code/sandbox/file?path=${encodeURIComponent(item.path)}`);
-              els.preview.textContent = file.content || "";
-            } catch (error) {
-              els.preview.textContent = error.message || String(error);
-            }
-          });
-        } else {
-          button.disabled = true;
-        }
-        els.files.appendChild(button);
-      }
+      const data = await fetchJSON(`/api/nex_agent/code/projects/tree?project=${encodeURIComponent(state.activeProject)}&path=${encodeURIComponent(state.cwd || "")}`);
+      state.entries = data.entries || [];
+      state.cwd = data.path || "";
+      state.explorerDepth = Number(data.depth || 0);
+      els.explorerPath.textContent = data.path ? `${data.project} / ${data.path}` : data.project;
+      els.explorerDepth.textContent = `Profondeur ${state.explorerDepth}`;
+      els.explorerBack.disabled = state.explorerDepth <= 0;
+      renderExplorer();
     } catch (error) {
-      els.files.innerHTML = `<div class="nxa-muted">${esc(error.message || String(error))}</div>`;
+      state.entries = [];
+      renderExplorer();
+      els.explorerDepth.textContent = error.message || String(error);
+    }
+  }
+
+  async function selectProject(name) {
+    state.activeProject = name;
+    state.cwd = "";
+    closeViewer();
+    renderProjects();
+    await refreshExplorer();
+  }
+
+  async function navigate(path) {
+    state.cwd = path || "";
+    closeViewer();
+    await refreshExplorer();
+  }
+
+  function backDirectory() {
+    if (!state.activeProject || state.explorerDepth <= 0) return;
+    const parts = String(state.cwd || "").split("/").filter(Boolean);
+    parts.pop();
+    navigate(parts.join("/"));
+  }
+
+  function closeViewer() {
+    els.viewer.hidden = true;
+    els.viewerPath.textContent = "";
+    els.viewerBody.textContent = "";
+  }
+
+  async function openFile(path) {
+    if (!state.activeProject || !path) return;
+    try {
+      const file = await fetchJSON(`/api/nex_agent/code/projects/file?project=${encodeURIComponent(state.activeProject)}&path=${encodeURIComponent(path)}`);
+      els.viewerPath.textContent = `${file.project} / ${file.path}`;
+      els.viewerBody.textContent = file.content || "";
+      els.viewer.hidden = false;
+    } catch (error) {
+      els.viewerPath.textContent = path;
+      els.viewerBody.textContent = error.message || String(error);
+      els.viewer.hidden = false;
+    }
+  }
+
+  async function refreshProjects() {
+    try {
+      const data = await fetchJSON("/api/nex_agent/code/projects");
+      state.projects = data.projects || [];
+      if (state.activeProject && !state.projects.some(item => item.name === state.activeProject)) {
+        state.activeProject = "";
+      }
+      if (!state.activeProject && state.projects.length) {
+        state.activeProject = state.projects[0].name;
+        state.cwd = "";
+      }
+      renderProjects();
+      await refreshExplorer();
+    } catch (error) {
+      els.projects.innerHTML = `<div class="nxa-empty">${esc(error.message || String(error))}</div>`;
     }
   }
 
@@ -513,7 +630,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     setStatus("Chargement de l'atelier Code…");
     try {
       await refreshSessions();
-      await refreshFiles();
+      await refreshProjects();
       if (!turnBusy()) setStatus("Atelier Code prêt.");
     } catch (error) {
       setStatus(error.message || String(error), true);
@@ -534,7 +651,10 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
   });
   els.newBtn.addEventListener("click", newSession);
   els.deleteBtn.addEventListener("click", deleteSession);
-  els.refreshFiles.addEventListener("click", refreshFiles);
+  els.refreshProjects.addEventListener("click", refreshProjects);
+  els.explorerRefresh.addEventListener("click", refreshExplorer);
+  els.explorerBack.addEventListener("click", backDirectory);
+  els.viewerClose.addEventListener("click", closeViewer);
   els.action.addEventListener("click", () => {
     if (turnBusy() && state.turn?.status !== "awaiting_confirmation") stopTurn();
     else send();

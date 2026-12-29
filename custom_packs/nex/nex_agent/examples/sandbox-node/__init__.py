@@ -1,8 +1,8 @@
-"""Exemple minimal de brouillon de custom node pour l'atelier Code.
+"""Exemple minimal de projet sandbox pour l'atelier Code.
 
-Copier ce dossier dans data/custom_nodes/nex_agent_sandbox/projects/<pack>/
-(nouveau dossier, sans __init__.py à la racine du sandbox) puis demander à
-l'agent Code de le valider. Le CustomNodesManager ignore le sandbox.
+Copier ce dossier dans data/custom_nodes/<projet>/ (il contient déjà le
+marqueur .nex_agent_sandbox.json) puis activer le pack dans le Custom Nodes
+Manager et redémarrer SpaghUI pour tester le node.
 """
 from nodes import Node
 
@@ -15,6 +15,7 @@ NODE = Node(
     "nexExample", "◇", "nex", process,
     outputs=(("out", "Out"),),
     output_types={"out": "text"},
-    description="Exemple de brouillon validable dans le sandbox nexAgent Code.",
+    description="Exemple de projet sandbox validable et testable dans SpaghUI.",
 )
 WEB_MODULES = {"nex_example": "panel.js"}
+NODES = {"nex_example": NODE}

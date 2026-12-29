@@ -159,11 +159,12 @@ au-dessus des onglets ; des overrides par atelier pourront venir plus tard.
 | 3 | Paramètres provider/modèle | tranché (utilisateur) | Communs en v1 (en-tête au-dessus des onglets) ; overrides par atelier possibles plus tard. | 2026-12-29 |
 | 4 | HITL écriture | tranché (utilisateur) | v1 : HITL pour toute création/édition. Fichier possédé : Accepter ponctuellement / Accepter et auto-valider pour la session (stocké, reset nouvelle session) / Refuser. Hors fichier possédé : Accepter ponctuellement / Refuser. Mécanisme `owned_paths` posé pour la v2. | 2026-12-29 |
 | 5 | Blacklist lecture | tranché (utilisateur) | Blacklist par défaut (secrets/clés, `.git`, `.venv`, caches, poids/binaires, sessions) étendue facilement via `data/nex_agent/tools.toml` ; chemins canoniques ; listing/recherche filtrent, lecture directe refusée. | 2026-12-29 |
-| 6 | Sandbox Code | tranché (utilisateur/cadrage) | `data/custom_nodes/nex_agent_sandbox/` sans `__init__.py` racine ; brouillons en sous-dossiers ; promotion/suppression v2 ; le reste de `data/` inchangé. | 2026-12-29 |
+| 6 | Sandbox Code | tranché (utilisateur, évolution post-IRL) | Un projet = un pack direct `data/custom_nodes/<projet>/` avec `__init__.py`, `web/` et marqueur `.nex_agent_sandbox.json`, directement découvert/activé/redémarré via SpaghUI ; anciens dossiers migrés ; seuls les projets marqués sont sandbox. | 2026-12-29 |
 | 7 | Outils v1 | tranché (cadrage) | `list_directory`, `read_text_file`, `search_files`, `write_text_file`, `edit_text_file` ; pas de shell/suppression/déplacement ; boucle max 8 tours Prompt / 64 tours Code ; sorties et lectures bornées. | 2026-12-29 |
 | 8 | Atelier Prompt v1 | tranché (cadrage) | Conservé à l'identique (profils, finalisation, images, sessions migrées) ; pas de nouveaux outils Prompt en v1. | 2026-12-29 |
 | 9 | Contrat du nœud | tranché (cadrage) | Le champ et la sortie `prompt` restent le contrat de l'atelier Prompt ; les ateliers Code/Workflow sont des espaces de travail d'édition et ne modifient pas la sortie `prompt` ni le comportement déterministe de `process()`. | 2026-12-29 |
 | 10 | Validation Code | tranché (cadrage) | Validation en sous-processus uniquement (compile/import borné/timeout, contrôle schéma, `node --check`) ; aucun chargement dans le processus SpaghUI, aucune activation/restart en v1. | 2026-12-29 |
+| 11 | Explorateur Code | tranché (utilisateur) | Sidebar = liste des projets sandbox + explorateur à plat (retour `←`, chemin + profondeur, contenu immédiat) ; aperçu fichier hors sidebar dans la zone principale. | 2026-12-29 |
 
 ## 6. Plan d'attaque
 
@@ -174,6 +175,7 @@ au-dessus des onglets ; des overrides par atelier pourront venir plus tard.
 | T03 | [UI à onglets et préservation de l'atelier Prompt](tickets/TICKET-03-ui-onglets-prompt.md) | T01, T02 | validé |
 | T04 | [Atelier Code v1 et sandbox](tickets/TICKET-04-atelier-code-v1.md) | T02, T03 | validé |
 | T05 | [Documentation, runtime et validation IRL](tickets/TICKET-05-docs-runtime-irl.md) | T04 | validé (gates ; IRL en attente) |
+| T06 | [Sandbox par projet chargeable et explorateur à plat](tickets/TICKET-06-sandbox-projets-explorateur.md) | T04 | validé |
 
 ### Vérification finale du PRD
 

@@ -23,7 +23,13 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   `validate_sandbox_node` en sous-processus borné (compile/import/`Node`/
   `WEB_MODULES`/`Routes`/JS) sans chargement dans SpaghUI, routes scopées
   `/api/nex_agent/<atelier>/*` + `approval`/sandbox, viewer sandbox et
-  approbations/diff dans l'UI. Tests `test_nex_agent_ateliers.py`,
+  approbations/diff dans l'UI. **Évolution T06** : un projet sandbox = un pack
+  direct `data/custom_nodes/<projet>/` avec marqueur `.nex_agent_sandbox.json`
+  (découvert par le CustomNodesManager, activable + restart), plusieurs projets
+  coexistants, migration des brouillons existants ; sidebar Code = liste des
+  projets + explorateur à plat (retour `←`, chemin + profondeur, contenu
+  immédiat) et aperçu fichier hors sidebar ; routes
+  `/api/nex_agent/code/projects*`. Tests `test_nex_agent_ateliers.py`,
   `test_nex_agent_tools.py`, `test_nex_agent_code_atelier.py`,
   `test_nex_agent_ui_ateliers.py`.
 

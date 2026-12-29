@@ -349,6 +349,29 @@ def _register_atelier_routes(atelier_id: str) -> None:
             except _ERRORS as exc:
                 return _error(str(exc), 404)
 
+        @ROUTES.get(f"{base}/projects")
+        async def scoped_projects(request, _atelier=atelier_id):
+            try:
+                return web.json_response({"projects": get_runtime().list_sandbox_projects()})
+            except _ERRORS as exc:
+                return _error(str(exc))
+
+        @ROUTES.get(f"{base}/projects/tree")
+        async def scoped_project_tree(request, _atelier=atelier_id):
+            try:
+                return web.json_response(get_runtime().sandbox_project_tree(
+                    request.query.get("project", ""), request.query.get("path", "")))
+            except _ERRORS as exc:
+                return _error(str(exc))
+
+        @ROUTES.get(f"{base}/projects/file")
+        async def scoped_project_file(request, _atelier=atelier_id):
+            try:
+                return web.json_response(get_runtime().sandbox_project_read(
+                    request.query.get("project", ""), request.query.get("path", "")))
+            except _ERRORS as exc:
+                return _error(str(exc), 404)
+
         @ROUTES.post(f"{base}/validate")
         async def scoped_validate(request, _atelier=atelier_id):
             try:
