@@ -35,8 +35,8 @@ live), avec fallback agrégé pour les anciens messages.
     entre les segments concernés dans la timeline de la carte (non persistée) et
     retirée en fin de tour ; carte d'approbation HITL inchangée ;
   - stats et pied `Copier`/`Utiliser` uniquement sur le dernier segment
-    `content` (ou en bas de la carte si aucun contenu) ; `Copier`/`Utiliser`
-    utilisent toujours le contenu agrégé `message.content`/`turn.content`.
+    `content` ; `Copier`/`Utiliser` utilisent toujours le contenu agrégé
+    `message.content`/`turn.content` ; pas de pied si aucun contenu.
   - styles CSS : réutiliser `.nxa-msg.assistant` (largeur fixe 86 %), espacement
     de la timeline `.nxa-live`/`.nxa-msgs` cohérent.
 - Tests statiques UI Prompt/Code (segments, fallback, clés par segment, footer/
