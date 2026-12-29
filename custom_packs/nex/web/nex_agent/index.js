@@ -184,6 +184,9 @@ function ensureStyle() {
     .nxa-pane[hidden] { display:none; }
     .nxa-pane-toolbar { display:flex; gap:6px; align-items:center; flex-wrap:wrap; padding:8px 12px;
       border-bottom:1px solid #2a3849; }
+    .nxa-pane-toolbar .nxa-prompt-profile { display:flex; flex-direction:row; align-items:center;
+      gap:6px; white-space:nowrap; margin-left:auto; }
+    .nxa-pane-toolbar .nxa-prompt-profile select { width:auto; min-width:140px; height:32px; }
     .nxa-code-layout { display:grid; grid-template-columns:minmax(170px,230px) minmax(0,1fr); flex:1; min-height:0; }
     .nxa-code-side { border-right:1px solid #2a3849; display:flex; flex-direction:column; min-height:0; background:#111a24; }
     .nxa-code-bar, .nxa-code-toolbar { display:flex; gap:6px; align-items:center; flex-wrap:wrap; padding:8px 10px;

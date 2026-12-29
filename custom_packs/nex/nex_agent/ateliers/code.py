@@ -23,7 +23,7 @@ class CodeAtelier(Atelier):
     tool_names = CODE_TOOLS
     sandbox_workspace = True
     write_deny_prefixes = ("custom_packs",)
-    max_tool_rounds = 12
+    max_tool_rounds = 64
 
     def system_prompt(self, *, profile: str = "text", instructions: str = "",
                       source_prompt: str = "") -> str:

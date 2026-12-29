@@ -293,7 +293,7 @@ catalogue console (`api.chat-completions` + tools).
 Outils partagés exposés uniquement selon l'allowlist de l'atelier :
 `list_directory`, `read_text_file`, `search_files`, `write_text_file`,
 `edit_text_file` (+ `validate_sandbox_node` pour Code). Boucle tool-calling
-bornée (8 tours Prompt, 12 tours Code) : les `tool_calls` sont exécutés,
+bornée (8 tours Prompt, 64 tours Code) : les `tool_calls` sont exécutés,
 renvoyés en messages `tool`, les erreurs reviennent au modèle, l'arrêt et
 l'annulation sont respectés.
 
