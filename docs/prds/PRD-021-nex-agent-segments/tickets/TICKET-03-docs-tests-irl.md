@@ -31,8 +31,8 @@ Documenter, tester, recopier le runtime et valider IRL la timeline par segments.
 
 - [x] PRD-021 et ce ticket validés par l'utilisateur (2026-12-29).
 - [x] Documentation à jour ; gates au vert ; runtime recopié.
-- [ ] Recette IRL visuelle confirmée par l'utilisateur après redémarrage
-      SpaghUI (bilan IRL demandé).
+- [x] Recette IRL visuelle confirmée par l'utilisateur le 2026-12-29
+      (fonctionnement segmenté et confort UI validés).
 - [x] PRD/tickets/STATUS/CHANGELOG mis à jour ; commit
       `[PRD-021/TICKET-03]`.
 
@@ -42,5 +42,5 @@ Documenter, tester, recopier le runtime et valider IRL la timeline par segments.
   segments, UI statiques), `spaghui_app/tests` 179/179 OK, `node --check` OK,
   `check_install.py --mode cuda --require-cuda` OK.
 - Runtime recopié dans `data/custom_nodes/nex/` (`__pycache__` purgé).
-- Audit Playwright headless non exécuté ; recette visuelle IRL laissée à
-  l'utilisateur au retour de session.
+- Audit Playwright headless non exécuté ; recette visuelle IRL confirmée par
+  l'utilisateur le 2026-12-29.

@@ -46,17 +46,13 @@
 
 ## Prochaine action
 
-1. **PRD-021 — `nexAgent` : segments ordonnés thinking / réponses par étape** :
-   PRD validé le 2026-12-29 (`docs/prds/PRD-021-nex-agent-segments/`) ;
-   T01→T03 livrés en mode autonome (`0e36308`, `a38b0e0`, puis T03), gates
-   vertes, runtime recopié — **bilan/validation IRL utilisateur en attente**
-   (tour multi-étapes, carte assistant unique + Thinking/bulles internes,
-   `tool_call` intercalé, HITL, stats/Copier/Utiliser, reload/anciennes
-   sessions) avant clôture.
 1. **PRD-020 — `nexAgent` : auto-scroll intelligent et badge dernier message** :
    PRD validé le 2026-12-29 (`docs/prds/PRD-020-nex-agent-autoscroll/`, 2
-   tickets à affiner et soumettre à validation) — prochain chantier après
-   PRD-021.
+   tickets à affiner et soumettre à validation) — **prochain chantier**.
+1. **Aucun ticket actif** — PRD-021 `nexAgent` : segments ordonnés thinking /
+   réponses par étape **terminé et validé IRL le 2026-12-29** (`0e36308`,
+   `a38b0e0`, `f8ca1b4` : une carte assistant unique, Thinking/bulles internes
+   par segment, `tool_call` intercalé, fallback anciennes sessions).
 1. **Aucun ticket actif** — PRD-019 `nexAgent` : affichage compact du Thinking
    et des tool calls **terminé et validé IRL le 2026-12-29**
    (`d591ae2`, `aff7c40`, `6eeafc4`, polish `aaf84b9` : Thinking en accordéon
@@ -126,7 +122,7 @@
 | PRD-018 | `nexAgent` : rendu Markdown incrémental des réponses | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-018-nex-agent-markdown/` |
 | PRD-019 | `nexAgent` : affichage compact du Thinking et des tool calls | terminé (validé IRL 2026-12-29) | `docs/prds/PRD-019-nex-agent-chat-compact/` |
 | PRD-020 | `nexAgent` : auto-scroll intelligent et badge dernier message | validé — tickets à affiner | `docs/prds/PRD-020-nex-agent-autoscroll/` |
-| PRD-021 | `nexAgent` : segments ordonnés thinking / réponses par étape | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-021-nex-agent-segments/` |
+| PRD-021 | `nexAgent` : segments ordonnés thinking / réponses par étape | terminé (validé IRL 2026-12-29) | `docs/prds/PRD-021-nex-agent-segments/` |
 
 ## Comment reprendre
 
