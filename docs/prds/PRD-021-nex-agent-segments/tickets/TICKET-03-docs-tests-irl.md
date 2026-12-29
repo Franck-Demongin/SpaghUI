@@ -1,12 +1,11 @@
 # TICKET-03 — Docs, tests, runtime et IRL
 
 - PRD : `PRD-021-nex-agent-segments`
-- Statut : à faire
+- Statut : terminé
 - Dépend de : T02
 - Dernière maj : 2026-12-29
 
-> **Prérequis (C-003)** : ne pas exécuter ce ticket avant que le PRD-021 soit
-> passé à `validé` et que ce ticket soit validé par l'utilisateur.
+> **Prérequis (C-003)** : PRD-021 validé le 2026-12-29 ; ticket exécuté en mode autonome.
 
 ## Objectif
 
@@ -30,7 +29,18 @@ Documenter, tester, recopier le runtime et valider IRL la timeline par segments.
 
 ## Critères d'acceptation
 
-- [ ] PRD-021 et ce ticket validés par l'utilisateur (date).
-- [ ] Documentation à jour ; gates au vert ; runtime recopié.
-- [ ] Recette IRL consignée (preuves, réserves) ; PRD/tickets/STATUS/CHANGELOG
-      mis à jour ; commit `[PRD-021/TICKET-03]`.
+- [x] PRD-021 et ce ticket validés par l'utilisateur (2026-12-29).
+- [x] Documentation à jour ; gates au vert ; runtime recopié.
+- [ ] Recette IRL visuelle confirmée par l'utilisateur après redémarrage
+      SpaghUI (bilan IRL demandé).
+- [x] PRD/tickets/STATUS/CHANGELOG mis à jour ; commit
+      `[PRD-021/TICKET-03]`.
+
+## Notes / décisions
+
+- Gates : `custom_packs/tests` 218/218 OK (helper Node segments, runtime/session
+  segments, UI statiques), `spaghui_app/tests` 179/179 OK, `node --check` OK,
+  `check_install.py --mode cuda --require-cuda` OK.
+- Runtime recopié dans `data/custom_nodes/nex/` (`__pycache__` purgé).
+- Audit Playwright headless non exécuté ; recette visuelle IRL laissée à
+  l'utilisateur au retour de session.

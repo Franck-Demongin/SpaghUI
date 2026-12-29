@@ -34,6 +34,18 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` — segments ordonnés thinking / réponses par étape (PRD-021)** :
+  le runtime enregistre une liste `segments` (`reasoning`/`content`) fusionnée
+  par étape avec frontière après chaque outil, persistée en option sur le
+  message assistant sans changer `content`/`reasoning` agrégés ni les routes.
+  L'UI Prompt/Code rend une **carte assistant unique** contenant une timeline
+  `.nxa-segments` (un accordéon `Thinking` par segment reasoning, une bulle
+  Markdown interne par fragment content), en historique et en live ; les
+  anciennes sessions sans `segments` gardent l'affichage agrégé. La ligne
+  `tool_call` éphémère reste intercalée via `tool_event.segment_index`, les
+  stats et `Copier`/`Utiliser` restent sur le dernier segment content ; tests
+  Node `segments` + runtime/session + UI.
+
 - **`nexAgent` — affichage compact du Thinking et des appels d'outils
   (PRD-019)** : les CoT de Prompt et Code deviennent des accordéons repliés
   par défaut sur une ligne (`web/shared/thinking.js`, `nxa-cot`, corps texte

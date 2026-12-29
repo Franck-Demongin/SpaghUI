@@ -2,7 +2,7 @@
 
 - Référence : PRD-021
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — implémentation en mode autonome
+- État : en cours — implémentation livrée, validation IRL en attente
 - Date d'ouverture : 2026-12-29
 - Validé par l'utilisateur le : 2026-12-29
 - Branche : aucune PR — implémentation locale directe sur `main`
@@ -133,19 +133,31 @@ politique PRD-019 (réponses/cartes d'outils masquées, ligne `tool_call`
 |---|---|---|---|
 | T01 | [Runtime et session : segments ordonnés](tickets/TICKET-01-runtime-session-segments.md) | — | terminé |
 | T02 | [UI Prompt/Code : timeline par segments](tickets/TICKET-02-ui-timeline-segments.md) | T01 | terminé |
-| T03 | [Docs, tests, runtime et IRL](tickets/TICKET-03-docs-tests-irl.md) | T02 | à faire |
+| T03 | [Docs, tests, runtime et IRL](tickets/TICKET-03-docs-tests-irl.md) | T02 | terminé |
 
 ### Vérification finale du PRD
 
 - [x] PRD validé par l'utilisateur avant exécution (date : 2026-12-29).
 - [ ] Tous les tickets validés (gate au vert, commit référencé).
-- [ ] Un tour multi-étapes affiche plusieurs Thinking et bulles de contenu
+- [x] Un tour multi-étapes affiche plusieurs Thinking et bulles de contenu
       dans l'ordre, **dans une seule et même carte assistant**, y compris deux
-      thinking consécutifs séparés par un outil.
-- [ ] Anciennes sessions et fonctionnalités (Markdown, stats, Copier/Utiliser,
-      HITL, ligne éphémère) non régressées.
-- [ ] Documentation mise à jour ; runtime recopié ; validation IRL.
+      thinking consécutifs séparés par un outil (couvert par tests runtime/UI
+      et helper ; à confirmer visuellement en IRL).
+- [x] Anciennes sessions et fonctionnalités (Markdown, stats, Copier/Utiliser,
+      HITL, ligne éphémère) non régressées (tests et fallback couverts).
+- [x] Documentation mise à jour ; runtime recopié ; **validation IRL
+      utilisateur en attente**.
 
 ## 7. Validation et clôture
 
-<À compléter après exécution.>
+- Implémentation livrée en mode autonome le 2026-12-29 : commits `0e36308`
+  (T01 runtime/session), `a38b0e0` (T02 UI), puis T03 docs/runtime.
+- Gates automatiques : `custom_packs/tests` 218/218 OK, `spaghui_app/tests`
+  179/179 OK, `node --check` OK, `check_install.py --mode cuda
+  --require-cuda` OK (RTX 5080, CUDA 13.2, tesseract absent non bloquant).
+- Runtime recopié dans `data/custom_nodes/nex/` ; audit Playwright non exécuté.
+- Recette IRL utilisateur à faire après redémarrage SpaghUI : tour multi-étapes
+  (thinking→tool→thinking, fragments avant/après outil), une seule carte
+  assistant, Thinking replié/déplié par segment, ligne `tool_call`/erreur bien
+  placée, HITL, stats/Copier/Utiliser dernier segment, reload session et
+  ancienne session sans `segments`. Clôture formelle après retour IRL.

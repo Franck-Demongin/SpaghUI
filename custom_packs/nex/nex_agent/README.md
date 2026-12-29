@@ -352,6 +352,21 @@ prompts est inchangée.
 
 ### Outils fichiers v1 et HITL
 
+**Timeline par segments (PRD-021)** : chaque tour conserve en session une liste
+ordonnée optionnelle `segments` (`reasoning`/`content`, fusionnés par étape avec
+une frontière après chaque outil) en plus des champs agrégés `content`/
+`reasoning` (inchangés pour le modèle, les stats et `Copier`/`Utiliser`). Dans
+Prompt et Code, **une seule carte assistant** (`.nxa-msg.assistant`, largeur
+fixe 86 %) contient une timeline `.nxa-segments` : un accordéon `Thinking` par
+segment `reasoning`, une bulle/sous-bloc Markdown distincte
+(`.nxa-content-segment`) par fragment `content`, dans l'ordre ; les anciennes
+sessions sans `segments` gardent l'affichage agrégé (un accordéon + une bulle).
+En live, la carte est mise à jour au fil du stream, l'état ouvert/fermé est
+conservé par segment (`:s<index>`) et la ligne éphémère `tool_call` reste
+insérée entre les segments concernés via `tool_event.segment_index`. Les stats
+(Prompt/Code) et le pied `Copier`/`Utiliser` (Prompt) sont portés par le dernier
+segment `content` seulement.
+
 **Affichage compact (PRD-019)** : dans Prompt et Code, chaque raisonnement
 (`Thinking`/CoT) est un accordéon replié par défaut sur une ligne (`<details
 class="nxa-cot">`, corps texte brut borné à ~10 lignes/168 px puis scrollable,
@@ -551,7 +566,7 @@ ateliers/sessions isolées, outils fichiers/blacklist, boucle tool-calling/HITL,
 sandbox Code et validation en sous-processus (`test_nex_agent_ateliers.py`,
 `test_nex_agent_tools.py`, `test_nex_agent_code_atelier.py`,
 `test_nex_agent_ui_ateliers.py`, `test_nex_agent_thinking.py`,
-`test_nex_agent_tool_flash.py`).
+`test_nex_agent_tool_flash.py`, `test_nex_agent_ui_segments.py`).
 
 ## Migration des anciennes sessions
 
