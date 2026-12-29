@@ -56,8 +56,8 @@ class ThinkingAccordionTests(unittest.TestCase):
                 self.assertNotIn(".nxa-reason {", source)
         self.assertIn("history:${state.session?.id || \"\"}:${index}", index)
         self.assertIn("history:${state.session?.id || \"\"}:${index}", code)
-        self.assertIn("live:${state.turn.turn_id || \"\"}", index)
-        self.assertIn("live:${state.turn.turn_id || \"\"}", code)
+        self.assertIn("live:${turnId}", index)
+        self.assertIn("live:${turnId}", code)
         self.assertIn(".nxa-cot > summary", index)
         self.assertIn("max-height:168px", index)
 
