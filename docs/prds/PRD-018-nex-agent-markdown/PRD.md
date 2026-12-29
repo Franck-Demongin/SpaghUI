@@ -155,7 +155,7 @@ Faits observés :
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
 | T01 | [Parseur Markdown incrémental partagé](tickets/TICKET-01-parseur-markdown.md) | — | validé |
-| T02 | [Intégration UI Prompt et Code](tickets/TICKET-02-ui-prompt-code.md) | T01 | à faire |
+| T02 | [Intégration UI Prompt et Code](tickets/TICKET-02-ui-prompt-code.md) | T01 | validé |
 | T03 | [Docs, tests, runtime et validation IRL](tickets/TICKET-03-docs-tests-irl.md) | T02 | à faire |
 
 ### Vérification finale du PRD

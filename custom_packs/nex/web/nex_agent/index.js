@@ -9,6 +9,7 @@
 //   and the run failed with our NEX_AGENT_EMPTY_PROMPT marker.
 import { currentRender, uploadRenderAsset } from "../shared/render-source.js";
 import { mountCodeAtelier } from "./ateliers/code.js";
+import { renderMarkdown } from "../shared/markdown.js";
 
 export const replaceFields = true;
 
@@ -234,6 +235,32 @@ function ensureStyle() {
     .nxa-tool-msg { justify-self:stretch; max-width:100%; background:#111a24; border:1px dashed #3c4d63; }
     .nxa-tool-head { font-size:10px; color:#84efd5; margin-bottom:4px; }
     .nxa-tool-body { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; font-size:11px; color:#b9c7d6; }
+    .nxa-md { white-space:normal; overflow-wrap:anywhere; }
+    .nxa-md > :first-child { margin-top:0; }
+    .nxa-md > :last-child { margin-bottom:0; }
+    .nxa-md p { margin:4px 0; }
+    .nxa-md h1, .nxa-md h2, .nxa-md h3, .nxa-md h4, .nxa-md h5, .nxa-md h6 {
+      margin:8px 0 4px; line-height:1.25; color:#eef4fb; }
+    .nxa-md h1 { font-size:18px; }
+    .nxa-md h2 { font-size:16px; }
+    .nxa-md h3 { font-size:14px; }
+    .nxa-md h4, .nxa-md h5, .nxa-md h6 { font-size:13px; }
+    .nxa-md ul, .nxa-md ol { margin:4px 0; padding-left:20px; }
+    .nxa-md li { margin:2px 0; }
+    .nxa-md li > ul, .nxa-md li > ol { margin:2px 0; }
+    .nxa-md code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11px;
+      background:#111a24; border:1px solid #2a3a4c; border-radius:3px; padding:1px 4px; }
+    .nxa-md pre { margin:6px 0; padding:8px; background:#0f1620; border:1px solid #2a3a4c;
+      border-radius:5px; overflow-x:auto; white-space:pre; }
+    .nxa-md pre code { background:transparent; border:0; padding:0; font-size:11px; }
+    .nxa-md blockquote { margin:4px 0; padding:2px 0 2px 9px; border-left:3px solid #3c4d63; color:#b9c7d6; }
+    .nxa-md hr { border:0; border-top:1px solid #3a4a5f; margin:8px 0; }
+    .nxa-md a { color:#84efd5; text-decoration:underline; }
+    .nxa-md .md-table-wrap { overflow-x:auto; margin:6px 0; }
+    .nxa-md table { border-collapse:collapse; font-size:11px; }
+    .nxa-md th, .nxa-md td { border:1px solid #34465a; padding:3px 6px; text-align:left; vertical-align:top; }
+    .nxa-md th { background:#111a24; }
+    .nxa-md .md-pending { white-space:pre-wrap; margin:4px 0; }
     @keyframes nxa-spin { to { transform:rotate(360deg); } }
     .nxa-busy-title { font-weight:600; font-size:13px; margin-bottom:4px; }
     .nxa-busy-msg { font-size:12px; color:#b9c7d6; line-height:1.4; }
@@ -288,6 +315,7 @@ function getState(nodeId, context) {
       modal: null, isOpen: false, mini: null,
       providers: null, sessions: [], session: null, turn: null,
       activeAtelier: "prompt", codeAtelier: null,
+      historySig: "", liveEl: null, liveKey: "",
       polling: null, watcher: null, watchBusy: false, baseline: null,
       starting: false, validating: false, busyTimer: null,
       attachments: [], uploading: false, visionBlocked: false,
@@ -919,74 +947,124 @@ async function copyRawResponse(content) {
   return ok;
 }
 
+function historySignature(state) {
+  const messages = state.session?.messages || [];
+  return [
+    state.session?.id || "",
+    messages.length,
+    ...messages.map(message => [
+      message?.role || "", String(message?.content || "").length,
+      String(message?.reasoning || "").length,
+      Array.isArray(message?.attachments) ? message.attachments.length : 0,
+      message?.stats ? 1 : 0,
+    ].join(":")),
+  ].join("|");
+}
+
+function appendMessageNode(state, message, buttonsDisabled) {
+  const div = document.createElement("div");
+  div.className = `nxa-msg ${message.role === "user" ? "user" : "assistant"}`;
+  if (message.role !== "user") appendReasoning(div, message.reasoning || "");
+  if (message.role === "user") {
+    div.appendChild(document.createTextNode(message.content || ""));
+  } else {
+    const md = document.createElement("div");
+    md.className = "nxa-md";
+    renderMarkdown(md, message.content || "", { final: true });
+    div.appendChild(md);
+  }
+  if (message.role === "user" && Array.isArray(message.attachments) && message.attachments.length) {
+    const attachments = document.createElement("div");
+    attachments.className = "nxa-msg-attachments";
+    for (const item of message.attachments) {
+      if (!item?.asset) continue;
+      const link = document.createElement("a");
+      link.href = `/api/assets/${encodeURIComponent(item.asset)}/image`;
+      link.target = "_blank";
+      link.rel = "noopener";
+      const img = document.createElement("img");
+      img.src = `/api/assets/${encodeURIComponent(item.asset)}/preview`;
+      img.alt = item.label || "Image jointe";
+      img.title = item.label || item.asset;
+      link.appendChild(img);
+      attachments.appendChild(link);
+    }
+    div.appendChild(attachments);
+  }
+  if (message.role !== "user" && message.stats) {
+    const stats = document.createElement("div");
+    stats.className = "nxa-stats";
+    stats.textContent = statsLine(message.stats);
+    div.appendChild(stats);
+  }
+  if (message.role !== "user") {
+    const raw = message.content || "";
+    const footer = document.createElement("div");
+    footer.className = "nxa-msg-footer";
+    const copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "nxa-msg-btn nxa-copy";
+    copyBtn.textContent = "Copier";
+    copyBtn.title = "Copier la réponse brute du LLM";
+    copyBtn.disabled = buttonsDisabled;
+    copyBtn.addEventListener("click", async () => {
+      const ok = await copyRawResponse(raw);
+      setModalStatus(state, ok ? "Réponse copiée." : "Copie impossible.", !ok);
+    });
+    const useBtn = document.createElement("button");
+    useBtn.type = "button";
+    useBtn.className = "nxa-msg-btn nxa-use";
+    useBtn.textContent = "Utiliser";
+    useBtn.title = "Valider cette réponse et l'écrire dans le nœud";
+    useBtn.disabled = buttonsDisabled;
+    useBtn.addEventListener("click", () => validatePrompt(state, raw));
+    footer.append(copyBtn, useBtn);
+    div.appendChild(footer);
+  }
+  return div;
+}
+
 function renderMessages(state) {
   const els = modalEls(state);
-  els.msgs.innerHTML = "";
   const turnBusy = Boolean(state.turn && (state.turn.status === "running" || state.turn.status === "stopping"));
   const buttonsDisabled = Boolean(turnBusy || state.starting || state.validating);
-  for (const message of state.session?.messages || []) {
-    const div = document.createElement("div");
-    div.className = `nxa-msg ${message.role === "user" ? "user" : "assistant"}`;
-    if (message.role !== "user") appendReasoning(div, message.reasoning || "");
-    div.appendChild(document.createTextNode(message.content || ""));
-    if (message.role === "user" && Array.isArray(message.attachments) && message.attachments.length) {
-      const attachments = document.createElement("div");
-      attachments.className = "nxa-msg-attachments";
-      for (const item of message.attachments) {
-        if (!item?.asset) continue;
-        const link = document.createElement("a");
-        link.href = `/api/assets/${encodeURIComponent(item.asset)}/image`;
-        link.target = "_blank";
-        link.rel = "noopener";
-        const img = document.createElement("img");
-        img.src = `/api/assets/${encodeURIComponent(item.asset)}/preview`;
-        img.alt = item.label || "Image jointe";
-        img.title = item.label || item.asset;
-        link.appendChild(img);
-        attachments.appendChild(link);
-      }
-      div.appendChild(attachments);
+  const signature = historySignature(state);
+  if (signature !== state.historySig) {
+    els.msgs.replaceChildren();
+    state.liveEl = null;
+    state.liveKey = "";
+    for (const message of state.session?.messages || []) {
+      els.msgs.appendChild(appendMessageNode(state, message, buttonsDisabled));
     }
-    if (message.role !== "user" && message.stats) {
-      const stats = document.createElement("div");
-      stats.className = "nxa-stats";
-      stats.textContent = statsLine(message.stats);
-      div.appendChild(stats);
-    }
-    if (message.role !== "user") {
-      const raw = message.content || "";
-      const footer = document.createElement("div");
-      footer.className = "nxa-msg-footer";
-      const copyBtn = document.createElement("button");
-      copyBtn.type = "button";
-      copyBtn.className = "nxa-msg-btn nxa-copy";
-      copyBtn.textContent = "Copier";
-      copyBtn.title = "Copier la réponse brute du LLM";
-      copyBtn.disabled = buttonsDisabled;
-      copyBtn.addEventListener("click", async () => {
-        const ok = await copyRawResponse(raw);
-        setModalStatus(state, ok ? "Réponse copiée." : "Copie impossible.", !ok);
-      });
-      const useBtn = document.createElement("button");
-      useBtn.type = "button";
-      useBtn.className = "nxa-msg-btn nxa-use";
-      useBtn.textContent = "Utiliser";
-      useBtn.title = "Valider cette réponse et l'écrire dans le nœud";
-      useBtn.disabled = buttonsDisabled;
-      useBtn.addEventListener("click", () => validatePrompt(state, raw));
-      footer.append(copyBtn, useBtn);
-      div.appendChild(footer);
-    }
-    els.msgs.appendChild(div);
+    state.historySig = signature;
   }
   if (turnBusy) {
-    const live = document.createElement("div");
-    live.className = "nxa-msg assistant";
-    live.dataset.live = "1";
-    const reason = appendReasoning(live, state.turn.reasoning || "");
-    live.appendChild(document.createTextNode(state.turn.content || "…"));
-    els.msgs.appendChild(live);
-    if (reason) reason.scrollTop = reason.scrollHeight;
+    const content = state.turn.content || "…";
+    const liveKey = [
+      state.turn.turn_id || "", state.turn.status || "",
+      String(state.turn.reasoning || "").length,
+      String(content).length, String(content).slice(-24),
+    ].join("|");
+    if (!state.liveEl) {
+      state.liveEl = document.createElement("div");
+      state.liveEl.className = "nxa-msg assistant";
+      state.liveEl.dataset.live = "1";
+    }
+    if (liveKey !== state.liveKey) {
+      state.liveKey = liveKey;
+      state.liveEl.replaceChildren();
+      const reason = appendReasoning(state.liveEl, state.turn.reasoning || "");
+      const md = document.createElement("div");
+      md.className = "nxa-md";
+      renderMarkdown(md, content, { final: false });
+      state.liveEl.appendChild(md);
+      if (reason) reason.scrollTop = reason.scrollHeight;
+    }
+    if (state.liveEl.parentNode !== els.msgs) els.msgs.appendChild(state.liveEl);
+  } else if (state.liveEl) {
+    state.liveEl.remove();
+    state.liveEl = null;
+    state.liveKey = "";
   }
   els.msgs.scrollTop = els.msgs.scrollHeight;
 }

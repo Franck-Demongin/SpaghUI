@@ -28,6 +28,12 @@ class AtelierTabsStaticTests(unittest.TestCase):
         self.assertIn("attachmentPayload", source)
         self.assertIn("p.kind !== p.id", source)
         self.assertIn(".nxa-pane-prompt .nxa-compose { align-items:flex-start; }", source)
+        self.assertIn('from "../shared/markdown.js"', source)
+        self.assertIn("renderMarkdown(md, message.content", source)
+        self.assertIn("renderMarkdown(md, content, { final: false })", source)
+        self.assertIn("historySignature", source)
+        self.assertIn(".nxa-md", source)
+        self.assertIn("Copier la réponse brute du LLM", source)
 
     def test_code_atelier_has_own_sessions_turn_composer_and_approval(self):
         source = CODE.read_text(encoding="utf-8")
@@ -62,6 +68,10 @@ class AtelierTabsStaticTests(unittest.TestCase):
         self.assertIn('state.turn = { ...state.turn, status: "stopping" }', source)
         self.assertIn("state.turn = null", source)
         self.assertIn("approvalKey", source)
+        self.assertIn('from "../../shared/markdown.js"', source)
+        self.assertIn("renderMarkdown(md, message.content", source)
+        self.assertIn("renderMarkdown(md, content, { final: false })", source)
+        self.assertIn("historySignature", source)
         self.assertIn("approvalAwaiting", source)
         self.assertIn("closest(\"button[data-decision]\")", source)
         self.assertIn("function turnStatusText", source)

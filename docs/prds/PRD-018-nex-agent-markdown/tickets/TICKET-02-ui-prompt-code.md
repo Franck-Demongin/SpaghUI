@@ -1,7 +1,7 @@
 # TICKET-02 — Intégration UI Prompt et Code
 
 - PRD : `PRD-018-nex-agent-markdown`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01
 - Dernière maj : 2026-12-29
 
@@ -43,12 +43,12 @@ utilisateur, autres ateliers, cœur.
 
 ## Critères d'acceptation
 
-- [ ] PRD-018 validé par l'utilisateur (date) avant exécution.
-- [ ] Prompt et Code affichent les réponses assistant en Markdown valide/sûr,
+- [x] PRD-018 validé par l'utilisateur (2026-12-29) avant exécution.
+- [x] Prompt et Code affichent les réponses assistant en Markdown valide/sûr,
       en live et à la relecture.
-- [ ] Copier/Utiliser gardent le Markdown brut ; aucun comportement existant
+- [x] Copier/Utiliser gardent le Markdown brut ; aucun comportement existant
       cassé (Prompt profiles, tool cards, approbations, stats).
-- [ ] CSS/structure UI propres ; tests/`node --check` au vert ; commit
+- [x] CSS/structure UI propres ; tests/`node --check` au vert ; commit
       `[PRD-018/TICKET-02]`.
 
 ## Notes / décisions
@@ -56,3 +56,5 @@ utilisateur, autres ateliers, cœur.
 - Décision PRD : seules les réponses assistant sont rendues ; Copier/Utiliser
   bruts.
 - Décision PRD : `final=false` pendant le stream, `final=true` à la fin.
+
+- Implémentation : import `web/shared/markdown.js` et rendu `.nxa-md` dans Prompt et Code (historique + live, `final=false` pendant le stream), CSS Markdown sombre, mémoïsation historique/live pour ne pas reconstruire toute la liste, Copier/Utiliser bruts inchangés.

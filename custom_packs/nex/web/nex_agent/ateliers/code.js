@@ -1,4 +1,6 @@
 // Code atelier UI: independent sessions, turns, approvals and sandbox viewer.
+// Markdown rendering uses the shared pack parser/renderer.
+import { renderMarkdown } from "../../shared/markdown.js";
 // Mounted inside the shared nexAgent modal shell; no core changes.
 const POLL_MS = 220;
 const STORAGE_PREFIX = "spaghui.nex-agent.code-session.";
@@ -152,6 +154,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     messagesKey: "", approvalKey: "", starting: false,
     localModel: false, pollErrors: 0, disposed: false,
     projects: [], activeProject: "", cwd: "", explorerDepth: 0,
+    historySig: "", liveEl: null, liveKey: "",
   };
 
   function setStatus(text, error = false, busy = false) {
@@ -211,46 +214,82 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     container.appendChild(div);
   }
 
-  function renderMessages() {
+  function historySignature() {
     const messages = state.session?.messages || [];
-    const last = messages.length ? messages[messages.length - 1] : null;
-    const events = state.turn?.tool_events || [];
-    const key = [
-      state.session?.id || "", messages.length, last?.role || "",
-      String(last?.content || "").length,
-      state.turn?.turn_id || "", state.turn?.status || "",
-      String(state.turn?.content || "").length,
-      String(state.turn?.reasoning || "").length,
-      events.length, String(events[events.length - 1]?.result || "").length,
-      state.turn?.pending_approval?.approval_id || "",
+    return [
+      state.session?.id || "", messages.length,
+      ...messages.map(message => [
+        message?.role || "", String(message?.content || "").length,
+        message?.tool_name || "", message?.status || "",
+        message?.tool_call_id || "",
+      ].join(":")),
     ].join("|");
-    if (key === state.messagesKey) return;
-    state.messagesKey = key;
-    els.msgs.innerHTML = "";
-    for (const message of messages) {
-      if (!message) continue;
-      if (message.role === "tool") {
-        appendToolCard(els.msgs, {
-          name: message.tool_name || "tool",
-          status: message.status || "ok",
-          result: message.content || "",
-        });
-        continue;
+  }
+
+  function renderMessages() {
+    const signature = historySignature();
+    if (signature !== state.historySig) {
+      els.msgs.replaceChildren();
+      state.liveEl = null;
+      state.liveKey = "";
+      for (const message of state.session?.messages || []) {
+        if (!message) continue;
+        if (message.role === "tool") {
+          appendToolCard(els.msgs, {
+            name: message.tool_name || "tool",
+            status: message.status || "ok",
+            result: message.content || "",
+          });
+          continue;
+        }
+        const div = document.createElement("div");
+        div.className = `nxa-msg ${message.role === "user" ? "user" : "assistant"}`;
+        if (message.role === "user") {
+          div.appendChild(document.createTextNode(message.content || ""));
+        } else {
+          const md = document.createElement("div");
+          md.className = "nxa-md";
+          renderMarkdown(md, message.content || "", { final: true });
+          div.appendChild(md);
+        }
+        els.msgs.appendChild(div);
       }
-      const div = document.createElement("div");
-      div.className = `nxa-msg ${message.role === "user" ? "user" : "assistant"}`;
-      div.appendChild(document.createTextNode(message.content || ""));
-      els.msgs.appendChild(div);
+      state.historySig = signature;
     }
     if (state.turn && turnBusy()) {
-      for (const item of state.turn.tool_events || []) {
-        appendToolCard(els.msgs, item);
+      const content = state.turn.content || (state.turn.status === "awaiting_confirmation" ? "En attente de confirmation…" : "…");
+      const events = state.turn.tool_events || [];
+      const liveKey = [
+        state.turn.turn_id || "", state.turn.status || "",
+        String(content).length, String(content).slice(-24),
+        events.length, String(events[events.length - 1]?.result || "").length,
+        state.turn.pending_approval?.approval_id || "",
+      ].join("|");
+      if (!state.liveEl) {
+        state.liveEl = document.createElement("div");
+        state.liveEl.className = "nxa-msg assistant";
+        state.liveEl.dataset.live = "1";
+        state.liveEl.style.display = "grid";
+        state.liveEl.style.gap = "8px";
+        state.liveEl.style.background = "transparent";
+        state.liveEl.style.border = "0";
+        state.liveEl.style.padding = "0";
+        state.liveEl.style.maxWidth = "100%";
       }
-      const live = document.createElement("div");
-      live.className = "nxa-msg assistant";
-      live.dataset.live = "1";
-      live.appendChild(document.createTextNode(state.turn.content || (state.turn.status === "awaiting_confirmation" ? "En attente de confirmation…" : "…")));
-      els.msgs.appendChild(live);
+      if (liveKey !== state.liveKey) {
+        state.liveKey = liveKey;
+        state.liveEl.replaceChildren();
+        for (const item of events) appendToolCard(state.liveEl, item);
+        const md = document.createElement("div");
+        md.className = "nxa-md";
+        renderMarkdown(md, content, { final: false });
+        state.liveEl.appendChild(md);
+      }
+      if (state.liveEl.parentNode !== els.msgs) els.msgs.appendChild(state.liveEl);
+    } else if (state.liveEl) {
+      state.liveEl.remove();
+      state.liveEl = null;
+      state.liveKey = "";
     }
     els.msgs.scrollTop = els.msgs.scrollHeight;
   }
