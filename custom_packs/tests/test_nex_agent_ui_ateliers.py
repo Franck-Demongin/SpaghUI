@@ -93,6 +93,9 @@ class AtelierTabsStaticTests(unittest.TestCase):
         self.assertIn('document.createElement("details")', source)
         self.assertIn("openTools", source)
         self.assertIn("summary", source)
+        self.assertIn("function appendReasoning", source)
+        self.assertIn("message.reasoning", source)
+        self.assertIn("state.turn.reasoning", source)
 
 
 if __name__ == "__main__":

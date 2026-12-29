@@ -201,6 +201,18 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     }
   }
 
+  function appendReasoning(container, text) {
+    if (!text) return null;
+    const reason = document.createElement("div");
+    reason.className = "nxa-reason";
+    const label = document.createElement("div");
+    label.className = "nxa-reason-label";
+    label.textContent = "Thinking";
+    reason.append(label, document.createTextNode(text));
+    container.appendChild(reason);
+    return reason;
+  }
+
   function appendToolCard(container, item) {
     const name = item.name || item.tool_name || "tool";
     const status = item.status || (String(item.result || "").startsWith("Tool error:") ? "error" : "ok");
@@ -231,6 +243,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
       state.session?.id || "", messages.length,
       ...messages.map(message => [
         message?.role || "", String(message?.content || "").length,
+        String(message?.reasoning || "").length,
         message?.tool_name || "", message?.status || "",
         message?.tool_call_id || "",
       ].join(":")),
@@ -259,6 +272,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
         if (message.role === "user") {
           div.appendChild(document.createTextNode(message.content || ""));
         } else {
+          appendReasoning(div, message.reasoning || "");
           const md = document.createElement("div");
           md.className = "nxa-md";
           renderAssistantMarkdown(md, message.content || "", { final: true });
@@ -273,6 +287,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
       const events = state.turn.tool_events || [];
       const liveKey = [
         state.turn.turn_id || "", state.turn.status || "",
+        String(state.turn.reasoning || "").length,
         String(content).length, String(content).slice(-24),
         events.length, String(events[events.length - 1]?.result || "").length,
         state.turn.pending_approval?.approval_id || "",
@@ -292,10 +307,12 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
         state.liveKey = liveKey;
         state.liveEl.replaceChildren();
         for (const item of events) appendToolCard(state.liveEl, item);
+        const reason = appendReasoning(state.liveEl, state.turn.reasoning || "");
         const md = document.createElement("div");
         md.className = "nxa-md";
         renderAssistantMarkdown(md, content, { final: false });
         state.liveEl.appendChild(md);
+        if (reason) reason.scrollTop = reason.scrollHeight;
       }
       if (state.liveEl.parentNode !== els.msgs) els.msgs.appendChild(state.liveEl);
     } else if (state.liveEl) {
