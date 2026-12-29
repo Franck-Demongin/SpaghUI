@@ -46,9 +46,13 @@
 
 ## Prochaine action
 
+1. **PRD-021 — `nexAgent` : segments ordonnés thinking / réponses par étape** :
+   PRD `brouillon` (`docs/prds/PRD-021-nex-agent-segments/`, 3 tickets) —
+   attend validation du cadrage (segments persistés + timeline Prompt/Code).
 1. **PRD-020 — `nexAgent` : auto-scroll intelligent et badge dernier message** :
    PRD validé le 2026-12-29 (`docs/prds/PRD-020-nex-agent-autoscroll/`, 2
-   tickets à affiner et soumettre à validation) — prochain chantier.
+   tickets à affiner et soumettre à validation) — prochain chantier selon
+   priorité.
 1. **Aucun ticket actif** — PRD-019 `nexAgent` : affichage compact du Thinking
    et des tool calls **terminé et validé IRL le 2026-12-29**
    (`d591ae2`, `aff7c40`, `6eeafc4`, polish `aaf84b9` : Thinking en accordéon
@@ -118,6 +122,7 @@
 | PRD-018 | `nexAgent` : rendu Markdown incrémental des réponses | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-018-nex-agent-markdown/` |
 | PRD-019 | `nexAgent` : affichage compact du Thinking et des tool calls | terminé (validé IRL 2026-12-29) | `docs/prds/PRD-019-nex-agent-chat-compact/` |
 | PRD-020 | `nexAgent` : auto-scroll intelligent et badge dernier message | validé — tickets à affiner | `docs/prds/PRD-020-nex-agent-autoscroll/` |
+| PRD-021 | `nexAgent` : segments ordonnés thinking / réponses par étape | brouillon — attend validation | `docs/prds/PRD-021-nex-agent-segments/` |
 
 ## Comment reprendre
 

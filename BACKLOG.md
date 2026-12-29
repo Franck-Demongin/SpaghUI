@@ -43,6 +43,7 @@ Natures : `feat` | `process` | `tech` | `docs`.
 | 2026-12-29 | PRD-018 | `nexAgent` : rendu Markdown incrémental des réponses | `docs/prds/PRD-018-nex-agent-markdown/` (demande directe) |
 | 2026-12-29 | PRD-019 | `nexAgent` : affichage compact du Thinking et des tool calls | `docs/prds/PRD-019-nex-agent-chat-compact/` (demande directe) |
 | 2026-12-29 | PRD-020 | `nexAgent` : auto-scroll intelligent et badge dernier message | `docs/prds/PRD-020-nex-agent-autoscroll/` (demande directe) |
+| 2026-12-29 | PRD-021 | `nexAgent` : segments ordonnés thinking / réponses par étape | `docs/prds/PRD-021-nex-agent-segments/` (demande directe) |
 
 ## Entrées
 

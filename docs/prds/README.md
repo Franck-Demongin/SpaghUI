@@ -38,6 +38,7 @@ de nature `process` (méthode, outillage, harness, skills, brain) vivent dans
 | PRD-018 | `nexAgent` : rendu Markdown incrémental des réponses | feat | en cours — implémentation livrée, validation IRL en attente | 2026-12-29 |
 | PRD-019 | `nexAgent` : affichage compact du Thinking et des tool calls | feat | terminé (validé IRL 2026-12-29) | 2026-12-29 |
 | PRD-020 | `nexAgent` : auto-scroll intelligent et badge dernier message | feat | validé — tickets à affiner | 2026-12-29 |
+| PRD-021 | `nexAgent` : segments ordonnés thinking / réponses par étape | feat | brouillon — attend validation | 2026-12-29 |
 
 <!-- Une ligne par PRD au lancement, état tenu à jour (brouillon / validé /
      en cours / terminé / mergé). Le détail des tickets reste dans le dossier. -->
