@@ -233,7 +233,7 @@ function ensureStyle() {
     .nxa-approval-preview { margin:0; max-height:120px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere;
       font-size:11px; color:#cbd7e6; }
     .nxa-tool-msg { display:block; justify-self:stretch; max-width:100%; min-width:0; background:#111a24;
-      border:1px dashed #3c4d63; border-radius:5px; overflow:hidden; }
+      border:1px dashed #3c4d63; border-radius:5px; }
     .nxa-tool-card > summary { cursor:pointer; list-style:none; padding:5px 8px; font-size:10px;
       color:#84efd5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .nxa-tool-card > summary::-webkit-details-marker { display:none; }

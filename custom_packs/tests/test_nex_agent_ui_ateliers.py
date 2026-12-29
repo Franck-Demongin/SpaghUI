@@ -37,6 +37,7 @@ class AtelierTabsStaticTests(unittest.TestCase):
         self.assertIn("Copier la réponse brute du LLM", source)
         self.assertIn(".nxa-tool-card > summary", source)
         self.assertIn("height:168px; max-height:40vh", source)
+        self.assertNotIn("border:1px dashed #3c4d63; border-radius:5px; overflow:hidden", source)
 
     def test_code_atelier_has_own_sessions_turn_composer_and_approval(self):
         source = CODE.read_text(encoding="utf-8")
