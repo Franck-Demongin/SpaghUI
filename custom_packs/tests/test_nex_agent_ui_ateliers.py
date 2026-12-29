@@ -39,6 +39,10 @@ class AtelierTabsStaticTests(unittest.TestCase):
         self.assertIn(".nxa-tool-flash", source)
         self.assertIn("@keyframes nxa-tool-flash-in", source)
         self.assertIn(".nxa-tool-flash.error", source)
+        self.assertIn("width:86%; max-width:86%; box-sizing:border-box", source)
+        self.assertIn(".nxa-msg .nxa-cot { margin:0 0 8px; padding:3px;", source)
+        self.assertIn("padding:5px 9px;", source)
+        self.assertIn("padding:8px 10px;", source)
         self.assertNotIn(".nxa-tool-card", source)
         self.assertNotIn("border:1px dashed #3c4d63; border-radius:5px; overflow:hidden", source)
 

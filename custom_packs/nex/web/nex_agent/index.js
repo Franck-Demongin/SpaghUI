@@ -113,17 +113,18 @@ function ensureStyle() {
     .nxa-msg { max-width:86%; min-width:0; padding:8px 10px; border-radius:8px; white-space:pre-wrap;
       overflow-wrap:anywhere; font-size:13px; line-height:1.4; }
     .nxa-msg.user { justify-self:end; background:#22404a; border:1px solid #2f6170; }
-    .nxa-msg.assistant { justify-self:start; background:#1b2634; border:1px solid #2e3e52; }
-    .nxa-msg .nxa-cot { margin:0 0 7px; background:#111a24; border:1px solid #2a3a4c;
-      border-radius:5px; }
-    .nxa-cot > summary { cursor:pointer; list-style:none; padding:4px 7px; font-size:11px;
+    .nxa-msg.assistant { justify-self:start; width:86%; max-width:86%; box-sizing:border-box;
+      background:#1b2634; border:1px solid #2e3e52; }
+    .nxa-msg .nxa-cot { margin:0 0 8px; padding:3px; background:#111a24;
+      border:1px solid #2a3a4c; border-radius:5px; }
+    .nxa-cot > summary { cursor:pointer; list-style:none; padding:5px 9px; font-size:11px;
       font-weight:600; color:#b9c7d6; white-space:nowrap; overflow:hidden;
       text-overflow:ellipsis; user-select:none; }
     .nxa-cot > summary::-webkit-details-marker { display:none; }
     .nxa-cot > summary::before { content:"▸ "; color:#93a4b8; }
     .nxa-cot[open] > summary::before { content:"▾ "; }
     .nxa-cot[open] > summary { border-bottom:1px solid #2a3a4c; }
-    .nxa-cot-body { margin:0; padding:6px 7px; max-height:168px; overflow-y:auto;
+    .nxa-cot-body { margin:0; padding:8px 10px; max-height:168px; overflow-y:auto;
       overscroll-behavior:contain; font-size:11px; line-height:1.4; color:#93a4b8;
       white-space:pre-wrap; overflow-wrap:anywhere; }
     .nxa-msg .nxa-stats { margin-top:6px; padding-top:4px; border-top:1px dashed #2e3e52;
