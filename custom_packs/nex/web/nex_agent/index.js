@@ -12,6 +12,7 @@ import { mountCodeAtelier } from "./ateliers/code.js";
 import { renderAssistantMarkdown } from "../shared/markdown.js";
 import { createThinkingAccordion, updateThinkingAccordion } from "../shared/thinking.js";
 import { displaySegments, hasExplicitSegments, segmentThinkingKey, segmentsSignature, lastContentIndex } from "../shared/segments.js";
+import { createAutoScrollController } from "../shared/autoscroll.js";
 
 export const replaceFields = true;
 
@@ -110,7 +111,14 @@ function ensureStyle() {
       color:#7f90a3; opacity:.8; }
     .nxa-badge.ok { border-color:#2c4c45; color:#7cc9ba; }
     .nxa-badge.off { opacity:.38; }
-    .nxa-msgs { flex:1; overflow:auto; padding:12px; display:grid; gap:8px; align-content:start; }
+    .nxa-msgs-wrap { flex:1; min-height:0; position:relative; display:flex; flex-direction:column; }
+    .nxa-msgs { flex:1; min-height:0; overflow:auto; padding:12px; display:grid; gap:8px; align-content:start; }
+    .nxa-jump-bottom { position:absolute; right:18px; bottom:10px; z-index:2; display:inline-flex;
+      align-items:center; gap:4px; padding:4px 10px; border:1px solid #3c4d63; border-radius:14px;
+      background:#192331; color:#dce6f2; cursor:pointer; font-size:11px; line-height:1.3;
+      box-shadow:0 4px 12px rgba(0,0,0,.35); }
+    .nxa-jump-bottom:hover { border-color:var(--accent,#84efd5); color:#eef4fb; }
+    .nxa-jump-bottom[hidden] { display:none; }
     .nxa-msg { max-width:86%; min-width:0; padding:8px 10px; border-radius:8px; white-space:pre-wrap;
       overflow-wrap:anywhere; font-size:13px; line-height:1.4; }
     .nxa-msg.user { justify-self:end; background:#22404a; border:1px solid #2f6170; }
@@ -339,6 +347,7 @@ function getState(nodeId, context) {
       providers: null, sessions: [], session: null, turn: null,
       activeAtelier: "prompt", codeAtelier: null,
       historySig: "", liveEl: null, liveKey: "", openThinking: new Set(),
+      scroll: null, scrollSession: "",
       polling: null, watcher: null, watchBusy: false, baseline: null,
       starting: false, validating: false, busyTimer: null,
       attachments: [], uploading: false, visionBlocked: false,
@@ -401,6 +410,8 @@ function cleanupState(state) {
   if (state.polling) { clearTimeout(state.polling); state.polling = null; }
   if (state.isOpen) autoRelease(state);
   if (state.codeAtelier?.dispose) state.codeAtelier.dispose();
+  if (state.scroll?.dispose) state.scroll.dispose();
+  state.scroll = null;
   if (state.modal?.backdrop) state.modal.backdrop.remove();
   state.isOpen = false;
   NODE_STATES.delete(state.nodeId);
@@ -466,6 +477,9 @@ function openModal(state, { fromRun = false } = {}) {
   if (!state.modal) createModal(state);
   state.isOpen = true;
   state.modal.backdrop.style.display = "flex";
+  state.scroll?.reset();
+  state.scrollSession = state.params.session_id || "";
+  state.codeAtelier?.resetScroll?.();
   state.modal.els.panel.focus();
   updateWatcher(state);
   startRenderPolling(state);
@@ -1079,6 +1093,7 @@ function appendMessageNode(state, message, buttonsDisabled, index = 0) {
 
 function renderMessages(state) {
   const els = modalEls(state);
+  const scrollSnapshot = state.scroll?.capture() || null;
   const turnBusy = Boolean(state.turn && (state.turn.status === "running" || state.turn.status === "stopping"));
   const buttonsDisabled = Boolean(turnBusy || state.starting || state.validating);
   const signature = historySignature(state);
@@ -1135,7 +1150,8 @@ function renderMessages(state) {
     state.liveEl = null;
     state.liveKey = "";
   }
-  els.msgs.scrollTop = els.msgs.scrollHeight;
+  if (state.scroll) state.scroll.afterRender(scrollSnapshot);
+  else els.msgs.scrollTop = els.msgs.scrollHeight;
 }
 
 function renderSessions(state) {
@@ -1149,8 +1165,20 @@ function renderSessions(state) {
 }
 
 async function loadSession(state, id) {
-  if (!id) { state.session = null; renderMessages(state); return; }
+  if (!id) {
+    if (state.scrollSession) {
+      state.scroll?.reset();
+      state.scrollSession = "";
+    }
+    state.session = null;
+    renderMessages(state);
+    return;
+  }
   const els = modalEls(state);
+  if (state.scrollSession !== id) {
+    state.scroll?.reset();
+    state.scrollSession = id;
+  }
   try {
     state.session = await fetchJSON(`/api/nex_agent/session?id=${encodeURIComponent(id)}`);
     if (state.session.provider && (state.providers?.providers || []).some(p => p.id === state.session.provider)) {
@@ -1271,6 +1299,8 @@ async function sendMessage(state) {
       turn_id: started.turn_id, session_id: started.session_id,
       status: "running", phase: "loading", content: "", reasoning: "",
     };
+    state.scroll?.reset();
+    if (started.session_id) state.scrollSession = started.session_id;
     syncControls(state);
     state.session = state.session || { id: started.session_id, messages: [] };
     state.session.messages = (state.session.messages || []).concat([
@@ -1379,6 +1409,8 @@ async function newSession(state) {
       session_id: record.id, provider, model, thinking, prompt_profile: profile,
     });
     state.session = record;
+    state.scroll?.reset();
+    state.scrollSession = record.id;
     renderMessages(state);
     const sessions = await fetchJSON("/api/nex_agent/sessions");
     state.sessions = sessions.sessions || [];
@@ -1398,6 +1430,8 @@ async function deleteSession(state) {
     setParams(state, { session_id: "" });
     state.session = null;
     state.turn = null;
+    state.scroll?.reset();
+    state.scrollSession = "";
     renderMessages(state);
     const sessions = await fetchJSON("/api/nex_agent/sessions");
     state.sessions = sessions.sessions || [];
@@ -1480,7 +1514,10 @@ function createModal(state) {
       </details>
       <div class="nxa-badges nxa-badges"></div>
       <div class="nxa-vision-warning" hidden role="alert"></div>
-      <div class="nxa-msgs nxa-msgs"></div>
+      <div class="nxa-msgs-wrap">
+        <div class="nxa-msgs nxa-msgs"></div>
+        <button type="button" class="nxa-jump-bottom" aria-label="Rejoindre le dernier message" hidden>↓ Rejoindre le dernier message</button>
+      </div>
       <pre class="nxa-validation-errors" hidden></pre>
       <div class="nxa-compose">
         <div class="nxa-compose-main">
@@ -1538,6 +1575,7 @@ function createModal(state) {
     addRender: backdrop.querySelector(".nxa-add-render"),
     fileInput: backdrop.querySelector(".nxa-file-input"),
     msgs: backdrop.querySelector(".nxa-msgs"),
+    jumpBottom: backdrop.querySelector(".nxa-pane-prompt .nxa-jump-bottom"),
     input: backdrop.querySelector(".nxa-input"),
     action: backdrop.querySelector(".nxa-action"),
     iconSend: backdrop.querySelector(".nxa-icon-send"),
@@ -1556,6 +1594,7 @@ function createModal(state) {
     closeBtn: backdrop.querySelector(".nxa-close"),
   };
   state.modal = { backdrop, els };
+  state.scroll = createAutoScrollController({ scroller: els.msgs, button: els.jumpBottom });
   state.codeAtelier = mountCodeAtelier(backdrop.querySelector(".nxa-pane-code"), {
     nodeId: state.nodeId,
     getConfig: () => ({

@@ -3,6 +3,7 @@
 import { renderAssistantMarkdown } from "../../shared/markdown.js";
 import { createThinkingAccordion, updateThinkingAccordion } from "../../shared/thinking.js";
 import { displaySegments, hasExplicitSegments, segmentThinkingKey, segmentsSignature, lastContentIndex } from "../../shared/segments.js";
+import { createAutoScrollController } from "../../shared/autoscroll.js";
 // Mounted inside the shared nexAgent modal shell; no core changes.
 const POLL_MS = 220;
 const STORAGE_PREFIX = "spaghui.nex-agent.code-session.";
@@ -146,7 +147,10 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
           </div>
           <pre class="nxa-file-viewer-body"></pre>
         </div>
-        <div class="nxa-msgs nxa-code-msgs"></div>
+        <div class="nxa-msgs-wrap">
+          <div class="nxa-msgs nxa-code-msgs"></div>
+          <button type="button" class="nxa-jump-bottom" aria-label="Rejoindre le dernier message" hidden>↓ Rejoindre le dernier message</button>
+        </div>
         <div class="nxa-approval nxa-code-approval" hidden role="alert"></div>
         <div class="nxa-compose nxa-code-compose">
           <div class="nxa-compose-main">
@@ -165,6 +169,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     newBtn: container.querySelector(".nxa-code-new"),
     deleteBtn: container.querySelector(".nxa-code-delete"),
     msgs: container.querySelector(".nxa-code-msgs"),
+    jumpBottom: container.querySelector(".nxa-jump-bottom"),
     approval: container.querySelector(".nxa-code-approval"),
     input: container.querySelector(".nxa-code-input"),
     action: container.querySelector(".nxa-code-action"),
@@ -195,7 +200,9 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     projects: [], activeProject: "", cwd: "", explorerDepth: 0,
     historySig: "", liveEl: null, liveKey: "",
     openThinking: new Set(), toolFlashKey: "",
+    scroll: null, scrollSession: "",
   };
+  state.scroll = createAutoScrollController({ scroller: els.msgs, button: els.jumpBottom });
 
   function setStatus(text, error = false, busy = false) {
     const next = text || "";
@@ -337,6 +344,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
   }
 
   function renderMessages() {
+    const scrollSnapshot = state.scroll?.capture() || null;
     const signature = historySignature();
     if (signature !== state.historySig) {
       els.msgs.replaceChildren();
@@ -448,7 +456,8 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
       state.liveKey = "";
       state.toolFlashKey = "";
     }
-    els.msgs.scrollTop = els.msgs.scrollHeight;
+    if (state.scroll) state.scroll.afterRender(scrollSnapshot);
+    else els.msgs.scrollTop = els.msgs.scrollHeight;
   }
 
   function renderApproval() {
@@ -517,10 +526,18 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
 
   async function loadSession(id) {
     if (!id) {
+      if (state.scrollSession) {
+        state.scroll?.reset();
+        state.scrollSession = "";
+      }
       state.session = null;
       renderHitlIndicator();
       renderMessages();
       return;
+    }
+    if (state.scrollSession !== id) {
+      state.scroll?.reset();
+      state.scrollSession = id;
     }
     state.session = await fetchJSON(`/api/nex_agent/code/session?id=${encodeURIComponent(id)}`);
     renderHitlIndicator();
@@ -554,6 +571,8 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
       storageSet(storageKey, record.id);
       state.session = record;
       state.turn = null;
+      state.scroll?.reset();
+      state.scrollSession = record.id;
       renderHitlIndicator();
       await refreshSessions();
       setStatus("Nouvelle session Code.");
@@ -571,6 +590,8 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
       state.session = null;
       state.turn = null;
       storageSet(storageKey, "");
+      state.scroll?.reset();
+      state.scrollSession = "";
       renderHitlIndicator();
       await refreshSessions();
       setStatus("Session Code supprimée.");
@@ -635,6 +656,8 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
         status: "running", phase: "loading", content: "", reasoning: "", tool_events: [],
       };
       state.toolFlashKey = "";
+      state.scroll?.reset();
+      if (started.session_id) state.scrollSession = started.session_id;
       state.session = state.session || { id: state.sessionId, messages: [] };
       state.session.messages = (state.session.messages || []).concat([{ role: "user", content: text }]);
       renderMessages();
@@ -870,10 +893,13 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
 
   return {
     refresh,
+    resetScroll() { state.scroll?.reset(); },
     setActive(active) { if (active) refresh().catch(() => {}); },
     dispose() {
       state.disposed = true;
       if (state.polling) { clearTimeout(state.polling); state.polling = null; }
+      if (state.scroll?.dispose) state.scroll.dispose();
+      state.scroll = null;
     },
   };
 }

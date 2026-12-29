@@ -2,7 +2,7 @@
 
 - Référence : PRD-020
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : validé
+- État : en cours — implémentation en mode autonome
 - Date d'ouverture : 2026-12-29
 - Validé par l'utilisateur le : 2026-12-29
 - Branche : aucune PR — implémentation locale directe sur `main`
@@ -11,8 +11,8 @@
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-020/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2026-12-29 ; les
-> tickets restent `à faire` jusqu'à leur validation/exécution.
+> **Gate PRD (C-003)** : PRD validé le 2026-12-29 ; exécution en mode autonome
+> autorisée explicitement par l'utilisateur.
 
 ## 1. Contexte et objectif
 
@@ -88,7 +88,7 @@ Objectif : comportement type `pi` —
 
 | # | Sujet | Statut | Décision / proposition | Date |
 |---|---|---|---|---|
-| 1 | Seuil « en bas » | tranché (cadrage) | ~24–32 px ; à ajuster pendant l'IRL. | 2026-12-29 |
+| 1 | Seuil « en bas » | tranché (cadrage) | 28 px (`DEFAULT_BOTTOM_THRESHOLD`), à ajuster pendant l'IRL. | 2026-12-29 |
 | 2 | Désactivation | tranché (utilisateur) | Scroll vers le haut utilisateur désactive l'auto-scroll. | 2026-12-29 |
 | 3 | Réactivation | tranché (utilisateur) | Clic sur badge en bas de carte ; remonter en bas manuellement réactive aussi. | 2026-12-29 |
 | 4 | Périmètre UI | tranché (cadrage) | Comportement appliqué aux ateliers Prompt et Code (états indépendants). | 2026-12-29 |
@@ -97,7 +97,7 @@ Objectif : comportement type `pi` —
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Auto-scroll sticky et badge dernier message](tickets/TICKET-01-autoscroll-badge.md) | — | à faire |
+| T01 | [Auto-scroll sticky et badge dernier message](tickets/TICKET-01-autoscroll-badge.md) | — | terminé |
 | T02 | [Docs, tests, runtime et IRL](tickets/TICKET-02-docs-tests-irl.md) | T01 | à faire |
 
 ### Vérification finale du PRD

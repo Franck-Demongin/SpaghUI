@@ -1,0 +1,188 @@
+// Smart chat auto-scroll shared by the Prompt and Code ateliers (PRD-020).
+// Sticky only while the user is near the bottom; scrolling up pauses it and
+// exposes a button to jump back and re-enable auto-scroll.
+
+export const DEFAULT_BOTTOM_THRESHOLD = 28;
+
+export function scrollMetrics(scroller) {
+  return {
+    scrollTop: Number(scroller?.scrollTop) || 0,
+    scrollHeight: Number(scroller?.scrollHeight) || 0,
+    clientHeight: Number(scroller?.clientHeight) || 0,
+  };
+}
+
+export function distanceFromBottom({ scrollTop = 0, scrollHeight = 0, clientHeight = 0 } = {}) {
+  return Math.max(0, scrollHeight - scrollTop - clientHeight);
+}
+
+export function isNearBottom(metrics, threshold = DEFAULT_BOTTOM_THRESHOLD) {
+  return distanceFromBottom(metrics) <= threshold;
+}
+
+export function shouldShowBadge(sticky, metrics, threshold = DEFAULT_BOTTOM_THRESHOLD) {
+  return !sticky && metrics.scrollHeight > metrics.clientHeight + 1
+    && distanceFromBottom(metrics) > threshold;
+}
+
+export function createAutoScrollController({
+  scroller,
+  button = null,
+  threshold = DEFAULT_BOTTOM_THRESHOLD,
+} = {}) {
+  if (!scroller) throw new Error("autoscroll: scroller is required");
+  let sticky = true;
+  let programmaticTarget = null;
+  let disposed = false;
+  let touchY = null;
+  const listeners = [];
+
+  function metrics() {
+    return scrollMetrics(scroller);
+  }
+
+  function updateBadge() {
+    if (!button) return;
+    const show = shouldShowBadge(sticky, metrics(), threshold);
+    button.hidden = !show;
+  }
+
+  function markProgrammatic(target) {
+    programmaticTarget = Number.isFinite(target) ? target : 0;
+  }
+
+  function scrollToBottom({ stick = true } = {}) {
+    if (disposed) return;
+    if (stick) sticky = true;
+    const target = Math.max(0, (Number(scroller.scrollHeight) || 0) - (Number(scroller.clientHeight) || 0));
+    markProgrammatic(target);
+    scroller.scrollTop = target;
+    markProgrammatic(Number(scroller.scrollTop) || target);
+    updateBadge();
+  }
+
+  function handleScroll() {
+    if (disposed) return;
+    const top = Number(scroller.scrollTop) || 0;
+    if (programmaticTarget !== null && Math.abs(top - programmaticTarget) <= 2) {
+      programmaticTarget = null;
+      updateBadge();
+      return;
+    }
+    programmaticTarget = null;
+    const near = isNearBottom(metrics(), threshold);
+    if (sticky && !near) sticky = false;
+    else if (!sticky && near) sticky = true;
+    updateBadge();
+  }
+
+  function canScroll() {
+    const m = metrics();
+    return m.scrollHeight > m.clientHeight + 1;
+  }
+
+  function handleWheel(event) {
+    if (disposed) return;
+    if ((Number(event?.deltaY) || 0) < 0 && canScroll()) {
+      sticky = false;
+      updateBadge();
+    }
+  }
+
+  function handleTouchStart(event) {
+    const touch = event?.touches?.[0];
+    touchY = touch ? Number(touch.clientY) : null;
+  }
+
+  function handleTouchMove(event) {
+    if (disposed) return;
+    const touch = event?.touches?.[0];
+    if (!touch) return;
+    const nextY = Number(touch.clientY);
+    if (touchY !== null && nextY > touchY && canScroll()) {
+      sticky = false;
+      updateBadge();
+    }
+    touchY = nextY;
+  }
+
+  function handleTouchEnd() {
+    touchY = null;
+  }
+
+  function handleClick() {
+    scrollToBottom({ stick: true });
+  }
+
+  function listen(target, type, listener, options = undefined) {
+    if (!target?.addEventListener) return;
+    target.addEventListener(type, listener, options);
+    listeners.push([target, type, listener, options]);
+  }
+
+  listen(scroller, "scroll", handleScroll);
+  listen(scroller, "wheel", handleWheel, { passive: true });
+  listen(scroller, "touchstart", handleTouchStart, { passive: true });
+  listen(scroller, "touchmove", handleTouchMove, { passive: true });
+  listen(scroller, "touchend", handleTouchEnd, { passive: true });
+  listen(scroller, "touchcancel", handleTouchEnd, { passive: true });
+  if (button) listen(button, "click", handleClick);
+
+  function capture() {
+    return { sticky, scrollTop: Number(scroller.scrollTop) || 0 };
+  }
+
+  function afterRender(snapshot = null) {
+    if (disposed) return;
+    if (snapshot && !snapshot.sticky) {
+      const target = Math.max(0, Number(snapshot.scrollTop) || 0);
+      markProgrammatic(target);
+      scroller.scrollTop = target;
+      markProgrammatic(Number(scroller.scrollTop) || target);
+      updateBadge();
+      return;
+    }
+    if (sticky) {
+      scrollToBottom({ stick: true });
+      return;
+    }
+    updateBadge();
+  }
+
+  function reset() {
+    sticky = true;
+    programmaticTarget = null;
+    touchY = null;
+    updateBadge();
+    if (button) button.hidden = true;
+  }
+
+  function setSticky(next) {
+    if (disposed) return;
+    sticky = Boolean(next);
+    if (sticky) scrollToBottom({ stick: true });
+    else updateBadge();
+  }
+
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    for (const [target, type, listener, options] of listeners) {
+      if (target?.removeEventListener) target.removeEventListener(type, listener, options);
+    }
+    listeners.length = 0;
+  }
+
+  updateBadge();
+  return {
+    threshold,
+    capture,
+    afterRender,
+    reset,
+    dispose,
+    isSticky: () => sticky,
+    setSticky,
+    scrollToBottom,
+    updateBadge,
+  };
+}
