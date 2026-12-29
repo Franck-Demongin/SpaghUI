@@ -8,6 +8,7 @@
 //   workflow run when: prompt is empty, the `prompt` output is wired downstream
 //   and the run failed with our NEX_AGENT_EMPTY_PROMPT marker.
 import { currentRender, uploadRenderAsset } from "../shared/render-source.js";
+import { mountCodeAtelier } from "./ateliers/code.js";
 
 export const replaceFields = true;
 
@@ -175,6 +176,35 @@ function ensureStyle() {
       padding:16px 18px; display:flex; gap:12px; align-items:flex-start; }
     .nxa-spinner { width:22px; height:22px; border:2px solid #3c4d63; border-top-color:var(--accent,#84efd5);
       border-radius:50%; animation:nxa-spin .8s linear infinite; flex:0 0 auto; margin-top:1px; }
+    .nxa-tabs { display:flex; gap:4px; padding:6px 12px 0; border-bottom:1px solid #2a3849; background:#141c27; }
+    .nxa-tab { padding:5px 12px; border:1px solid #2a3849; border-bottom:0; border-radius:5px 5px 0 0;
+      background:#111a24; color:#93a4b8; cursor:pointer; font-size:12px; }
+    .nxa-tab.active { background:#1b2634; color:#e2e8f2; border-color:#3c4d63; }
+    .nxa-pane { display:flex; flex-direction:column; flex:1; min-height:0; }
+    .nxa-pane[hidden] { display:none; }
+    .nxa-pane-toolbar { display:flex; gap:6px; align-items:center; flex-wrap:wrap; padding:8px 12px;
+      border-bottom:1px solid #2a3849; }
+    .nxa-code-layout { display:grid; grid-template-columns:minmax(170px,230px) minmax(0,1fr); flex:1; min-height:0; }
+    .nxa-code-side { border-right:1px solid #2a3849; display:flex; flex-direction:column; min-height:0; background:#111a24; }
+    .nxa-code-bar, .nxa-code-toolbar { display:flex; gap:6px; align-items:center; flex-wrap:wrap; padding:8px 10px;
+      border-bottom:1px solid #2a3849; font-size:12px; }
+    .nxa-code-bar strong { margin-right:auto; }
+    .nxa-code-files { overflow:auto; padding:6px; display:grid; gap:4px; align-content:start; max-height:36%; }
+    .nxa-code-file { text-align:left; font-size:11px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .nxa-code-preview { flex:1; margin:0; padding:8px; overflow:auto; font-size:11px; line-height:1.4;
+      white-space:pre-wrap; overflow-wrap:anywhere; color:#b9c7d6; }
+    .nxa-code-main { display:flex; flex-direction:column; min-width:0; min-height:0; }
+    .nxa-code-inputs { flex:none; }
+    .nxa-code-approval { margin:0 12px 8px; padding:8px 10px; border:1px solid #7a5a2e; border-radius:6px;
+      background:#2a2116; color:#f2d29b; display:grid; gap:6px; font-size:12px; }
+    .nxa-code-approval[hidden] { display:none; }
+    .nxa-approval-title { font-weight:600; }
+    .nxa-approval-path { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; color:#e2e8f2; }
+    .nxa-approval-preview { margin:0; max-height:120px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere;
+      font-size:11px; color:#cbd7e6; }
+    .nxa-tool-msg { justify-self:stretch; max-width:100%; background:#111a24; border:1px dashed #3c4d63; }
+    .nxa-tool-head { font-size:10px; color:#84efd5; margin-bottom:4px; }
+    .nxa-tool-body { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; font-size:11px; color:#b9c7d6; }
     @keyframes nxa-spin { to { transform:rotate(360deg); } }
     .nxa-busy-title { font-weight:600; font-size:13px; margin-bottom:4px; }
     .nxa-busy-msg { font-size:12px; color:#b9c7d6; line-height:1.4; }
@@ -228,6 +258,7 @@ function getState(nodeId, context) {
       nodeId, context, params: context.getParams(),
       modal: null, isOpen: false, mini: null,
       providers: null, sessions: [], session: null, turn: null,
+      activeAtelier: "prompt", codeAtelier: null,
       polling: null, watcher: null, watchBusy: false, baseline: null,
       starting: false, validating: false, busyTimer: null,
       attachments: [], uploading: false, visionBlocked: false,
@@ -289,6 +320,7 @@ function cleanupState(state) {
   if (state.busyTimer) { clearInterval(state.busyTimer); state.busyTimer = null; }
   if (state.polling) { clearTimeout(state.polling); state.polling = null; }
   if (state.isOpen) autoRelease(state);
+  if (state.codeAtelier?.dispose) state.codeAtelier.dispose();
   if (state.modal?.backdrop) state.modal.backdrop.remove();
   state.isOpen = false;
   NODE_STATES.delete(state.nodeId);
@@ -361,6 +393,7 @@ function openModal(state, { fromRun = false } = {}) {
   syncInputFields(state);
   renderAttachments(state);
   refreshModal(state);
+  if (state.activeAtelier === "code") state.codeAtelier?.setActive?.(true);
   if (fromRun) {
     setModalStatus(state, "Le workflow a besoin d'un prompt validé : chattez puis cliquez Valider.", true);
   }
@@ -1213,6 +1246,21 @@ async function releaseLocal(state) {
   }
 }
 
+function setAtelierTab(state, atelier) {
+  const target = atelier === "code" ? "code" : "prompt";
+  state.activeAtelier = target;
+  if (!state.modal?.backdrop) return;
+  for (const button of state.modal.backdrop.querySelectorAll(".nxa-tab")) {
+    const active = button.dataset.atelier === target;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-selected", active ? "true" : "false");
+  }
+  for (const pane of state.modal.backdrop.querySelectorAll(".nxa-pane")) {
+    pane.hidden = pane.dataset.atelier !== target;
+  }
+  if (target === "code") state.codeAtelier?.setActive?.(true);
+}
+
 function createModal(state) {
   const backdrop = document.createElement("div");
   backdrop.className = "nxa-backdrop";
@@ -1220,9 +1268,6 @@ function createModal(state) {
     <div class="nxa-panel" tabindex="-1" role="dialog" aria-label="nexAgent">
       <div class="nxa-head">
         <h2>◉ nexAgent</h2>
-        <button type="button" class="nxa-btn nxa-new">New session</button>
-        <select class="nxa-btn nxa-sessions" aria-label="Saved sessions"><option value="">Sessions…</option></select>
-        <button type="button" class="nxa-btn nxa-delete-session" title="Delete current session">Delete</button>
         <span class="nxa-spacer"></span>
         <button type="button" class="nxa-btn nxa-refresh">Refresh providers</button>
         <button type="button" class="nxa-btn nxa-release" title="Unload local Ollama and managed server models (server stays up)">Release local models</button>
@@ -1234,8 +1279,18 @@ function createModal(state) {
         <label class="nxa-field">Thinking <select class="nxa-thinking"></select></label>
         <label class="nxa-field">Prompt profile <select class="nxa-profile"></select></label>
       </div>
-      <details class="nxa-inputs">
-        <summary class="nxa-inputs-summary">Prompt à améliorer &amp; instructions <span class="nxa-inputs-count"></span></summary>
+      <div class="nxa-tabs" role="tablist" aria-label="nexAgent ateliers">
+        <button type="button" class="nxa-tab active" data-atelier="prompt" role="tab" aria-selected="true">Prompt</button>
+        <button type="button" class="nxa-tab" data-atelier="code" role="tab" aria-selected="false">Code</button>
+      </div>
+      <div class="nxa-pane nxa-pane-prompt" data-atelier="prompt" role="tabpanel">
+        <div class="nxa-pane-toolbar">
+          <button type="button" class="nxa-btn nxa-new">New session</button>
+          <select class="nxa-btn nxa-sessions" aria-label="Saved sessions"><option value="">Sessions…</option></select>
+          <button type="button" class="nxa-btn nxa-delete-session" title="Delete current session">Delete</button>
+        </div>
+        <details class="nxa-inputs">
+          <summary class="nxa-inputs-summary">Prompt à améliorer &amp; instructions <span class="nxa-inputs-count"></span></summary>
         <div class="nxa-inputs-body">
           <label class="nxa-field">
             <span class="nxa-field-label">Prompt à améliorer <em class="nxa-linked nxa-source-linked" hidden>connecté au graphe</em></span>
@@ -1269,7 +1324,9 @@ function createModal(state) {
           </button>
         </div>
       </div>
-      <div class="nxa-status nxa-status" role="status"></div>
+        <div class="nxa-status nxa-status" role="status"></div>
+      </div>
+      <div class="nxa-pane nxa-pane-code" data-atelier="code" role="tabpanel" hidden></div>
     </div>
     <div class="nxa-busy-backdrop" aria-live="assertive" aria-busy="true">
       <div class="nxa-busy" role="alertdialog" aria-modal="true" aria-label="Préparation du prompt">
@@ -1323,6 +1380,18 @@ function createModal(state) {
     closeBtn: backdrop.querySelector(".nxa-close"),
   };
   state.modal = { backdrop, els };
+  state.codeAtelier = mountCodeAtelier(backdrop.querySelector(".nxa-pane-code"), {
+    nodeId: state.nodeId,
+    getConfig: () => ({
+      provider: els.provider.value,
+      model: els.model.value,
+      thinking: els.thinking.value,
+    }),
+  });
+  for (const tab of backdrop.querySelectorAll(".nxa-tab")) {
+    tab.addEventListener("click", () => setAtelierTab(state, tab.dataset.atelier));
+  }
+  setAtelierTab(state, state.activeAtelier || "prompt");
   els.provider.addEventListener("change", () => {
     setParams(state, { provider: els.provider.value, model: "" });
     fillModels(state);

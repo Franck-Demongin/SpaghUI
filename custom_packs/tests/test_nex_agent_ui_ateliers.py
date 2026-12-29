@@ -1,0 +1,54 @@
+"""PRD-017 T03 tests: atelier tabs and isolated Code workspace UI."""
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+for entry in (ROOT, ROOT / "spaghui_app"):
+    if str(entry) not in sys.path:
+        sys.path.insert(0, str(entry))
+
+WEB = ROOT / "custom_packs" / "nex" / "web" / "nex_agent"
+INDEX = WEB / "index.js"
+CODE = WEB / "ateliers" / "code.js"
+
+
+class AtelierTabsStaticTests(unittest.TestCase):
+    def test_shared_modal_has_prompt_and_code_tabs(self):
+        source = INDEX.read_text(encoding="utf-8")
+        self.assertIn('from "./ateliers/code.js"', source)
+        self.assertIn('class="nxa-tabs"', source)
+        self.assertIn('data-atelier="prompt"', source)
+        self.assertIn('data-atelier="code"', source)
+        self.assertIn("setAtelierTab", source)
+        self.assertIn("mountCodeAtelier", source)
+        self.assertIn("nxa-pane-code", source)
+        # Prompt behavior stays in the existing index module.
+        self.assertIn('postJSON("/api/nex_agent/chat"', source)
+        self.assertIn("attachmentPayload", source)
+
+    def test_code_atelier_has_own_sessions_turn_composer_and_approval(self):
+        source = CODE.read_text(encoding="utf-8")
+        for needle in (
+            "/api/nex_agent/code/sessions",
+            "/api/nex_agent/code/session",
+            "/api/nex_agent/code/session/new",
+            "/api/nex_agent/code/chat",
+            "/api/nex_agent/code/poll",
+            "/api/nex_agent/code/stop",
+            "/api/nex_agent/code/approval",
+            "/api/nex_agent/code/sandbox/files",
+            "Accepter ponctuellement",
+            "Accepter et auto-valider pour la session",
+            "Refuser",
+            "nxa-code-action",
+            "nxa-code-input",
+        ):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, source)
+        self.assertNotIn("/api/nex_agent/chat", source)
+        self.assertNotIn("/api/nex_agent/sessions", source)
+
+
+if __name__ == "__main__":
+    unittest.main()

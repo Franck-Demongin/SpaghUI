@@ -1,7 +1,7 @@
 # TICKET-03 — UI à onglets et préservation de l'atelier Prompt
 
 - PRD : `PRD-017-nex-agent-ateliers`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01, T02
 - Dernière maj : 2026-12-29
 
@@ -53,13 +53,13 @@ Workflow atelier.
 
 ## Critères d'acceptation
 
-- [ ] PRD-017 validé par l'utilisateur (date) avant exécution.
-- [ ] La modale affiche les onglets Prompt/Code avec état, sessions, composer et
+- [x] PRD-017 validé par l'utilisateur (2026-12-29) avant exécution.
+- [x] La modale affiche les onglets Prompt/Code avec état, sessions, composer et
       bouton Envoyer/Arrêter indépendants.
-- [ ] Le comportement de l'onglet Prompt est inchangé (tests existants au vert).
-- [ ] Les appels d'outils et demandes d'approbation sont visibles et actionnables
+- [x] Le comportement de l'onglet Prompt est inchangé (tests existants au vert).
+- [x] Les appels d'outils et demandes d'approbation sont visibles et actionnables
       sans bloquer les autres onglets.
-- [ ] JS valide (`node --check`) ; tests ajoutés/mis à jour ; commit
+- [x] JS valide (`node --check`) ; tests ajoutés/mis à jour ; commit
       `[PRD-017/TICKET-03]`.
 
 ## Notes / décisions
@@ -67,3 +67,5 @@ Workflow atelier.
 - Décision PRD : les paramètres provider/modèle/thinking sont communs en v1.
 - Décision PRD : l'onglet actif n'altère pas le contrat de sortie `prompt` du
   nœud (atelier Prompt).
+
+- Implémentation : shell à onglets dans `index.js`, module `web/nex_agent/ateliers/code.js` avec état/sessions/composer/bouton/approbations indépendants, rendu des événements outils et cartes d'approbation ; onglet Prompt conservé.
