@@ -1,7 +1,7 @@
 # TICKET-01 — Parseur Markdown incrémental partagé
 
 - PRD : `PRD-018-nex-agent-markdown`
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2026-12-29
 
@@ -53,13 +53,15 @@ images, math, changement du cœur ou de `node-notes.js`.
 
 ## Critères d'acceptation
 
-- [ ] PRD-018 validé par l'utilisateur (date) avant exécution.
-- [ ] Module partagé vanilla testable, sans dépendance ni `innerHTML` de modèle.
-- [ ] Constructions incomplètes jamais rendues comme HTML cassé ; flush final
+- [x] PRD-018 validé par l'utilisateur (2026-12-29) avant exécution.
+- [x] Module partagé vanilla testable, sans dépendance ni `innerHTML` de modèle.
+- [x] Constructions incomplètes jamais rendues comme HTML cassé ; flush final
   correct.
-- [ ] Tests Node + `node --check` au vert ; commit `[PRD-018/TICKET-01]`.
+- [x] Tests Node + `node --check` au vert ; commit `[PRD-018/TICKET-01]`.
 
 ## Notes / décisions
 
 - Décision PRD : parseur pack-local, pas de lib externe.
 - Décision PRD : DOM API + schémas de liens limités.
+
+- Implémentation : `web/shared/markdown.js` (parseMarkdown/parseInline/renderMarkdown/isSafeLink), tests Node `nex_agent_markdown.test.mjs` + wrapper Python.
