@@ -40,6 +40,7 @@ Natures : `feat` | `process` | `tech` | `docs`.
 | 2026-12-28 | PRD-015 | `nexLoader` : galerie d'images du workflow (modale, entrées + previews) | `docs/prds/PRD-015-nex-loader-image-gallery/` (issu ETUDE-002) |
 | 2026-12-28 | ETUDE-003 | Diffusion de nos custom nodes (SpaghUI-Registry, dépôt public, release, compatibilité) | `docs/etudes/ETUDE-003-custom-nodes-distribution/` (demande directe) |
 | 2026-12-29 | PRD-017 | `nexAgent` : socle d'ateliers et outillage (v1) | `docs/prds/PRD-017-nex-agent-ateliers/` (demande directe) |
+| 2026-12-29 | PRD-018 | `nexAgent` : rendu Markdown incrémental des réponses | `docs/prds/PRD-018-nex-agent-markdown/` (demande directe) |
 
 ## Entrées
 

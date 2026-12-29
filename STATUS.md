@@ -46,6 +46,10 @@
 
 ## Prochaine action
 
+1. **PRD-018 — `nexAgent` : rendu Markdown incrémental des réponses** : PRD
+   `brouillon` (`docs/prds/PRD-018-nex-agent-markdown/`, 3 tickets) — attend la
+   validation explicite du cadrage (module Markdown pack-local sans dépendance,
+   buffer de streaming, DOM sûr, intégration Prompt/Code).
 1. **PRD-017 — `nexAgent` : socle d'ateliers et outillage (v1)** : PRD validé le
    2026-12-29 en mode autonome ; T01→T05 livrés, gates vertes, runtime recopié
    (`docs/prds/PRD-017-nex-agent-ateliers/`) — **validation IRL utilisateur en
@@ -102,6 +106,7 @@
 | PRD-015 | `nexLoader` : galerie d'images du workflow (modale entrées + previews) | terminé (validé IRL 2026-12-28) | `docs/prds/PRD-015-nex-loader-image-gallery/` |
 | PRD-016 | Favicon SVG de l'éditeur (monogramme SU) | terminé (validé visuellement 2026-12-29) | `docs/prds/PRD-016-favicon-svg/` |
 | PRD-017 | `nexAgent` : socle d'ateliers et outillage (v1) | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-017-nex-agent-ateliers/` |
+| PRD-018 | `nexAgent` : rendu Markdown incrémental des réponses | brouillon — attend validation | `docs/prds/PRD-018-nex-agent-markdown/` |
 
 ## Comment reprendre
 
