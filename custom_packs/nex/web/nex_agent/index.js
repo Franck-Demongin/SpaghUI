@@ -833,7 +833,7 @@ function fillProviders(state) {
   const data = state.providers;
   const providers = data?.providers || [];
   els.provider.innerHTML = providers.length
-    ? providers.map(p => `<option value="${esc(p.id)}">${esc(p.id)}${p.is_default ? " (default)" : ""} · ${esc(p.kind)}</option>`).join("")
+    ? providers.map(p => `<option value="${esc(p.id)}">${esc(p.id)}${p.is_default ? " (default)" : ""}${p.kind && p.kind !== p.id ? ` · ${esc(p.kind)}` : ""}</option>`).join("")
     : `<option value="">No provider configured</option>`;
   const desired = state.params.provider || data?.default_provider || providers[0]?.id || "";
   if (providers.some(p => p.id === desired)) els.provider.value = desired;

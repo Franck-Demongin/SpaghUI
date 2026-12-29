@@ -26,6 +26,7 @@ class AtelierTabsStaticTests(unittest.TestCase):
         # Prompt behavior stays in the existing index module.
         self.assertIn('postJSON("/api/nex_agent/chat"', source)
         self.assertIn("attachmentPayload", source)
+        self.assertIn("p.kind !== p.id", source)
 
     def test_code_atelier_has_own_sessions_turn_composer_and_approval(self):
         source = CODE.read_text(encoding="utf-8")
