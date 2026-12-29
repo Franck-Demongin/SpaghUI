@@ -345,6 +345,11 @@ Markdown brut et la finalisation des prompts est inchangée.
 
 ### Outils fichiers v1 et HITL
 
+Les cartes d'appels d'outils dans l'atelier Code sont des accordéons repliés par
+défaut (une ligne `[outil] statut`) ; le résultat s'ouvre au clic dans un corps
+limité à ~10 lignes puis scrollable, l'état ouvert/fermé étant conservé par
+appel.
+
 Outils partagés exposés uniquement selon l'allowlist de l'atelier :
 `list_directory`, `read_text_file`, `search_files`, `write_text_file`,
 `edit_text_file` (+ `validate_sandbox_node` pour Code). Boucle tool-calling
