@@ -34,7 +34,9 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   `environment`), guides Markdown dans `nex_agent/guides/`, constitution Code
   (dépendances stdlib + core uniquement, permissions/HITL, pas de Lit) et
   validateur renforcé (préfixe `sandbox_`, kinds whitelist, `WEB_MODULES`,
-  export `render`, rejet Lit). Tests `test_nex_agent_ateliers.py`,
+  export `render`, rejet Lit). **T08** : erreurs outils/validation actionnables
+  (`FAILED:`/`Tool error:` + `Hint`/`Example`/`Guide: read_guide(...)`, statut
+  `error` propagé dans audit/tool_events/UI). Tests `test_nex_agent_ateliers.py`,
   `test_nex_agent_tools.py`, `test_nex_agent_code_atelier.py`,
   `test_nex_agent_ui_ateliers.py`.
 

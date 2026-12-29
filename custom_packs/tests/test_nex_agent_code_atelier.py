@@ -98,7 +98,10 @@ class CodeAtelierBackendTests(unittest.TestCase):
             _write_draft(root, "nonode", "VALUE = 1\n")
             nonode = validate_sandbox_node(root, sandbox, "projects/nonode")
             self.assertTrue(nonode.startswith("FAILED:"), nonode)
-            self.assertIn("Invalid node definition", nonode)
+            self.assertIn("NODES mapping is required", nonode)
+            self.assertIn("Hint:", nonode)
+            self.assertIn("Example:", nonode)
+            self.assertIn('read_guide("node-api")', nonode)
 
             _write_draft(root, "badjs", VALID_DRAFT, js="export function render(panel, context) {}\nexport const = ;\n")
             badjs = validate_sandbox_node(root, sandbox, "projects/badjs")

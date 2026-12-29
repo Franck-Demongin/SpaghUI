@@ -303,6 +303,11 @@ tout le core pour comprendre l'architecture et rappellent les règles
 activation/restart = utilisateur). Le validateur renforce ces contrats :
 préfixe `sandbox_`, types de champs whitelist, `WEB_MODULES`/fichiers web,
 `export function render(panel, context)`, rejet de Lit/`/js/` inexistant.
+Les erreurs de validation et d'outils renvoyées au modèle sont actionnables :
+`FAILED: <cause>` / `Tool error: <cause>`, puis `Detail`, `Hint`, `Example`
+quand pertinent et `Guide: read_guide("<sujet>")` ; elles sont aussi marquées
+`status = error` dans l'audit/tool_events/UI. Les dépendances absentes sont
+signalées explicitement (stdlib + deps core uniquement, jamais d'installation).
 
 ### Outils fichiers v1 et HITL
 

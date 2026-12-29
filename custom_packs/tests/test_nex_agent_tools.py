@@ -367,6 +367,9 @@ class ToolLoopTests(unittest.TestCase):
             session = rt.get_session(started["session_id"], "code")
             tool = [m for m in session["messages"] if m["role"] == "tool"][0]
             self.assertIn("read blacklist", tool["content"])
+            self.assertIn("Hint:", tool["content"])
+            self.assertIn('read_guide("policies")', tool["content"])
+            self.assertEqual(tool.get("status"), "error")
             # Endless tool calls stop at the configured loop limit.
             looping = ScriptedFactory(_catalog(root), call_for=lambda chat, msg: _tool_call(
                 "read_text_file", {"path": "notes.txt"},

@@ -755,6 +755,38 @@ class AgentRuntime:
         })
         return choice, False
 
+    def _tool_error_text(self, tool: str, reason: str, allowed: list[str]) -> str:
+        low = str(reason).lower()
+        lines = [f"Tool error: {reason}"]
+        if "read blacklist" in low:
+            hint = ("Choose another path; the read blacklist protects secrets, .git, .venv, "
+                    "caches, model weights and sessions.")
+            if tool == "read_guide":
+                hint = "Use read_guide with a valid topic: architecture, node-api, web-panel, routes, policies, examples, environment."
+            lines.append("Hint: " + hint)
+            lines.append('Guide: read_guide("policies")')
+        elif "not found in the file" in low or "occurs" in low and "old_text" in low:
+            lines.append("Hint: Read the file first and copy an exact unique snippet, or set replace_all=true when appropriate.")
+            lines.append('Guide: read_guide("examples")')
+        elif "writes under custom_packs" in low:
+            lines.append("Hint: Write sandbox projects under data/custom_nodes/nex_agent_sandbox/<project>/ instead; custom_packs/ is dev-only.")
+            lines.append('Guide: read_guide("policies")')
+        elif "is not allowed in this atelier" in low:
+            lines.append("Hint: Allowed tools here: " + (", ".join(allowed) or "(none)"))
+        elif "json arguments" in low or "arguments for" in low:
+            lines.append("Hint: Provide a JSON object matching the tool schema (required fields and types).")
+            lines.append('Guide: read_guide("environment")')
+        elif "path is required" in low:
+            lines.append("Hint: Provide a path relative to the SpaghUI root or inside data/custom_nodes/nex_agent_sandbox/.")
+            lines.append('Guide: read_guide("architecture")')
+        elif "not a directory" in low or "not a file" in low or "not found" in low:
+            lines.append("Hint: Use list_directory or search_files to check the path first.")
+        elif "must be" in low or "integer" in low or "invalid" in low:
+            lines.append('Hint: Check the tool schema and arguments; see read_guide("environment") for context.')
+        else:
+            lines.append('Hint: Fix the reported issue and retry; use read_guide("architecture") or read_guide("examples") if unsure.')
+        return "\n".join(lines)
+
     def _execute_tool_call(self, turn: dict[str, Any], record: dict[str, Any], *,
                            call: dict[str, Any], registry: ToolRegistry,
                            filesystem: Any, cancel: threading.Event) -> tuple[str, bool]:
@@ -772,16 +804,22 @@ class AgentRuntime:
             try:
                 parsed = json.loads(text)
             except ValueError as exc:
-                return f"Tool error: invalid JSON arguments for {name}: {exc}", False
+                return self._tool_error_text(
+                    name, f"invalid JSON arguments for {name}: {exc}", registry.names()
+                ), False
             if not isinstance(parsed, dict):
-                return f"Tool error: arguments for {name} must be a JSON object.", False
+                return self._tool_error_text(
+                    name, f"arguments for {name} must be a JSON object.", registry.names()
+                ), False
             args = parsed
         self.store.append_audit(record, {
             "kind": "tool_call", "tool": name, "path": str(args.get("path") or ""),
             "atelier": turn.get("atelier", "prompt"),
         })
         if registry.get(name) is None:
-            return f"Tool error: tool {name!r} is not allowed in this atelier.", False
+            return self._tool_error_text(
+                name, f"tool {name!r} is not allowed in this atelier.", registry.names()
+            ), False
         stopped = False
         decision = "once"
         if self._needs_approval(registry, name):
@@ -803,9 +841,11 @@ class AgentRuntime:
             turn["updated_at"] = time.time()
         try:
             result = registry.execute(name, args)
-            status = "ok"
+            status = "error" if isinstance(result, str) and (
+                result.startswith("Tool error:") or result.startswith("FAILED:")
+            ) else "ok"
         except Exception as exc:
-            result = f"Tool error: {exc}"
+            result = self._tool_error_text(name, str(exc), registry.names())
             status = "error"
         self.store.append_audit(record, {
             "kind": "tool_result", "tool": name, "status": status,
@@ -884,7 +924,7 @@ class AgentRuntime:
                     events = turn.setdefault("tool_events", [])
                     event = {
                         "call_id": call_id, "name": name, "result": result,
-                        "status": "error" if result.startswith("Tool error:") else (
+                        "status": "error" if result.startswith(("Tool error:", "FAILED:")) else (
                             "rejected" if result.startswith("Rejected by user") else "ok"),
                     }
                     events.append(event)
