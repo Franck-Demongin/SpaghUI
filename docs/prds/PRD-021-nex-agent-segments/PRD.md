@@ -51,15 +51,19 @@ politique PRD-019 (réponses/cartes d'outils masquées, ligne `tool_call`
    - Aucun changement des routes, de l'audit ni de la blacklist ; les tool
      messages/session_tools restent persistés comme aujourd'hui.
 2. **UI Prompt et Code : rendu de la timeline (T02)**
-   - Historique : si le message assistant possède `segments`, rendre chaque
-     segment `reasoning` comme son propre accordéon `Thinking` et chaque segment
-     `content` comme sa propre bulle assistant Markdown, dans l'ordre ; sinon
-     conserver l'affichage agrégé actuel (un accordéon + une bulle).
-   - Live : afficher les segments au fil du stream (accordéons Thinking et
-     bulles Markdown par segment), mettre à jour le dernier segment en place,
-     conserver l'état ouvert/fermé par segment, garder la ligne éphémère
-     `tool_call: <nom>` + indicateur d'erreur de PRD-019 entre les segments
-     concernés (non persistée).
+   - Historique : **une seule carte assistant** (`.nxa-msg.assistant`, largeur
+     fixe 86 %) par message/tour ; à l'intérieur, si le message possède
+     `segments`, rendre chaque segment `reasoning` comme son propre accordéon
+     `Thinking` et chaque segment `content` comme une **bulle/sous-bloc Markdown
+     distinct à l'intérieur de cette même carte** (pas de cartes assistant
+     multiples), dans l'ordre ; sinon conserver l'affichage agrégé actuel (un
+     accordéon + une bulle dans la même carte).
+   - Live : une seule carte assistant contient la timeline mise à jour au fil du
+     stream (accordéons Thinking et bulles Markdown internes par segment), le
+     dernier segment est mis à jour en place, l'état ouvert/fermé est conservé
+     par segment, la ligne éphémère `tool_call: <nom>` + indicateur d'erreur de
+     PRD-019 est insérée entre les segments concernés dans cette timeline (non
+     persistée) et retirée en fin de tour.
    - Les appels/réponses d'outils restent **non affichés en historique** (pas de
      cartes, pas de marqueur d'outil en v1) ; la carte d'approbation HITL reste
      indépendante et inchangée.
@@ -111,7 +115,7 @@ politique PRD-019 (réponses/cartes d'outils masquées, ligne `tool_call`
 |---|---|---|
 | Marqueur discret `tool_call` en historique entre segments | reporté | v1 : outils non affichés en historique (PRD-019) |
 | Stats par segment / par appel d'outil | reporté | nécessite des mesures runtime par étape |
-| Regrouper les fragments de contenu en une seule bulle avec séparateurs | écarté | v1 : une bulle par segment `content` pour refléter la chronologie |
+| Regrouper les fragments de contenu en une seule bulle avec séparateurs | écarté | v1 : un sous-bloc/bulle distinct par segment `content`, mais dans la même carte assistant |
 
 ## 5. Décisions et points ouverts
 
@@ -119,9 +123,9 @@ politique PRD-019 (réponses/cartes d'outils masquées, ligne `tool_call`
 |---|---|---|---|---|
 | 1 | Persistance | tranché (cadrage) | `segments` ordonnés persistés sur le message assistant ; fallback agrégé pour les anciennes sessions. | 2026-12-29 |
 | 2 | Champs agrégés | tranché (cadrage) | `content`/`reasoning` conservés tels quels pour modèle/copie/stats/compat. | 2026-12-29 |
-| 3 | Rendu | tranché (cadrage) | Un accordéon Thinking par segment reasoning, une bulle Markdown par segment content (historique et live). | 2026-12-29 |
-| 4 | Outils en historique | tranché (cadrage) | Pas de cartes/réponses ni de marqueur en v1 ; ligne éphémère live PRD-019 conservée. | 2026-12-29 |
-| 5 | Stats/footer | tranché (cadrage) | Sur le dernier segment content uniquement ; Copier/Utiliser portent sur le contenu agrégé du tour. | 2026-12-29 |
+| 3 | Rendu | ajusté (utilisateur) | **Une seule carte assistant par message/tour** (largeur fixe 86 %) ; à l'intérieur : un accordéon Thinking par segment reasoning et une bulle/sous-bloc Markdown distinct par segment content (historique et live). | 2026-12-29 |
+| 4 | Outils en historique | tranché (cadrage) | Pas de cartes/réponses ni de marqueur en v1 ; ligne éphémère live PRD-019 insérée entre les segments de la carte assistant. | 2026-12-29 |
+| 5 | Stats/footer | tranché (cadrage) | Dans la carte unique, sur le dernier segment content (ou en bas de carte si absent) ; Copier/Utiliser portent sur le contenu agrégé du tour. | 2026-12-29 |
 | 6 | Frontière de segment | tranché (cadrage) | Une nouvelle étape force un nouveau segment même si deux blocs reasoning se suivent après un outil. | 2026-12-29 |
 
 ## 6. Plan d'attaque
@@ -136,8 +140,9 @@ politique PRD-019 (réponses/cartes d'outils masquées, ligne `tool_call`
 
 - [ ] PRD validé par l'utilisateur avant exécution (date : …).
 - [ ] Tous les tickets validés (gate au vert, commit référencé).
-- [ ] Un tour multi-étapes affiche plusieurs Thinking/ bulles de contenu dans
-      l'ordre, y compris deux thinking consécutifs séparés par un outil.
+- [ ] Un tour multi-étapes affiche plusieurs Thinking et bulles de contenu
+      dans l'ordre, **dans une seule et même carte assistant**, y compris deux
+      thinking consécutifs séparés par un outil.
 - [ ] Anciennes sessions et fonctionnalités (Markdown, stats, Copier/Utiliser,
       HITL, ligne éphémère) non régressées.
 - [ ] Documentation mise à jour ; runtime recopié ; validation IRL.

@@ -22,10 +22,10 @@ Documenter, tester, recopier le runtime et valider IRL la timeline par segments.
 - Runtime recopié `custom_packs/nex` → `data/custom_nodes/nex/` (purge
   `__pycache__`).
 - Recette IRL : tour multi-étapes avec thinking→tool→thinking sans contenu
-  intermédiaire, fragments de réponse avant/après outil, reload session,
-  Thinking replié/déplié par segment, ligne `tool_call`/erreur, HITL,
-  Copier/Utiliser et stats sur la dernière bulle ; ancienne session sans
-  `segments` toujours lisible.
+  intermédiaire, fragments de réponse avant/après outil dans une seule carte
+  assistant, reload session, Thinking replié/déplié par segment, ligne
+  `tool_call`/erreur, HITL, Copier/Utiliser et stats sur la dernière bulle ;
+  ancienne session sans `segments` toujours lisible.
 - Audit Playwright headless si disponible.
 
 ## Critères d'acceptation
