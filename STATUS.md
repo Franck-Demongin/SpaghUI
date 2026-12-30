@@ -2,7 +2,7 @@
 
 > **Point de reprise unique du projet** (C-005) : état courant + prochaine action.
 > Protocole : `AGENTS.md`, `docs/PROCESS.md`. Conventions : `CONVENTIONS.md`.
-> Vivier d'idées : `BACKLOG.md`. Dernière mise à jour : 2026-12-29.
+> Vivier d'idées : `BACKLOG.md`. Dernière mise à jour : 2026-12-30.
 >
 > **Règle de minceur** : ≤ ~150 lignes, pas d'historique (→ `git log`,
 > `CHANGELOG.md`, dossiers PRD/études, `brain/`).
@@ -46,6 +46,12 @@
 
 ## Prochaine action
 
+1. **ETUDE-004 — `nexAgent` : gestion du contexte (fenêtre, troncature,
+   mémoire)** : étude `brouillon` lancée le 2026-12-30
+   (`docs/etudes/ETUDE-004-nex-agent-context/`) ; §1–§4 remplis (pipeline
+   actuel, mesures sessions, options A–E, proposition Temps 1/2) — **attend
+   validation §4-§5** avant PRD-023 (bloquants : périmètre, fenêtre inconnue,
+   images historiques).
 1. **PRD-022 — `nexAgent` : badge HITL permanent et switch de session** :
    PRD validé le 2026-12-29 (`docs/prds/PRD-022-nex-agent-hitl-badge-switch/`) ;
    T01→T03 livrés en mode autonome (`00b650f`, `65f008e`, + T03 docs/runtime),
@@ -119,6 +125,7 @@
 | ETUDE-001 | Système agentique encapsulé dans un custom node | brouillon — recherches R1–R9 à dérouler | `docs/etudes/ETUDE-001-agent-custom-node/` |
 | ETUDE-002 | Sélecteur visuel des images du workflow (galerie vignettes entrées + previews) | validé — PRD-015 terminé | `docs/etudes/ETUDE-002-workflow-image-gallery/` |
 | ETUDE-003 | Diffusion des custom nodes (SpaghUI-Registry, dépôt public, release) | brouillon — attend validation §4-§5 | `docs/etudes/ETUDE-003-custom-nodes-distribution/` |
+| ETUDE-004 | `nexAgent` : gestion du contexte (fenêtre, troncature, mémoire) | brouillon — attend validation §4-§5 | `docs/etudes/ETUDE-004-nex-agent-context/` |
 | PRD-007 | `nexAgent` minimal : PoC système agentique custom node | terminé, validé IRL (2026-12-27) | `docs/prds/PRD-007-nex-agent-poc/` |
 | PRD-008 | `nexAgent` : entrées, polish UI et stats | terminé, validé IRL (2026-12-27) | `docs/prds/PRD-008-nex-agent-ui-polish/` |
 | PRD-009 | `nexAgent` : prompts externalisés, hiérarchie, finalisation | terminé (validé IRL 2026-12-27) | `docs/prds/PRD-009-nex-agent-prompts-cleanup/` |
