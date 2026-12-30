@@ -2,7 +2,7 @@
 
 - Référence : PRD-023
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — implémentation livrée, validation IRL en attente
+- État : en cours — implémentation livrée, correctifs IRL T06/T07 en cours
 - Date d'ouverture : 2026-12-30
 - Validé par l'utilisateur le : 2026-12-30
 - Branche : aucune PR — implémentation locale directe sur `main`
@@ -164,6 +164,8 @@ ouvert.
 | T03 | [Résolution de la capacité de contexte provider/modèle](tickets/TICKET-03-capacite-provider-modele.md) | T01 | validé |
 | T04 | [Affichage lecture seule de l'évolution du contexte](tickets/TICKET-04-ui-observation.md) | T02, T03 | validé |
 | T05 | [Docs, tests, runtime et recette IRL](tickets/TICKET-05-docs-tests-irl.md) | T02, T03, T04 | validé |
+| T06 | [Libération des ressources locales à la bascule et robustesse de release](tickets/TICKET-06-release-ressources-locales.md) | T03 | à faire |
+| T07 | [Robustesse UI : polling, arrêt, erreurs obsolètes et bouton Release](tickets/TICKET-07-ui-polling-release-robuste.md) | T06 | à faire |
 
 ### Vérification finale du PRD
 
@@ -176,6 +178,79 @@ ouvert.
 - [ ] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`, PRD/tickets,
       README) ; runtime recopié.
 - [ ] Merge vers la branche stable **après accord explicite**.
+
+## 8. Incident IRL du 2026-12-30 — bascule locale, release et UI bloquée
+
+### 8.1 Analyse précise de la situation
+
+Scénario utilisateur (atelier Prompt) : session multi-tours cohérente sur
+Basalt (`qwen4-stq4`, modèle managé local), puis changement de provider/modèle
+vers `ollama/gemma4:e4b` (local, 8.0B Q4_K_M ≈ 9,6 Go) → erreur
+`HTTP 500 : {"error":"an error was encountered while running the model: CUDA
+error: out of memory"}`. Symptômes associés : bouton **Release local models**
+erratique, UI bloquée avec le bouton Stop affiché (sans effet apparent), message
+d'erreur persistant alors que la VRAM a été libérée.
+
+Constats vérifiés le 2026-12-30 :
+- Basalt restait chargé après le tour (`GET :8081/health` → `loaded: true`,
+  `nvidia-smi` → 15 077 / 16 303 MiB) ; Ollama n'avait rien chargé
+  (`/api/ps` vide) ; la sonde de capacité de PRD-023 (`/api/show` sur
+  `gemma4:e4b`) **ne charge pas le modèle** et ne change pas la VRAM
+  (15 077 MiB avant/après) → **PRD-023 n'est pas la cause** de l'OOM.
+- **Cause 1 — bascule locale sans libération du concurrent** : `release()` /
+  `autoRelease` ne s'exécutent qu'à la fermeture de la modale ou au run d'un
+  workflow. `OllamaNativeAdapter.ensure_ready` (lifecycle `external`, hérité
+  d'OpenAIChatAdapter) n'appelle jamais `ctx.release_competing(...)`, et
+  `BasaltAdapter` / `PolystrataAdapter` n'implémentent pas
+  `release_competing_resources` (seul Ollama le fait via
+  `release_local_models`). Asymétrie : Ollama → Basalt/PolyStrata libère (le
+  managé appelle `release_competing`), mais Basalt/PolyStrata → Ollama local ne
+  libère rien (et managé → managé non plus). De plus, un changement de modèle
+  local Ollama ne décharge pas les autres modèles chargés (`/api/ps`).
+- **Cause 2 — bouton Release erratique** :
+  - `release(all=True)` n'annule pas les tours actifs : pendant un tour ou un
+    chargement, `/v1/unload` répond `409 busy` (ou Ollama garde le modèle) →
+    résultat dépendant du timing ;
+  - pour Basalt, `release(all=True)` passe `spec.default_model` à
+    `unload_basalt_model` ; si le modèle réellement chargé diffère (override /
+    modèle sélectionné), le serveur répond 404 → exception classée `busy` ;
+  - toute erreur de transport / serveur managé simplement arrêté est classée
+    `busy` (`runtime.exited()` est faux quand aucun processus possédé n'existe)
+    → l'UI affiche `busy` alors que rien n'est chargé, et le bouton semble ne
+    « marcher qu'une fois sur deux » ;
+  - un seul essai sans annulation ni retry, contrairement à
+    `release_local_resources()` (workflow) qui annule les tours et retente ; le
+    `autoRelease` de fermeture peut également courir contre un tour actif ;
+  - côté UI, `releaseLocal()` n'a pas de garde en vol (clics multiples) et son
+    message est écrasé par le polling d'un tour encore actif.
+- **Cause 3 — UI bloquée sur le bouton Stop** : dans l'atelier Prompt,
+  `pollTurn()` en cas d'échec réseau (`catch`) met `state.polling = null` sans
+  réessai et laisse `state.turn` en `running`/`stopping` → le bouton Stop reste
+  affiché ; `stopTurn()` passe en `stopping`, désactive le bouton, poste
+  `/stop`, ignore la réponse et **ne relance jamais le polling** → bouton Stop
+  affiché, désactivé, sans effet apparent. L'atelier Code a déjà un retry de
+  polling, mais son `stopTurn()` en échec laisse aussi `stopping` sans
+  relance garantie.
+- **Cause 4 — erreur persistante après libération** : après un tour en
+  `error`, `state.turn` reste en erreur et le texte d'erreur de la barre de
+  statut n'est effacé ni par un changement de provider/modèle ni par un release
+  réussi ; si le polling est mort (cause 3), l'UI ne se resynchronise plus.
+  Le classement `busy` à tort (cause 2) affiche de surcroît `busy` alors que la
+  VRAM est effectivement libérée.
+
+### 8.2 Correctifs inclus
+
+- **T06 (backend)** : libération des concurrents à la bascule locale
+  (implémentations `release_competing_resources` Basalt/PolyStrata + Ollama
+  local qui libère les autres providers et les autres modèles Ollama sauf la
+  cible ; rien pour un modèle cloud), `release(all=True)` qui annule les tours
+  actifs, retente une fois les `busy`, décharge Basalt sans nom de modèle
+  imposé et classe un serveur injoignable comme `not loaded` (pas `busy`).
+- **T07 (UI)** : polling Prompt robuste (retry borné puis remise à zéro de
+  l'état), `stopTurn()` qui exploite la réponse, relance le polling si le tour
+  reste actif et nettoie l'état sinon, `releaseLocal()` avec garde en vol et
+  effacement des erreurs/tours terminés obsolètes, effacement de l'erreur
+  résiduelle au changement de provider/modèle ; alignement de l'arrêt Code.
 
 ## 7. Validation et clôture
 
