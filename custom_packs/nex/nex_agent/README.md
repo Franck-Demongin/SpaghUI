@@ -449,16 +449,19 @@ l'annulation sont respectés.
   `/api/nex_agent/<atelier>/...` et vérifiées côté serveur. Les sessions d'un
   atelier ne sont ni lisibles ni modifiables via un autre atelier.
 - **Nœud = données workflow uniquement** : `prompt` (sortie validée),
-  `source_prompt` et `instructions` (deux entrées partagées). Aucun champ
-  `provider`/`model`/`thinking`/`prompt_profile`/`session_id` dans la définition
-  du nœud ; les anciens params de workflows sont ignorés sans code legacy.
+  `source_prompt` et `instructions` (deux entrées partagées), plus
+  `active_atelier` (onglet actif de l'éditeur, propriété du nœud, persisté avec
+  le workflow). Aucun champ `provider`/`model`/`thinking`/`prompt_profile`/
+  `session_id` dans la définition du nœud ; les anciens params de workflows sont
+  ignorés sans code legacy.
 - **Atelier = liste de sessions + session active** : la référence de la session
   active est persistée dans l'état de l'atelier (`web/shared/session-state.js`,
   clé `spaghui.nex-agent.session.<atelier>.<nodeId>`), pas dans les params du
-  nœud ; l'atelier actif (Prompt/Code) est lui aussi mémorisé par nœud
-  (`spaghui.nex-agent.atelier.<nodeId>`) et restauré à la réouverture ou au
-  rechargement. Changer d'atelier ou sélectionner une session charge le record
-  et repeint les sélecteurs depuis cette session.
+  nœud. L'atelier actif (Prompt/Code) appartient au nœud : il est persisté dans
+  le paramètre de workflow `active_atelier` (posé à chaque changement d'onglet
+  via `context.setParams`) et restauré à la réouverture ou au rechargement du
+  workflow, sans stockage navigateur global. Changer d'atelier ou sélectionner
+  une session charge le record et repeint les sélecteurs depuis cette session.
 - **Session = conversation + configuration d'exécution** : `provider`, `model`,
   `thinking` (et `prompt_profile` pour Prompt) sont possédés par le record
   backend, source de vérité ; `state.session` n'en est que la copie UI.

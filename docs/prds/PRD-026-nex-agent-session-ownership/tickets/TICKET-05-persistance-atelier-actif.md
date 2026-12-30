@@ -13,14 +13,16 @@ Restaurer l'atelier actif (Prompt/Code) à la réouverture de l'éditeur ou apr�
 
 ## Périmètre
 
-- `web/shared/session-state.js` : helpers `getActiveAtelier(nodeId)` /
-  `setActiveAtelier(nodeId, atelier)` (clé workspace
-  `spaghui.nex-agent.atelier.<nodeId>`, valeurs `prompt|code` seulement).
-- `index.js` : initialisation `activeAtelier` depuis le stockage, sauvegarde à
-  chaque `setAtelierTab` ; le modal s'ouvre sur le dernier atelier utilisé
-  (onglet actif + panneau visible) et repeint la config de cet atelier.
-- Tests helper JS + test UI statique + recette IRL navigateur
-  (changement Code, Close/Open, rechargement page).
+- `nex_agent/__init__.py` : champ de nœud `active_atelier` (`select`
+  `prompt|code`, défaut `prompt`) — état d'éditeur appartenant au nœud et
+  persisté dans le workflow.
+- `index.js` : `activeAtelier` initialisé depuis `context.getParams().active_atelier` ;
+  `setAtelierTab` écrit `active_atelier` via `context.setParams` ; le modal
+  s'ouvre sur le dernier atelier utilisé (onglet actif + panneau visible) et
+  repeint la config de cet atelier.
+- Aucun stockage navigateur pour l'atelier actif.
+- Tests test UI statique + recette IRL navigateur (changement Code,
+  Close/Open, rechargement workflow simulé avec params du nœud).
 
 Hors périmètre : aucune autre donnée d'atelier/session, aucun changement backend.
 
@@ -41,6 +43,10 @@ Hors périmètre : aucune autre donnée d'atelier/session, aucun changement back
 
 - Bug IRL remonté par l'utilisateur après T04 : `activeAtelier` n'était que
   dans `NODE_STATES` (perdu au reload) et le modal retombait sur Prompt.
-- Livré : clé localStorage par nœud `spaghui.nex-agent.atelier.<nodeId>` ;
-  `setAtelierTab` persiste, `getState` restaure. Recette headless : Code →
-  Close/Open → Code ; rechargement page → Code ; nettoyage de la clé de test.
+- Correction hiérarchique (retour utilisateur) : un stockage localStorage est
+  hors chaîne de propriété du workflow ; `active_atelier` est un paramètre du
+  nœud (donc du workflow), posé à chaque changement d'onglet et restauré à
+  l'ouverture. Plusieurs nœuds `nex_agent` gardent donc chacun leur atelier actif
+  dans le workflow, sans état navigateur partagé.
+- Recette headless : changement Code → `params.active_atelier === "code"` ;
+  Close/Open → Code ; réouverture avec params du nœud restaurés → Code.

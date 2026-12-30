@@ -55,6 +55,8 @@ NODE = Node(
         "prompt": _field("text", "Prompt", "", multiline=True, maximumLength=65536),
         "source_prompt": _field("text", "Prompt à améliorer", "", multiline=True, maximumLength=65536),
         "instructions": _field("text", "Instructions", "", multiline=True, maximumLength=65536),
+        "active_atelier": _field("select", "Atelier actif", "prompt",
+                                 options=[["prompt", "Prompt"], ["code", "Code"]]),
     },
     uses_node_context=True,
     description="Minimal agent chat node (pack nex): chat in the editor, then Validate to store "

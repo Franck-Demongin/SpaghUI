@@ -15,7 +15,7 @@ import { displaySegments, hasExplicitSegments, segmentThinkingKey, lastContentIn
 import { createAutoScrollController } from "../shared/autoscroll.js";
 import { contextStatsLine } from "../shared/context-stats.js";
 import { compactionMarkerText, parseCompactCommand } from "../shared/compaction.js";
-import { getActiveSession, setActiveSession, getActiveAtelier, setActiveAtelier } from "../shared/session-state.js";
+import { getActiveSession, setActiveSession } from "../shared/session-state.js";
 
 export const replaceFields = true;
 
@@ -371,7 +371,8 @@ function getState(nodeId, context) {
       modal: null, isOpen: false, mini: null,
       providers: null, sessions: [], sessionId: getActiveSession(nodeId, "prompt"),
       session: null, turn: null, configBusy: false, codeBusy: false,
-      activeAtelier: getActiveAtelier(nodeId) || "prompt", codeAtelier: null,
+      activeAtelier: ["prompt", "code"].includes(context.getParams().active_atelier)
+        ? context.getParams().active_atelier : "prompt", codeAtelier: null,
       historySig: "", liveEl: null, liveTurnId: "", liveTimeline: null, liveSegmentNodes: [],
       openThinking: new Set(),
       scroll: null, scrollSession: "",
@@ -1798,7 +1799,9 @@ function atelierSupportsHitl(state, atelierId = "code") {
 function setAtelierTab(state, atelier) {
   const target = atelier === "code" ? "code" : "prompt";
   state.activeAtelier = target;
-  if (state.nodeId) setActiveAtelier(state.nodeId, target);
+  if (state.params && state.params.active_atelier !== target) {
+    setParams(state, { active_atelier: target });
+  }
   if (!state.modal?.backdrop) return;
   for (const button of state.modal.backdrop.querySelectorAll(".nxa-tab")) {
     const active = button.dataset.atelier === target;

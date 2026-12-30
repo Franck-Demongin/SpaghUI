@@ -23,8 +23,10 @@ TEST_SCRIPT = Path(__file__).with_name("nex_agent_session_state.test.mjs")
 
 class SessionOwnershipUiTests(unittest.TestCase):
     def test_node_fields_are_workflow_data_only(self):
-        fields = set(NODE.describe()["fields"])
-        self.assertEqual(fields, {"prompt", "source_prompt", "instructions"})
+        fields = NODE.describe()["fields"]
+        self.assertEqual(set(fields), {"prompt", "source_prompt", "instructions", "active_atelier"})
+        self.assertEqual(fields["active_atelier"]["default"], "prompt")
+        self.assertEqual(list(fields["active_atelier"]["options"]), [("prompt", "Prompt"), ("code", "Code")])
 
     def test_session_state_helper_suite(self):
         node = shutil.which("node")
@@ -43,8 +45,7 @@ class SessionOwnershipUiTests(unittest.TestCase):
         for needle in (
             'from "../shared/session-state.js"',
             'getActiveSession(nodeId, "prompt")',
-            'getActiveAtelier(nodeId) || "prompt"',
-            'setActiveAtelier(state.nodeId, target)',
+            'active_atelier',
             'setActiveSession(state.nodeId, "prompt"',
             '"/api/nex_agent/prompt/session/config"',
             '"/api/nex_agent/prompt/session/new"',
@@ -63,6 +64,7 @@ class SessionOwnershipUiTests(unittest.TestCase):
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, source)
+        self.assertIn('setParams(state, { active_atelier: target })', source)
         for forbidden in (
             'setParams(state, { provider',
             'setParams(state, { model',
@@ -74,6 +76,9 @@ class SessionOwnershipUiTests(unittest.TestCase):
             "state.params.model",
             "state.params.thinking",
             "state.params.prompt_profile",
+            "getActiveAtelier",
+            "setActiveAtelier",
+            "spaghui.nex-agent.atelier.",
             '"/api/nex_agent/chat"',
             '"/api/nex_agent/sessions"',
         ):
