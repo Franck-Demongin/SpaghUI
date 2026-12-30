@@ -139,6 +139,53 @@ La base factuelle vient donc du code, des PRD et des données locales :
 - Extrapolation pire cas non mesurée : 64 tours × 24 k caractères de résultat
   ≈ 1,5 M caractères (~400 k tokens), sans troncature mémoire en Code.
 
+### 2.3 Disponibilité provider par provider du contexte et de la capacité (sondée le 2026-12-30)
+
+Constat de l'utilisateur : avant toute décision de régulation, il faut savoir
+**quelle taille de contexte part à chaque tour, par provider** (renvoyée par le
+provider ou à calculer) et **quelle capacité est déclarée** : maximum
+d'architecture du modèle et maximum réellement autorisé par les réglages du
+provider.
+
+**Taille du contexte envoyée** :
+
+- Ce n'est jamais un cumul à additionner : chaque appel provider envoie
+  `system prompt + historique filtré/tronqué + message courant + tools`
+  (`ChatSession.messages_payload()`). Chaque appel a donc son propre compteur,
+  comparable directement à la capacité ; en revanche un tour d'outils = plusieurs
+  appels et il faut le **par appel** (voir limite ci-dessous).
+- **Renvoyée par le provider** (déjà parsée, mais partiellement perdue) :
+  - Ollama natif : `prompt_eval_count` dans le chunk final → `stats.prompt_tokens`
+    (`providers/ollama_native.py`, ~l.229-247) ;
+  - OpenAI-compat (Basalt, PolyStrata, OpenCode, openai-chat) :
+    `usage.prompt_tokens` via `stream_options.include_usage` →
+    `contracts.extract_usage` ;
+  - si le provider n'émet pas `usage` → `None` aujourd'hui (aucune estimation
+    de repli).
+- **Limite actuelle** : `runtime.py:_run_turn` n'enregistre que
+  `chat.last_stats` du **dernier** appel dans `turn["stats"]` ; les stats des
+  appels intermédiaires (étapes d'outils) sont écrasées et perdues — seul le
+  dernier appel est persisté/affiché.
+- **À calculer localement** : l'estimation du payload exact construit par
+  nexAgent (messages + tools) avant envoi (chars/mots + forfait image), ce qui
+  donne le « envoyé par nous » à comparer au « évalué par le provider » ;
+  l'écart révèle le template/la troncature côté provider. Endpoints de comptage
+  disponibles : Basalt et PolyStrata `/v1/messages/count_tokens` (Basalt lit
+  aussi les images), `/tokenize` ; Ollama n'a pas d'équivalent.
+
+**Capacité déclarée du modèle qui tourne** :
+
+| Provider | Capacité architecture | Capacité autorisée par le provider / réglages |
+|---|---|---|
+| Ollama | `/api/show` → `model_info.<arch>.context_length` (et `details.context_length` dans `/api/tags`) ; sondé : cloud `nemotron-3-ultra:cloud` → `.context_length = 262144` ; local `eriktonon/inkling-2-mini-uncensored:26b-a3b` → `details.context_length = 1048576` | `/api/show` → `parameters` (Modelfile) ; sondé local : `num_ctx 32768` ; nos requêtes n'envoient pas `options.num_ctx`, donc ce réglage (ou le défaut Ollama) s'applique ; `/api/ps` à vérifier modèle chargé (peut exposer le contexte effectif) ; cloud : pas de `parameters` → limite provider inconnue |
+| Basalt | — | `/health` → `max_context`, `/props` → `default_generation_settings.n_ctx`, `/v1/models` → `context_length` ; config `max-context` (ex. 262144 dans `configs/qwen4-stq40.json`) |
+| PolyStrata | — | `/props` → `default_generation_settings.n_ctx` (`reported_ctx()`), `/v1/models` → `context_length` / `max_model_len` ; `--max-context` du run config |
+| OpenAI-compat / OpenCode | éventuellement `/v1/models` (`context_length`, `max_model_len`) ou entrée catalogue console | sinon **inconnu** — à afficher comme tel, sans faux défaut |
+
+Tout cela est absent aujourd'hui de `ModelDescriptor`/`CapabilitiesSpec`
+(`providers/config.py` rejette même toute clé inconnue) et de l'UI (seul
+`prompt_tokens` du dernier appel est affiché).
+
 ## 3. Analyse de faisabilité
 
 ### 3.1 Contraintes
@@ -201,7 +248,38 @@ peut venir plus tard en option, **D** n'est pas recommandé par défaut.
 
 ## 4. Proposition
 
-Cible recommandée en **deux temps**, sans nouvelle dépendance :
+Orientation actée par l'utilisateur le 2026-12-30 : décomposer le sujet et
+**commencer par l'observation seule**, sans aucune régulation automatique
+(pas de coupe, pas de `num_ctx` forcé, pas de réglage du budget) : obtenir
+provider par provider la taille du contexte envoyée à chaque tour et la
+capacité déclarée du modèle qui tourne (architecture + limite autorisée par le
+provider). Les décisions de régulation viendront après ces mesures.
+
+**Étape 0 — Observabilité en lecture seule (premier pas acté)**
+1. **Capturer par appel** (et non plus seulement le dernier) :
+   `provider_prompt_tokens` (champ `usage`/`prompt_eval_count`),
+   `estimated_prompt_tokens` (estimation locale du payload envoyé : messages +
+   tools + forfait image), `completion_tokens` ; conserver chaque étape d'un
+   tour puis persister en session et exposer dans `/poll`.
+2. **Résoudre la capacité au démarrage du tour** (provider/modèle) :
+   `architecture_context` quand sondable (`/api/show` Ollama, `/v1/models`),
+   `provider_context` effectif (`num_ctx` Ollama via `parameters`, `n_ctx`/
+   `max_context` Basalt/PolyStrata, `context_length` générique), avec la
+   `source` (`probe`/`config`/`unknown`), cache court et repli explicite
+   `unknown` (pas de faux défaut silencieux).
+3. **Affichage en lecture seule** : ligne stats complétée (ex. « contexte :
+   évalué 8 102 / 32 768 · estimé 8 240 ») et données disponibles dans la
+   session pour analyse ; aucun changement de comportement d'envoi.
+4. **Tests sans GPU** : fixtures provider (usage présent/absent,
+   `/api/show`, `/props`, `/v1/models`), multi-appels dans un même tour,
+   non-régression sessions existantes.
+
+Fichiers pressentis : `providers/contracts.py`, `providers/ollama_native.py`,
+`providers/client.py`, `providers/adapters.py`, `providers/factory.py`,
+`runtime.py`, UI `web/nex_agent/` (+ atelier code), tests
+`custom_packs/tests/`.
+
+Cible ultérieure recommandée en **deux temps**, sans nouvelle dépendance :
 
 **Temps 1 — Socle mesuré et garde-fou déterministe (cœur du PRD à venir)**
 1. **Fenêtre de contexte déclarable** : ajouter une capacité/champ
@@ -249,20 +327,26 @@ Cible recommandée en **deux temps**, sans nouvelle dépendance :
 
 ## 5. Décisions
 
-Statut : **aucune décision tranchée** — l'étude est en `brouillon` et attend
-validation (§4-§5) avant tout PRD/implémentation.
+Statut : l'orientation générale du §4 (étape 0 = observabilité seule d'abord,
+sans régulation) est **actée par l'utilisateur le 2026-12-30** ; l'étude reste
+`brouillon` et attend validation §4-§5 avant tout PRD/implémentation.
 
 | # | Sujet | Proposition / défaut | À trancher | Par | Date |
 |---|---|---|---|---|---|
-| 1 | Périmètre cible | Temps 1 (A+B) d'abord, Temps 2 (C/E/D) plus tard | Oui (bloquant) | — | — |
-| 2 | Fenêtre inconnue | Défaut prudent 8 192 tokens + avertissement | Oui (bloquant) | — | — |
-| 3 | Images historiques | Ne rejouer que les N dernières (ou supprimer du contexte au-delà) | Oui (bloquant) | — | — |
+| 0 | Séquencement | Étape 0 = observabilité lecture seule (taille contexte par appel + capacité) ; régulation ensuite | non — acté | utilisateur | 2026-12-30 |
+| 0a | Capture par appel | Enregistrer `provider_prompt_tokens` + `estimated_prompt_tokens` pour chaque appel/étape d'un tour (pas seulement le dernier) | non — défaut | — | — |
+| 0b | Capacité | `architecture_context` (si sondable) + `provider_context` effectif + `source` (`probe`/`config`/`unknown`) par provider/modèle | non — défaut | — | — |
+| 0c | Absence d'usage provider | Estimation locale du payload en repli (jamais présentée comme exacte) | non — défaut | — | — |
+| 0d | Affichage étape 0 | Ligne stats lecture seule (« évalué / capacité · estimé »), aucune régulation | non — défaut | — | — |
+| 1 | Périmètre cible (après étape 0) | Temps 1 (A+B) d'abord, Temps 2 (C/E/D) plus tard | Oui (bloquant, après mesures) | — | — |
+| 2 | Fenêtre inconnue | Défaut prudent 8 192 tokens + avertissement | Oui (bloquant, après mesures) | — | — |
+| 3 | Images historiques | Ne rejouer que les N dernières (ou supprimer du contexte au-delà) | Oui (bloquant, après mesures) | — | — |
 | 4 | Config fenêtre | Clé `capabilities.context_window` par provider et surcharge par modèle | Non (défaut) | — | — |
 | 5 | Tool events passés | Non réinjectés entre tours (comportement actuel conservé) | Arbitrage | — | — |
 | 6 | Élagage mémoire tour Code | Budget tokens avant chaque appel, paires tool préservées | Non (défaut) | — | — |
 | 7 | Compaction par résumé | Hors v1 ; PRD ultérieur | Oui (si Temps 2) | — | — |
-| 8 | UI | Indicateur usage/fenêtre + signal troncature | Non (défaut) | — | — |
-| 9 | Sessions existantes | Chargement inchangé, pas de migration en Temps 1 | Non (défaut) | — | — |
+| 8 | UI (régulation) | Indicateur usage/fenêtre + signal troncature | Non (défaut) | — | — |
+| 9 | Sessions existantes | Chargement inchangé, pas de migration en étape 0/Temps 1 | Non (défaut) | — | — |
 
 ## 6. Implémentation et tests
 
@@ -271,11 +355,12 @@ branche, aucun commit de code.
 
 ## 7. Suites possibles
 
-- Après validation §4-§5 : lancement d'un **PRD-023** `nexAgent` : gestion du
-  contexte (Temps 1), avec tickets atomiques et tests sans GPU (estimateur,
-  élagage, intégrité tool_calls, config fenêtre, payload Ollama `num_ctx`,
-  UI/stats, non-régression sessions existantes).
-- Temps 2 (compaction/résumé, archivage/épingle, réinjection tool events) à
-  cadrer séparément selon les retours IRL.
+- **Étape 0 (proposée en premier)** : PRD-023 court ou implémentation directe
+  ciblée sur l'observabilité lecture seule (capture par appel, résolution
+  capacité, ligne stats, tests sans GPU) ; les mesures obtenues alimenteront
+  les décisions bloquantes restantes (§5, n° 1–3).
+- Ensuite, après mesures et validation §4-§5 : **Temps 1** (budget/garde-fou
+  déterministe) et **Temps 2** (compaction/résumé, archivage/épingle,
+  réinjection tool events) à cadrer séparément selon les retours IRL.
 - Éventuelle fiche `brain/` de connaissance sur le pipeline de contexte une
   fois la cible validée (connaissance uniquement, décisions ici).

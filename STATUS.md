@@ -49,8 +49,10 @@
 1. **ETUDE-004 — `nexAgent` : gestion du contexte (fenêtre, troncature,
    mémoire)** : étude `brouillon` lancée le 2026-12-30
    (`docs/etudes/ETUDE-004-nex-agent-context/`) ; §1–§4 remplis (pipeline
-   actuel, mesures sessions, options A–E, proposition Temps 1/2) — **attend
-   validation §4-§5** avant PRD-023 (bloquants : périmètre, fenêtre inconnue,
+   actuel, mesures sessions, disponibilité provider par provider §2.3,
+   options A–E) — **étape 0 actée : observabilité lecture seule** (taille
+   contexte par appel + capacité architecture/provider, sans régulation) ;
+   reste à trancher après mesures §5 (périmètre régulation, fenêtre inconnue,
    images historiques).
 1. **PRD-022 — `nexAgent` : badge HITL permanent et switch de session** :
    PRD validé le 2026-12-29 (`docs/prds/PRD-022-nex-agent-hitl-badge-switch/`) ;
