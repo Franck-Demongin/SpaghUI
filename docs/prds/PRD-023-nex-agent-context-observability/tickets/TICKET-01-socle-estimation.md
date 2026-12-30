@@ -1,7 +1,7 @@
 # TICKET-01 — Socle de valeurs et estimation locale du contexte
 
 - PRD : `PRD-023-nex-agent-context-observability`
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2026-12-30
 
@@ -49,15 +49,18 @@ modification des messages ou du payload envoyé.
 
 ## Critères d'acceptation
 
-- [ ] PRD-023 validé par l'utilisateur (date) avant exécution.
-- [ ] Module unique créé avec 32 768 et forfait image 4 800 chars centralisés.
-- [ ] Estimation locale testée (texte, tools, tool_calls, images, payload).
-- [ ] Gate(s) au vert : `unittest` `custom_packs/tests` (+ `spaghui_app/tests`).
-- [ ] Tests ajoutés ; pas de modification de comportement d'envoi.
-- [ ] Traces mises à jour (`STATUS.md`, PRD §6, CHANGELOG si notable).
-- [ ] Commit atomique `[PRD-023/TICKET-01]`.
+- [x] PRD-023 validé par l'utilisateur le 2026-12-30 avant exécution.
+- [x] Module unique créé avec 32 768 et forfait image 4 800 chars centralisés.
+- [x] Estimation locale testée (texte, tools, tool_calls, images, payload).
+- [x] Gate(s) au vert : `custom_packs/tests` 236/236, `spaghui_app/tests` 179/179.
+- [x] Tests ajoutés (`test_nex_agent_context.py`, 9 tests) ; aucun comportement d'envoi modifié.
+- [x] Traces mises à jour (`STATUS.md`, PRD §6).
+- [x] Commit atomique `[PRD-023/TICKET-01]`.
 
 ## Notes / décisions
 
 - Décision ETUDE-004 : valeurs de base dans un endroit unique, partagées et
   ajustables pendant le dev ; `keepRecentTokens`/seuil relèvent de PRD-024.
+- Livré : `custom_packs/nex/nex_agent/context.py` (`DEFAULT_CONTEXT_WINDOW`,
+  `ESTIMATED_IMAGE_CHARS`, `CHARS_PER_TOKEN`, `estimate_*`, `build_context_call`,
+  `effective_prompt_tokens`) + `custom_packs/tests/test_nex_agent_context.py`.
