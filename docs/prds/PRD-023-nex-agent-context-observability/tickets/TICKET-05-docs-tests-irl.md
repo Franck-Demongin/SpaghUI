@@ -77,6 +77,8 @@ régulation.
   vérifier la ligne `contexte : X / Y (%)` (et `≈ … (estimé)` si provider
   muet, `· max par défaut` si repli), vérifier un tour Code multi-outils et
   l'historique après rechargement de session.
+- **Recette Code complémentaire (2026-12-30)** : `RECETTE-contexte-code.md`
+  préparée (S1→S7, avec tests automatisés `test_nex_agent_code_context.py`).
 - **Validation IRL utilisateur (2026-12-30)** : bascules Basalt → Ollama →
   Basalt → Polystrata, reprise de session, cohérence des stats d'utilisation
   vérifiée aussi avec images — tout fonctionne ; défauts remontés hors

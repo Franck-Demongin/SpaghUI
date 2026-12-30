@@ -46,6 +46,11 @@
 
 ## Prochaine action
 
+1. **Recette IRL à dérouler — contexte avec les outils de l'atelier Code** :
+   protocole `docs/prds/PRD-023-nex-agent-context-observability/RECETTE-contexte-code.md`
+   (S1→S7) préparé le 2026-12-30 + tests `test_nex_agent_code_context.py` ;
+   aucune régulation encore (observer `stats.calls`, `stats.context`, croissance
+   du contexte, HITL/écritures, reprise, bascule provider) pour calibrer PRD-024.
 1. **Backlog (correctifs directs) — les deux entrées livrées le 2026-12-30** :
    (1) rendu JSON seulement pour une vraie réponse JSON (`markdown.js` +
    tests Node) ; (2) JSON structuré invalide/vide bloquant à la validation

@@ -289,6 +289,12 @@ l'enchaînement T01→T05. **Implémentation livrée le 2026-12-30** (commits
   terminaux/erreurs obsolètes, effacement de l'erreur au changement de
   provider/modèle, arrêt Code robuste (6 tests UI + `node --check`).
 
+**Recette complémentaire atelier Code (outils)** : protocole détaillé dans
+[`RECETTE-contexte-code.md`](RECETTE-contexte-code.md) (S1→S7 : capacité,
+tour multi-outils lecture, outil volumineux, HITL/écriture/validation,
+multi-tours/reprise, bascule provider/modèle, lecture des stats persistées) ;
+à dérouler par l'utilisateur avant de calibrer PRD-024.
+
 **Validation IRL utilisateur (2026-12-30)** : « D'après mes tests tout
 fonctionne ! Passage de Basalt à Ollama à Basalt à Polystrata, reprise de
 session, cohérence des stats d'utilisation (testée aussi avec des images). »
