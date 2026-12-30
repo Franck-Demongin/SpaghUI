@@ -46,19 +46,15 @@
 
 ## Prochaine action
 
-1. **PRD-023 — `nexAgent` : observabilité du contexte (étape 0)** :
-   PRD validé le 2026-12-30, mode autonome ; **T01→T07 livrés** (`236b68b`→
-   `0a248ef`, T05 docs/runtime, `695ab83` T06, T07 UI), gates vertes
-   (`custom_packs/tests` 273/273, `spaghui_app/tests` 179/179, `node --check`,
-   `check_install --require-cuda` OK), runtime recopié
-   (`data/custom_nodes/nex/`) — **validation IRL utilisateur en attente** :
-   redémarrer SpaghUI ; vérifier (1) ligne `contexte : X / max (%)` Prompt/Code
-   live + historique, tour Code multi-outils, marqueurs `≈ (estimé)` /
-   `· max par défaut` ; (2) incident IRL §8 : bascule Basalt → Ollama local
-   sans OOM (Basalt libéré avant chargement), bouton Release fiable
-   (annule un tour actif, retry busy, serveur arrêté = `not loaded`), plus de
-   bouton Stop figé (retry polling/arrêt), erreur effacée après release ou
-   changement de provider/modèle.
+1. **Aucun ticket actif** — **PRD-023 `nexAgent` : observabilité du contexte
+   (étape 0, lecture seule) terminé et validé IRL le 2026-12-30** (T01→T07 :
+   `236b68b`→`0a248ef`, T05 docs/runtime, `695ab83` T06 bascule/release,
+   `6baf215` T07 UI robuste, `5163e3b` libellés génériques ; gates
+   `custom_packs/tests` 273/273, `spaghui_app/tests` 179/179, `node --check`,
+   `check_install --require-cuda` OK ; runtime recopié). Retour IRL : bascules
+   Basalt ↔ Ollama ↔ Basalt ↔ Polystrata, reprise de session, stats cohérentes
+   (aussi avec images) ; défauts remontés hors périmètre. **Prochaine étape :
+   cadrer PRD-024 (compaction façon PI) sur feu vert explicite.**
 1. **ETUDE-004 — `nexAgent` : gestion du contexte (fenêtre, troncature,
    mémoire)** : étude **validée le 2026-12-30**
    (`docs/etudes/ETUDE-004-nex-agent-context/`) ; §1–§5 complets (pipeline
@@ -75,8 +71,8 @@
    ajustable) ; **aucune rétro-compatibilité requise** (feuille blanche pour le
    format de session) ; **images hors-vision : placeholder explicite
    `[image — asset <label>]` + avertissement UI** (refus conservé pour les
-   nouvelles pièces jointes). **PRD-023 livré** (validation IRL en attente) ;
-   PRD-024 compaction à cadrer après validation de l'étape 0.
+   nouvelles pièces jointes). **PRD-023 terminé et validé IRL le 2026-12-30** ;
+   PRD-024 compaction à cadrer.
 1. **PRD-022 — `nexAgent` : badge HITL permanent et switch de session** :
    PRD validé le 2026-12-29 (`docs/prds/PRD-022-nex-agent-hitl-badge-switch/`) ;
    T01→T03 livrés en mode autonome (`00b650f`, `65f008e`, + T03 docs/runtime),
@@ -167,7 +163,7 @@
 | PRD-020 | `nexAgent` : auto-scroll intelligent et badge dernier message | terminé (validé IRL 2026-12-29) | `docs/prds/PRD-020-nex-agent-autoscroll/` |
 | PRD-021 | `nexAgent` : segments ordonnés thinking / réponses par étape | terminé (validé IRL 2026-12-29) | `docs/prds/PRD-021-nex-agent-segments/` |
 | PRD-022 | `nexAgent` : badge HITL permanent et switch de session | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-022-nex-agent-hitl-badge-switch/` |
-| PRD-023 | `nexAgent` : observabilité du contexte (étape 0, lecture seule) | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-023-nex-agent-context-observability/` |
+| PRD-023 | `nexAgent` : observabilité du contexte (étape 0, lecture seule) | terminé (validé IRL 2026-12-30) | `docs/prds/PRD-023-nex-agent-context-observability/` |
 
 ## Comment reprendre
 

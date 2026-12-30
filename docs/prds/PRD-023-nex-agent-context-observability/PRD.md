@@ -2,7 +2,7 @@
 
 - Référence : PRD-023
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — implémentation livrée + correctifs IRL T06/T07, validation IRL en attente
+- État : terminé (validé IRL 2026-12-30)
 - Date d'ouverture : 2026-12-30
 - Validé par l'utilisateur le : 2026-12-30
 - Branche : aucune PR — implémentation locale directe sur `main`
@@ -169,15 +169,16 @@ ouvert.
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
-- [ ] Tous les tickets validés (gate au vert, commit référencé).
-- [ ] Critères de réussite observés : un tour multi-appels d'outils enregistre
-      les stats de chaque appel (provider + estimé), la capacité résolue par
-      provider/modèle est visible, le payload envoyé est inchangé, aucun
-      message n'est coupé ni aucune option `num_ctx` ajoutée.
-- [ ] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`, PRD/tickets,
-      README) ; runtime recopié.
-- [ ] Merge vers la branche stable **après accord explicite**.
+- [x] PRD validé par l'utilisateur le 2026-12-30 avant l'exécution des tickets.
+- [x] Tous les tickets validés (T01→T07, gates au vert, commits référencés).
+- [x] Critères de réussite observés en IRL (2026-12-30) : bascules
+      Basalt ↔ Ollama ↔ Basalt ↔ Polystrata sans OOM, reprise de session,
+      cohérence des stats d'utilisation vérifiée aussi avec images ; tours
+      multi-appels, capacité résolue par provider/modèle, payload inchangé
+      (tests), aucun message coupé, `num_ctx` non injecté.
+- [x] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`, PRD/tickets,
+      README) ; runtime recopié (`data/custom_nodes/nex/`).
+- [x] Intégration sur `main` locale (implémentation directe, aucun push/PR).
 
 ## 8. Incident IRL du 2026-12-30 — bascule locale, release et UI bloquée
 
@@ -288,9 +289,10 @@ l'enchaînement T01→T05. **Implémentation livrée le 2026-12-30** (commits
   terminaux/erreurs obsolètes, effacement de l'erreur au changement de
   provider/modèle, arrêt Code robuste (6 tests UI + `node --check`).
 
-**Recette IRL restante (utilisateur)** : redémarrer SpaghUI (runtime recopié),
-vérifier dans Prompt et Code la ligne `contexte : X / max (%)` en live et en
-historique, un tour Code multi-appels d'outils, et le marqueur `max par défaut`
-sur un provider sans capacité (ou `≈ (estimé)` si le provider n'émet pas
-d'usage). Aucune régulation : messages/options inchangés, `num_ctx` non
-injecté.
+**Validation IRL utilisateur (2026-12-30)** : « D'après mes tests tout
+fonctionne ! Passage de Basalt à Ollama à Basalt à Polystrata, reprise de
+session, cohérence des stats d'utilisation (testée aussi avec des images). »
+Les défauts remontés lors des tests sont **hors périmètre** de ce PRD.
+**PRD-023 clos le 2026-12-30.** Aucune régulation : messages/options inchangés,
+`num_ctx` non injecté. Suite : cadrage de PRD-024 (compaction façon PI) sur
+demande.

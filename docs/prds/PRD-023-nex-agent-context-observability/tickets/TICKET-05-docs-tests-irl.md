@@ -77,3 +77,7 @@ régulation.
   vérifier la ligne `contexte : X / Y (%)` (et `≈ … (estimé)` si provider
   muet, `· max par défaut` si repli), vérifier un tour Code multi-outils et
   l'historique après rechargement de session.
+- **Validation IRL utilisateur (2026-12-30)** : bascules Basalt → Ollama →
+  Basalt → Polystrata, reprise de session, cohérence des stats d'utilisation
+  vérifiée aussi avec images — tout fonctionne ; défauts remontés hors
+  périmètre de PRD-023. PRD clos le 2026-12-30.
