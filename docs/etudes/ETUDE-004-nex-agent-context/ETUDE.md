@@ -186,6 +186,93 @@ Tout cela est absent aujourd'hui de `ModelDescriptor`/`CapabilitiesSpec`
 (`providers/config.py` rejette même toute clé inconnue) et de l'UI (seul
 `prompt_tokens` du dernier appel est affiché).
 
+### 2.4 Cas concret — gestion du contexte long dans le harness PI (v1.12.0)
+
+Source : paquet npm installé `@earendil-works/pi-coding-agent` v1.12.0
+(`docs/compaction.md`, `docs/sessions.md`, `docs/how-pi-works.md`,
+`docs/message-types.md`, `docs/settings.md`, `docs/models-configuration.md`,
+`docs/skills.md`, `docs/mcp.md`, `dist/core/compaction/*.js`,
+`dist/core/agent-session.js`, `dist/core/tools/truncate.js`) — lecture seule.
+L'utilisateur le trouve très efficace à l'usage ; le cas sert de référence
+concrète pour les choix à venir.
+
+1. **Modèle de session : arbre + projection, rien n'est supprimé**
+   - Session JSONL en arbre d'entrées (`parentId`) ; la branche active fournit
+     l'historique. La compaction **ajoute une entrée**
+     `CompactionEntry` (`summary`, `firstKeptEntryId`, `tokensBefore`, `usage`,
+     `details {readFiles, modifiedFiles}`) ; les entrées résumées restent dans
+     le fichier (export/historique/coût).
+   - La projection pour le modèle = system + `compactionSummary` + entrées à
+     partir de `firstKeptEntryId` (ou après l'entrée de compaction si
+     retain-none). Compaction répétée : on re-résume depuis la frontière
+     précédente, pas depuis l'entrée de compaction ; `tokensBefore` recalculé
+     sur la projection réelle.
+   - Navigation `/tree` : possible résumé de branche abandonnée
+     (`BranchSummaryEntry`, fichiers suivis cumulativement) injecté dans la
+     nouvelle branche.
+2. **Mesure du contexte : hybride usage provider + estimation locale**
+   - `calculateContextTokens(usage) = usage.totalTokens || input + output + cacheRead + cacheWrite` ;
+     l'usage est stocké sur chaque message assistant (les messages aborted/
+     error/à zéro sont ignorés).
+   - `estimateContextTokens(messages)` = usage de la **dernière réponse
+     assistant** + estimation `chars/4` (`Math.ceil`, volontairement
+     conservatrice) des messages **ajoutés après** (images comptées forfait
+     4 800 chars ≈ 1 200 tokens ; thinking, arguments d'outils, système,
+     résumés comptés).
+   - `estimateProjectedContextTokens(projection, branch)` : si une compaction
+     ou un `context_edit` est survenu après le message d'usage, l'ancrage
+     usage est invalidé et tout est ré-estimé localement.
+   - Affichage : footer = tokens / `contextWindow` en % ; `/session` = fichier,
+     ID, nombre de messages, usage tokens et coût.
+3. **Capacité : déclarée dans le catalogue modèle**
+   - `contextWindow` par modèle de chat dans la config/catalogue (défaut
+     `128000` pour un provider personnalisé, requis dans plusieurs formats),
+     `maxTokens` pour la sortie, overrides `modelOverrides` et
+     `compaction.modelOverrides` par clé exacte `provider/modelId`. Pas de
+     sonde provider générique pour la fenêtre.
+4. **Déclenchement de la compaction**
+   - `contextTokens > contextWindow - reserveTokens` ; défauts :
+     `reserveTokens = 16384`, `keepRecentTokens = 20000`, `enabled = true`
+     (réglables global/projet et par modèle).
+   - Vérifié avant un nouveau prompt, entre deux tours après exécution des
+     outils (`prepareNextTurn`) et en **récupération d'overflow** : erreur de
+     contexte du provider ou `stopReason: "length"` précoce → **une** tentative
+     compaction + retry ; si la compaction échoue/est annulée, pas de retry et
+     les omissions restent.
+   - Manuel : `/compact [instructions]`.
+5. **Mécanique de coupe et résumé**
+   - Points de coupe valides : `user`, `assistant`, `bashExecution`, `custom`,
+     `branchSummary`, `compactionSummary` ; **jamais `toolResult`** (il doit
+     rester avec son appel). Si un même span user dépasse `keepRecentTokens`,
+     coupe dans le span à un message assistant → deux résumés fusionnés
+     (history + turn prefix).
+   - Format structuré : Goal, Constraints & Preferences, Progress (Done / In
+     Progress / Blocked), Key Decisions, Next Steps, Critical Context + listes
+     `<read-files>` / `<modified-files>` cumulées d'une compaction à l'autre.
+   - Sérialisation linéaire `[User]/[Assistant]/[Assistant tool calls]/[Tool result]`
+     pour éviter que le modèle continue la conversation ; **thinking omis** ;
+     résultats d'outils **tronqués à 2 000 chars** dans le texte à résumer ;
+     résumé précédent passé en contexte (itératif) ; requête de résumé avec
+     sortie bornée pour tenir dans la fenêtre et sans écriture de cache ;
+     `usage` du résumé compté dans la session.
+6. **Sorties d'outils bornées à la source**
+   - `read`/`bash` : 2 000 lignes ou 50 Ko (tête pour `read`, queue pour
+     `bash`), retour avec marqueur de troncature + **fichier complet sauvegardé**
+     et chemin fourni ; `grep` : lignes limitées à 500 chars ; MCP : résultats
+     > 20 Ko tronqués au milieu autour d'un marqueur + fichier temporaire;
+     les résultats de scripts `codemode` reçoivent le texte complet et décident
+     quoi en renvoyer.
+7. **Économie de contexte à la construction du prompt**
+   - Skills : nom + description + chemin dans le system prompt ; instructions
+     complètes chargées à la demande (`read` de `SKILL.md`).
+   - `codemode.inlineBudget` : budget estimé (`chars/4`) des déclarations
+     d'outils insérées dans le prompt ; les outils hors budget sont seulement
+     nommés puis résolus via `api()`.
+   - Stabilité du préfixe : nouvelle section MCP appendée comme message plutôt
+     que modification des déclarations d'outils pour préserver le cache de
+     prompt ; cache warming borné (coût évité > 0,05 $) ; écritures de cache
+     désactivées pour les résumés ponctuels.
+
 ## 3. Analyse de faisabilité
 
 ### 3.1 Contraintes
@@ -245,6 +332,42 @@ Tout cela est absent aujourd'hui de `ModelDescriptor`/`CapabilitiesSpec`
 
 Constat : les options ne sont pas exclusives ; **A est le socle de B**, **C**
 peut venir plus tard en option, **D** n'est pas recommandé par défaut.
+Le harness PI (§2.4) valide concrètement une variante de **C** : compaction par
+résumé LLM structuré avec coupe aux frontières de tours, jamais sur un
+`toolResult`, conservation de toutes les entrées brutes, ancrage de la mesure
+sur l'usage provider + estimation `chars/4` du suffixe, et fenêtre déclarée par
+modèle. Il valide aussi la troncature des sorties d'outils à la source avec
+fichier complet sauvegardé.
+
+### 3.4 Enseignements du cas PI pour nexAgent
+
+- **Mesure (étape 0)** : le schéma hybride de PI est directement transposable
+  et répond à la question « renvoyé ou calculé » : l'usage provider sert
+  d'ancrage exact pour le dernier appel, l'estimation locale (`chars/4` +
+  forfait image) couvre le suffixe (outils/messages suivants) et tout le
+  contexte si l'ancrage est invalide (après édition/compaction). Pour nexAgent,
+  un tour d'outils = plusieurs appels : conserver l'usage de chaque appel et
+  l'estimation du payload de chaque appel.
+- **Capacité** : PI ne sonde pas, il déclare `contextWindow` par modèle dans
+  son catalogue (défaut 128k pour custom, overrides par `provider/modelId`).
+  Pour nexAgent : cumuler sonde provider (`/api/show`, `/props`, `/v1/models`)
+  et déclaration configurable, avec `source` et `unknown` explicite.
+- **Rétention** : PI ne perd rien (arbre + entrées brutes, compaction = entrée
+  ajoutée) ; nexAgent perd définitivement les messages évincés par
+  `MAX_MESSAGES=60` → argument pour conserver/archiver plutôt que supprimer.
+- **Compaction** : la compaction PI a des garde-fous précis (points de coupe,
+  paires tool préservées, résumé itératif, format structuré, suivi des
+  fichiers, sortie bornée, overflow retry unique). C'est le modèle de
+  référence si l'option C est retenue, notamment pour le Code où le contexte
+  outils est massif ; coût/latence/provider restent les limites.
+- **Sorties d'outils** : troncature à la source plus stricte et **traçable**
+  chez PI (limites + marqueur + fichier complet) ; nexAgent tronque à 24 k
+  chars dans `registry.execute` sans fichier tampon ni marqueur dédié.
+- **Économie native** : guides/skills à la demande déjà présents chez
+  nexAgent (`read_guide`), déclarations d'outils budgétées et stabilité du
+  préfixe pour le cache sont des pistes complémentaires.
+- **Récupération d'overflow** : compaction + retry après erreur de contexte
+  ou `length` précoce — hors étape 0, à considérer avec le Temps 1/2.
 
 ## 4. Proposition
 
@@ -259,8 +382,10 @@ provider). Les décisions de régulation viendront après ces mesures.
 1. **Capturer par appel** (et non plus seulement le dernier) :
    `provider_prompt_tokens` (champ `usage`/`prompt_eval_count`),
    `estimated_prompt_tokens` (estimation locale du payload envoyé : messages +
-   tools + forfait image), `completion_tokens` ; conserver chaque étape d'un
-   tour puis persister en session et exposer dans `/poll`.
+   tools + forfait image, schéma hybride PI : ancrer sur l'usage provider du
+   dernier appel et estimer `chars/4` pour le reste), `completion_tokens` ;
+   conserver chaque étape d'un tour puis persister en session et exposer dans
+   `/poll`.
 2. **Résoudre la capacité au démarrage du tour** (provider/modèle) :
    `architecture_context` quand sondable (`/api/show` Ollama, `/v1/models`),
    `provider_context` effectif (`num_ctx` Ollama via `parameters`, `n_ctx`/
@@ -337,6 +462,7 @@ sans régulation) est **actée par l'utilisateur le 2026-12-30** ; l'étude rest
 | 0a | Capture par appel | Enregistrer `provider_prompt_tokens` + `estimated_prompt_tokens` pour chaque appel/étape d'un tour (pas seulement le dernier) | non — défaut | — | — |
 | 0b | Capacité | `architecture_context` (si sondable) + `provider_context` effectif + `source` (`probe`/`config`/`unknown`) par provider/modèle | non — défaut | — | — |
 | 0c | Absence d'usage provider | Estimation locale du payload en repli (jamais présentée comme exacte) | non — défaut | — | — |
+| 0c-bis | Schéma de mesure (réf. PI §2.4) | Hybride : ancrage sur `usage` provider + estimation `chars/4` du suffixe/payload ; forfait image ~4 800 chars | non — défaut | — | — |
 | 0d | Affichage étape 0 | Ligne stats lecture seule (« évalué / capacité · estimé »), aucune régulation | non — défaut | — | — |
 | 1 | Périmètre cible (après étape 0) | Temps 1 (A+B) d'abord, Temps 2 (C/E/D) plus tard | Oui (bloquant, après mesures) | — | — |
 | 2 | Fenêtre inconnue | Défaut prudent 8 192 tokens + avertissement | Oui (bloquant, après mesures) | — | — |
@@ -344,7 +470,7 @@ sans régulation) est **actée par l'utilisateur le 2026-12-30** ; l'étude rest
 | 4 | Config fenêtre | Clé `capabilities.context_window` par provider et surcharge par modèle | Non (défaut) | — | — |
 | 5 | Tool events passés | Non réinjectés entre tours (comportement actuel conservé) | Arbitrage | — | — |
 | 6 | Élagage mémoire tour Code | Budget tokens avant chaque appel, paires tool préservées | Non (défaut) | — | — |
-| 7 | Compaction par résumé | Hors v1 ; PRD ultérieur | Oui (si Temps 2) | — | — |
+| 7 | Compaction par résumé | Hors v1 ; PRD ultérieur ; modèle de référence = compaction PI (§2.4 : coupe aux tours, jamais toolResult, résumé structuré + fichiers, entrées brutes conservées) | Oui (si Temps 2) | — | — |
 | 8 | UI (régulation) | Indicateur usage/fenêtre + signal troncature | Non (défaut) | — | — |
 | 9 | Sessions existantes | Chargement inchangé, pas de migration en étape 0/Temps 1 | Non (défaut) | — | — |
 

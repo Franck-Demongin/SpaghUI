@@ -50,7 +50,8 @@
    mémoire)** : étude `brouillon` lancée le 2026-12-30
    (`docs/etudes/ETUDE-004-nex-agent-context/`) ; §1–§4 remplis (pipeline
    actuel, mesures sessions, disponibilité provider par provider §2.3,
-   options A–E) — **étape 0 actée : observabilité lecture seule** (taille
+   cas concret harness PI §2.4, options A–E) — **étape 0 actée : observabilité
+   lecture seule** (taille
    contexte par appel + capacité architecture/provider, sans régulation) ;
    reste à trancher après mesures §5 (périmètre régulation, fenêtre inconnue,
    images historiques).
