@@ -78,3 +78,7 @@ boutons.
 - Livré (Code `code.js`) : `stopTurn` mémorise l'état précédent, exploite la
   réponse, vide `state.turn` en terminal et relance le polling en échec.
 - Tests statiques + `node --check` : `test_nex_agent_ui_robustness.py` (6).
+- Libellés génériques (retour IRL) : tooltip du bouton Release « Unload all
+  local models (servers stay up) » et message de bottombar « Local models
+  unloaded: … · managed models unloaded: … · stopped: … · busy: … » (plus de
+  référence Ollama-specific alors que Basalt/PolyStrata sont aussi concernés).

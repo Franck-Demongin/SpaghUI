@@ -44,7 +44,9 @@ class UiRobustnessTests(unittest.TestCase):
         self.assertIn("els.releaseBtn.disabled = Boolean(state.releasing", source)
         self.assertIn("if (state.turn && !active) state.turn = null;", source)
         self.assertIn("if (active && !state.polling) state.polling = setTimeout(() => pollTurn(state), 120);", source)
-        self.assertIn("setModalStatus(state, `Ollama unloaded:", source)
+        self.assertIn("setModalStatus(state, `Local models unloaded:", source)
+        self.assertNotIn("Ollama unloaded:", source)
+        self.assertNotIn("Unload local Ollama", source)
 
     def test_stale_error_cleared_on_provider_and_model_change(self):
         source = INDEX.read_text(encoding="utf-8")

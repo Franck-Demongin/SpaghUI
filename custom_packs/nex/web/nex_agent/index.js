@@ -1562,7 +1562,7 @@ async function releaseLocal(state) {
     renderMessages(state);
     if (active && !state.polling) state.polling = setTimeout(() => pollTurn(state), 120);
     syncControls(state);
-    setModalStatus(state, `Ollama unloaded: ${unloaded} · managed models unloaded: ${models} · stopped: ${stopped} · busy: ${busy}`);
+    setModalStatus(state, `Local models unloaded: ${unloaded} · managed models unloaded: ${models} · stopped: ${stopped} · busy: ${busy}`);
   } catch (error) {
     setModalStatus(state, error.message || String(error), true);
   } finally {
@@ -1602,7 +1602,7 @@ function createModal(state) {
         <h2>◉ nexAgent</h2>
         <span class="nxa-spacer"></span>
         <button type="button" class="nxa-btn nxa-refresh">Refresh providers</button>
-        <button type="button" class="nxa-btn nxa-release" title="Unload local Ollama and managed server models (server stays up)">Release local models</button>
+        <button type="button" class="nxa-btn nxa-release" title="Unload all local models (servers stay up)">Release local models</button>
         <button type="button" class="nxa-btn nxa-close">Close</button>
       </div>
       <div class="nxa-config">
