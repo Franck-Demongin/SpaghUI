@@ -13,6 +13,10 @@ workflows locally. TensorRT is optional.
 Follow `main` to try the development version. The latest stable release is
 [SpaghUI 0.1.8](https://github.com/orion4d/SpaghUI/releases/tag/0.1.8).
 
+- **[Custom node submissions](#submitting-a-workflow)** can now await queue
+  acceptance and get the job ID. A late queue response preserves edits made
+  after submission. Thanks to [@tritant](https://github.com/tritant) for
+  reporting [#39](https://github.com/orion4d/SpaghUI/issues/39).
 - **[Krea 2 FP8 and FP8 Scaled](#krea-2-fp8-and-fp8-scaled)** checkpoints for
   Turbo and Raw work with the existing KSampler workflow. Thanks to [@tritant](https://github.com/tritant)
   for [#38](https://github.com/orion4d/SpaghUI/pull/38).
@@ -1310,6 +1314,31 @@ Updates remain associated with the owning node after a redraw or tab change,
 and connected fields keep their upstream value. `getEditorState()` reads cached
 input images and package UI metadata without re-running the graph. These
 snapshots are stored under the root `cache/node-editors/` directory.
+
+#### Submitting a workflow
+
+Use `await context.submitWorkflow()` when your extension needs confirmation
+from the queue. The promise resolves with `{ id, state }` as soon as the server
+accepts the job. Execution continues in the background and can still fail.
+The promise rejects if the node is no longer in the active tab, validation
+fails, or the request fails.
+
+```js
+async function start(context) {
+  try {
+    const { id, state } = await context.submitWorkflow();
+    console.log("Job", id, state);
+  } catch (error) {
+    console.error("Could not submit workflow", error.message);
+  }
+}
+```
+
+Existing extensions can keep calling `context.runWorkflow()`. Its synchronous
+boolean only indicates whether the editor attempted to start a run.
+For one-shot commands, SpaghUI applies each field returned in `queuedParams`
+only if its current JSON value still matches the submitted value. For a batch,
+the last update to each unchanged field wins.
 
 #### Reading the workflow and changing node modes
 

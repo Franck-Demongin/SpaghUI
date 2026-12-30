@@ -1,19 +1,46 @@
 "use strict";
 
 async function render(target = null, save = false, output = undefined, batch = {}, live = null) {
-  const unavailable = [...graphNodes(workflow())].find(({ node }) => missingNode(node));
-  if (unavailable) {
-    if (live) throw new Error(unavailable.node.type + ": " + missingMessage);
-    notice(`${unavailable.node.type}: ${missingMessage}`, true);
-    return;
+  const options = { target, save, output, batch, live };
+  if (live) return submitWorkflowRun(options);
+  try {
+    await submitWorkflowRun({ ...options, waitForCompletion: true });
+  } catch (error) {
+    notice(error.message, true);
   }
+}
+
+// Compare against the exact JSON sent to the server. Only parse it for jobs
+// that advance queue controls, and apply the last update per field in a batch.
+function applyQueuedParams(tab, manifest, body, jobs) {
+  const updates = new Map();
+  for (const job of jobs) {
+    for (const [id, changes] of Object.entries(job.queuedParams ?? {})) {
+      updates.set(id, { ...updates.get(id), ...changes });
+    }
+  }
+  if (!updates.size) return;
+  for (const { id, node: sent } of graphNodes(JSON.parse(body).workflow)) {
+    if (!updates.has(id)) continue;
+    const node = manifest.get(id)?.node;
+    if (!node || !tabHasNode(tab, node)) continue;
+    for (const [field, value] of Object.entries(updates.get(id))) {
+      if (JSON.stringify(node.params[field]) === JSON.stringify(sent.params[field])) {
+        node.params[field] = value;
+      }
+    }
+  }
+}
+
+async function submitWorkflowRun({ target = null, save = false, output, batch = {}, live = null,
+  waitForCompletion = false } = {}) {
+  const unavailable = [...graphNodes(workflow())].find(({ node }) => missingNode(node));
+  if (unavailable) throw new Error(`${unavailable.node.type}: ${missingMessage}`);
   const previewNode = target && nodeById(target);
   if (!live && previewNode && nodeDefinition(previewNode).editor === "preview") {
     const tab = activeTab;
-    try {
-      await readCachedPreview(tab, qualifyNode(target), { save, view: !save, port: output });
-      if (!save && tab === activeTab) { redraw(); updateViewer(tab); }
-    } catch (error) { notice(error.message, true); }
+    await readCachedPreview(tab, qualifyNode(target), { save, view: !save, port: output });
+    if (!save && tab === activeTab) { redraw(); updateViewer(tab); }
     return;
   }
   const manifest = new Map([...graphNodes(workflow())].map(item => [item.id, {
@@ -45,45 +72,40 @@ async function render(target = null, save = false, output = undefined, batch = {
   const id = (live ? target : target && qualifyNode(target)) ?? terminals.find(item => item.node.type === "output")?.id ??
     terminals[0]?.id ?? selectedTarget ?? (internal && qualifyNode(internal.id));
   if (!id) {
-    if (live) throw new Error("Connect an output or specify a target node.");
-    notice("Connect an output or select a node to run.", true);
-    return;
+    throw new Error(live ? "Connect an output or specify a target node." : "Connect an output or select a node to run.");
   }
   const template = { tab: activeTab, revision, live, cacheId: activeTab.root.cacheId, state: "starting",
     names: new Map([...manifest].map(([id, item]) => [id, item.definition.name])),
     previewTypes: new Map([...manifest].filter(([, item]) => ["preview", "image-compare", "display"].includes(item.definition.editor))
       .map(([id, item]) => [id, item.node.type])) };
-  try {
-    const response = await request(live ? "/api/mcp/runs" : "/api/runs", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ workflow: workflow(), label: activeTab.label + (live ? " · MCP" : ""), scope, target: id, output,
-        preview: !save, all: target === null && !save, ...batch })
-    });
-    const submitted = await response.json();
-    const jobs = submitted.jobs ?? [submitted];
-    for (const job of jobs) {
-      for (const [nodeId, seed] of Object.entries(job.queuedSeeds ?? {})) template.tab.lastSeeds.set(nodeId, seed);
-      for (const [nodeId, changes] of Object.entries(job.queuedParams ?? {})) {
-        const item = manifest.get(nodeId);
-        if (item && tabHasNode(template.tab, item.node)) Object.assign(item.node.params, changes);
-      }
-    }
-    const watching = jobs.map(job => {
-      const run = { ...template, id: job.id, submitted: performance.now(), batch: jobs.length > 1 };
-      const finished = new Promise((resolve, reject) => queuedJobs.set(run.id, Object.assign(run, { resolve, reject })));
-      return receiveRun(run, finished, manifest, id, save, output);
-    });
-    if (template.tab === activeTab && jobs.some(job =>
-      Object.keys(job.queuedSeeds ?? {}).length || Object.keys(job.queuedParams ?? {}).length)) redraw();
-    notice(jobs.length === 1 ? "Workflow added to the queue." : `${jobs.length} workflows added to the queue.`);
-    pollQueue().catch(error => notice(error.message, true));
-    if (live) {
-      Promise.all(watching).catch(error => notice(error.message, true));
-      return { id: jobs[0].id, state: jobs[0].state ?? "queued" };
-    }
-    await Promise.all(watching);
-  } catch (error) {
-    if (live) throw error;
-    notice(error.message, true);
+  const body = JSON.stringify({ workflow: workflow(), label: activeTab.label + (live ? " · MCP" : ""), scope,
+    target: id, output, preview: !save, all: target === null && !save, ...batch });
+  const response = await request(live ? "/api/mcp/runs" : "/api/runs", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body,
+  });
+  const submitted = await response.json();
+  const jobs = submitted.jobs ?? [submitted];
+  if (!Array.isArray(jobs) || !jobs.length || jobs.some(job => !job?.id)) {
+    throw new Error("The queue did not return a job ID.");
   }
+  for (const job of jobs) {
+    for (const [nodeId, seed] of Object.entries(job.queuedSeeds ?? {})) template.tab.lastSeeds.set(nodeId, seed);
+  }
+  applyQueuedParams(template.tab, manifest, body, jobs);
+  const watching = jobs.map(job => {
+    const run = { ...template, id: job.id, submitted: performance.now(), batch: jobs.length > 1 };
+    const finished = new Promise((resolve, reject) => queuedJobs.set(run.id, Object.assign(run, { resolve, reject })));
+    return receiveRun(run, finished, manifest, id, save, output);
+  });
+  if (template.tab === activeTab && jobs.some(job =>
+    Object.keys(job.queuedSeeds ?? {}).length || Object.keys(job.queuedParams ?? {}).length)) redraw();
+  notice(jobs.length === 1 ? "Workflow added to the queue." : `${jobs.length} workflows added to the queue.`);
+  pollQueue().catch(error => notice(error.message, true));
+  const finished = Promise.all(watching);
+  if (waitForCompletion) {
+    await finished;
+    return;
+  }
+  finished.catch(error => notice(error.message, true));
+  return { id: jobs[0].id, state: jobs[0].state ?? "queued" };
 }

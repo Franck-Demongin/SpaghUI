@@ -234,6 +234,13 @@ function renderNodeWeb(node, def) {
       onDispose: callback => disposers.push(callback),
       isConnected: key => Object.hasOwn(node.inputs, key),
       getEditorState,
+      async submitWorkflow() {
+        if (tab !== activeTab || !tabHasNode(tab, node)) {
+          throw new Error("The node is no longer in the active workflow.");
+        }
+        return submitWorkflowRun();
+      },
+      // Legacy synchronous API reports dispatch only, not queue acceptance.
       runWorkflow: () => {
         if (tab !== activeTab || !tabHasNode(tab, node)) return false;
         render();

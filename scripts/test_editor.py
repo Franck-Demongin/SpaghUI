@@ -627,6 +627,101 @@ def metaprompt(page, root):
     print("MetaPrompt TXT/CSV, seed queue, override, Ollama presets and execution OK")
 
 
+def extension_submission(page):
+    page.wait_for_function("!activeRun && !queuedJobs.size")
+    page.evaluate("""async () => {
+        const input = newNode("source", 0, 0, "input");
+        input.params.asset = "demo";
+        const preview = newNode("output", 480, 0, "preview");
+        preview.inputs.image = {node: "input", port: "out"};
+        showWorkflow({version: 1, nodes: [input, preview]}, "Submission test");
+        const owner = nodeById("input");
+        let api;
+        const previous = nodeWeb.get(owner.type);
+        nodeWeb.set(owner.type, {render: (_, context) => { api = context; }});
+        try {
+            renderNodeWeb(owner, {...nodeDefinition(owner), fields: {command: {default: ""}}});
+        } finally {
+            if (previous) nodeWeb.set(owner.type, previous);
+            else nodeWeb.delete(owner.type);
+        }
+        const original = window.fetch;
+        const requests = [];
+        window.fetch = (url, options) => url !== "/api/runs" ? original(url, options)
+            : new Promise(resolve => requests.push({body: JSON.parse(options.body), reply(data, status = 201) {
+                resolve(new Response(JSON.stringify(data), {status}));
+            }}));
+        async function expectFailure(promise, message) {
+            try {
+                await promise;
+            } catch (error) {
+                if (error.message.includes(message)) return;
+                throw error;
+            }
+            throw Error("Expected submission error: " + message);
+        }
+        try {
+            nodes.push({id: "gone", type: "missing_fixture"});
+            await expectFailure(api.submitWorkflow(), "missing_fixture");
+            nodes.pop();
+            if (requests.length) throw Error("Invalid graph was submitted");
+
+            const refused = api.submitWorkflow();
+            requests.shift().reply({error: "Rejected by test server"}, 400);
+            await expectFailure(refused, "Rejected by test server");
+            if (queuedJobs.size) throw Error("Rejected job was registered");
+            const invalid = api.submitWorkflow();
+            requests.shift().reply({});
+            await expectFailure(invalid, "job ID");
+
+            api.setParam("command", "A");
+            const first = api.submitWorkflow();
+            api.setParam("command", "B");
+            const second = api.submitWorkflow();
+            const [a, b] = requests.splice(0);
+            if (a.body.workflow.nodes[0].params.command !== "A" || b.body.workflow.nodes[0].params.command !== "B")
+                throw Error("Wrong submission snapshot");
+            a.reply({id: "test-a", queuedParams: {input: {command: "", cursor: 1}}});
+            const receipt = await Promise.race([first, new Promise(resolve => setTimeout(resolve, 2000))]);
+            if (receipt?.id !== "test-a" || receipt.state !== "queued" || !queuedJobs.has(receipt.id))
+                throw Error("Expected receipt before job completion");
+            if (api.getParams().command !== "B" || owner.params.cursor !== 1)
+                throw Error("Delayed update should only change fields that were not edited");
+            b.reply({id: "test-b", state: "running", queuedParams: {input: {command: ""}}});
+            if ((await second).state !== "running" || api.getParams().command !== "")
+                throw Error("Unchanged command was not consumed");
+
+            api.setParam("command", {items: ["one"]});
+            const batch = submitWorkflowRun({batch: {count: 2}});
+            owner.params.command.items.push("two");
+            requests.shift().reply({jobs: [2, 3].map(cursor => ({
+                id: "batch-" + cursor, queuedParams: {input: {command: "", cursor}},
+            }))});
+            await batch;
+            if (owner.params.cursor !== 3 || owner.params.command?.items?.length !== 2)
+                throw Error("Batch updates or nested edits were lost");
+
+            if (api.runWorkflow() !== true) throw Error("Legacy dispatch must be synchronous");
+            requests.shift().reply({error: "Legacy rejection"}, 400);
+            const detached = api.submitWorkflow();
+            closeTab(activeTab);
+            requests.shift().reply({id: "detached", queuedParams: {input: {cursor: 0}}});
+            await detached;
+            if (owner.params.cursor !== 3) throw Error("Closed tab was modified");
+            if (api.runWorkflow() !== false) throw Error("Legacy dispatch after close");
+            await expectFailure(api.submitWorkflow(), "active workflow");
+            if (requests.length) throw Error("Closed tab submitted a job");
+        } finally {
+            window.fetch = original;
+            for (const id of ["test-a", "test-b", "batch-2", "batch-3", "detached"]) {
+                queuedJobs.get(id)?.resolve({state: "cancelled"});
+                queuedJobs.delete(id);
+            }
+        }
+    }""")
+    print("Extension submission, HTTP errors, delayed controls and batch updates OK")
+
+
 def mcp(page, server):
     page.click("#mcp-toggle")
     page.check("#mcp-enabled")
@@ -678,6 +773,7 @@ def exercise(server, url):
             mcp(page, server)
             examples(page)
             workflow_round_trip(page)
+            extension_submission(page)
         finally:
             browser.close()
             if errors:
