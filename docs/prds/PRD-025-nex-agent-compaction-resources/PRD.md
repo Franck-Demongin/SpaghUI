@@ -2,7 +2,7 @@
 
 - Référence : PRD-025
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork, suite de PRD-024
-- État : en cours — implémentation livrée + tests IRL automatiques OK, validation utilisateur en attente
+- État : en cours — implémentation révisée livrée + tests IRL automatiques OK, validation utilisateur en attente
 - Date d'ouverture : 2026-12-30
 - Validé par l'utilisateur le : 2026-12-30 (validation initiale ; **révision demandée le
   2026-12-30** : suppression des actions utilisateur épingler/réinjecter)
@@ -145,7 +145,7 @@ casser la logique de compaction ni la fenêtre de contexte.
 | T02 | [Outil `read_resource` piloté par le modèle + injection image vision](tickets/TICKET-02-tool-read-resource.md) | T01 | validé |
 | T03 | [Prompts Prompt/Code, UI sans contrôles utilisateur, tool messages](tickets/TICKET-03-prompts-ui-outil.md) | T02 | validé |
 | T04 | [Lecture texte/CSV/artefacts bornée et sécurisée](tickets/TICKET-04-lecture-textes-artefacts.md) | T01 | validé |
-| T05 | [Docs, tests, runtime et recette IRL modèles adaptés](tickets/TICKET-05-docs-tests-irl.md) | T02, T03, T04 | à faire |
+| T05 | [Docs, tests, runtime et recette IRL modèles adaptés](tickets/TICKET-05-docs-tests-irl.md) | T02, T03, T04 | validé |
 
 ### Vérification finale du PRD
 
@@ -160,5 +160,32 @@ casser la logique de compaction ni la fenêtre de contexte.
 
 PRD validé initialement le 2026-12-30 puis **révisé le 2026-12-30** (suppression
 des actions utilisateur pin/restore au profit du pilotage par le modèle via
-`read_resource`). T01→T04 livrés (T05 en cours : recette IRL à rejouer avec le
-mécanisme révisé).
+`read_resource`). **T01→T05 livrés** (références typées, outil
+`read_resource` Prompt+Code, injection image vision/non-vision, prompts/UI sans
+contrôles utilisateur, docs/runtime). Gates : `custom_packs/tests` 323/323,
+`spaghui_app/tests` 179/179, `node --check` OK,
+`check_install.py --mode cuda --require-cuda` OK.
+
+### Recette IRL automatique révisée (2026-12-30, Basalt local `qwen4-stq4`)
+
+Conditions : serveur `127.0.0.1:8189`, runtime révisé recopié/redémarré,
+settings inchangés. Sessions laissées pour inspection : Prompt image
+`s_f3f15538ee1243b5`, Code fichier `s_cd5ac8dc15e94f6c`.
+
+- **A — Prompt image compactée → le modèle demande `read_resource`** : tour
+  avec image `ref.png` ; compaction manuelle **1890 → 971 tokens (−48,6 %)** ;
+  ressource `asset:<id>` `active=false`, `compacted=true` ; tour suivant :
+  le modèle appelle bien **`read_resource`** (`status=ok`, résultat « attached
+  as a separate user context message ») ; une entrée brute synthétique
+  `Image demandée via read_resource : ref.png (asset …)` avec attachment est
+  créée ; le modèle répond ensuite en décrivant réellement l'image (431 chars,
+  console Basalt décrite) ; 2 appels provider ; ressource repassée `active=true`.
+- **B — Code fichier compacté → `read_resource(file:...)`** : `read_text_file`
+  puis compaction **2457 → 2292 tokens (−6,7 %)** ; tour suivant :
+  `read_resource` (`ok`) sur le fichier référencé et réponse mentionnant le
+  nœud `sandbox_simple_text` ; 1 compaction.
+- **Nettoyage** : `release {all:true}` → basalt/polystrata `unloaded`,
+  `busy_servers: []`.
+
+**Validation finale** : en attente du retour utilisateur (sessions inspectables
+dans l'UI) avant passage à `terminé`.

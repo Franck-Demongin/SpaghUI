@@ -62,16 +62,17 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 ### Added
 
 - **`nexAgent` — récupération des ressources référencées après compaction
-  (PRD-025)** : références typées `asset`/`file`/`tool_output` (+ CSV/texte)
-  dans la session/compaction avec état actif/compacté/épinglé ; routes
-  `session/resources/restore` et `/pin` (audit `resource`, plafonds 8 images /
-  16 refs, blacklist/existence) ; épingles injectées après le résumé (data URI
-  vision sinon placeholder) jamais résumées, comptées dans la fenêtre avec
-  garde-fou anti-boucle si > seuil ; UI Prompt/Code `Réinjecter` / `Épingler`-
-  `Dépingle` et bandeau des épingles ; outil Code `read_resource(ref)` pour
-  fichiers/CSV/artefacts (images en métadonnées/placeholder, pas de multimodal
-  tool en v1). Tests ajoutés (`resource_refs`, `resource_pin`,
-  `tool_read_resource`, `ui_resources`) ; runtime recopié.
+  (PRD-025, pilotée par le modèle)** : références typées
+  `asset`/`file`/`tool_output` (+ CSV/texte) dans la session/compaction avec
+  état actif/compacté ; outil lecture seule `read_resource(ref)` disponible en
+  **Prompt** (seul outil) et en **Code** ; fichiers/CSV/artefacts lus avec
+  blacklist/bornes/troncature + fichier complet ; image asset demandée par le
+  modèle → message de contexte `user` synthétique avec pièce jointe injecté
+  pour l'appel suivant sur modèle vision (anti-doublon si déjà actif),
+  métadonnées seules sur modèle non-vision ; messages `role=tool` masqués dans
+  l'historique Prompt comme Code. Aucun contrôle utilisateur pin/restore.
+  Tests ajoutés (`resource_refs`, `read_resource_runtime`,
+  `tool_read_resource`, `ui_tool_resources`) ; runtime recopié.
 
 - **`nexAgent` — compaction du contexte façon PI (PRD-024)** : session v2
   canonique `entries` (entrées brutes user/assistant/tool + compactions, plus

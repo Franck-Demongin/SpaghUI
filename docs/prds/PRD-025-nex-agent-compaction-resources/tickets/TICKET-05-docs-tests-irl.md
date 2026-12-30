@@ -1,7 +1,7 @@
 # TICKET-05 — Docs, tests, runtime et recette IRL modèles adaptés
 
 - PRD : `PRD-025-nex-agent-compaction-resources`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T02, T03, T04
 - Dernière maj : 2026-12-30
 
@@ -22,9 +22,14 @@ le runtime, passer les gates et rejouer la recette IRL avec modèles adaptés.
 
 ## Critères d'acceptation
 
-- [ ] PRD-025 révisé validé par l'utilisateur (2026-12-30).
-- [ ] Docs/runtime à jour ; gates complètes au vert.
-- [ ] Recette IRL révisée documentée.
-- [ ] Commit atomique `[PRD-025/TICKET-05]`.
+- [x] PRD-025 révisé validé par l'utilisateur (2026-12-30).
+- [x] Docs/runtime à jour ; gates `custom_packs/tests` 323/323,
+      `spaghui_app/tests` 179/179, `node --check`,
+      `check_install --require-cuda` OK.
+- [x] Recette IRL révisée documentée (PRD-025 §7, sessions
+      `s_f3f15538ee1243b5` et `s_cd5ac8dc15e94f6c`) ; validation finale
+      utilisateur en attente.
+- [x] Commit atomique `[PRD-025/TICKET-05]` ; PRD laissé `en cours`
+      (validation utilisateur en attente).
 
 ## Notes / décisions

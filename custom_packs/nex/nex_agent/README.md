@@ -613,35 +613,29 @@ observe l'évolution du contexte par rapport au maximum autorisé.
 ## Ressources référencées après compaction (PRD-025, 2026-12-30)
 
 - **Références typées** : la session expose `resources` dérivées des entrées et
-  des détails de compaction (`asset`, `file`, `tool_output`, `csv`/`text`
-  extensibles) avec `id` stable (`asset:<asset>`, `file:<path>`,
-  `tool_output:<path>`), `label`, `active` / `compacted`, `compaction_ids` et
-  `pinned`. Champ session additif `pinned_resources` (compatible sessions
-  PRD-024).
-- **Routes scopées** : `POST /api/nex_agent/<atelier>/session/resources/restore`
-  (`{session_id, ref_id|resource}`) valide la ressource et renvoie
-  `attachment` (asset/label) ou `suggestion` (chemin) + `vision_required`, sans
-  dupliquer l'asset ; `POST .../session/resources/pin`
-  (`{session_id, ref_id, pinned}`) épingle/dépingle (audit `resource`
-  pin/unpin/restore, refus si tour actif, plafonds 8 images / 16 refs,
-  existence + blacklist vérifiées).
-- **Épingle** : les ressources épinglées sont injectées dans la projection comme
-  bloc de contexte dédié **après le résumé**, jamais résumées (image en data URI
-  si modèle vision, sinon placeholder `[image — asset <label>]` ; fichiers/
-  artefacts par référence/label) ; elles comptent dans le budget contexte. Si
-  les épingles seules atteignent le seuil de compaction, l'auto-compaction est
-  ignorée avec avertissement/audit et la compaction manuelle est refusée
-  proprement (pas de boucle).
-- **UI Prompt/Code** : bandeau « Ressources épinglées (hors compaction) » et
-  actions par ressource dans les marqueurs de compaction — **Réinjecter**
-  (Prompt : réutilise l'asset dans le composer sans re-upload ; fichier/
-  artefact : insère le chemin) et **Épingler / Dépingle**.
-- **Outil Code `read_resource(ref)`** (atelier Code uniquement, lecture seule) :
-  relit un fichier/CSV/texte ou une sortie d'outil sauvegardée référencée dans
-  la session ou le résumé (par id ou label, blacklist/bornes/troncature +
-  fichier complet) ; un asset image renvoie ses métadonnées et renvoie vers
-  l'action UI « Réinjecter »/épingle (pas de résultat d'outil multimodal v1).
-  L'atelier Prompt reste sans outils.
+  des détails de compaction (`asset:<id>`, `file:<path>`, `tool_output:<path>`,
+  `csv`/`text` extensibles) avec `label`, `active`/`compacted` et
+  `compaction_ids`. Aucun état ni contrôle utilisateur (pas de pin/restore UI).
+- **Récupération pilotée par le modèle — outil `read_resource(ref)`** :
+  disponible dans l'atelier **Prompt** (seul outil, lecture seule, sans HITL)
+  et dans l'atelier **Code** (en plus des outils fichiers). Le modèle appelle
+  `read_resource` quand il a besoin de consulter une ressource référencée par
+  le résumé/la session (id exact, label, chemin ou asset).
+  - `file`/`csv`/`text`/`tool_output` : lecture bornée via `FilesystemTools`
+    (blacklist, bornes lignes) + troncature/fichier complet du registre
+    (`data/nex_agent/tool_outputs/`) ; ref inconnue/ambigüe/manquante →
+    erreur d'outil actionnable.
+  - `asset` image, modèle **vision** : le runtime injecte l'image demandée
+    comme message de contexte `user` synthétique (`Image demandée via
+    read_resource : <label> (asset <id>)` + attachment) pour l'appel suivant,
+    persisté dans les entrées brutes (donc référencé par les compactions
+    futures) ; anti-doublon si l'asset est déjà dans la projection active.
+  - `asset` image, modèle **non-vision** : métadonnées/placeholder uniquement,
+    aucune image injectée.
+  - Pas de résultat d'outil multimodal (`role=tool` reste texte).
+- **UI** : aucun bouton utilisateur ; les messages internes `role=tool` sont
+  masqués dans l'historique Prompt comme Code, et la phase outil est indiquée
+  dans la bottom bar ; le marqueur de compaction PRD-024 reste affiché.
 
 ## Ressources locales / VRAM (v0)
 
