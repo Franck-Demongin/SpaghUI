@@ -25,6 +25,7 @@ from .providers import (
 )
 from .providers import resources as provider_resources
 from . import context as context_usage
+from . import context_projection
 from .providers.context_window import build_context_capacity
 from .images import MAX_IMAGES_PER_MESSAGE, normalize_asset, validate_asset_id
 from .sessions import SessionStore, agent_root
@@ -627,28 +628,36 @@ class AgentRuntime:
         )
         registry, filesystem = self._tools_for(atelier_spec)
         schemas = registry.schemas()
-        max_history = 0 if atelier_spec.tool_names else self.store.max_messages
         chat = factory.build_session(
             record["id"], provider=provider_id, model=model_id,
             thinking=chosen_thinking, system_prompt=system_prompt,
-            max_history=max_history, tools=schemas or None,
+            max_history=0, tools=schemas or None,
         )
         try:
             chat.tools = list(schemas)
         except Exception:
             pass
-        for item in record.get("messages", []):
-            if (isinstance(item, dict) and item.get("role") in {"user", "assistant"}
-                    and isinstance(item.get("content"), str)):
+        for item in context_projection.projected_messages(record.get("entries", [])):
+            role = item.get("role")
+            content = str(item.get("content") or "")
+            if role == "user":
                 history_images: list[str] = []
-                if item["role"] == "user" and isinstance(item.get("attachments"), list):
-                    for attachment in item["attachments"]:
+                if item.get("type") != "summary" and isinstance(item.get("attachments"), list):
+                    for attachment in item.get("attachments", []):
                         if isinstance(attachment, dict) and attachment.get("asset"):
                             history_images.append(
                                 normalize_asset(str(attachment["asset"]),
                                                 label=str(attachment.get("label") or "")).data_uri
                             )
-                chat.history.append(ChatMessage(item["role"], item["content"], images=history_images))
+                chat.history.append(ChatMessage("user", content, images=history_images))
+            elif role == "assistant":
+                chat.history.append(ChatMessage(
+                    "assistant", content, tool_calls=item.get("tool_calls") or None
+                ))
+            elif role == "tool":
+                chat.history.append(ChatMessage(
+                    "tool", content, tool_call_id=item.get("tool_call_id") or None
+                ))
         current_images = [item.data_uri for item in normalized_current]
         turn_id = "t_" + uuid.uuid4().hex[:16]
         turn = {
@@ -673,6 +682,7 @@ class AgentRuntime:
             "updated_at": time.time(),
             "stats": None,
             "context": None,
+            "context_entries": [],
             "attachments": _attachment_metadata(normalized_current),
             "images": current_images,
         }
@@ -984,6 +994,38 @@ class AgentRuntime:
                     pass
         return stopped
 
+    @staticmethod
+    def _step_entry(turn: dict[str, Any], *, content: str, reasoning: str,
+                    segments: list[dict[str, Any]], tool_calls: list[dict[str, Any]]) -> dict[str, Any]:
+        entry: dict[str, Any] = {
+            "type": "message",
+            "role": "assistant",
+            "content": content,
+            "prompt_profile": turn.get("prompt_profile", ""),
+        }
+        if reasoning:
+            entry["reasoning"] = reasoning
+        if segments:
+            entry["segments"] = segments
+        if tool_calls:
+            entry["tool_calls"] = tool_calls
+        return entry
+
+    def _record_step(self, turn: dict[str, Any], *, content_before: int,
+                     reasoning_before: int, segment_before: int,
+                     separate: bool, tool_calls: list[dict[str, Any]]) -> None:
+        content = str(turn.get("content") or "")[content_before:]
+        reasoning = str(turn.get("reasoning") or "")[reasoning_before:]
+        if separate and content_before > 0 and content.startswith("\n\n"):
+            content = content[2:]
+        if separate and reasoning_before > 0 and reasoning.startswith("\n\n"):
+            reasoning = reasoning[2:]
+        segments = [dict(item) for item in (turn.get("segments") or [])[segment_before:]]
+        turn.setdefault("context_entries", []).append(self._step_entry(
+            turn, content=content, reasoning=reasoning,
+            segments=segments, tool_calls=tool_calls,
+        ))
+
     def _run_turn(self, turn, factory, provider_id, chat, record, message, cancel,
                   registry: ToolRegistry | None = None, filesystem: Any = None,
                   atelier_spec: Any = None) -> None:
@@ -1021,13 +1063,30 @@ class AgentRuntime:
                     stream = stream_fn(chat, None)
                 else:
                     stream = stream_fn(chat, user_text, images=images) if images else stream_fn(chat, user_text)
-                stopped = self._consume_stream(turn, stream, cancel, separate=step > 0)
+                content_before = len(turn.get("content") or "")
+                reasoning_before = len(turn.get("reasoning") or "")
+                segment_before = len(turn.get("segments") or [])
+                try:
+                    stopped = self._consume_stream(turn, stream, cancel, separate=step > 0)
+                except Exception:
+                    partial_calls = list(getattr(chat, "last_tool_calls", None) or [])
+                    self._record_step(
+                        turn, content_before=content_before, reasoning_before=reasoning_before,
+                        segment_before=segment_before, separate=step > 0,
+                        tool_calls=partial_calls,
+                    )
+                    raise
                 call_record = context_call_record(getattr(chat, "last_stats", None), step=step)
                 if call_record is not None:
                     context_calls.append(call_record)
+                tool_calls = list(getattr(chat, "last_tool_calls", None) or [])
+                self._record_step(
+                    turn, content_before=content_before, reasoning_before=reasoning_before,
+                    segment_before=segment_before, separate=step > 0,
+                    tool_calls=tool_calls,
+                )
                 if stopped:
                     break
-                tool_calls = list(getattr(chat, "last_tool_calls", None) or [])
                 if not tool_calls:
                     break
                 if step >= max_rounds:
@@ -1064,6 +1123,11 @@ class AgentRuntime:
                     }
                     events.append(event)
                     turn.setdefault("session_tools", []).append(event)
+                    turn.setdefault("context_entries", []).append({
+                        "type": "message", "role": "tool", "content": result,
+                        "tool_name": name, "tool_call_id": call_id,
+                        "status": event["status"],
+                    })
                     chat.history.append(ChatMessage("tool", result, tool_call_id=call_id))
                     if call_stopped:
                         stopped = True
@@ -1086,6 +1150,12 @@ class AgentRuntime:
                     base_stats["calls"] = context_calls
                     base_stats["context"] = turn.get("context")
                 turn["stats"] = base_stats
+                for entry in reversed(turn.get("context_entries") or []):
+                    if isinstance(entry, dict) and entry.get("role") == "assistant":
+                        if base_stats is not None:
+                            entry["stats"] = base_stats
+                            entry["context"] = turn.get("context")
+                        break
                 turn["pending_approval"] = None
                 if turn["status"] in {"completed", "stopped"}:
                     self._commit_turn(record, message, turn)
@@ -1099,22 +1169,13 @@ class AgentRuntime:
 
     def _commit_turn(self, record: dict[str, Any], message: str, turn: dict[str, Any]) -> None:
         try:
-            self.store.append_message(
-                record, "user", message, attachments=turn.get("attachments") or None
-            )
-            for tool_event in turn.get("session_tools", []):
-                self.store.append_message(
-                    record, "tool", tool_event.get("result", ""),
-                    tool_name=tool_event.get("name", ""),
-                    tool_call_id=tool_event.get("call_id", ""),
-                    status=tool_event.get("status", ""),
-                )
-            if turn.get("content") or turn.get("status") != "error":
-                self.store.append_message(
-                    record, "assistant", turn["content"], reasoning=turn.get("reasoning", ""),
-                    stats=turn.get("stats"), prompt_profile=turn.get("prompt_profile", ""),
-                    segments=turn.get("segments") or None,
-                )
+            self.store.append_entry(record, {
+                "type": "message", "role": "user", "content": message,
+                "attachments": turn.get("attachments") or [],
+            })
+            for entry in turn.get("context_entries") or []:
+                if isinstance(entry, dict):
+                    self.store.append_entry(record, entry)
             record["provider"] = turn["provider"]
             record["model"] = turn["model"]
             record["thinking"] = turn["thinking"]

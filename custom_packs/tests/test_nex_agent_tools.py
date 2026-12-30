@@ -506,9 +506,9 @@ class ToolLoopTests(unittest.TestCase):
                 self.assertEqual(modes[-1]["mode"], "auto_session" if enabled else "strict")
                 self.assertEqual(rt._turn_records, {})
 
-    def test_session_store_keeps_conversation_when_tools_are_numerous(self):
+    def test_session_store_preserves_all_raw_entries_with_many_tools(self):
         with tempfile.TemporaryDirectory() as folder:
-            store = SessionStore(Path(folder), max_messages=3, max_tool_messages=5)
+            store = SessionStore(Path(folder))
             record = store.new_session(provider="ollama", model="m", atelier="code")
             store.append_message(record, "user", "initial request")
             for index in range(10):
@@ -519,15 +519,16 @@ class ToolLoopTests(unittest.TestCase):
             roles = [m["role"] for m in saved["messages"]]
             self.assertEqual(saved["messages"][0]["content"], "initial request")
             self.assertEqual(saved["messages"][-1]["content"], "final answer")
-            self.assertEqual(roles.count("tool"), 5)
-            self.assertEqual(saved["messages"][1]["content"], "result-5")
-            # Conversation itself stays bounded by max_messages and remains ordered.
+            # PRD-024 T01: no destructive count cap; every raw entry is kept.
+            self.assertEqual(roles.count("tool"), 10)
+            self.assertEqual(saved["messages"][1]["content"], "result-0")
             store.append_message(record, "user", "second request")
             store.append_message(record, "assistant", "second answer")
             saved = store.save(record)
             conversations = [m["content"] for m in saved["messages"] if m["role"] != "tool"]
-            self.assertEqual(len(conversations), 3)
+            self.assertEqual(len(conversations), 4)
             self.assertEqual(conversations[-2:], ["second request", "second answer"])
+            self.assertEqual(len(saved["entries"]), 14)
 
     def test_assistant_content_is_paragraph_separated_across_tool_steps(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -650,10 +651,14 @@ class ToolLoopTests(unittest.TestCase):
                 {"type": "reasoning", "text": "think"},
                 {"type": "content", "text": "final"},
             ])
-            # Legacy sessions without segments remain valid as-is.
+            # Legacy session files (messages only, no entries) are readable as-is.
+            import json
             legacy = store.new_session(provider="ollama", model="m", atelier="prompt")
-            legacy["messages"] = [{"role": "assistant", "content": "old", "reasoning": "old think"}]
-            store.save(legacy)
+            legacy_path = Path(folder) / (legacy["id"] + ".json")
+            legacy_path.write_text(json.dumps({
+                "id": legacy["id"], "atelier": "prompt", "provider": "ollama", "model": "m",
+                "messages": [{"role": "assistant", "content": "old", "reasoning": "old think"}],
+            }), encoding="utf-8")
             loaded = store.require(legacy["id"], "prompt")
             self.assertNotIn("segments", loaded["messages"][0])
             self.assertEqual(loaded["messages"][0]["content"], "old")

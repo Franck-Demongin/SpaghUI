@@ -1,13 +1,14 @@
-"""Bounded JSON session store for nexAgent (data/nex_agent/sessions).
+"""JSON session store for nexAgent (data/nex_agent/sessions), schema v2.
 
 Sessions are isolated per atelier: the historical Prompt sessions live in the
-store root (legacy compatible), other ateliers use a subdirectory named after
-the atelier (for example ``sessions/code/``).
+store root, other ateliers use a subdirectory named after the atelier (for
+example ``sessions/code/``).  Canonical storage is ``entries`` (raw user/
+assistant/tool entries + compaction entries); raw entries are never trimmed by
+count.  The UI-facing ``messages`` and ``compactions`` views are derived.
 """
 from __future__ import annotations
 
 import json
-import os
 import re
 import tempfile
 import threading
@@ -18,11 +19,11 @@ from typing import Any
 
 from app_paths import PROJECT_ROOT
 
+from . import context_projection as projection
+
 SESSION_ID = re.compile(r"[a-zA-Z0-9_-]{1,64}")
 ATELIER_ID = re.compile(r"[a-z][a-z0-9_-]{0,31}")
 MAX_SESSIONS = 50
-MAX_MESSAGES = 60
-MAX_TOOL_MESSAGES = 128
 MAX_AUDIT = 200
 
 
@@ -34,16 +35,31 @@ def default_sessions_dir() -> Path:
     return agent_root() / "sessions"
 
 
-class SessionStore:
-    """Small persistent store: one JSON file per session, bounded size."""
+def entry_id() -> str:
+    return "e_" + uuid.uuid4().hex[:16]
 
-    def __init__(self, root: Path | None = None, *, max_sessions: int = MAX_SESSIONS,
-                 max_messages: int = MAX_MESSAGES,
-                 max_tool_messages: int = MAX_TOOL_MESSAGES) -> None:
+
+def _legacy_entries(messages: Any) -> list[dict[str, Any]]:
+    """Best-effort conversion of pre-v2 messages for read-only compatibility."""
+    if not isinstance(messages, list):
+        return []
+    entries: list[dict[str, Any]] = []
+    for item in messages:
+        if not isinstance(item, dict):
+            continue
+        entry = dict(item)
+        entry.setdefault("id", entry_id())
+        entry.setdefault("type", "message")
+        entries.append(entry)
+    return entries
+
+
+class SessionStore:
+    """Persistent store: one JSON file per session."""
+
+    def __init__(self, root: Path | None = None, *, max_sessions: int = MAX_SESSIONS) -> None:
         self.root = Path(root) if root is not None else default_sessions_dir()
         self.max_sessions = max_sessions
-        self.max_messages = max_messages
-        self.max_tool_messages = max_tool_messages
         self._lock = threading.RLock()
 
     def _validate(self, session_id: str) -> str:
@@ -86,8 +102,18 @@ class SessionStore:
     @staticmethod
     def _decorate(data: dict[str, Any], session_id: str | None = None) -> dict[str, Any]:
         data["atelier"] = str(data.get("atelier") or "prompt")
-        messages = data.get("messages")
-        data["messages"] = messages if isinstance(messages, list) else []
+        entries = data.get("entries")
+        if not isinstance(entries, list):
+            entries = _legacy_entries(data.get("messages"))
+        entries = [dict(item) for item in entries if isinstance(item, dict)]
+        for item in entries:
+            if not item.get("id"):
+                item["id"] = entry_id()
+            if not item.get("type"):
+                item["type"] = "compaction" if item.get("summary") else "message"
+        data["entries"] = entries
+        data["messages"] = projection.derive_display_messages(entries)
+        data["compactions"] = projection.derive_compactions(entries)
         owned = data.get("owned_paths")
         data["owned_paths"] = [str(item) for item in owned] if isinstance(owned, list) else []
         data["auto_approve_owned"] = bool(data.get("auto_approve_owned", False))
@@ -111,13 +137,12 @@ class SessionStore:
             "prompt_profile": str(prompt_profile or "text"),
             "created_at": now,
             "updated_at": now,
-            "messages": [],
+            "entries": [],
             "owned_paths": [],
             "auto_approve_owned": False,
             "audit": [],
         }
-        self.save(record)
-        return record
+        return self.save(record)
 
     def get(self, session_id: str, atelier: str | None = None) -> dict[str, Any] | None:
         with self._lock:
@@ -146,33 +171,20 @@ class SessionStore:
             raise ValueError("Session not found.")
         return record
 
-    def _trim_messages(self, messages: list[Any]) -> list[Any]:
-        """Keep conversation history bounded without letting tool cards evict it."""
-        if not messages:
-            return []
-        if self.max_messages <= 0 and self.max_tool_messages <= 0:
-            return list(messages)
-        conversation = [
-            index for index, item in enumerate(messages)
-            if not (isinstance(item, dict) and item.get("role") == "tool")
-        ]
-        kept_conv = conversation[-(self.max_messages):] if self.max_messages > 0 else conversation
-        cutoff = kept_conv[0] if kept_conv else 0
-        tools = [
-            index for index, item in enumerate(messages)
-            if isinstance(item, dict) and item.get("role") == "tool" and index >= cutoff
-        ]
-        kept_tools = tools[-(self.max_tool_messages):] if self.max_tool_messages > 0 else tools
-        kept = sorted(set(kept_conv) | set(kept_tools))
-        return [messages[index] for index in kept]
-
     def save(self, record: dict[str, Any]) -> dict[str, Any]:
         session_id = self._validate(str(record.get("id", "")))
         atelier = self._validate_atelier(record.get("atelier", "prompt"))
         record["atelier"] = atelier
-        messages = record.get("messages")
-        messages = messages if isinstance(messages, list) else []
-        record["messages"] = self._trim_messages(messages)
+        entries = record.get("entries")
+        if not isinstance(entries, list):
+            entries = _legacy_entries(record.get("messages"))
+        for item in entries:
+            if isinstance(item, dict):
+                if not item.get("id"):
+                    item["id"] = entry_id()
+                if not item.get("type"):
+                    item["type"] = "compaction" if item.get("summary") else "message"
+        record["entries"] = entries
         audit = record.get("audit")
         if not isinstance(audit, list):
             audit = []
@@ -181,11 +193,14 @@ class SessionStore:
         record["owned_paths"] = list(dict.fromkeys(str(item) for item in owned)) if isinstance(owned, list) else []
         record["auto_approve_owned"] = bool(record.get("auto_approve_owned", False))
         record["updated_at"] = time.time()
+        # Canonical persisted payload: entries only (derived views recomputed on load).
+        persisted = {key: value for key, value in record.items()
+                     if key not in {"messages", "compactions"}}
         with self._lock:
             folder = self._dir(atelier)
             folder.mkdir(parents=True, exist_ok=True)
             target = self._path(session_id, atelier)
-            payload = json.dumps(record, ensure_ascii=False, indent=2)
+            payload = json.dumps(persisted, ensure_ascii=False, indent=2)
             with tempfile.NamedTemporaryFile(
                 mode="w", encoding="utf-8", dir=folder,
                 prefix=".session-", suffix=".tmp", delete=False,
@@ -199,6 +214,8 @@ class SessionStore:
                     raise
             temporary.replace(target)
             self._prune(atelier)
+        record["messages"] = projection.derive_display_messages(entries)
+        record["compactions"] = projection.derive_compactions(entries)
         return record
 
     def _prune(self, atelier: str = "prompt") -> None:
@@ -228,12 +245,7 @@ class SessionStore:
                 continue
             data = self._decorate(data, path.stem)
             atelier = data["atelier"] if default_atelier is None else default_atelier
-            messages = data.get("messages") if isinstance(data.get("messages"), list) else []
-            preview = ""
-            for message in reversed(messages):
-                if isinstance(message, dict) and message.get("role") == "assistant" and message.get("content"):
-                    preview = str(message["content"])[:120]
-                    break
+            messages = data.get("messages") or []
             items.append({
                 "id": path.stem,
                 "atelier": atelier,
@@ -242,7 +254,7 @@ class SessionStore:
                 "prompt_profile": str(data.get("prompt_profile", "text")),
                 "updated_at": data.get("updated_at", 0),
                 "message_count": len(messages),
-                "preview": preview,
+                "preview": projection.derive_preview(messages),
             })
         return items
 
@@ -272,8 +284,16 @@ class SessionStore:
 
     def reset(self, session_id: str, atelier: str | None = None) -> dict[str, Any]:
         record = self.require(session_id, atelier)
-        record["messages"] = []
+        record["entries"] = []
         return self.save(record)
+
+    @staticmethod
+    def append_entry(record: dict[str, Any], entry: dict[str, Any]) -> str:
+        item = dict(entry)
+        item.setdefault("id", entry_id())
+        item.setdefault("type", "compaction" if item.get("summary") else "message")
+        record.setdefault("entries", []).append(item)
+        return str(item["id"])
 
     @staticmethod
     def append_message(record: dict[str, Any], role: str, content: str, *,
@@ -282,8 +302,10 @@ class SessionStore:
                        tool_name: str = "", tool_call_id: str = "",
                        arguments: Any = None, status: str = "",
                        prompt_profile: str = "",
-                       segments: list[dict[str, Any]] | None = None) -> None:
-        entry: dict[str, Any] = {"role": role, "content": str(content or "")}
+                       segments: list[dict[str, Any]] | None = None,
+                       tool_calls: list[dict[str, Any]] | None = None,
+                       context: dict[str, Any] | None = None) -> str:
+        entry: dict[str, Any] = {"type": "message", "role": role, "content": str(content or "")}
         if reasoning:
             entry["reasoning"] = str(reasoning)
         if segments:
@@ -296,8 +318,12 @@ class SessionStore:
             ]
             if clean:
                 entry["segments"] = clean
+        if tool_calls:
+            entry["tool_calls"] = tool_calls
         if stats is not None:
             entry["stats"] = stats
+        if context is not None:
+            entry["context"] = context
         if attachments:
             allowed = ("asset", "label", "width", "height", "mime")
             entry["attachments"] = [
@@ -314,7 +340,33 @@ class SessionStore:
             entry["status"] = str(status)
         if prompt_profile:
             entry["prompt_profile"] = str(prompt_profile)
-        record.setdefault("messages", []).append(entry)
+        return SessionStore.append_entry(record, entry)
+
+    @staticmethod
+    def append_compaction(record: dict[str, Any], *, summary: str,
+                          first_kept_entry_id: str, tokens_before: int,
+                          usage: dict[str, Any] | None = None,
+                          details: dict[str, Any] | None = None,
+                          reason: str = "threshold",
+                          instructions: str = "",
+                          tokens_after_est: int | None = None) -> str:
+        entry: dict[str, Any] = {
+            "type": "compaction",
+            "created_at": time.time(),
+            "summary": str(summary or ""),
+            "first_kept_entry_id": str(first_kept_entry_id or ""),
+            "tokens_before": int(tokens_before),
+            "reason": str(reason or "threshold"),
+        }
+        if usage is not None:
+            entry["usage"] = dict(usage)
+        if details is not None:
+            entry["details"] = dict(details)
+        if instructions:
+            entry["instructions"] = str(instructions)
+        if tokens_after_est is not None:
+            entry["tokens_after_est"] = int(tokens_after_est)
+        return SessionStore.append_entry(record, entry)
 
     @staticmethod
     def append_audit(record: dict[str, Any], event: dict[str, Any]) -> None:

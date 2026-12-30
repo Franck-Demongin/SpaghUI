@@ -1,7 +1,7 @@
 # TICKET-01 — Modèle de données session v2 et projection compaction
 
 - PRD : `PRD-024-nex-agent-compaction`
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2026-12-30
 
@@ -52,11 +52,25 @@ Hors périmètre : moteur de résumé/LLM (T02), déclenchement (T03), UI (T06).
 
 ## Critères d'acceptation
 
-- [ ] PRD-024 validé par l'utilisateur (date) avant exécution.
-- [ ] Entrées brutes conservées intégralement ; aucune suppression par count.
-- [ ] Projection correcte avec/sans compaction, répétition, paires tool
+- [x] PRD-024 validé par l'utilisateur le 2026-12-30 avant exécution.
+- [x] Entrées brutes conservées intégralement ; aucune suppression par count (JSON canonique `entries`, vues `messages`/`compactions` dérivées).
+- [x] Projection correcte avec/sans compaction, répétition, paires tool
       préservées, tool calls/résultats conservés rejoués.
-- [ ] Tests ajoutés ; gates `custom_packs/tests`, `spaghui_app/tests`.
-- [ ] Commit atomique `[PRD-024/TICKET-01]`.
+- [x] Tests ajoutés (`test_nex_agent_projection.py`, 7 tests) ; gates
+      `custom_packs/tests` 284/284, `spaghui_app/tests` 179/179.
+- [x] Commit atomique `[PRD-024/TICKET-01]`.
 
 ## Notes / décisions
+
+- Livré : `context_projection.py` (`active_entries`, `projected_messages`,
+  `derive_display_messages`, `derive_compactions`, `latest_compaction`,
+  préfixes de résumé) ; `sessions.py` v2 canonique `entries` (id stable par
+  entrée, `append_entry`/`append_compaction`, `messages`/`compactions` dérivées
+  non persistées, `save` n'élague plus par count, `MAX_SESSIONS`/`MAX_AUDIT`
+  conservés) ; `runtime.py` enregistre les entrées brutes par étape provider
+  (`assistant` avec `tool_calls`/`content`/`reasoning`/`segments`, `tool` avec
+  `tool_call_id`/statut) et reconstruit `chat.history` depuis la projection
+  (`max_history=0`, tool calls/résultats conservés rejoués).
+- Fallback de lecture des anciens fichiers `messages` conservé à la lecture
+  (sans rétro-compat garantie) ; tests T09 mis à jour vers la rétention
+  intégrale.

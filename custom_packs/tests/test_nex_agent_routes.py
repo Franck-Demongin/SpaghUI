@@ -157,13 +157,15 @@ def _call_route(method, path, body=None):
 class SessionStoreTests(unittest.TestCase):
     def test_roundtrip_bounded_and_pruned(self):
         with tempfile.TemporaryDirectory() as folder:
-            store = SessionStore(Path(folder), max_sessions=2, max_messages=3)
+            store = SessionStore(Path(folder), max_sessions=2)
             record = store.new_session(provider="ollama", model="m")
             for i in range(5):
                 store.append_message(record, "user" if i % 2 == 0 else "assistant", f"msg{i}")
             store.append_message(record, "assistant", "with stats", stats={"duration_s": 1.5})
             saved = store.save(record)
-            self.assertEqual([m["content"] for m in saved["messages"]], ["msg3", "msg4", "with stats"])
+            # v2: raw entries are never trimmed by count.
+            self.assertEqual([m["content"] for m in saved["messages"]],
+                             ["msg0", "msg1", "msg2", "msg3", "msg4", "with stats"])
             self.assertEqual(saved["messages"][-1]["stats"], {"duration_s": 1.5})
             loaded = store.require(record["id"])
             self.assertEqual(loaded["provider"], "ollama")
