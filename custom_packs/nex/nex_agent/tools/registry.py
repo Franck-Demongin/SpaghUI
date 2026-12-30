@@ -2,7 +2,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Callable
+
+from .truncation import truncate_tool_result
 
 
 class ToolError(Exception):
@@ -21,8 +24,10 @@ class ToolSpec:
 class ToolRegistry:
     """Per-atelier allowlist of executable tools."""
 
-    def __init__(self, tools: tuple[ToolSpec, ...] | list[ToolSpec] = ()) -> None:
+    def __init__(self, tools: tuple[ToolSpec, ...] | list[ToolSpec] = (),
+                 *, project_root: Path | None = None) -> None:
         self._tools: dict[str, ToolSpec] = {}
+        self.project_root = Path(project_root) if project_root is not None else None
         for tool in tools:
             self.register(tool)
 
@@ -54,10 +59,16 @@ class ToolRegistry:
         tool = self._tools.get(name)
         return bool(tool and tool.mutating)
 
-    def execute(self, name: str, arguments: dict[str, Any]) -> str:
+    def execute(self, name: str, arguments: dict[str, Any], *,
+                window: int | None = None,
+                project_root: Path | None = None) -> str:
         tool = self._tools.get(name)
         if tool is None:
             raise ToolError(f"Tool not allowed in this atelier: {name}")
         result = tool.handler(arguments)
         text = result if isinstance(result, str) else str(result)
-        return text[:24000]
+        return truncate_tool_result(
+            text, tool_name=name,
+            project_root=project_root or self.project_root,
+            window=window,
+        )

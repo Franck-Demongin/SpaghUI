@@ -1,7 +1,7 @@
 # TICKET-04 — Sorties d’outils tronquées à la source avec fichier complet
 
 - PRD : `PRD-024-nex-agent-compaction`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01
 - Dernière maj : 2026-12-30
 
@@ -46,10 +46,22 @@ Hors périmètre : compaction (T02/T03), images (T05).
 
 ## Critères d'acceptation
 
-- [ ] PRD-024 validé par l'utilisateur (date) avant exécution.
-- [ ] Toute troncature est marquée et un fichier complet est fourni/lisible.
-- [ ] Limite inline liée à la fenêtre et centralisée ; dossier nettoyé borné.
-- [ ] Tests ajoutés ; gates `custom_packs/tests`, `spaghui_app/tests`.
-- [ ] Commit atomique `[PRD-024/TICKET-04]`.
+- [x] PRD-024 validé par l'utilisateur le 2026-12-30 avant exécution.
+- [x] Toute troncature est marquée et un fichier complet est fourni/lisible.
+- [x] Limite inline liée à la fenêtre et centralisée ; dossier nettoyé borné.
+- [x] Tests ajoutés (`test_nex_agent_tool_truncation.py`, 5 tests) ; gates
+      `custom_packs/tests` 307/307, `spaghui_app/tests` 179/179.
+- [x] Commit atomique `[PRD-024/TICKET-04]`.
 
 ## Notes / décisions
+
+- Livré : `tools/truncation.py` (`truncate_tool_result`, `save_full_output`,
+  `cleanup_tool_outputs`) ; limite inline = `context.tool_inline_max_chars`
+  (ratio 10 % fenêtre en tokens, plancher 2 000 chars, ≈ 13 104 chars sur 32k) ;
+  fichiers complets sous `data/nex_agent/tool_outputs/tool_*.txt` (hors
+  blacklist, purge âge 7 j / 200 fichiers) ; marqueur
+  `[... N chars omitted — full output saved to <rel> ...]` (ou « could not be
+  saved » si échec) ; `ToolRegistry.execute(..., window=, project_root=)` ne
+  tronque plus silencieusement à 24 000 chars, `runtime` transmet fenêtre et
+  racine ; sorties d'outils plus petites inchangées ; les bornes propres des
+  outils fichiers existants restent en place.

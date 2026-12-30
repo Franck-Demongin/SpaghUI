@@ -441,7 +441,7 @@ class AgentRuntime:
             base_registry.register(build_validation_tool(self.project_root, self.sandbox_root()))
         allowed = [base_registry.get(name) for name in atelier_spec.tool_names]
         tools = [tool for tool in allowed if tool is not None]
-        return ToolRegistry(tools), filesystem
+        return ToolRegistry(tools, project_root=self.project_root), filesystem
 
     def sandbox_listing(self, limit: int = 500) -> list[dict[str, Any]]:
         root = self.sandbox_root()
@@ -918,7 +918,13 @@ class AgentRuntime:
             turn["current_tool"] = name
             turn["updated_at"] = time.time()
         try:
-            result = registry.execute(name, args)
+            window = None
+            context_info = turn.get("context")
+            if isinstance(context_info, dict) and isinstance(context_info.get("window"), int):
+                window = context_info["window"]
+            result = registry.execute(
+                name, args, window=window, project_root=self.project_root
+            )
             status = "error" if isinstance(result, str) and (
                 result.startswith("Tool error:") or result.startswith("FAILED:")
             ) else "ok"

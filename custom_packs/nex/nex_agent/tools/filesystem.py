@@ -387,4 +387,4 @@ def build_filesystem_registry(project_root: Path, *,
             mutating=True,
         ),
     ]
-    return ToolRegistry(specs), fs
+    return ToolRegistry(specs, project_root=project_root), fs
