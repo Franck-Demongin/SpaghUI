@@ -46,11 +46,16 @@
 
 ## Prochaine action
 
-1. **Recette IRL à dérouler — contexte avec les outils de l'atelier Code** :
-   protocole `docs/prds/PRD-023-nex-agent-context-observability/RECETTE-contexte-code.md`
-   (S1→S7) préparé le 2026-12-30 + tests `test_nex_agent_code_context.py` ;
-   aucune régulation encore (observer `stats.calls`, `stats.context`, croissance
-   du contexte, HITL/écritures, reprise, bascule provider) pour calibrer PRD-024.
+1. **Recette IRL contexte avec les outils de l'atelier Code — exécutée
+   automatiquement le 2026-12-30** (`ollama/gemma4:e4b`, session
+   `s_cf048b3a671242d0`, résultats dans
+   `docs/prds/PRD-023-nex-agent-context-observability/RECETTE-contexte-code.md`) :
+   S1→S5 OK (stats par appel, croissance estimé 1617→4312, capacité 131072
+   architecture puis 65536 `provider_context` chargé, création+validation
+   sandbox, reprise multi-tours, persistance) ; S4b refus HITL = modèle qui
+   réessaie en boucle (28 rejets, stoppé proprement, fichier inchangé) ;
+   `release {all:true}` OK sans `busy`. **Prochaine étape : cadrer PRD-024
+   (compaction façon PI) sur feu vert explicite.**
 1. **Backlog (correctifs directs) — les deux entrées livrées le 2026-12-30** :
    (1) rendu JSON seulement pour une vraie réponse JSON (`markdown.js` +
    tests Node) ; (2) JSON structuré invalide/vide bloquant à la validation

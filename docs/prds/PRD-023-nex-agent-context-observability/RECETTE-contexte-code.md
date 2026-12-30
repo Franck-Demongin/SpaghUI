@@ -148,3 +148,46 @@ de session et bascule provider.
   `keepRecentTokens` 20 %.
 - Bascules provider/modèle fiables, pas de bouton Stop figé ni d'erreur
   obsolète.
+
+## Résultats du run automatique — 2026-12-30 (API HTTP locale)
+
+Conditions : serveur `127.0.0.1:8189` (runtime à jour), provider `ollama`,
+modèle `gemma4:e4b`, session Code `s_cf048b3a671242d0`, auto-session HITL
+activée pour S1→S4 puis repassée en strict pour S4b. Script borné
+(`tmp/recette_code_context.py`, 240 s max/tour, `gemma4:e4b` local).
+
+| Scénario | Appels | Outils (statut, chars résultat) | Provider prompt (1er→dernier) | Estimé (1er→dernier) | Fenêtre (`source`) |
+|---|---|---|---|---|---|
+| S1 simple | 1 | — | 1516 | 1617 | 131072 (`probe`, architecture) |
+| S2 multi-outils lecture | 3 | read_guide ok 5804 ; list_directory ok 632 | 1669 → 3399 | 1751 → 3387 | 131072 (`probe`, cache) |
+| S3 outils volumineux | 5 | read_guide ok 2737 ; list_directory ok 632 ; read_text_file ok 2160 ; read_text_file ok 3780 | 1861 → 5075 | 1914 → 4312 | 131072 (`probe`, cache) |
+| S4 création + validation | 5 | write_text_file ok 133 ; validate error 398 ; edit_text_file ok 140 ; validate ok 117 | 2069 → 3020 | 2115 → 2881 | 131072 (`probe`, cache) |
+| S4b refus HITL (strict) | 29 (stoppé) | 28 write/edit rejetés (`rejected`) ; modèle réessaie en boucle | — | 2402 → 6526 | 131072 (`probe`) |
+| S5 multi-tours (reprise) | 1 | — | 2441 | 2427 | **65536** (`provider_context=65536`, `architecture=131072`, `probe`) |
+
+Observations :
+- `stats.calls` enregistre bien **un appel par étape** (y compris les relances
+  d'outils) ; `provider_prompt_tokens` et `estimated_prompt_tokens` suivent la
+  croissance du contexte (S3 : ~×2,3 sur l'estimé), l'écart provider/estimé
+  grandissant avec le prompt (template/CoT côté provider).
+- Capacité : avant chargement du modèle, Ollama `/api/ps` vide + pas de
+  `num_ctx` Modelfile → fenêtre = architecture 131072 (`probe`). Une fois
+  `gemma4:e4b` chargé, `/api/ps` expose `context_length: 65536` →
+  `provider_context=65536` l'emporte (S5 ; cache 60 s expliquant la bascule
+  entre tours). Comportement conforme à la priorité provider > architecture.
+- S4 : le modèle a écrit, échoué à la validation, corrigé par `edit_text_file`
+  puis validé `contexte_test` (`OK`).
+- S4b (refus HITL) : le petit modèle réessaie `write_text_file`/`edit_text_file`
+  en boucle malgré le message « Rejected by user » (28 rejets) ; tour stoppé
+  proprement via `/api/nex_agent/code/stop` (`status=stopped`), fichier
+  inchangé. À garder en tête pour PRD-024/PRD-025 : comportement du modèle
+  après refus, budget 64 tours, croissance rapide du contexte.
+- Persistance : session Code relue via `/api/nex_agent/code/session` — chaque
+  message assistant conserve ses propres `stats.calls` et `stats.context`
+  (les anciens gardent 131072, S5 porte 65536) ; `auto_approve_owned` est
+  repassé à `false` par S4b (à réactiver dans l'UI si besoin).
+- Nettoyage : `POST /api/nex_agent/release {all:true}` → `release_ollama:
+  ['ollama:gemma4:e4b']`, `unloaded_servers: ['polystrata','basalt']` (serveurs
+  arrêtés classés `not loaded`, plus de `busy` à tort), `busy_servers: []`,
+  VRAM retombée à ~929 Mio. Session et projet sandbox `contexte_test` laissés
+  pour inspection UI.
