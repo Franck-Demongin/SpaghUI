@@ -50,6 +50,7 @@ Natures : `feat` | `process` | `tech` | `docs`.
 | 2026-12-30 | direct | `nexAgent` Prompt : rendu JSON seulement pour une vraie réponse JSON (profils JSON) | `custom_packs/nex/web/shared/markdown.js` (correctif local + tests Node) |
 | 2026-12-30 | direct | `nexAgent` : JSON structuré invalide/vide bloquant à la validation (profil VGL non strict) | `custom_packs/nex/nex_agent/prompts.py` (correctif local + tests) |
 | 2026-12-30 | PRD-024 | `nexAgent` : compaction du contexte façon PI | `docs/prds/PRD-024-nex-agent-compaction/` (issu ETUDE-004, après PRD-023) |
+| 2026-12-30 | PRD-025 | `nexAgent` : récupération des ressources référencées après compaction | `docs/prds/PRD-025-nex-agent-compaction-resources/` (suite PRD-024) |
 
 ## Entrées
 
@@ -121,28 +122,3 @@ Reproduit IRL le 2026-12-27 (onglet `nexAgent-Tests` : deux `secret_bus_set`
 « message » copiés, champs liés `source_prompt`/`instructions` non résolus).
 Suite suggérée : PR local court (ou PR amont si le comportement appartient au
 cœur).
-
-### `nexAgent` — récupération des ressources référencées après compaction (images, fichiers, artefacts) — feat — 2026-12-30
-
-Les images sorties du contexte par la compaction restent dans `data/assets`,
-visibles dans l'historique et référencées dans le résumé (`<image-assets>`
-asset/label), mais l'agent ne peut plus les exploiter (pas de réinjection dans
-la projection). Idée : mécanisme de récupération des ressources référencées,
-générique et extensible (images, CSV/texte, sorties d'outils sauvegardées,
-autres sources) :
-- références typées stables dans `details`/résumé (`asset`, `file`,
-  `tool_output`, …) avec label/étape ;
-- réinjection à la demande côté UI (action « réinjecter » sur une référence /
-  une image compactée, ou épingle/lock d'une ressource conservée par la
-  compaction) — adapté à l'atelier Prompt qui n'a pas d'outils, indépendant du
-  provider ;
-- option outil `read_resource(ref)` pour l'atelier Code (texte/CSV/fichiers/
-  artefacts déjà lisibles par chemin ; images = résultat d'outil multimodal à
-  supporter côté transports/provider selon capacité vision, sinon
-  métadonnées/placeholder) ;
-- à étudier avant implémentation : support multimodal des messages `tool`
-  (OpenAI-compat vs Ollama native), limites/taille, sécurité/blacklist,
-  interaction avec les compactions répétées (ne pas re-compacter une ressource
-  épinglée sans avertir).
-Repéré le 2026-12-30 après recette PRD-024. Suite suggérée : **étude courte**
-(options UI vs outil, multimodal provider) puis PRD local.

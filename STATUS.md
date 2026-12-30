@@ -46,6 +46,14 @@
 
 ## Prochaine action
 
+1. **PRD-025 — `nexAgent` : récupération des ressources référencées après
+   compaction** : PRD créé le 2026-12-30
+   (`docs/prds/PRD-025-nex-agent-compaction-resources/`, suite de PRD-024) à
+   l'état `brouillon` avec 5 tickets `à faire` (T01 références typées actif/
+   compacté, T02 réinjection ponctuelle + épingle backend/projection, T03 UI
+   réinjecter/épingler, T04 outil Code `read_resource(ref)`, T05 docs/tests/
+   IRL) — **attend la validation explicite de l'utilisateur** avant toute
+   implémentation.
 1. **PRD-024 — `nexAgent` : compaction du contexte façon PI** : PRD validé le
    2026-12-30, mode autonome ; **T01→T07 livrés** (session v2 + projection,
    moteur de compaction, runtime auto 90 %/manuel/overflow, sorties d'outils +
@@ -196,6 +204,7 @@
 | PRD-022 | `nexAgent` : badge HITL permanent et switch de session | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-022-nex-agent-hitl-badge-switch/` |
 | PRD-023 | `nexAgent` : observabilité du contexte (étape 0, lecture seule) | terminé (validé IRL 2026-12-30) | `docs/prds/PRD-023-nex-agent-context-observability/` |
 | PRD-024 | `nexAgent` : compaction du contexte façon PI | en cours — implémentation livrée + tests IRL auto OK, validation utilisateur en attente | `docs/prds/PRD-024-nex-agent-compaction/` |
+| PRD-025 | `nexAgent` : récupération des ressources référencées après compaction | brouillon — attend validation | `docs/prds/PRD-025-nex-agent-compaction-resources/` |
 
 ## Comment reprendre
 

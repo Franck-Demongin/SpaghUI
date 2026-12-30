@@ -288,3 +288,8 @@ après tests ; modèles libérés). Sessions laissées pour inspection : Code
 
 **Validation finale** : en attente du retour utilisateur (rapport ci-dessus et
 sessions inspectables dans l'UI) avant passage à `terminé`.
+
+**Suite liée** : la récupération des ressources référencées après compaction
+(images compactées, fichiers, artefacts, extension CSV/texte) est cadrée dans
+**PRD-025** (`docs/prds/PRD-025-nex-agent-compaction-resources/`, brouillon à
+valider).
