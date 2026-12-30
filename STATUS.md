@@ -51,11 +51,12 @@
    (`docs/etudes/ETUDE-004-nex-agent-context/`) ; §1–§4 remplis (pipeline
    actuel, mesures sessions, disponibilité provider par provider §2.3,
    cas concret harness PI §2.4, options A–E) — **étape 0 actée : observabilité
-   lecture seule** (taille contexte par appel + capacité architecture/provider,
-   sans régulation) ; **cible retenue = compaction façon PI** (entrées brutes
-   conservées, résumé structuré + références fichiers/images, manuel
-   `/compact` + auto ~90 %, réduction 70–80 % observée) ; restent à trancher
-   fenêtre inconnue, images historiques, seuil ratio vs fixe.
+   lecture seule** (estimation à posteriori via retours provider, CoT et outils
+   inclus, collectée à chaque fois que possible ; évolution contexte / max
+   autorisé, aucune décision) ; **fenêtre inconnue = 32 768** (défaut unique) ;
+   **cible retenue = compaction façon PI** avec **seuil réel 90 %**
+   (`0.9 × fenêtre`, réserve fixe 16 384 écartée) ; restent à trancher images
+   historiques et migration sessions.
 1. **PRD-022 — `nexAgent` : badge HITL permanent et switch de session** :
    PRD validé le 2026-12-29 (`docs/prds/PRD-022-nex-agent-hitl-badge-switch/`) ;
    T01→T03 livrés en mode autonome (`00b650f`, `65f008e`, + T03 docs/runtime),

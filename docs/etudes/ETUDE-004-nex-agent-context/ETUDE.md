@@ -392,21 +392,30 @@ provider). Les décisions de régulation viendront après ces mesures.
 
 **Étape 0 — Observabilité en lecture seule (premier pas acté)**
 1. **Capturer par appel** (et non plus seulement le dernier) :
-   `provider_prompt_tokens` (champ `usage`/`prompt_eval_count`),
-   `estimated_prompt_tokens` (estimation locale du payload envoyé : messages +
-   tools + forfait image, schéma hybride PI : ancrer sur l'usage provider du
-   dernier appel et estimer `chars/4` pour le reste), `completion_tokens` ;
-   conserver chaque étape d'un tour puis persister en session et exposer dans
-   `/poll`.
+   - **estimation à posteriori** ancrée sur les résultats renvoyés par le
+     provider **après la réponse complète** (`usage` / `prompt_eval_count`,
+     prompt + completion, **CoT inclus**) ;
+   - collecter/recalculer **chaque fois que c'est possible** : chaque étape
+     d'un tour, chaque retour d'outil, chaque bloc de CoT, chaque appel
+     provider ;
+   - `estimated_prompt_tokens` en complément/ repli quand le provider ne
+     fournit pas de chiffre (estimation locale `chars/4` + forfait image) ;
+   - conserver chaque étape d'un tour puis persister en session et exposer
+     dans `/poll` (évolution du contexte par rapport au maximum autorisé).
 2. **Résoudre la capacité au démarrage du tour** (provider/modèle) :
    `architecture_context` quand sondable (`/api/show` Ollama, `/v1/models`),
    `provider_context` effectif (`num_ctx` Ollama via `parameters`, `n_ctx`/
    `max_context` Basalt/PolyStrata, `context_length` générique), avec la
-   `source` (`probe`/`config`/`unknown`), cache court et repli explicite
-   `unknown` (pas de faux défaut silencieux).
-3. **Affichage en lecture seule** : ligne stats complétée (ex. « contexte :
-   évalué 8 102 / 32 768 · estimé 8 240 ») et données disponibles dans la
-   session pour analyse ; aucun changement de comportement d'envoi.
+   `source` (`probe`/`config`/`default`) ; **fenêtre inconnue → limite
+   arbitraire fixée à 32 768 tokens** (toujours la même, source `default`,
+   affichée comme telle : utilisateurs SpaghUI = matériel dimensionné pour la
+   génération d'images et compétences informatiques de base ; 32k raisonnable
+   en mémoire et utilisable pour coder même si c'est serré).
+3. **Affichage en lecture seule** : évolution du contexte par rapport au
+   maximum autorisé (ex. « contexte : évalué 8 102 / 32 768 · estimé 8 240 »)
+   et données disponibles dans la session pour analyse ; **on observe
+   seulement, on ne décide de rien** (aucune coupe, aucun `num_ctx` forcé,
+   aucun déclenchement).
 4. **Tests sans GPU** : fixtures provider (usage présent/absent,
    `/api/show`, `/props`, `/v1/models`), multi-appels dans un même tour,
    non-régression sessions existantes.
@@ -427,11 +436,11 @@ cible ; elle peut rester un filet de sécurité résiduel.
 1. **Déclenchement** :
    - **manuel** : commande UI dédiée type `/compact [instructions]` (consigne
      optionnelle pour orienter le résumé) ;
-   - **automatique** : au seuil (~90 % de la fenêtre). PI utilise une réserve
-     fixe (`reserveTokens = 16 384`) ; pour tenir la cible des ~90 % sur
-     toutes les fenêtres, exprimer la réserve en ratio (10 % de la fenêtre)
-     ou en valeur configurable par modèle ; vérifié avant un prompt et entre
-     deux tours après les outils ;
+   - **automatique** : **seuil réel de 90 % de la fenêtre**
+     (`contextTokens > 0.9 × contextWindow`), vérifié avant un prompt et entre
+     deux tours après les outils ; le seuil fixe de PI (`reserveTokens =
+     16 384`) est écarté : il ne fait pas sens dans notre cas (il produit
+     ~49 % sur une fenêtre 32k) ; fenêtre inconnue → base arbitraire 32 768 ;
    - **récupération d'overflow** : erreur de contexte provider ou `length`
      précoce → une tentative compaction + retry (sans retry si la compaction
      échoue/est annulée).
@@ -462,27 +471,28 @@ cible ; elle peut rester un filet de sécurité résiduel.
 6. **Observabilité** : s'appuie sur l'étape 0 (usage + estimation) et ajoute
    `tokensBefore` / `estimateTokensAfter` / réduction (%) pour mesurer l'effet
    des compactions ; fenêtre déclarable ou sondée comme prévu §2.3/2.4.
-7. **Défauts restant à trancher** (§5) : seuil exact (ratio 10 % vs réserve
-   fixe), format/portée des références images, conservation ou non d'un accès
-   « historique complet » dans l'UI, migration des sessions existantes.
+7. **Défauts restant à trancher** (§5) : format/portée des références
+   images, conservation ou non d'un accès « historique complet » dans l'UI,
+   migration des sessions existantes.
 
 ## 5. Décisions
 
 Statut : l'orientation générale du §4 est **actée par l'utilisateur le
-2026-12-30** : étape 0 = observabilité seule d'abord, puis **cible retenue =
-compaction façon PI** (§2.4, option C avec ses garde-fous) ; l'étude reste
-`brouillon` et attend validation §4-§5 avant tout PRD/implémentation.
+2026-12-30** : étape 0 = observabilité seule d'abord (on observe l'évolution du
+contexte par rapport au maximum autorisé, sans rien décider), puis **cible
+retenue = compaction façon PI** (§2.4, option C avec ses garde-fous) ; l'étude
+reste `brouillon` et attend validation §4-§5 avant tout PRD/implémentation.
 
 | # | Sujet | Proposition / défaut | À trancher | Par | Date |
 |---|---|---|---|---|---|
 | 0 | Séquencement | Étape 0 = observabilité lecture seule (taille contexte par appel + capacité) ; régulation ensuite | non — acté | utilisateur | 2026-12-30 |
-| 0a | Capture par appel | Enregistrer `provider_prompt_tokens` + `estimated_prompt_tokens` pour chaque appel/étape d'un tour (pas seulement le dernier) | non — défaut | — | — |
-| 0b | Capacité | `architecture_context` (si sondable) + `provider_context` effectif + `source` (`probe`/`config`/`unknown`) par provider/modèle | non — défaut | — | — |
-| 0c | Absence d'usage provider | Estimation locale du payload en repli (jamais présentée comme exacte) | non — défaut | — | — |
-| 0c-bis | Schéma de mesure (réf. PI §2.4) | Hybride : ancrage sur `usage` provider + estimation `chars/4` du suffixe/payload ; forfait image ~4 800 chars | non — défaut | — | — |
-| 0d | Affichage étape 0 | Ligne stats lecture seule (« évalué / capacité · estimé »), aucune régulation | non — défaut | — | — |
+| 0a | Capture par appel | Enregistrer les tokens provider + estimation pour chaque appel/étape d'un tour (pas seulement le dernier) | non — défaut | — | — |
+| 0b | Capacité | `architecture_context` (si sondable) + `provider_context` effectif + `source` (`probe`/`config`/`default`) par provider/modèle | non — défaut | — | — |
+| 0c | Estimation à posteriori | **Acté** : ancrée sur les résultats renvoyés par le provider après la réponse complète (prompt + completion, CoT inclus), collectée/recalculée à chaque fois que possible (retours d'outils, étapes de CoT) ; estimation locale `chars/4` en repli si absent | non — acté | utilisateur | 2026-12-30 |
+| 0d | Affichage étape 0 | Évolution contexte / max autorisé en lecture seule ; **aucune décision, aucune coupe, aucun déclenchement** | non — acté | utilisateur | 2026-12-30 |
+| 0e | Forfait image (repli local) | ~4 800 chars ≈ 1 200 tokens (réf. PI) | Non (défaut) | — | — |
 | 1 | Périmètre cible (après étape 0) | **Compaction façon PI retenue** (§2.4) : entrées brutes conservées, résumé structuré, coupe aux tours, jamais toolResult | non — acté | utilisateur | 2026-12-30 |
-| 2 | Fenêtre inconnue | Défaut prudent 8 192 tokens + avertissement (ou fenêtre déclarée en config) | Oui (bloquant pour le seuil auto) | — | — |
+| 2 | Fenêtre inconnue | **Acté : 32 768 tokens** (limite arbitraire unique, source `default` affichée) — 8 192 écarté (trop peu ; utilisateurs SpaghUI = matériel et compétences de base, 32k raisonnable en mémoire et exploitable pour coder) | non — acté | utilisateur | 2026-12-30 |
 | 3 | Images historiques | Références images dans le résumé + accès via assets ; rejouer les N dernières ou légender | Oui (bloquant) | — | — |
 | 4 | Config fenêtre | Clé `capabilities.context_window` par provider et surcharge par modèle | Non (défaut) | — | — |
 | 5 | Tool events passés | Non réinjectés entre tours (comportement actuel conservé) | Arbitrage | — | — |
@@ -490,7 +500,7 @@ compaction façon PI** (§2.4, option C avec ses garde-fous) ; l'étude reste
 | 7 | Compaction par résumé | **Retenue comme cible** (n'est plus « hors v1 ») ; référence PI §2.4 | non | utilisateur | 2026-12-30 |
 | 8 | UI (régulation) | Commande manuelle `/compact [instructions]` + indicateur usage/fenêtre + résultat de compaction (tokens avant/après, % gagné) | Non (défaut) | — | — |
 | 9 | Sessions existantes | Chargement inchangé ; migration/compaction des anciennes sessions à décider | Non (défaut) | — | — |
-| 10 | Seuil auto | ~90 % cible : réserve en ratio (10 % de la fenêtre) plutôt que fixe 16 384 de PI ; configurable par modèle | Oui (arbitrage) | — | — |
+| 10 | Seuil auto | **Acté : 90 % réel** (`0.9 × fenêtre`), pas de réserve fixe façon PI (16 384 écarté) ; fenêtre inconnue → base 32 768 | non — acté | utilisateur | 2026-12-30 |
 | 11 | Format du résumé | Format PI (Goal/Constraints/Progress/Key Decisions/Next Steps/Critical Context + read/modified files) + références images/étapes | Non (défaut) | — | — |
 | 12 | Rétention | Toutes les entrées brutes conservées ; compaction = entrée ajoutée + projection (`firstKeptEntryId`) | Non (défaut) | — | — |
 | 13 | Récupération overflow | Une tentative compaction + retry après erreur de contexte ou `length` précoce | Non (défaut) | — | — |
@@ -505,8 +515,8 @@ branche, aucun commit de code.
 
 - **Étape 0 (proposée en premier)** : PRD-023 court ou implémentation directe
   ciblée sur l'observabilité lecture seule (capture par appel, résolution
-  capacité, ligne stats, tests sans GPU) ; les mesures obtenues alimenteront
-  le seuil et les décisions restantes (§5, n° 2–3, 10).
+  capacité, évolution contexte/max, tests sans GPU) ; les mesures obtenues
+  alimenteront les décisions restantes (§5 : images historiques, migration).
 - **Puis PRD-024 — compaction façon PI** (cible retenue) : modèle de données
   (entrées brutes + entrée compaction + projection), déclenchement manuel
   (`/compact [instructions]`) et auto (~90 %, réserve en ratio configurable),
