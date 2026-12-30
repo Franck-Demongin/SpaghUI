@@ -2,18 +2,18 @@
 
 - Référence : PRD-023
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon
+- État : en cours
 - Date d'ouverture : 2026-12-30
-- Validé par l'utilisateur le : — (obligatoire avant tout ticket `en cours`, code/commit)
+- Validé par l'utilisateur le : 2026-12-30
 - Branche : aucune PR — implémentation locale directe sur `main`
 - Point de reprise global : `STATUS.md`
 
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-023/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : ce PRD est une **proposition** (`brouillon`, tickets
-> `à faire`). L'agent s'arrête après rédaction et attend la validation explicite
-> de l'utilisateur avant toute branche, tout code ou tout commit de ticket.
+> **Gate PRD (C-003)** : PRD validé le 2026-12-30 ; exécution en mode autonome
+> autorisée explicitement par l'utilisateur (« Validé, mode autonome
+> enclenché »). Les ticket sont enchaînés dans l'ordre, un commit par ticket.
 
 ## 1. Contexte et objectif
 
@@ -179,5 +179,5 @@ ouvert.
 
 ## 7. Validation et clôture
 
-En attente de validation du PRD par l'utilisateur. Aucun code, aucune branche,
-aucun commit de ticket avant celle-ci.
+PRD validé le 2026-12-30 par l'utilisateur, mode autonome autorisé pour
+l'enchaînement T01→T05. Clôture à renseigner après la recette IRL.

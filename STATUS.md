@@ -48,10 +48,9 @@
 
 1. **PRD-023 — `nexAgent` : observabilité du contexte (étape 0)** : PRD créé
    le 2026-12-30 (`docs/prds/PRD-023-nex-agent-context-observability/`) à l'état
-   `brouillon` avec 5 tickets `à faire` (T01 socle/estimation, T02 capture par
-   appel, T03 capacité provider/modèle, T04 affichage lecture seule, T05
-   docs/tests/IRL) — **attend la validation explicite de l'utilisateur** avant
-   toute implémentation (aucune régulation : observation seule).
+   **validé le 2026-12-30, mode autonome enclenché** — 5 tickets à enchaîner
+   (T01 socle/estimation, T02 capture par appel, T03 capacité provider/modèle,
+   T04 affichage lecture seule, T05 docs/tests/IRL).
 1. **ETUDE-004 — `nexAgent` : gestion du contexte (fenêtre, troncature,
    mémoire)** : étude **validée le 2026-12-30**
    (`docs/etudes/ETUDE-004-nex-agent-context/`) ; §1–§5 complets (pipeline
@@ -160,7 +159,7 @@
 | PRD-020 | `nexAgent` : auto-scroll intelligent et badge dernier message | terminé (validé IRL 2026-12-29) | `docs/prds/PRD-020-nex-agent-autoscroll/` |
 | PRD-021 | `nexAgent` : segments ordonnés thinking / réponses par étape | terminé (validé IRL 2026-12-29) | `docs/prds/PRD-021-nex-agent-segments/` |
 | PRD-022 | `nexAgent` : badge HITL permanent et switch de session | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-022-nex-agent-hitl-badge-switch/` |
-| PRD-023 | `nexAgent` : observabilité du contexte (étape 0, lecture seule) | brouillon — attend validation | `docs/prds/PRD-023-nex-agent-context-observability/` |
+| PRD-023 | `nexAgent` : observabilité du contexte (étape 0, lecture seule) | en cours — mode autonome | `docs/prds/PRD-023-nex-agent-context-observability/` |
 
 ## Comment reprendre
 
