@@ -198,8 +198,8 @@
 | PRD-021 | `nexAgent` : segments ordonnés thinking / réponses par étape | terminé (validé IRL 2026-12-29) | `docs/prds/PRD-021-nex-agent-segments/` |
 | PRD-022 | `nexAgent` : badge HITL permanent et switch de session | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-022-nex-agent-hitl-badge-switch/` |
 | PRD-023 | `nexAgent` : observabilité du contexte (étape 0, lecture seule) | terminé (validé IRL 2026-12-30) | `docs/prds/PRD-023-nex-agent-context-observability/` |
-| PRD-024 | `nexAgent` : compaction du contexte façon PI | en cours — implémentation livrée + tests IRL auto OK, validation utilisateur en attente | `docs/prds/PRD-024-nex-agent-compaction/` |
-| PRD-025 | `nexAgent` : récupération des ressources référencées après compaction | en cours — implémentation révisée livrée + tests IRL auto OK, validation utilisateur en attente | `docs/prds/PRD-025-nex-agent-compaction-resources/` |
+| PRD-024 | `nexAgent` : compaction du contexte façon PI | terminé (validé 2026-12-30) | `docs/prds/PRD-024-nex-agent-compaction/` |
+| PRD-025 | `nexAgent` : récupération des ressources référencées après compaction | terminé (validé 2026-12-30, révision pilotage modèle) | `docs/prds/PRD-025-nex-agent-compaction-resources/` |
 
 ## Comment reprendre
 
