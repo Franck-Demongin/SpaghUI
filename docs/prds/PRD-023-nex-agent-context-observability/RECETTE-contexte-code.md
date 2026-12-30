@@ -191,3 +191,10 @@ Observations :
   arrêtés classés `not loaded`, plus de `busy` à tort), `busy_servers: []`,
   VRAM retombée à ~929 Mio. Session et projet sandbox `contexte_test` laissés
   pour inspection UI.
+
+**Réserve (2026-12-30)** : `gemma4:e4b` n'est pas destiné à ce type de
+ tâches agentielles ; ses échecs (boucle de refus S4b, oublis d'outils) ne
+ doivent pas nécessairement conditionner des modifications des prompts ou du
+ déterministe. Refaire les tests comportementaux avec des modèles adaptés
+ (cloud et local : Basalt, Polystrata, Opencode/cloud) avant d'adapter les
+ gates (prompts d'instructions et déterministes).

@@ -49,6 +49,7 @@ Natures : `feat` | `process` | `tech` | `docs`.
 | 2026-12-30 | PRD-023 | `nexAgent` : observabilité du contexte (étape 0, lecture seule) | `docs/prds/PRD-023-nex-agent-context-observability/` (issu ETUDE-004) |
 | 2026-12-30 | direct | `nexAgent` Prompt : rendu JSON seulement pour une vraie réponse JSON (profils JSON) | `custom_packs/nex/web/shared/markdown.js` (correctif local + tests Node) |
 | 2026-12-30 | direct | `nexAgent` : JSON structuré invalide/vide bloquant à la validation (profil VGL non strict) | `custom_packs/nex/nex_agent/prompts.py` (correctif local + tests) |
+| 2026-12-30 | PRD-024 | `nexAgent` : compaction du contexte façon PI | `docs/prds/PRD-024-nex-agent-compaction/` (issu ETUDE-004, après PRD-023) |
 
 ## Entrées
 

@@ -46,6 +46,13 @@
 
 ## Prochaine action
 
+1. **PRD-024 — `nexAgent` : compaction du contexte façon PI** : PRD créé le
+   2026-12-30 (`docs/prds/PRD-024-nex-agent-compaction/`) à l'état `brouillon`
+   avec 7 tickets `à faire` (T01 session v2/projection, T02 moteur coupe/
+   sérialisation/résumé/garde-fous, T03 runtime auto 90 %/manuel/overflow/
+   audit, T04 sorties d'outils + fichier complet, T05 images/placeholder
+   hors-vision, T06 UI `/compact`, T07 docs/tests/IRL) — **attend la validation
+   explicite de l'utilisateur** avant toute implémentation.
 1. **Recette IRL contexte avec les outils de l'atelier Code — exécutée
    automatiquement le 2026-12-30** (`ollama/gemma4:e4b`, session
    `s_cf048b3a671242d0`, résultats dans
@@ -89,7 +96,7 @@
    format de session) ; **images hors-vision : placeholder explicite
    `[image — asset <label>]` + avertissement UI** (refus conservé pour les
    nouvelles pièces jointes). **PRD-023 terminé et validé IRL le 2026-12-30** ;
-   PRD-024 compaction à cadrer.
+   **PRD-024 compaction cadré (brouillon, attend validation).**
 1. **PRD-022 — `nexAgent` : badge HITL permanent et switch de session** :
    PRD validé le 2026-12-29 (`docs/prds/PRD-022-nex-agent-hitl-badge-switch/`) ;
    T01→T03 livrés en mode autonome (`00b650f`, `65f008e`, + T03 docs/runtime),
@@ -181,6 +188,7 @@
 | PRD-021 | `nexAgent` : segments ordonnés thinking / réponses par étape | terminé (validé IRL 2026-12-29) | `docs/prds/PRD-021-nex-agent-segments/` |
 | PRD-022 | `nexAgent` : badge HITL permanent et switch de session | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-022-nex-agent-hitl-badge-switch/` |
 | PRD-023 | `nexAgent` : observabilité du contexte (étape 0, lecture seule) | terminé (validé IRL 2026-12-30) | `docs/prds/PRD-023-nex-agent-context-observability/` |
+| PRD-024 | `nexAgent` : compaction du contexte façon PI | brouillon — attend validation | `docs/prds/PRD-024-nex-agent-compaction/` |
 
 ## Comment reprendre
 
