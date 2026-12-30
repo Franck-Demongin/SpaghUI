@@ -187,5 +187,39 @@ settings inchangés. Sessions laissées pour inspection : Prompt image
 - **Nettoyage** : `release {all:true}` → basalt/polystrata `unloaded`,
   `busy_servers: []`.
 
+### Recette IRL complémentaire — 2 tests autonomes (2026-12-30, fenêtre test 8192 restaurée)
+
+Contexte : impossibilité actuelle de régler la fenêtre max depuis l'UI ; fenêtre
+de test temporaire `context_window = 8192` dans `data/nex_agent/settings.toml`
+(appliquée aux runs puis **restaurée** octet pour octet, serveur redémarré,
+modèles libérés). Script : `tmp/recette_irl_2tests.py` ; rapport :
+`tmp/recette_irl_2tests_report.json`.
+
+- **Test 1 — Prompt `ollama/gemma4:e4b` (vision), image compactée puis relue** :
+  session `s_55b4dd75f22c49ed`. Image `irl-mangue.png` (texte rouge
+  « MANGUE ROUGE 4721 » + cercle bleu) ; tour 1 décrite correctement
+  (« MANGUE ROUGE 472 », cercle bleu, cadre noir). Long document (27 046 chars)
+  au tour 2 → **compaction auto `threshold` 8614 → 7585 tokens (−11,9 %)** ;
+  l'asset devient `active=false, compacted=true`. Tour 3 : **le modèle appelle
+  `read_resource(asset:…)` (`ok`)** ; le runtime crée l'entrée user synthétique
+  `Image demandée via read_resource : irl-mangue.png (asset …)` avec
+  attachment ; nouvelle compaction auto **7682 → 1054 tokens (−86,3 %)** ;
+  après rappel, l'asset redevient actif et la réponse cite le texte de l'image
+  (`MANGUE ROUGE 472`). 2 appels provider, session `completed` sans erreur.
+  Observation : la fenêtre récente conserve le long message user (20 %), d'où
+  une première compaction partielle puis une seconde plus forte au tour suivant.
+- **Test 2 — Code `basalt/qwen4-stq4`, document compacté puis relu** : session
+  `s_47eadc59e47d4a8d`. Document source `tmp/irl_code_doc.md` avec marqueur
+  `CODE-AUDIT: IRL-QWEN4-9C4E` lu d'abord via `read_text_file` puis 6 guides
+  `read_guide` ; pas de compaction dans le tour 1 (8 appels) ; tour de suite
+  borné → **compaction auto `threshold` 7269 → 3935 tokens (−45,9 %)** ; la réf
+  `file:tmp/irl_code_doc.md` est `active=false, compacted=true` (liée à la
+  compaction). Tour suivant : **`read_resource(file:tmp/irl_code_doc.md)`
+  (`ok`, 3463 chars, sortie complète archivée dans `tool_outputs/`)** renvoie le
+  document ; la réponse cite le marqueur exact `CODE-AUDIT: IRL-QWEN4-9C4E`.
+  Session `completed`, 1 compaction, modèle libéré.
+- **Nettoyage** : settings restaurés (`context_window` absent), releases
+  `busy_servers: []`, `ollama ps` vide, serveur redémarré.
+
 **Validation finale** : en attente du retour utilisateur (sessions inspectables
 dans l'UI) avant passage à `terminé`.

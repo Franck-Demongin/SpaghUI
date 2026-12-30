@@ -56,8 +56,15 @@
    (−48,6 %) puis le modèle appelle `read_resource(asset:…)` → image
    réinjectée et décrite (entrée synthétique persistée, anti-doublon) ; Code
    compaction 2457→2292 puis `read_resource(file:…)` OK ; release `busy: []`.
-   **Validation IRL utilisateur en attente** (PRD-025 §7 ; sessions
-   `s_f3f15538ee1243b5`, `s_cd5ac8dc15e94f6c`).
+   **Recette IRL complémentaire 2026-12-30** (2 tests autonomes, fenêtre test
+   8192 restaurée) : Prompt `ollama/gemma4:e4b` image auto-compactée
+   8614→7585 puis 7682→1054 (−86,3 %) et `read_resource(asset:…)` → image
+   réinjectée/décrite (session `s_55b4dd75f22c49ed`) ; Code
+   `basalt/qwen4-stq4` doc auto-compacté 7269→3935 (−45,9 %) et
+   `read_resource(file:…)` → marqueur `IRL-QWEN4-9C4E` retrouvé (session
+   `s_47eadc59e47d4a8d`). **Validation IRL utilisateur en attente** (PRD-025
+   §7 ; sessions `s_f3f15538ee1243b5`, `s_cd5ac8dc15e94f6c`,
+   `s_55b4dd75f22c49ed`, `s_47eadc59e47d4a8d`).
 1. **PRD-024 — `nexAgent` : compaction du contexte façon PI** : PRD validé le
    2026-12-30, mode autonome ; **T01→T07 livrés** (session v2 + projection,
    moteur de compaction, runtime auto 90 %/manuel/overflow, sorties d'outils +
