@@ -29,7 +29,7 @@ def _record(root: Path):
     (root / ".env").write_text("SECRET=1\n", encoding="utf-8")
     asset = "a" * 64
     return {
-        "id": "s_1", "atelier": "code", "pinned_resources": [],
+        "id": "s_1", "atelier": "code",
         "entries": [
             {"id": "e1", "type": "message", "role": "user", "content": "look",
              "attachments": [{"asset": asset, "label": "photo.png"},
@@ -97,7 +97,7 @@ class ReadResourceToolTests(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(big, encoding="utf-8")
             record = {
-                "id": "s_2", "atelier": "code", "pinned_resources": [],
+                "id": "s_2", "atelier": "code",
                 "entries": [
                     {"id": "e1", "type": "message", "role": "user", "content": "old"},
                     {"id": "e2", "type": "message", "role": "user", "content": "new"},

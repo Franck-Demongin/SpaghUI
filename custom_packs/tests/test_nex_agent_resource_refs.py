@@ -77,7 +77,6 @@ class ResourceDerivationTests(unittest.TestCase):
             old = store.new_session(provider="ollama", model="m")
             old_path = Path(folder) / (old["id"] + ".json")
             raw_old = json.loads(old_path.read_text(encoding="utf-8"))
-            raw_old.pop("pinned_resources", None)
             old_path.write_text(json.dumps(raw_old), encoding="utf-8")
             loaded_old = store.require(old["id"])
             self.assertIn("resources", loaded_old)
