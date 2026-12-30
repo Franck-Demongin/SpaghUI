@@ -179,6 +179,7 @@ de compatibilité n'est conservé.
 | 8 | Contrat API | tranché (cadrage) | Endpoint dédié `session/config` ; `/chat` sans config ; `/session/new` reçoit la config initiale ; suppression des routes legacy non scopées de session/tour. | 2026-12-30 |
 | 9 | Compatibilité | tranché (utilisateur) | Sessions existantes valides ; anciens params de config/session des workflows ignorés sans migration ni code mort. | 2026-12-30 |
 | 10 | Vérification | tranché (cadrage) | Tests backend propriété/config/verrou, tests UI mise à jour immédiate/réouverture/défauts/isolation atelier, recette IRL sur FIBO Turbo `s_735...`, gates complètes. | 2026-12-30 |
+| 11 | Atelier actif | tranché (utilisateur, T05) | L'atelier actif appartient au nœud : champ de workflow `active_atelier` (`prompt|code`), écrit à chaque changement d'onglet via `context.setParams`, restauré à l'ouverture ; aucun stockage localStorage pour cette information. | 2026-12-30 |
 
 Aucun point bloquant ouvert avant exécution.
 
@@ -238,9 +239,10 @@ API config unique, docs/gates/IRL.
   dans le JSON ; fermeture/réouverture → `xhigh` conservé ; onglet Prompt →
   défauts providers (pas de fuite Code), retour Code → config Code conservée.
   Session de test supprimée.
-- **Persistance atelier actif (T05, bug IRL remonté)** : clé
-  `spaghui.nex-agent.atelier.<nodeId>` ; recette navigateur headless Code →
-  Close/Open → onglet et panneau Code actifs ; rechargement de page → Code
-  toujours actif ; clé de test nettoyée.
+- **Persistance atelier actif (T05, bug IRL remonté)** : champ de nœud
+  `active_atelier` (défaut `prompt`) dans le workflow ; aucun localStorage pour
+  l'atelier actif. Recette navigateur headless : changement Code →
+  `params.active_atelier === "code"` ; Close/Open → onglet et panneau Code
+  actifs ; réouverture avec params du nœud restaurés → Code actif.
 - Aucune modification des workflows perso ; modèle non chargé/aucun tour LLM
   lancé pendant la recette.
