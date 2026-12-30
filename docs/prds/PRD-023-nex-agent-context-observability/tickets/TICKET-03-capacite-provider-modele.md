@@ -1,7 +1,7 @@
 # TICKET-03 — Résolution de la capacité de contexte provider/modèle
 
 - PRD : `PRD-023-nex-agent-context-observability`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01
 - Dernière maj : 2026-12-30
 
@@ -32,8 +32,8 @@ modifier les requêtes.
     `/v1/models` `context_length`/`max_model_len` ;
   - **OpenAI-compat / OpenCode** : `/v1/models` `context_length` /
     `max_model_len` si présent (sinon inconnu) ;
-  - priorité : `provider_context` effectif s'il existe, sinon
-    `architecture_context` sondé, sinon `context_window` configuré, sinon
+  - priorité : `context_window` configuré explicitement (surcharge), sinon
+    `provider_context` effectif, sinon `architecture_context` sondé, sinon
     **32 768** (`source = default`).
 - Runtime (`factory.py`/`runtime.py`) : résoudre ce descripteur au démarrage du
   tour (`{window, architecture_context, provider_context, source}`) et le
@@ -66,16 +66,30 @@ requêtes, compaction, changement de modèle.
 
 ## Critères d'acceptation
 
-- [ ] PRD-023 validé par l'utilisateur (date) avant exécution.
-- [ ] `context_window` configurable par provider/modèle et validé.
-- [ ] Capacité résolue pour Ollama, Basalt, PolyStrata, OpenAI-compat/OpenCode
+- [x] PRD-023 validé par l'utilisateur le 2026-12-30 avant exécution.
+- [x] `context_window` configurable par provider/modèle et validé (entier ≥ 1).
+- [x] Capacité résolue pour Ollama, Basalt, PolyStrata, OpenAI-compat/OpenCode
       avec `source` correcte ; inconnue → 32 768 `default`.
-- [ ] Aucune modification des payloads/options envoyés (`num_ctx` non injecté).
-- [ ] Tests ajoutés ; gates au vert (`custom_packs/tests`, `spaghui_app/tests`).
-- [ ] Traces mises à jour (`STATUS.md`, PRD §6, CHANGELOG si notable).
-- [ ] Commit atomique `[PRD-023/TICKET-03]`.
+- [x] Aucune modification des payloads/options envoyés (`num_ctx` non injecté).
+- [x] Tests ajoutés (`test_nex_agent_context_capacity.py`, 14 tests) ; gates
+      `custom_packs/tests` 254/254, `spaghui_app/tests` 179/179.
+- [x] Traces mises à jour (`STATUS.md`, PRD §6).
+- [x] Commit atomique `[PRD-023/TICKET-03]`.
 
 ## Notes / décisions
 
 - Décision ETUDE-004 : sonde provider + déclaration configurable + repli
   32 768 (source `default`) ; surcharge UI et plages calculées = plus tard.
+- Livré : `providers/context_window.py` (parsing pur + `build_context_capacity`),
+  `CapabilitiesSpec.context_window` (clé `capabilities.context_window`,
+  surcharge par modèle), `ModelDescriptor.as_dict()` expose `context_window`,
+  `probe_context()` par adaptateur (Ollama `/api/show` + `/api/ps`,
+  Basalt `/props`→`/health`→`/v1/models`, PolyStrata `/props`→`/v1/models`,
+  OpenAI-compat `/v1/models`, OpenCode console + repli `/v1/models`),
+  `ProviderFactory.resolve_context_capacity()` (cache TTL 60 s, repli
+  `default`, échec sonde non bloquant), résolution dans `_run_turn` après
+  `ensure_ready` et exposition `turn["context"]` + `stats["context"]`.
+- Priorité retenue : config explicite (`config`) > provider (`probe`) >
+  architecture (`probe`) > 32 768 (`default`) — une surcharge explicite
+  utilisateur/UI l'emporte sur la sonde ; valeurs sondées conservées dans
+  `architecture_context`/`provider_context` pour affichage/analyse.

@@ -161,7 +161,7 @@ ouvert.
 |---|---|---|---|
 | T01 | [Socle de valeurs et estimation locale du contexte](tickets/TICKET-01-socle-estimation.md) | — | validé |
 | T02 | [Capture par appel provider et persistance des stats de contexte](tickets/TICKET-02-capture-par-appel.md) | T01 | validé |
-| T03 | [Résolution de la capacité de contexte provider/modèle](tickets/TICKET-03-capacite-provider-modele.md) | T01 | à faire |
+| T03 | [Résolution de la capacité de contexte provider/modèle](tickets/TICKET-03-capacite-provider-modele.md) | T01 | validé |
 | T04 | [Affichage lecture seule de l'évolution du contexte](tickets/TICKET-04-ui-observation.md) | T02, T03 | à faire |
 | T05 | [Docs, tests, runtime et recette IRL](tickets/TICKET-05-docs-tests-irl.md) | T02, T03, T04 | à faire |
 

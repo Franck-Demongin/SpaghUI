@@ -7,6 +7,7 @@ from __future__ import annotations
 import atexit
 import os
 import subprocess
+import time
 import uuid
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
@@ -25,6 +26,7 @@ from .config import (
     resolve_capabilities,
     resolve_local,
 )
+from .context_window import build_context_capacity
 from .contracts import (
     DEFAULT_MAX_HISTORY,
     ChatError,
@@ -193,6 +195,9 @@ def probe_ready(url: str, timeout: float = 0.5) -> bool:
     return probe_ok(url, timeout=timeout)
 
 
+CONTEXT_CAPACITY_TTL_S = 60.0
+
+
 class ProviderFactory:
     """Factory of provider sessions: resolution, capabilities, concurrency."""
 
@@ -233,6 +238,7 @@ class ProviderFactory:
         self._limits: dict[str, int] = {}
         self._tokens: dict[str, str | None] = {}
         self._thinking: dict[tuple[str, str], ThinkingSpec] = {}
+        self._context_capacity: dict[tuple[str, str], tuple[float, dict[str, Any]]] = {}
         self._degradations: dict[tuple[str, str, str], list[str]] = {}
         self._adapter_ctx = AdapterContext(
             token_for=self._token_for,
@@ -306,6 +312,28 @@ class ProviderFactory:
         spec = self.catalog.get(provider_id)
         self._token_for(spec)
         return bool(get_adapter(spec).describe_vision(spec, model_id, self._adapter_ctx))
+
+    def resolve_context_capacity(self, provider_id: str, model_id: str) -> dict[str, Any]:
+        """Resolve the context window capacity for a provider/model (cached)."""
+        spec = self.catalog.get(provider_id)
+        key = (provider_id, model_id)
+        now = time.monotonic()
+        cached = self._context_capacity.get(key)
+        if cached is not None and now - cached[0] < CONTEXT_CAPACITY_TTL_S:
+            return dict(cached[1])
+        caps = resolve_capabilities(spec, model_id)
+        probed: dict[str, Any] = {}
+        try:
+            probed = get_adapter(spec).probe_context(spec, model_id, self._adapter_ctx) or {}
+        except Exception:
+            probed = {}
+        capacity = build_context_capacity(
+            architecture_context=probed.get("architecture_context"),
+            provider_context=probed.get("provider_context"),
+            configured_context=caps.context_window,
+        )
+        self._context_capacity[key] = (now, capacity)
+        return dict(capacity)
 
     def apply_thinking(self, session: Any, provider_id: str, model_id: str, *, thinking: bool | str | None = None) -> str | None:
         decision = self.thinking_decision_for(provider_id, model_id, thinking=thinking)

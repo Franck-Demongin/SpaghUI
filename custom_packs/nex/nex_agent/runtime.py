@@ -25,6 +25,7 @@ from .providers import (
 )
 from .providers import resources as provider_resources
 from . import context as context_usage
+from .providers.context_window import build_context_capacity
 from .images import MAX_IMAGES_PER_MESSAGE, normalize_asset, validate_asset_id
 from .sessions import SessionStore, agent_root
 from .ateliers import get_atelier, list_ateliers_payload, normalize_atelier
@@ -671,6 +672,7 @@ class AgentRuntime:
             "created_at": time.time(),
             "updated_at": time.time(),
             "stats": None,
+            "context": None,
             "attachments": _attachment_metadata(normalized_current),
             "images": current_images,
         }
@@ -989,6 +991,17 @@ class AgentRuntime:
         context_calls: list[dict[str, Any]] = []
         try:
             factory.ensure_ready([provider_id], models_by_provider={provider_id: chat.model})
+            capacity: dict[str, Any] | None = None
+            resolver = getattr(factory, "resolve_context_capacity", None)
+            if callable(resolver):
+                try:
+                    capacity = resolver(provider_id, chat.model)
+                except Exception:
+                    capacity = None
+            if not isinstance(capacity, dict):
+                capacity = build_context_capacity()
+            with self._lock:
+                turn["context"] = capacity
             stream_fn = factory.stream_fn(provider_id)
             user_text: str | None = message
             images = turn.get("images") or []
@@ -1071,6 +1084,7 @@ class AgentRuntime:
                 base_stats = serialize_stats(getattr(chat, "last_stats", None))
                 if base_stats is not None:
                     base_stats["calls"] = context_calls
+                    base_stats["context"] = turn.get("context")
                 turn["stats"] = base_stats
                 turn["pending_approval"] = None
                 if turn["status"] in {"completed", "stopped"}:

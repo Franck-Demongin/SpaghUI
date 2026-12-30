@@ -35,7 +35,8 @@ SURFACE_PROVIDER_KEYS = frozenset({
     "max_concurrent", "parallel", "directory", "config", "command",
 })
 ADVANCED_PROVIDER_KEYS = PROVIDER_KEYS - SURFACE_PROVIDER_KEYS
-CAPABILITY_KEYS = frozenset(ESSENTIAL_CAPABILITIES) | frozenset(OPTIONAL_CAPABILITIES) | frozenset({"thinking"})
+CAPABILITY_KEYS = (frozenset(ESSENTIAL_CAPABILITIES) | frozenset(OPTIONAL_CAPABILITIES)
+                   | frozenset({"thinking", "context_window"}))
 THINKING_KEYS = frozenset({"supported", "values", "default", "request_param", "response_field"})
 MODEL_KEYS = frozenset({"local", "capabilities"})
 VALID_THINKING_PARAMS = ("think", "reasoning_effort", "thinking")
@@ -72,6 +73,7 @@ class CapabilitiesSpec:
     temperature: bool = True
     vision: bool = False
     thinking: ThinkingSpec | None = None
+    context_window: int | None = None
 
 
 @dataclass(frozen=True)
@@ -330,17 +332,21 @@ def _parse_capabilities(table: Any, context: str, *, base: CapabilitiesSpec | No
         "seed": base_spec.seed,
         "temperature": base_spec.temperature,
         "vision": base_spec.vision,
+        "context_window": base_spec.context_window,
     }
     thinking = base_spec.thinking
     for key, raw in table.items():
         if key == "thinking":
             thinking = _parse_thinking(raw, f"{context}.thinking", base=thinking)
             continue
+        if key == "context_window":
+            values[key] = _expect_positive_int(raw, f"{context}.{key}")
+            continue
         values[key] = _expect_bool(raw, f"{context}.{key}")
     spec = CapabilitiesSpec(
         streaming=values["streaming"], tools=values["tools"], usage=values["usage"],
         seed=values["seed"], temperature=values["temperature"], vision=values["vision"],
-        thinking=thinking,
+        thinking=thinking, context_window=values["context_window"],
     )
     missing = [name for name in ESSENTIAL_CAPABILITIES if not getattr(spec, name)]
     if missing:

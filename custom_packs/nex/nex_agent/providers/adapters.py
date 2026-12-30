@@ -24,6 +24,13 @@ from .config import (
     resolve_local,
 )
 from .contracts import ChatSession
+from .context_window import (
+    parse_health_context,
+    parse_models_entry_context,
+    parse_ollama_ps_context,
+    parse_ollama_show_context,
+    parse_props_context,
+)
 from .http import derive_url, request_json
 from .ollama_native import stream_ollama_native
 from .thinking import (
@@ -94,6 +101,7 @@ class ModelDescriptor:
                 "seed": self.capabilities.seed,
                 "temperature": self.capabilities.temperature,
                 "vision": self.capabilities.vision,
+                "context_window": self.capabilities.context_window,
             },
         }
 
@@ -204,6 +212,10 @@ class ProviderAdapter(ABC):
         probed = self.probe_vision(spec, model, ctx)
         return bool(caps.vision or probed) if probed is not None else bool(caps.vision)
 
+    def probe_context(self, spec: ProviderSpec, model: str, ctx: AdapterContext) -> dict[str, Any]:
+        """Optional provider probe for declared context capacities."""
+        return {}
+
     def release_competing_resources(self, spec: ProviderSpec, ctx: AdapterContext) -> None:
         return None
 
@@ -273,6 +285,12 @@ class OpenAIChatAdapter(ProviderAdapter):
 
     def probe_loaded_model(self, spec, token, ctx):
         return ctx.loaded_model_probe(spec.models_url, token)
+
+    def probe_context(self, spec, model, ctx):
+        token = ctx.token_for(spec)
+        payload = ctx.request_json(spec.models_url, token=token, timeout=1.5)
+        value = parse_models_entry_context(payload, model)
+        return {"provider_context": value} if value is not None else {}
 
     def ensure_ready(self, spec, runtime, *, desired_model, allow_model_switch, ctx):
         if runtime.ensured:
@@ -399,6 +417,18 @@ class OllamaNativeAdapter(OpenAIChatAdapter):
             return None
         return None
 
+    def probe_context(self, spec, model, ctx):
+        show_url = derive_url(spec.base_url, "/api/show") or ""
+        show = ctx.request_json(show_url, data={"model": model}, token=None, timeout=1.5)
+        parsed = parse_ollama_show_context(show)
+        ps_url = derive_url(spec.base_url, "/api/ps") or ""
+        ps = ctx.request_json(ps_url, token=None, timeout=1.0)
+        ps_context = parse_ollama_ps_context(ps, model)
+        return {
+            "architecture_context": parsed.get("architecture_context"),
+            "provider_context": ps_context or parsed.get("provider_context"),
+        }
+
     def release_competing_resources(self, spec, ctx):
         ctx.release_local_models(spec)
 
@@ -467,6 +497,23 @@ class BasaltAdapter(OpenAIChatAdapter):
                 raise ProviderUnavailableError(
                     f"Le modèle Basalt n'est pas chargé après {READY_TIMEOUT_S:.0f} s (sonde {health}).")
             time.sleep(POLL_INTERVAL_S)
+
+    def probe_context(self, spec, model, ctx):
+        try:
+            token = ctx.token_for(spec)
+        except Exception:
+            token = None
+        props_url = spec.capacity_url or derive_url(spec.base_url, "/props") or ""
+        props = ctx.request_json(props_url, token=token, timeout=1.0)
+        provider = parse_props_context(props)
+        if provider is None:
+            health_url = spec.probe_url or derive_url(spec.base_url, "/health") or ""
+            health = ctx.request_json(health_url, token=token, timeout=1.0)
+            provider = parse_health_context(health)
+        if provider is None:
+            models = ctx.request_json(spec.models_url, token=token, timeout=1.5)
+            provider = parse_models_entry_context(models, model)
+        return {"provider_context": provider}
 
     def _offline_models(self, spec):
         """Synthetic inventory from config so the selector works while the server is off."""
@@ -555,6 +602,19 @@ class PolystrataAdapter(OpenAIChatAdapter):
 
     def probe_vision(self, spec, model, ctx):
         return self._probe_vision(spec, model, ctx)
+
+    def probe_context(self, spec, model, ctx):
+        try:
+            token = ctx.token_for(spec)
+        except Exception:
+            token = None
+        props_url = spec.capacity_url or derive_url(spec.base_url, "/props") or ""
+        props = ctx.request_json(props_url, token=token, timeout=1.0)
+        provider = parse_props_context(props)
+        if provider is None:
+            models = ctx.request_json(spec.models_url, token=token, timeout=1.5)
+            provider = parse_models_entry_context(models, model)
+        return {"provider_context": provider}
 
     def describe_vision(self, spec, model, ctx):
         probed = self._probe_vision(spec, model, ctx)
@@ -746,6 +806,21 @@ class OpencodeAdapter(OpenAIChatAdapter):
             return None
         raw = caps.get("vision")
         return bool(raw.get("supported") if isinstance(raw, dict) else raw)
+
+    def probe_context(self, spec, model, ctx):
+        token = ctx.token_for(spec)
+        payload = ctx.request_json(OPENCODE_CONSOLE_MODELS_URL, token=token, timeout=1.5)
+        if isinstance(payload, dict):
+            provider = payload.get(_opencode_console_key(spec))
+            models = provider.get("models") if isinstance(provider, dict) else None
+            entry = models.get(model) if isinstance(models, dict) else None
+            if isinstance(entry, dict):
+                value = parse_models_entry_context(
+                    {"data": [dict(entry, id=entry.get("id") or model)]}, model
+                )
+                if value is not None:
+                    return {"provider_context": value}
+        return super().probe_context(spec, model, ctx)
 
     def list_models(self, spec, ctx):
         token = ctx.token_for(spec)
