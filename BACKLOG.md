@@ -51,6 +51,7 @@ Natures : `feat` | `process` | `tech` | `docs`.
 | 2026-12-30 | direct | `nexAgent` : JSON structuré invalide/vide bloquant à la validation (profil VGL non strict) | `custom_packs/nex/nex_agent/prompts.py` (correctif local + tests) |
 | 2026-12-30 | PRD-024 | `nexAgent` : compaction du contexte façon PI | `docs/prds/PRD-024-nex-agent-compaction/` (issu ETUDE-004, après PRD-023) |
 | 2026-12-30 | PRD-025 | `nexAgent` : récupération des ressources référencées après compaction | `docs/prds/PRD-025-nex-agent-compaction-resources/` (suite PRD-024) |
+| 2026-12-30 | PRD-026 | `nexAgent` : propriété des sessions par atelier et configuration unique | `docs/prds/PRD-026-nex-agent-session-ownership/` (correctif de conception, demande directe) |
 
 ## Entrées
 

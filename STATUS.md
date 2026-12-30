@@ -46,6 +46,7 @@
 
 ## Prochaine action
 
+1. **PRD-026 — `nexAgent` : propriété des sessions par atelier et configuration unique** : PRD `brouillon` créé le 2026-12-30 (`docs/prds/PRD-026-nex-agent-session-ownership/`, T01→T04 `à faire`) ; **en attente de validation explicite de l'utilisateur** avant tout code/commit de ticket. Objet : une session appartient à un seul atelier et possède sa config (`provider/model/thinking/prompt_profile`), le nœud ne porte que `source_prompt`/`instructions`/`prompt`, les sélecteurs projettent `state.session` et mettent à jour la session immédiatement.
 1. **Aucun ticket actif — PRD-024 et PRD-025 terminés et validés le
    2026-12-30** (inspection des résultats/sessions par l'utilisateur ;
    ajustements éventuels à traiter selon les vrais runs).
@@ -200,6 +201,7 @@
 | PRD-023 | `nexAgent` : observabilité du contexte (étape 0, lecture seule) | terminé (validé IRL 2026-12-30) | `docs/prds/PRD-023-nex-agent-context-observability/` |
 | PRD-024 | `nexAgent` : compaction du contexte façon PI | terminé (validé 2026-12-30) | `docs/prds/PRD-024-nex-agent-compaction/` |
 | PRD-025 | `nexAgent` : récupération des ressources référencées après compaction | terminé (validé 2026-12-30, révision pilotage modèle) | `docs/prds/PRD-025-nex-agent-compaction-resources/` |
+| PRD-026 | `nexAgent` : propriété des sessions par atelier et configuration unique | brouillon — attente validation | `docs/prds/PRD-026-nex-agent-session-ownership/` |
 
 ## Comment reprendre
 
