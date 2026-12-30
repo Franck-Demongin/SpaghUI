@@ -381,15 +381,31 @@ vision = true
                 "id": "deepseek-test", "name": "DeepSeek Test", "type": "chat",
                 "api": {"chat-completions": {}},
                 "capabilities": {"tools": {"supported": True}, "vision": {"supported": True}},
-            }
+            },
+            "modalities-vision": {
+                "id": "modalities-vision", "name": "Modalities Vision", "type": "chat",
+                "api": {"chat-completions": {}},
+                "capabilities": {"tools": {"supported": True}},
+                "modalities": {"input": ["text", "image/png", "image/jpeg"], "output": ["text"]},
+            },
+            "modalities-text": {
+                "id": "modalities-text", "name": "Modalities Text", "type": "chat",
+                "api": {"chat-completions": {}},
+                "capabilities": {"tools": {"supported": True}},
+                "modalities": {"input": ["text"], "output": ["text"]},
+            },
         }}}
         fetch = mock.Mock(return_value=catalogue)
         factory = P.ProviderFactory(
             catalog, env={"OPENCODE_API_KEY": "k"}, probe_thinking_enabled=False, fetch_json=fetch,
         )
-        models = factory.list_models("opencode-go")
-        self.assertTrue(models[0].capabilities.vision)
+        models = {m.id: m for m in factory.list_models("opencode-go")}
+        self.assertTrue(models["deepseek-test"].capabilities.vision)
+        self.assertTrue(models["modalities-vision"].capabilities.vision)
+        self.assertFalse(models["modalities-text"].capabilities.vision)
         self.assertTrue(factory.vision_capable("opencode-go", "deepseek-test"))
+        self.assertTrue(factory.vision_capable("opencode-go", "modalities-vision"))
+        self.assertFalse(factory.vision_capable("opencode-go", "modalities-text"))
         self.assertTrue(factory.vision_capable("local-openai", "local-model"))
 
 

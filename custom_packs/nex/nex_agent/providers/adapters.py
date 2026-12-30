@@ -776,6 +776,21 @@ def _opencode_console_key(spec: ProviderSpec) -> str:
     return "opencode-go" if "/go/" in (parts.path or "") else "opencode"
 
 
+def _opencode_modalities_vision(entry: dict[str, Any]) -> bool | None:
+    """Read the console ``modalities.input`` image capability when present."""
+    modalities = entry.get("modalities")
+    if not isinstance(modalities, dict):
+        return None
+    inputs = modalities.get("input")
+    if not isinstance(inputs, list):
+        return None
+    return any(
+        isinstance(item, str)
+        and (item.lower() == "image" or item.lower().startswith("image/"))
+        for item in inputs
+    )
+
+
 def _opencode_entry(entry: dict[str, Any]):
     ident = entry.get("id")
     if not isinstance(ident, str) or not ident.strip():
@@ -795,7 +810,10 @@ def _opencode_entry(entry: dict[str, Any]):
     temperature_raw = raw_caps.get("temperature")
     temperature = bool(temperature_raw) if temperature_raw is not None else False
     vision_raw = raw_caps.get("vision")
-    vision = bool(vision_raw.get("supported") if isinstance(vision_raw, dict) else vision_raw)
+    if vision_raw is not None:
+        vision = bool(vision_raw.get("supported") if isinstance(vision_raw, dict) else vision_raw)
+    else:
+        vision = bool(_opencode_modalities_vision(entry))
     caps = CapabilitiesSpec(
         streaming=True, tools=True, usage=True, seed=False,
         temperature=temperature, vision=vision, thinking=thinking_from_opencode_entry(entry),
@@ -836,10 +854,10 @@ class OpencodeAdapter(OpenAIChatAdapter):
         if not isinstance(entry, dict):
             return None
         caps = entry.get("capabilities")
-        if not isinstance(caps, dict) or "vision" not in caps:
-            return None
-        raw = caps.get("vision")
-        return bool(raw.get("supported") if isinstance(raw, dict) else raw)
+        raw = caps.get("vision") if isinstance(caps, dict) else None
+        if raw is not None:
+            return bool(raw.get("supported") if isinstance(raw, dict) else raw)
+        return _opencode_modalities_vision(entry)
 
     def probe_context(self, spec, model, ctx):
         token = ctx.token_for(spec)

@@ -7,6 +7,15 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Fixed
 
+- **`nexAgent` — détection vision du catalogue OpenCode** : l'adaptateur
+  `opencode` lit désormais `modalities.input` (`image/*`) du catalogue console
+  quand `capabilities.vision` est absent (format actuel), en plus de l'ancien
+  champ `vision` ; la sonde `probe_vision` applique la même règle. Les modèles
+  `deepseek-v4.1-flash`, `glm-5.4`, `kimi-k3*`, `hy4*`, etc. exposent donc
+  `vision: yes` dans les sélecteurs (16/21 modèles chat-completions sur
+  `opencode-go`). Test `test_opencode_catalogue_vision_and_explicit_openai`
+  étendu aux deux formats ; runtime recopié.
+
 - **`nexAgent` — propriété des sessions par atelier et configuration persistée
   (PRD-026)** : changer provider/modèle/thinking/profil dans l'éditeur ne
   revient plus aux valeurs de l'ancienne session à la réouverture. Chaque
