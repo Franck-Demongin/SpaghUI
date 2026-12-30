@@ -46,6 +46,7 @@ Natures : `feat` | `process` | `tech` | `docs`.
 | 2026-12-29 | PRD-021 | `nexAgent` : segments ordonnés thinking / réponses par étape | `docs/prds/PRD-021-nex-agent-segments/` (demande directe) |
 | 2026-12-29 | PRD-022 | `nexAgent` : badge HITL permanent et switch de session | `docs/prds/PRD-022-nex-agent-hitl-badge-switch/` (demande directe) |
 | 2026-12-30 | ETUDE-004 | `nexAgent` : gestion du contexte (fenêtre, troncature, mémoire) | `docs/etudes/ETUDE-004-nex-agent-context/` (demande directe) |
+| 2026-12-30 | PRD-023 | `nexAgent` : observabilité du contexte (étape 0, lecture seule) | `docs/prds/PRD-023-nex-agent-context-observability/` (issu ETUDE-004) |
 
 ## Entrées
 
