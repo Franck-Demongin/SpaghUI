@@ -1,7 +1,7 @@
 # TICKET-04 — Affichage lecture seule de l'évolution du contexte
 
 - PRD : `PRD-023-nex-agent-context-observability`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T02, T03
 - Dernière maj : 2026-12-30
 
@@ -46,17 +46,25 @@ toute action utilisateur.
 
 ## Critères d'acceptation
 
-- [ ] PRD-023 validé par l'utilisateur (date) avant exécution.
-- [ ] Ligne de stats (Prompt et Code) affiche contexte utilisé / maximum
+- [x] PRD-023 validé par l'utilisateur le 2026-12-30 avant exécution.
+- [x] Ligne de stats (Prompt et Code) affiche contexte utilisé / maximum
       autorisé + pourcentage, avec marqueurs estimé/défaut corrects.
-- [ ] Affichage identique en live et à la relecture de session.
-- [ ] Aucun comportement de régulation ni contrôle interactif ajouté.
-- [ ] Tests ajoutés ; gates au vert (`custom_packs/tests`, `spaghui_app/tests`,
-      `node --check`).
-- [ ] Traces mises à jour (`STATUS.md`, PRD §6, CHANGELOG si notable).
-- [ ] Commit atomique `[PRD-023/TICKET-04]`.
+- [x] Affichage identique en live et à la relecture de session.
+- [x] Aucun comportement de régulation ni contrôle interactif ajouté.
+- [x] Tests ajoutés (`test_nex_agent_ui_context.py`, 5 tests + script node) ;
+      gates `custom_packs/tests` 259/259, `spaghui_app/tests` 179/179,
+      `node --check` OK.
+- [x] Traces mises à jour (`STATUS.md`, PRD §6).
+- [x] Commit atomique `[PRD-023/TICKET-04]`.
 
 ## Notes / décisions
 
 - Décision ETUDE-004 : observer l'évolution par rapport au maximum autorisé,
   en lecture seule, sans rien décider.
+- Livré : helper partagé `web/shared/context-stats.js` (`contextStatsLine` :
+  dernier appel de `stats.calls`, provider prioritaire sinon estimation avec
+  `≈`/`(estimé)`, `%` arrondi, mention `· max par défaut` si
+  `context.source === "default"`, rien si fenêtre/tokens absents) importé par
+  `index.js` et `ateliers/code.js` ; intégré à `statsLine` (historique + live
+  Code ; live Prompt ajoute le même bloc `nxa-stats` sur le dernier segment
+  contenu). Aucun contrôle interactif.

@@ -13,6 +13,7 @@ import { renderAssistantMarkdown } from "../shared/markdown.js";
 import { createThinkingAccordion, updateThinkingAccordion } from "../shared/thinking.js";
 import { displaySegments, hasExplicitSegments, segmentThinkingKey, lastContentIndex, reconcileSegmentNodes } from "../shared/segments.js";
 import { createAutoScrollController } from "../shared/autoscroll.js";
+import { contextStatsLine } from "../shared/context-stats.js";
 
 export const replaceFields = true;
 
@@ -965,6 +966,8 @@ function formatDuration(seconds) {
 function statsLine(stats) {
   if (!stats || typeof stats !== "object") return "";
   const parts = [];
+  const contextLine = contextStatsLine(stats);
+  if (contextLine) parts.push(contextLine);
   if (Number.isFinite(stats.duration_s)) parts.push(`durée ${formatDuration(stats.duration_s)}`);
   const input = stats.prompt_tokens;
   const output = stats.completion_tokens;
@@ -1169,7 +1172,7 @@ function renderMessages(state) {
         renderAssistantMarkdown(md, segment.text, { final: false, profile });
         contentDiv.appendChild(md);
         timeline.appendChild(contentDiv);
-        return { type: "content", el: contentDiv, md, text: segment.text };
+        return { type: "content", el: contentDiv, md, text: segment.text, statsEl: null };
       },
       update(entry, segment) {
         if (entry.text === segment.text) return;
@@ -1178,6 +1181,25 @@ function renderMessages(state) {
         else renderAssistantMarkdown(entry.md, segment.text, { final: false, profile });
       },
     });
+    const lastLiveContent = lastContentIndex(segments);
+    for (let segmentIndex = 0; segmentIndex < state.liveSegmentNodes.length; segmentIndex += 1) {
+      const entry = state.liveSegmentNodes[segmentIndex];
+      if (entry.type !== "content") continue;
+      const keepStats = segmentIndex === lastLiveContent && state.turn.stats;
+      if (keepStats) {
+        const line = statsLine(state.turn.stats);
+        if (!entry.statsEl && line) {
+          entry.statsEl = document.createElement("div");
+          entry.statsEl.className = "nxa-stats";
+          entry.el.appendChild(entry.statsEl);
+        }
+        if (entry.statsEl && entry.statsEl.textContent !== line) entry.statsEl.textContent = line;
+        if (entry.statsEl && !line) { entry.statsEl.remove(); entry.statsEl = null; }
+      } else if (entry.statsEl) {
+        entry.statsEl.remove();
+        entry.statsEl = null;
+      }
+    }
     if (state.liveEl.parentNode !== els.msgs) els.msgs.appendChild(state.liveEl);
   } else if (state.liveEl || state.liveTurnId) {
     clearLiveMessage(state);

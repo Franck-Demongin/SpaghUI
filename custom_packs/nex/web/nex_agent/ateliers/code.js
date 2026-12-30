@@ -4,6 +4,7 @@ import { renderAssistantMarkdown } from "../../shared/markdown.js";
 import { createThinkingAccordion, updateThinkingAccordion } from "../../shared/thinking.js";
 import { displaySegments, hasExplicitSegments, segmentThinkingKey, lastContentIndex, reconcileSegmentNodes } from "../../shared/segments.js";
 import { createAutoScrollController } from "../../shared/autoscroll.js";
+import { contextStatsLine } from "../../shared/context-stats.js";
 // Mounted inside the shared nexAgent modal shell; no core changes.
 const POLL_MS = 220;
 const STORAGE_PREFIX = "spaghui.nex-agent.code-session.";
@@ -75,6 +76,8 @@ function formatDuration(seconds) {
 function statsLine(stats) {
   if (!stats || typeof stats !== "object") return "";
   const parts = [];
+  const contextLine = contextStatsLine(stats);
+  if (contextLine) parts.push(contextLine);
   if (Number.isFinite(stats.duration_s)) parts.push(`durée ${formatDuration(stats.duration_s)}`);
   const input = stats.prompt_tokens;
   const output = stats.completion_tokens;
