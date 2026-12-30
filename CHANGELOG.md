@@ -61,6 +61,18 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` — récupération des ressources référencées après compaction
+  (PRD-025)** : références typées `asset`/`file`/`tool_output` (+ CSV/texte)
+  dans la session/compaction avec état actif/compacté/épinglé ; routes
+  `session/resources/restore` et `/pin` (audit `resource`, plafonds 8 images /
+  16 refs, blacklist/existence) ; épingles injectées après le résumé (data URI
+  vision sinon placeholder) jamais résumées, comptées dans la fenêtre avec
+  garde-fou anti-boucle si > seuil ; UI Prompt/Code `Réinjecter` / `Épingler`-
+  `Dépingle` et bandeau des épingles ; outil Code `read_resource(ref)` pour
+  fichiers/CSV/artefacts (images en métadonnées/placeholder, pas de multimodal
+  tool en v1). Tests ajoutés (`resource_refs`, `resource_pin`,
+  `tool_read_resource`, `ui_resources`) ; runtime recopié.
+
 - **`nexAgent` — compaction du contexte façon PI (PRD-024)** : session v2
   canonique `entries` (entrées brutes user/assistant/tool + compactions, plus
   d'élagage destructif par count ; `messages`/`compactions` dérivées, paires

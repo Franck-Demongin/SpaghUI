@@ -2,7 +2,7 @@
 
 - Référence : PRD-025
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork, suite de PRD-024
-- État : en cours
+- État : en cours — implémentation livrée + tests IRL automatiques OK, validation IRL utilisateur en attente
 - Date d'ouverture : 2026-12-30
 - Validé par l'utilisateur le : 2026-12-30
 - Branche : aucune PR — implémentation locale directe sur `main`
@@ -160,7 +160,7 @@ compaction ni la fenêtre de contexte.
 | T02 | [Réinjection ponctuelle et épingle backend/projection](tickets/TICKET-02-restauration-epinglage-backend.md) | T01 | validé |
 | T03 | [UI ressources compactées : réinjecter, épingler, état](tickets/TICKET-03-ui-ressources.md) | T02 | validé |
 | T04 | [Outil Code `read_resource(ref)` (texte/CSV/artefacts)](tickets/TICKET-04-tool-read-resource.md) | T01 | validé |
-| T05 | [Docs, tests, runtime et recette IRL modèles adaptés](tickets/TICKET-05-docs-tests-irl.md) | T02, T03, T04 | à faire |
+| T05 | [Docs, tests, runtime et recette IRL modèles adaptés](tickets/TICKET-05-docs-tests-irl.md) | T02, T03, T04 | validé |
 
 ### Vérification finale du PRD
 
@@ -174,5 +174,38 @@ compaction ni la fenêtre de contexte.
 
 ## 7. Validation et clôture
 
-En attente de validation du PRD par l'utilisateur. Aucun code, aucune branche,
-aucun commit de ticket avant celle-ci.
+PRD validé le 2026-12-30 par l'utilisateur, mode autonome autorisé. **T01→T05
+livrés** (références typées, restore/pin backend/projection, UI, outil Code
+`read_resource`, docs/runtime/gates). Gates : `custom_packs/tests` 324/324,
+`spaghui_app/tests` 179/179, `node --check` OK,
+`check_install.py --mode cuda --require-cuda` OK.
+
+### Recette IRL automatique (2026-12-30, Basalt local `qwen4-stq4`)
+
+Conditions : serveur `127.0.0.1:8189`, runtime PRD-025 recopié/redémarré,
+settings inchangés. Sessions laissées pour inspection : Prompt
+`s_...` (voir rapport `tmp/recette_resources_irl_report.json` ; ID affiché
+dans le log), Code `...`.
+
+- **A — Prompt : image compactée → réinjection → épingle → recompaction** :
+  tour avec image `ref.png` ; compaction manuelle **1642 → 714 tokens (−56,5 %)**
+  avec `details.image_assets` ; ressource `asset:<id>` passée `active=false`,
+  `compacted=true` ; `restore` → `attachment` asset/label + `vision_required`,
+  sans duplication ; `pin` → `pinned_resources` 1 ; nouveau tour avec épingle
+  complété ; seconde compaction OK avec épingle toujours présente
+  (`pinned=true`, `compactions=2`, pièce jointe brute conservée, audit
+  `restore`+`pin`). Observation : sur session très courte avec image épinglée,
+  la 2e compaction donne une réduction estimée **négative (−8 %)** (surcoût du
+  résumé + bloc épinglé > texte résumé) — comportement de bord à garder en tête
+  (pas de boucle, entrées brutes intactes).
+- **B — Code : compaction puis `read_resource(ref)`** : tour `read_text_file`
+  sur `simple_text/__init__.py` ; compaction manuelle 2432 → 2159 (−11,2 %) ;
+  référence `file:data/custom_nodes/nex_agent_sandbox/simple_text/__init__.py`
+  `compacted=true` ; tour suivant : le modèle appelle bien **`read_resource`**
+  (`status=ok`), le résultat contient le fichier et la réponse mentionne le
+  nœud (`sandbox_simple_text`) ; 2 appels provider, 1 compaction.
+- **Nettoyage** : `release {all:true}` → basalt/polystrata `unloaded`,
+  `busy_servers: []`.
+
+**Validation finale** : en attente du retour utilisateur (sessions inspectables
+dans l'UI) avant passage à `terminé`.
