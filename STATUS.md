@@ -50,7 +50,7 @@
    mémoire)** : étude `brouillon` lancée le 2026-12-30
    (`docs/etudes/ETUDE-004-nex-agent-context/`) ; §1–§4 remplis (pipeline
    actuel, mesures sessions, disponibilité provider par provider §2.3,
-   cas concret harness PI §2.4, options A–E) — **étape 0 actée : observabilité
+   cas concret harness PI §2.4/§2.5 (images, outils), options A–E) — **étape 0 actée : observabilité
    lecture seule** (estimation à posteriori via retours provider, CoT et outils
    inclus, collectée à chaque fois que possible ; évolution contexte / max
    autorisé, aucune décision) ; **fenêtre inconnue = 32 768** (défaut unique,

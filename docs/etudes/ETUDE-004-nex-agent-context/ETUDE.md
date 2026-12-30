@@ -285,6 +285,71 @@ concrète pour les choix à venir.
    mais ~49 % pour 32k. Pour viser 90 % quelle que soit la fenêtre, il faudra
    exprimer la réserve en ratio (10 %) ou la rendre proportionnelle.
 
+### 2.5 Cas concret PI — images et réponses d'outils (détail vérifié dans le code)
+
+**Réponses d'outils** :
+
+1. **Tronquées à la source, avec trace** : `read`/`bash` = 2 000 lignes ou
+   50 Ko (tête pour `read`, queue pour `bash` ; accumulateur avec marqueur
+   `[… N bytes omitted …]`) ; la sortie complète est écrite dans un fichier
+   temporaire dont le chemin est renvoyé (`full_output_path`), et le résultat
+   porte `truncated` / `truncatedBy` ; `grep` = 500 chars par ligne ; MCP et
+   outils générant des images : résultats > 20 Ko tronqués au milieu autour
+   d'un marqueur + fichier complet. Si le fichier tampon ne peut être écrit,
+   l'erreur est signalée (`fullOutputError`).
+2. **Dans le contexte actif** : un résultat d'outil reste un message
+   `toolResult` accouplé à l'appel assistant ; **jamais de point de coupe**
+   dessus lors d'une compaction. Pas de purge par ancienneté des résultats
+   dans le contexte actif.
+3. **Mécanisme d'édition du contexte (`context_edit`)** : entrée de session
+   `targetId` + `replacement` (`null` = omettre, sinon remplacer le contenu en
+   gardant le rôle) ; la projection l'applique sans modifier les entrées
+   brutes. Utilisée par la récupération d'overflow (omission de la tentative
+   assistant échouée) et ouverte aux extensions (boundary hooks).
+4. **À la compaction** : la sérialisation devient
+   `[Assistant tool calls]: name(arg=…); …` puis
+   `[Tool result]: …` avec **troncature à 2 000 chars** dans le texte à
+   résumer ; les opérations de fichiers extraites des appels `read`/`write`/
+   `edit` (y compris appels imbriqués `codemode`) sont **cumulées** dans
+   `<read-files>` / `<modified-files>` du résumé ; `thinking` omis.
+
+**Images** :
+
+1. **Entrée** : blocs `ImageContent` (`data` base64 + `mimeType`) dans les
+   messages user (coller/glisser, `@fichier`) et dans les résultats d'outils
+   (`read` image, extensions, MCP, captures). Normalisation **une fois à
+   l'entrée** : conversion de format (PNG/JPEG/GIF/WebP via conversion PNG),
+   redimensionnement auto max 2 000×2 000, `maxBytes` 4,5 Mio base64,
+   qualité JPEG 80 avec paliers (85/70/55/40), note de dimensions ajoutée ;
+   le `read` d'image renvoie une note texte nommant le fichier + le bloc
+   image (et signale `imageUnsupportedByModel` si le modèle n'a pas la vision).
+   Commentaire du code : une image trop grosse fait rejeter toute la
+   conversation, donc on normalise dès l'entrée en historique.
+2. **Stockage** : les images restent des blocs base64 dans les entrées de
+   session (JSONL) — pas de magasin d'assets à références.
+3. **Dans le contexte actif** : les images restent telles quelles tant que
+   leur message est dans la projection ; **pas de politique « garder N
+   dernières images »**. Option globale `images.blockImages` (défaut false) :
+   au moment de convertir pour le provider, chaque bloc image est remplacé
+   par le texte « Image reading is disabled. » (les blocs restent en session).
+   Limites par modèle : `inputLimits.images.resize`, `maxPerMessage`,
+   `maxPerRequest`, `maxRequestBytes`, `images.autoResize`.
+4. **À la compaction** : la sérialisation texte n'inclut pas les images
+   (`contentText` ne prend que le texte) → les images des messages résumés
+   **disparaissent du contexte modèle** (elles restent dans les entrées
+   brutes) ; le résumé ne contient pas de liste d'images dédiée, mais les
+   chemins des images lues via `read` se retrouvent dans `<read-files>` ; les
+   images des messages conservés (après `firstKeptEntryId`) restent des blocs
+   image dans le contexte.
+
+**Conséquence pour nexAgent** : suivre PI = pas de purge séparée des images ;
+elles restent tant que leur message est dans la projection active et sortent
+du contexte quand le message est résumé (les assets restent dans
+`data/assets`, donc on peut référencer explicitement `asset`/label/étape dans
+le résumé — mieux que PI). Le refus actuel d'une session avec images sur un
+modèle non-vision pourrait devenir un placeholder (façon `blockImages`) plutôt
+qu'un blocage.
+
 ## 3. Analyse de faisabilité
 
 ### 3.1 Contraintes
@@ -498,7 +563,7 @@ reste `brouillon` et attend validation §4-§5 avant tout PRD/implémentation.
 | 0e | Forfait image (repli local) | ~4 800 chars ≈ 1 200 tokens (réf. PI) | Non (défaut) | — | — |
 | 1 | Périmètre cible (après étape 0) | **Compaction façon PI retenue** (§2.4) : entrées brutes conservées, résumé structuré, coupe aux tours, jamais toolResult | non — acté | utilisateur | 2026-12-30 |
 | 2 | Fenêtre inconnue | **Acté : 32 768 tokens** (limite arbitraire unique, source `default` affichée) — 8 192 écarté (trop peu ; utilisateurs SpaghUI = matériel et compétences de base, 32k raisonnable en mémoire et exploitable pour coder) ; **surchargeable depuis l'UI** plus tard, avec propositions et plages sensées calculées à la volée (réglages provider + capacités modèle) | non — acté | utilisateur | 2026-12-30 |
-| 3 | Images historiques | Références images dans le résumé + accès via assets ; rejouer les N dernières ou légender | Oui (bloquant) | — | — |
+| 3 | Images historiques | Suivre PI (§2.5) : pas de purge séparée, l'image reste tant que son message est dans la projection active, sort du contexte au résumé (asset conservé dans `data/assets`, référence asset/label/étape ajoutée au résumé) ; pour le hors-vision, placeholder façon `blockImages` plutôt que refus de session | Oui (arbitrage) | — | — |
 | 4 | Config fenêtre | Clé `capabilities.context_window` par provider et surcharge par modèle ; surcharge utilisateur depuis l'UI (propositions + plages de valeurs sensées calculées à la volée selon réglages provider et capacités modèle) | Non (défaut) | — | — |
 | 5 | Tool events passés | Non réinjectés entre tours (comportement actuel conservé) | Arbitrage | — | — |
 | 6 | Élagage mémoire tour Code | Filet de sécurité résiduel seulement ; le cœur = compaction | Non (défaut) | — | — |
