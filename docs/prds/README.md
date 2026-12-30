@@ -40,7 +40,7 @@ de nature `process` (méthode, outillage, harness, skills, brain) vivent dans
 | PRD-020 | `nexAgent` : auto-scroll intelligent et badge dernier message | feat | terminé (validé IRL 2026-12-29) | 2026-12-29 |
 | PRD-021 | `nexAgent` : segments ordonnés thinking / réponses par étape | feat | terminé (validé IRL 2026-12-29) | 2026-12-29 |
 | PRD-022 | `nexAgent` : badge HITL permanent et switch de session | feat | en cours — implémentation livrée, validation IRL en attente | 2026-12-29 |
-| PRD-023 | `nexAgent` : observabilité du contexte (étape 0, lecture seule) | feat | en cours — mode autonome | 2026-12-30 |
+| PRD-023 | `nexAgent` : observabilité du contexte (étape 0, lecture seule) | feat | en cours — implémentation livrée, validation IRL en attente | 2026-12-30 |
 
 <!-- Une ligne par PRD au lancement, état tenu à jour (brouillon / validé /
      en cours / terminé / mergé). Le détail des tickets reste dans le dossier. -->

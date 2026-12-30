@@ -48,7 +48,10 @@ NEX_AGENT_SETTINGS=~/.config/ai-studio/settings.toml`) ou recopier sa section
 `[sandbox]` sont ignorées). Voir [`settings.example.toml`](settings.example.toml).
 La section `[providers]` est obligatoire, validée **fail-fast** (clé inconnue,
 type invalide, `kind` hors allowlist, capacité essentielle absente ⇒ erreur
-explicite).
+explicite). Les capacités optionnelles `[providers.<id>.capabilities]` incluent
+`context_window` (entier ≥ 1, surchargeable par modèle via
+`[providers.<id>.models.<nom>.capabilities]`) pour déclarer la fenêtre de
+contexte (voir « Contexte — observation en lecture seule »).
 
 ```toml
 [providers]
@@ -516,6 +519,43 @@ Routes Code : `GET /api/nex_agent/code/projects`,
 `/code/sandbox/files|file` restent servies pour compatibilité). Les routes historiques
 `/api/nex_agent/chat|sessions|session|poll|stop|approval` restent l'atelier
 Prompt (compatibilité). `GET /api/nex_agent/providers` expose `ateliers`.
+
+## Contexte — observation en lecture seule (PRD-023, 2026-12-30)
+
+Étape 0 de la gestion du contexte (ETUDE-004) : **aucune régulation**, on
+observe l'évolution du contexte par rapport au maximum autorisé.
+
+- **Valeurs de base centralisées** dans `nex_agent/context.py` : fenêtre par
+  défaut `DEFAULT_CONTEXT_WINDOW = 32768` (utilisée quand aucune capacité n'est
+  connue, source `default`), forfait image `ESTIMATED_IMAGE_CHARS = 4800`
+  (≈ 1 200 tokens), heuristique locale `chars / 4` (arrondi supérieur).
+- **Capture par appel provider** : chaque appel d'un tour (y compris chaque
+  étape d'outils) enregistre l'usage renvoyé par le provider
+  (`prompt_eval_count` Ollama, `usage.prompt_tokens`/`completion_tokens`
+  OpenAI-compat — CoT inclus quand le provider le compte) **et** l'estimation
+  locale du payload réellement envoyé (`messages` + `tools`, images au forfait).
+  Les appels ne s'écrasent plus : `stats.calls` (liste ordonnée, `step`),
+  exposé par `/poll` et persisté dans `stats` du message assistant ;
+  `last_stats`/`stats.prompt_tokens` restent les valeurs du dernier appel.
+- **Capacité déclarée** résolue par provider/modèle (cache court 60 s) :
+  - clé `capabilities.context_window` dans `settings.toml` (provider et
+    surcharge par modèle ; entier ≥ 1) → source `config` (prioritaire) ;
+  - sondes : Ollama `/api/show` (`model_info.*.context_length` architecture +
+    `parameters` `num_ctx`, `/api/ps` contexte chargé), Basalt
+    `/props`/`/health`/`/v1/models`, PolyStrata `/props`/`/v1/models`,
+    OpenAI-compat `/v1/models`, console OpenCode → source `probe` ;
+  - repli **32 768** → source `default`, affiché comme tel.
+  La sonde ne modifie jamais la requête (`options.num_ctx` n'est pas injecté) ;
+  un échec de sonde ne bloque pas le tour. Le descripteur résolu
+  (`{window, architecture_context, provider_context, source}`) est exposé dans
+  `turn["context"]` et `stats["context"]`.
+- **Affichage** (Prompt + Code, live et historique) : la ligne de stats ajoute
+  `contexte : 8 102 / 32 768 (25 %)` (dernier appel, provider prioritaire) ou
+  `contexte : ≈ 8 240 / 32 768 (25 %) (estimé)`, avec `· max par défaut` quand
+  la fenêtre vient du repli. Helper partagé `web/shared/context-stats.js`
+  (texte seul, aucun contrôle interactif). Les anciennes sessions ne sont pas
+  migrées (aucune rétro-compatibilité requise) ; les nouveaux champs sont
+  optionnels à l'affichage.
 
 ## Ressources locales / VRAM (v0)
 

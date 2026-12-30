@@ -2,7 +2,7 @@
 
 - Référence : PRD-023
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours
+- État : en cours — implémentation livrée, validation IRL en attente
 - Date d'ouverture : 2026-12-30
 - Validé par l'utilisateur le : 2026-12-30
 - Branche : aucune PR — implémentation locale directe sur `main`
@@ -163,7 +163,7 @@ ouvert.
 | T02 | [Capture par appel provider et persistance des stats de contexte](tickets/TICKET-02-capture-par-appel.md) | T01 | validé |
 | T03 | [Résolution de la capacité de contexte provider/modèle](tickets/TICKET-03-capacite-provider-modele.md) | T01 | validé |
 | T04 | [Affichage lecture seule de l'évolution du contexte](tickets/TICKET-04-ui-observation.md) | T02, T03 | validé |
-| T05 | [Docs, tests, runtime et recette IRL](tickets/TICKET-05-docs-tests-irl.md) | T02, T03, T04 | à faire |
+| T05 | [Docs, tests, runtime et recette IRL](tickets/TICKET-05-docs-tests-irl.md) | T02, T03, T04 | validé |
 
 ### Vérification finale du PRD
 
@@ -180,4 +180,31 @@ ouvert.
 ## 7. Validation et clôture
 
 PRD validé le 2026-12-30 par l'utilisateur, mode autonome autorisé pour
-l'enchaînement T01→T05. Clôture à renseigner après la recette IRL.
+l'enchaînement T01→T05. **Implémentation livrée le 2026-12-30** (commits
+`236b68b` T01, `02bc64e` T02, `7cfc1f7` T03, `0a248ef` T04, T05) :
+
+- **T01** : `nex_agent/context.py` (valeurs de base : 32 768, forfait image
+  4 800 chars, `chars/4` ; estimateur payload + normalisation d'usage) et 9
+  tests.
+- **T02** : capture par appel (`ChatStats.estimated_prompt_tokens`,
+  `ChatSession.call_stats`, estimation dans les deux transports sans modifier
+  le payload, `stats.calls` par étape en session/`/poll`), 4 tests.
+- **T03** : `capabilities.context_window` (provider/modèle, priorité config >
+  sonde > 32 768 `default`), sondes Ollama `/api/show`+`/api/ps`, Basalt,
+  PolyStrata, OpenAI-compat/OpenCode, cache 60 s, `turn["context"]` +
+  `stats["context"]`, 14 tests.
+- **T04** : `web/shared/context-stats.js` + ligne de stats Prompt/Code
+  (`contexte : X / max (%)`, `≈ … (estimé)`, `· max par défaut`), 5 tests + 3
+  assertions Node.
+- **T05** : docs, runtime recopié, gates (`custom_packs/tests` 259/259,
+  `spaghui_app/tests` 179/179, `node --check`, `check_install --require-cuda`
+  OK), sondes réelles bornées (Ollama cloud 262 144 `probe`, Ollama local
+  architecture 1 048 576 / provider 32 768, OpenCode Go 1 000 000 `probe`,
+  Basalt/PolyStrata arrêtés → 32 768 `default`).
+
+**Recette IRL restante (utilisateur)** : redémarrer SpaghUI (runtime recopié),
+vérifier dans Prompt et Code la ligne `contexte : X / max (%)` en live et en
+historique, un tour Code multi-appels d'outils, et le marqueur `max par défaut`
+sur un provider sans capacité (ou `≈ (estimé)` si le provider n'émet pas
+d'usage). Aucune régulation : messages/options inchangés, `num_ctx` non
+injecté.

@@ -1,7 +1,7 @@
 # TICKET-05 — Docs, tests, runtime et recette IRL
 
 - PRD : `PRD-023-nex-agent-context-observability`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T02, T03, T04
 - Dernière maj : 2026-12-30
 
@@ -46,16 +46,34 @@ régulation.
 
 ## Critères d'acceptation
 
-- [ ] PRD-023 validé par l'utilisateur (date) avant exécution.
-- [ ] README, CHANGELOG, STATUS, PRD/tickets à jour ; runtime recopié.
-- [ ] Gates complètes au vert (tests, `node --check`, `check_install`).
-- [ ] Recette IRL décrite et validée (provider détecté, repli 32 768,
-      multi-appels, payload inchangé).
-- [ ] Commit atomique `[PRD-023/TICKET-05]` et clôture du PRD (état terminé ou
-      en attente de validation IRL selon le protocole).
+- [x] PRD-023 validé par l'utilisateur le 2026-12-30 avant exécution.
+- [x] README (section « Contexte — observation en lecture seule » + clé
+      `capabilities.context_window`), CHANGELOG, STATUS, PRD/tickets à jour ;
+      runtime recopié vers `data/custom_nodes/nex/` (identique hors pycache).
+- [x] Gates complètes au vert : `custom_packs/tests` 259/259,
+      `spaghui_app/tests` 179/179, `node --check` OK,
+      `check_install.py --mode cuda --require-cuda` OK (CUDA 13.2, 370 types).
+- [x] Recette IRL capacité (sondes réelles bornées, 2026-12-30) : Ollama cloud
+      `nemotron-3-ultra:cloud` → `window=262144` (architecture, `probe`) ;
+      Ollama local `eriktonon/inkling-2-mini-uncensored:26b-a3b` →
+      `window=32768` (`provider_context=32768`, `architecture=1048576`) ;
+      OpenCode Go `deepseek-v4.1-flash` → `window=1000000` (console,
+      `probe`) ; Basalt/PolyStrata arrêtés → repli `32768` `default`.
+      Recette IRL visuelle (ligne de stats dans la modale Prompt/Code) en
+      attente de l'utilisateur.
+- [x] Commit atomique `[PRD-023/TICKET-05]` ; PRD laissé `en cours —
+      implémentation livrée, validation IRL en attente` (recette visuelle
+      utilisateur).
 
 ## Notes / décisions
 
 - Ce ticket clôt l'étape 0 ; les mesures recueillies servent à caler PRD-024
   (compaction façon PI : seuil 90 %, `keepRecentTokens` 20 %, forfait image,
   limites d'outils).
+- Livré : documentation README/CHANGELOG/STATUS/PRD ; runtime recopié vers
+  `data/custom_nodes/nex/` (redémarrage SpaghUI requis pour la recette IRL) ;
+  gates et sondes réelles consignées ci-dessus. Recette IRL restante à faire
+  par l'utilisateur : ouvrir nexAgent (Prompt et Code), envoyer un message,
+  vérifier la ligne `contexte : X / Y (%)` (et `≈ … (estimé)` si provider
+  muet, `· max par défaut` si repli), vérifier un tour Code multi-outils et
+  l'historique après rechargement de session.

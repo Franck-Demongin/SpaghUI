@@ -46,11 +46,15 @@
 
 ## Prochaine action
 
-1. **PRD-023 — `nexAgent` : observabilité du contexte (étape 0)** : PRD créé
-   le 2026-12-30 (`docs/prds/PRD-023-nex-agent-context-observability/`) à l'état
-   **validé le 2026-12-30, mode autonome enclenché** — 5 tickets à enchaîner
-   (T01 socle/estimation, T02 capture par appel, T03 capacité provider/modèle,
-   T04 affichage lecture seule, T05 docs/tests/IRL).
+1. **PRD-023 — `nexAgent` : observabilité du contexte (étape 0)** :
+   PRD validé le 2026-12-30, mode autonome ; **T01→T05 livrés** (`236b68b`,
+   `02bc64e`, `7cfc1f7`, `0a248ef`, + T05 docs/runtime), gates vertes
+   (`custom_packs/tests` 259/259, `spaghui_app/tests` 179/179, `node --check`,
+   `check_install --require-cuda` OK), runtime recopié
+   (`data/custom_nodes/nex/`) — **validation IRL utilisateur en attente** :
+   redémarrer SpaghUI, vérifier la ligne `contexte : X / max (%)` dans Prompt
+   et Code (live + historique), un tour Code multi-outils, marqueurs
+   `≈ (estimé)` / `· max par défaut` ; aucune régulation (observation seule).
 1. **ETUDE-004 — `nexAgent` : gestion du contexte (fenêtre, troncature,
    mémoire)** : étude **validée le 2026-12-30**
    (`docs/etudes/ETUDE-004-nex-agent-context/`) ; §1–§5 complets (pipeline
@@ -67,8 +71,8 @@
    ajustable) ; **aucune rétro-compatibilité requise** (feuille blanche pour le
    format de session) ; **images hors-vision : placeholder explicite
    `[image — asset <label>]` + avertissement UI** (refus conservé pour les
-   nouvelles pièces jointes). **PRD-023 cadré** (brouillon, attend validation) ;
-   PRD-024 compaction à cadrer après l'étape 0.
+   nouvelles pièces jointes). **PRD-023 livré** (validation IRL en attente) ;
+   PRD-024 compaction à cadrer après validation de l'étape 0.
 1. **PRD-022 — `nexAgent` : badge HITL permanent et switch de session** :
    PRD validé le 2026-12-29 (`docs/prds/PRD-022-nex-agent-hitl-badge-switch/`) ;
    T01→T03 livrés en mode autonome (`00b650f`, `65f008e`, + T03 docs/runtime),
@@ -159,7 +163,7 @@
 | PRD-020 | `nexAgent` : auto-scroll intelligent et badge dernier message | terminé (validé IRL 2026-12-29) | `docs/prds/PRD-020-nex-agent-autoscroll/` |
 | PRD-021 | `nexAgent` : segments ordonnés thinking / réponses par étape | terminé (validé IRL 2026-12-29) | `docs/prds/PRD-021-nex-agent-segments/` |
 | PRD-022 | `nexAgent` : badge HITL permanent et switch de session | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-022-nex-agent-hitl-badge-switch/` |
-| PRD-023 | `nexAgent` : observabilité du contexte (étape 0, lecture seule) | en cours — mode autonome | `docs/prds/PRD-023-nex-agent-context-observability/` |
+| PRD-023 | `nexAgent` : observabilité du contexte (étape 0, lecture seule) | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-023-nex-agent-context-observability/` |
 
 ## Comment reprendre
 

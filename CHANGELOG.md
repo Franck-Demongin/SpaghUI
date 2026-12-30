@@ -43,6 +43,20 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` — observabilité du contexte, étape 0 (PRD-023)** : valeurs de
+  base centralisées (`nex_agent/context.py` : fenêtre inconnue 32 768, forfait
+  image 4 800 chars, `chars/4`) et estimation locale du payload ; capture par
+  appel provider (prompt/completion provider + estimation, CoT inclus,
+  multi-appels d'outils conservés dans `stats.calls`) ; résolution de la
+  capacité via `capabilities.context_window` (provider/modèle) et sondes
+  Ollama `/api/show`+`/api/ps`, Basalt `/props`/`/health`, PolyStrata
+  `/props`, OpenAI-compat `/v1/models` (repli 32 768 source `default`, cache
+  60 s, échec non bloquant, aucun `num_ctx` injecté) ; ligne de stats
+  lecture seule Prompt/Code `contexte : X / max (%)` avec marqueurs estimé et
+  défaut (`web/shared/context-stats.js`). Aucune régulation, aucune coupe,
+  aucune rétro-compatibilité de session. Tests `test_nex_agent_context*`
+  (23 tests + script Node), runtime recopié.
+
 - **`nexAgent` — badge HITL permanent et switch de session (PRD-022)** :
   capacité `hitl` déclarée par atelier (`Code` true, `Prompt` false) ; l'atelier
   Code affiche un badge/switch permanent `HITL : strict` ↔ `HITL : auto-session
