@@ -19,6 +19,7 @@ class Atelier:
     max_tool_rounds: int = 8
     uses_prompt_profiles: bool = False
     sandbox_workspace: bool = False
+    hitl: bool = False
     write_deny_prefixes: tuple[str, ...] = ()
 
     def system_prompt(self, *, profile: str = "text", instructions: str = "",
@@ -33,4 +34,5 @@ class Atelier:
             "tools": list(self.tool_names),
             "uses_prompt_profiles": self.uses_prompt_profiles,
             "sandbox_workspace": self.sandbox_workspace,
+            "hitl": self.hitl,
         }

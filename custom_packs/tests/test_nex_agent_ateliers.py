@@ -133,12 +133,66 @@ def _call_route(method, path, body=None):
 class AtelierRegistryTests(unittest.TestCase):
     def test_prompt_and_code_registry_and_system_prompts(self):
         self.assertEqual([item["id"] for item in list_ateliers_payload()], ["prompt", "code"])
+        payloads = {item["id"]: item for item in list_ateliers_payload()}
+        self.assertIs(payloads["code"]["hitl"], True)
+        self.assertIs(payloads["prompt"]["hitl"], False)
         self.assertEqual(normalize_atelier(""), "prompt")
         self.assertEqual(get_atelier("code").id, "code")
         self.assertIn("Code", get_atelier("code").system_prompt())
         self.assertIn("custom_nodes", get_atelier("code").system_prompt())
         with self.assertRaises(ValueError):
             normalize_atelier("workflow")
+
+
+class HitlSwitchRouteTests(unittest.TestCase):
+    def test_hitl_switch_route_persists_and_validates_atelier(self):
+        with tempfile.TemporaryDirectory() as folder:
+            rt, _fake = _runtime(Path(folder))
+            with mock.patch.object(routes_module, "get_runtime", return_value=rt):
+                rt, _fake = _runtime(Path(folder))
+                code = rt.new_session(provider="ollama", model="m", atelier="code")
+                status, payload = _call_route("POST", "/api/nex_agent/code/session/hitl", {
+                    "session_id": code["id"], "auto_approve_owned": True,
+                })
+                self.assertEqual(status, 200)
+                self.assertTrue(payload["auto_approve_owned"])
+                saved = rt.get_session(code["id"], "code")
+                self.assertTrue(saved["auto_approve_owned"])
+                mode = [e for e in saved["audit"] if e["kind"] == "approval_mode"][-1]
+                self.assertEqual(mode["mode"], "auto_session")
+                self.assertEqual(mode["atelier"], "code")
+
+                status, payload = _call_route("POST", "/api/nex_agent/code/session/hitl", {
+                    "session_id": code["id"], "auto_approve_owned": False,
+                })
+                self.assertEqual(status, 200)
+                self.assertFalse(payload["auto_approve_owned"])
+                saved = rt.get_session(code["id"], "code")
+                self.assertFalse(saved["auto_approve_owned"])
+                mode = [e for e in saved["audit"] if e["kind"] == "approval_mode"][-1]
+                self.assertEqual(mode["mode"], "strict")
+
+                # Prompt has no HITL capability and cannot use the switch.
+                prompt = rt.new_session(provider="ollama", model="m", atelier="prompt")
+                status, error = _call_route("POST", "/api/nex_agent/prompt/session/hitl", {
+                    "session_id": prompt["id"], "auto_approve_owned": True,
+                })
+                self.assertEqual(status, 400)
+                self.assertIn("HITL", error["error"])
+                self.assertFalse(rt.get_session(prompt["id"], "prompt")["auto_approve_owned"])
+                # Cross-atelier and malformed requests are rejected.
+                status, error = _call_route("POST", "/api/nex_agent/code/session/hitl", {
+                    "session_id": prompt["id"], "auto_approve_owned": True,
+                })
+                self.assertEqual(status, 400)
+                status, error = _call_route("POST", "/api/nex_agent/code/session/hitl", {
+                    "session_id": code["id"], "auto_approve_owned": "yes",
+                })
+                self.assertEqual(status, 400)
+                status, error = _call_route("POST", "/api/nex_agent/code/session/hitl", {
+                    "session_id": "s_missing", "auto_approve_owned": True,
+                })
+                self.assertEqual(status, 400)
 
 
 class SessionIsolationTests(unittest.TestCase):

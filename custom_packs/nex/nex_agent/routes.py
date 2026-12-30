@@ -293,6 +293,20 @@ def _register_atelier_routes(atelier_id: str) -> None:
         except _ERRORS as exc:
             return _error(str(exc))
 
+    @ROUTES.post(f"{base}/session/hitl")
+    async def scoped_session_hitl(request, _atelier=atelier_id):
+        try:
+            data = await _body(request)
+            if not isinstance(data.get("auto_approve_owned"), bool):
+                raise ValueError("auto_approve_owned must be a boolean.")
+            return web.json_response(get_runtime().set_auto_approve_owned(
+                str(data.get("session_id") or ""),
+                data["auto_approve_owned"],
+                atelier=_atelier,
+            ))
+        except _ERRORS as exc:
+            return _error(str(exc))
+
     @ROUTES.post(f"{base}/chat")
     async def scoped_chat(request, _atelier=atelier_id):
         try:

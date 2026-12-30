@@ -23,6 +23,7 @@ class CodeAtelier(Atelier):
     description = "Author and validate SpaghUI custom nodes in the agent sandbox."
     tool_names = CODE_TOOLS
     sandbox_workspace = True
+    hitl = True
     write_deny_prefixes = ("custom_packs",)
     max_tool_rounds = 64
 

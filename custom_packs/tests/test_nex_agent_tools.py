@@ -3,6 +3,7 @@ import asyncio
 import json
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -129,6 +130,31 @@ class MultiStepContentFactory(ScriptedFactory):
             else:
                 chat_session.last_tool_calls = []
                 yield StreamEvent("content", "Here is the final answer.")
+        return run
+
+
+class GateFactory(ScriptedFactory):
+    """Wait on a gate before emitting one sandbox write tool call."""
+
+    def __init__(self, catalog, gate):
+        super().__init__(catalog)
+        self.gate = gate
+        self.calls = 0
+
+    def stream_fn(self, provider_id):
+        def run(chat_session, message, images=None):
+            self.calls += 1
+            self.gate.wait(2)
+            if self.calls == 1:
+                call = _tool_call("write_text_file", {
+                    "path": "data/custom_nodes/nex_agent_sandbox/gate.txt",
+                    "content": "x",
+                })
+                yield StreamEvent("tool_call", call["function"]["arguments"], name="write_text_file")
+                chat_session.last_tool_calls = [call]
+            else:
+                chat_session.last_tool_calls = []
+                yield StreamEvent("content", "done")
         return run
 
 
@@ -448,6 +474,37 @@ class ToolLoopTests(unittest.TestCase):
             self.assertIn("tool budget exhausted", tool_messages[1])
             self.assertEqual(session["messages"][0]["role"], "user")
             self.assertEqual(session["messages"][-1]["content"], "final answer")
+
+    def test_hitl_switch_applies_to_active_turn_and_survives_commit(self):
+        for enabled in (True, False):
+            with self.subTest(enabled=enabled), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                (root / "data" / "custom_nodes" / "nex_agent_sandbox").mkdir(parents=True)
+                gate = threading.Event()
+                rt = _runtime(root, GateFactory(_catalog(root), gate))
+                session = rt.new_session(provider="ollama", model="m", atelier="code")
+                if not enabled:
+                    rt.set_auto_approve_owned(session["id"], True, atelier="code")
+                started = rt.start_turn(session["id"], "gate", provider="ollama", atelier="code")
+                # Toggle the HITL state while the turn is still active (blocked in stream).
+                rt.set_auto_approve_owned(started["session_id"], enabled, atelier="code")
+                gate.set()
+                if enabled:
+                    state = _wait(rt, started["turn_id"])
+                    self.assertEqual(state["status"], "completed")
+                    self.assertTrue((root / "data/custom_nodes/nex_agent_sandbox/gate.txt").exists())
+                else:
+                    state = _wait(rt, started["turn_id"], statuses={"awaiting_confirmation"})
+                    self.assertEqual(state["status"], "awaiting_confirmation")
+                    rt.approve_turn(started["turn_id"], state["pending_approval"]["approval_id"], "reject")
+                    state = _wait(rt, started["turn_id"])
+                    self.assertEqual(state["status"], "completed")
+                    self.assertFalse((root / "data/custom_nodes/nex_agent_sandbox/gate.txt").exists())
+                saved = rt.get_session(session["id"], "code")
+                self.assertIs(saved["auto_approve_owned"], enabled)
+                modes = [e for e in saved["audit"] if e["kind"] == "approval_mode"]
+                self.assertEqual(modes[-1]["mode"], "auto_session" if enabled else "strict")
+                self.assertEqual(rt._turn_records, {})
 
     def test_session_store_keeps_conversation_when_tools_are_numerous(self):
         with tempfile.TemporaryDirectory() as folder:

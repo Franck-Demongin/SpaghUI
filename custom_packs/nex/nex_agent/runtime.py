@@ -116,6 +116,7 @@ class AgentRuntime:
         self._factory: ProviderFactory | None = None
         self._signature: tuple[Any, ...] | None = None
         self._turns: dict[str, dict[str, Any]] = {}
+        self._turn_records: dict[str, dict[str, Any]] = {}
         self._cancel: dict[str, threading.Event] = {}
         self._active_local: dict[str, tuple[str, str]] = {}
         self._threads: dict[str, threading.Thread] = {}
@@ -502,6 +503,39 @@ class AgentRuntime:
                 event.set()
             return dict(turn)
 
+    def set_auto_approve_owned(self, session_id: str, enabled: bool, *,
+                               atelier: str = "code") -> dict[str, Any]:
+        """Mechanically switch a session between strict and sandbox auto-approval."""
+        atelier_id = normalize_atelier(atelier)
+        atelier_spec = get_atelier(atelier_id)
+        if not getattr(atelier_spec, "hitl", False):
+            raise ValueError(f"Atelier {atelier_id!r} does not expose HITL controls.")
+        if not isinstance(enabled, bool):
+            raise ValueError("auto_approve_owned must be a boolean.")
+        with self._lock:
+            record = self.store.require(session_id, atelier_id)
+            if record.get("atelier", "prompt") != atelier_id:
+                raise ValueError("Session belongs to another atelier.")
+            record["auto_approve_owned"] = enabled
+            mode = "auto_session" if enabled else "strict"
+            event = {
+                "kind": "approval_mode", "mode": mode,
+                "auto_approve_owned": enabled, "atelier": atelier_id,
+            }
+            self.store.append_audit(record, dict(event))
+            active_records = []
+            for turn_id, active in list(self._turn_records.items()):
+                turn = self._turns.get(turn_id)
+                if not turn or active is record:
+                    continue
+                if (turn.get("session_id") == session_id
+                        and turn.get("atelier", "prompt") == atelier_id):
+                    active["auto_approve_owned"] = enabled
+                    self.store.append_audit(active, dict(event))
+                    active_records.append(active)
+            self.store.save(record)
+            return record
+
     # --- turns ---
 
     def start_turn(
@@ -631,6 +665,7 @@ class AgentRuntime:
                         )
                 self._active_local[turn_id] = (provider_id, model_id)
             self._turns[turn_id] = turn
+            self._turn_records[turn_id] = record
             self._cancel[turn_id] = cancel
             self._prune_turns()
         record["provider"] = provider_id
@@ -650,8 +685,12 @@ class AgentRuntime:
                 self._threads[turn_id] = thread
             thread.start()
         else:
-            runner(turn, factory, provider_id, chat, record, message, cancel,
-                   registry, filesystem, atelier_spec)
+            try:
+                runner(turn, factory, provider_id, chat, record, message, cancel,
+                       registry, filesystem, atelier_spec)
+            finally:
+                with self._lock:
+                    self._turn_records.pop(turn_id, None)
         return {
             "turn_id": turn_id,
             "session_id": record["id"],
@@ -1014,6 +1053,7 @@ class AgentRuntime:
                 self._active_local.pop(turn["turn_id"], None)
                 self._cancel.pop(turn["turn_id"], None)
                 self._threads.pop(turn["turn_id"], None)
+                self._turn_records.pop(turn["turn_id"], None)
                 turn["updated_at"] = time.time()
 
     def _commit_turn(self, record: dict[str, Any], message: str, turn: dict[str, Any]) -> None:

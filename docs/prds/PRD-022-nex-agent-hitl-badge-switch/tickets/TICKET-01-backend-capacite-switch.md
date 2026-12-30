@@ -1,12 +1,11 @@
 # TICKET-01 — Capacité HITL et switch backend de session
 
 - PRD : `PRD-022-nex-agent-hitl-badge-switch`
-- Statut : à faire
+- Statut : terminé
 - Dépend de : —
 - Dernière maj : 2026-12-29
 
-> **Prérequis (C-003)** : ne pas exécuter ce ticket avant que le PRD-022 soit
-> passé à `validé` et que ce ticket soit validé par l'utilisateur.
+> **Prérequis (C-003)** : PRD-022 validé le 2026-12-29 ; ticket exécuté en mode autonome.
 
 ## Objectif
 
@@ -54,8 +53,23 @@ granularité du flag.
 
 ## Critères d'acceptation
 
-- [ ] PRD-022 et ce ticket validés par l'utilisateur (date).
-- [ ] Capacité HITL exposée : Code=true, Prompt=false.
-- [ ] Switch strict ↔ auto-session fonctionne via la route, persiste, audite et
+- [x] PRD-022 et ce ticket validés par l'utilisateur (2026-12-29).
+- [x] Capacité HITL exposée : Code=true, Prompt=false.
+- [x] Switch strict ↔ auto-session fonctionne via la route, persiste, audite et
       s'applique au tour actif sans être écrasé au commit.
-- [ ] Tests/gates au vert ; commit `[PRD-022/TICKET-01]`.
+- [x] Tests/gates au vert ; commit `[PRD-022/TICKET-01]`.
+
+## Notes / décisions
+
+- `Atelier.hitl` (défaut `False`) exposé dans `payload()` ; `CodeAtelier.hitl =
+  True`.
+- Runtime : `set_auto_approve_owned(session_id, enabled, atelier="code")`
+  (atelier HITL requis, booléen strict), suivi `_turn_records[turn_id]` des
+  records actifs, mise à jour des records actifs + audit `approval_mode`
+  persisté, nettoyage au `finally` de `_run_turn`/runner custom.
+- Route scopée `POST /api/nex_agent/<atelier>/session/hitl` avec
+  `{session_id, auto_approve_owned}` ; `auto_approve_owned` doit être un booléen.
+- Tests : payload hitl Code/Prompt, route switch/persistance/audit/refus
+  Prompt/cross-atelier/bool invalide/session inconnue, switch pendant un tour
+  actif dans les deux sens et survie au commit (`test_nex_agent_ateliers.py`,
+  `test_nex_agent_tools.py`) ; suite `custom_packs/tests` 223/223 OK.

@@ -2,18 +2,17 @@
 
 - Référence : PRD-022
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon
+- État : en cours — implémentation en mode autonome
 - Date d'ouverture : 2026-12-29
-- Validé par l'utilisateur le : — (en attente de validation du cadrage)
+- Validé par l'utilisateur le : 2026-12-29
 - Branche : aucune PR — implémentation locale directe sur `main`
 - Point de reprise global : `STATUS.md`
 
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-022/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : ce PRD est à l'état `brouillon` (proposition). Aucune
-> branche, aucun code, aucun commit d'implémentation avant son passage à
-> `validé` par accord explicite de l'utilisateur.
+> **Gate PRD (C-003)** : PRD validé le 2026-12-29 ; exécution en mode autonome
+> autorisée explicitement par l'utilisateur.
 
 ## 1. Contexte et objectif
 
@@ -143,13 +142,13 @@ croix `×` demandée en mode auto-session pour revenir en strict.
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Capacité HITL et switch backend de session](tickets/TICKET-01-backend-capacite-switch.md) | — | à faire |
+| T01 | [Capacité HITL et switch backend de session](tickets/TICKET-01-backend-capacite-switch.md) | — | terminé |
 | T02 | [UI badge permanent, croix et switch](tickets/TICKET-02-ui-badge-switch.md) | T01 | à faire |
 | T03 | [Docs, tests, runtime et IRL](tickets/TICKET-03-docs-tests-irl.md) | T02 | à faire |
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant exécution (date : …).
+- [x] PRD validé par l'utilisateur avant exécution (date : 2026-12-29).
 - [ ] Tous les tickets validés (gate au vert, commit référencé).
 - [ ] Code : badge permanent strict/auto, croix et switch fonctionnels,
       persistance/reload et tour actif cohérents ; Prompt : aucun badge.
