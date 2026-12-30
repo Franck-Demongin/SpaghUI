@@ -627,6 +627,89 @@ def metaprompt(page, root):
     print("MetaPrompt TXT/CSV, seed queue, override, Ollama presets and execution OK")
 
 
+def mask_editor_submission(page):
+    # Use a real local project and a demo preview as the only run target.
+    # The selection editor needs an image, but the queue test needs no SAM weights.
+    page.wait_for_function("!activeRun && !queuedJobs.size")
+    page.evaluate("""() => {
+        const input = newNode("source", 0, 0, "input");
+        input.params.asset = "demo";
+        const mask = newNode("orion4d_maskpro", 360, 0, "mask");
+        const sam = newNode("sam31_interactive", 740, 0, "sam");
+        const preview = newNode("output", 1100, 0, "preview");
+        for (const node of [mask, sam, preview]) node.inputs.image = {node: "input", port: "out"};
+        showWorkflow({version: 1, nodes: [input, mask, sam, preview]}, "Mask editors");
+    }""")
+    requests = []
+
+    def queue(route):
+        requests.append(route.request.post_data_json)
+        if len(requests) in (1, 3):
+            route.fulfill(status=400, json={"error": "Test queue rejection"})
+        else:
+            route.continue_()
+
+    def open_mask():
+        with page.expect_popup() as opened:
+            page.click('[data-action="edit-mask"]')
+        popup = opened.value
+        popup.set_default_timeout(12000)
+        popup.wait_for_selector("#layerList .layer-row", state="attached")
+        return popup
+
+    page.route("**/api/runs", queue)
+    try:
+        popup = open_mask()
+        with popup.expect_event("close"):
+            popup.click("#saveClose")
+        initial = page.evaluate('nodeById("mask").params.project')
+        assert not requests and initial
+        page.get_by_label("Run after save", exact=True).check()
+        popup = open_mask()
+        popup.set_viewport_size({"width": 1080, "height": 780})
+        popup.select_option("#language", "fr")
+        popup.click("#invert")
+        popup.click("#saveClose")
+        popup.wait_for_function('document.querySelector("#status").textContent.includes("Test queue rejection")')
+        project = page.evaluate('nodeById("mask").params.project')
+        assert project and project != initial and len(requests) == 1
+        assert popup.locator("#status").evaluate(
+            'el => el.textContent.includes("Masque enregistré") && el.scrollWidth <= el.clientWidth && el.clientWidth > 0')
+        with popup.expect_event("close"):
+            popup.click("#saveClose")
+        assert page.evaluate('nodeById("mask").params.project') == project
+        page.wait_for_function("!activeRun && !queuedJobs.size")
+        assert len(requests) == 2
+
+        page.click(".sam31-panel button")
+        page.wait_for_selector(".sam31-editor [data-apply]:enabled")
+        page.click(".sam31-editor canvas")
+        page.click(".sam31-editor [data-apply]")
+        assert len(requests) == 2 and page.evaluate('!!nodeById("sam").params.selection')
+        page.click(".sam31-panel button")
+        page.wait_for_selector(".sam31-editor [data-run]:enabled")
+        canvas = page.locator(".sam31-editor canvas")
+        bounds = canvas.bounding_box()
+        canvas.click(position={"x": bounds["width"] / 2 + 60, "y": bounds["height"] / 2})
+        page.click(".sam31-editor [data-run]")
+        page.wait_for_selector('.sam31-editor [role=status]:has-text("Test queue rejection")')
+        selection = page.evaluate('nodeById("sam").params.selection')
+        assert len(json.loads(selection)["points"]) == 2 and len(requests) == 3
+        page.click(".sam31-editor [data-run]")
+        page.wait_for_selector(".sam31-editor", state="detached")
+        assert page.evaluate('nodeById("sam").params.selection') == selection
+        page.wait_for_function("!activeRun && !queuedJobs.size")
+        assert len(requests) == 4
+        for index, request in enumerate(requests):
+            params = {node["id"]: node["params"] for node in request["workflow"]["nodes"]}
+            assert params["mask"]["project"] == project
+            if index >= 2:
+                assert params["sam"]["selection"] == selection
+    finally:
+        page.unroute("**/api/runs", queue)
+    print("MaskPro and SAM 3.1 apply, submission failure and retry OK")
+
+
 def extension_submission(page):
     page.wait_for_function("!activeRun && !queuedJobs.size")
     page.evaluate("""async () => {
@@ -774,6 +857,7 @@ def exercise(server, url):
             examples(page)
             workflow_round_trip(page)
             extension_submission(page)
+            mask_editor_submission(page)
         finally:
             browser.close()
             if errors:

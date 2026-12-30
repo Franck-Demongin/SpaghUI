@@ -75,6 +75,7 @@ main#app{--layer-width:270px;--spec-width:0px;--global-width:340px;--global-resi
 #language{margin-left:auto;background:#182233;border:1px solid #36485e;border-radius:7px;color:var(--txt);padding:5px 8px;cursor:pointer}
 #language:focus-visible{outline:2px solid var(--blue)}
 #topbar .btn{white-space:nowrap}
+#status[role="alert"]{order:1;flex-basis:100%;white-space:normal;overflow-wrap:anywhere;color:#ffb4ae}
 #toolSettings .row,#globalSettings .row{flex-wrap:wrap}
 #toolSettings input[type=range],#globalSettings input[type=range]{min-width:50px}
 #layerPanel .row input[type=range],#viewPanel input[type=range]{min-width:24px}

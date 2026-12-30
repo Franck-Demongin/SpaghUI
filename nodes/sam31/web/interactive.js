@@ -117,7 +117,7 @@ async function resolve(api) {
 }
 
 function openEditor(api) {
-  const raw = api.getParams().selection;
+  let committed = api.getParams().selection;
   const inputKey = () => {
     const src = api.getInputSource("image");
     return JSON.stringify([src?.id, src?.port, src?.params]);
@@ -152,7 +152,7 @@ function openEditor(api) {
   const undo = find("[data-undo]"), clear = find("[data-clear]");
   const apply = find("[data-apply]"), run = find("[data-run]");
   const showMask = find("input");
-  let selection = readSelection(raw);
+  let selection = readSelection(committed);
   const history = [];
   let source, overlay, cached, drag, view, tool = "include";
   let scale = 1, dx = 0, dy = 0, hover = -1;
@@ -348,6 +348,7 @@ function openEditor(api) {
   };
   dialog.onkeydown = e => {
     e.stopPropagation();
+    if (canvas.inert) return;
     if (drag && e.key === "Escape") {
       e.preventDefault();
       if (canvas.hasPointerCapture(drag.id)) canvas.releasePointerCapture(drag.id);
@@ -360,15 +361,28 @@ function openEditor(api) {
     }
   };
 
-  function commit(execute) {
-    if (drag || !source) return;
+  async function commit(execute) {
+    if (drag || !source || canvas.inert) return;
     const encoded = selection.points.length || selection.boxes.length ? JSON.stringify(selection) : "";
-    if (inputKey() !== key || api.getParams().selection !== raw || !api.setParam("selection", encoded)) {
+    if (inputKey() !== key || api.getParams().selection !== committed || !api.setParam("selection", encoded)) {
       status.textContent = "The original node or input changed. Reopen the editor.";
       return;
     }
-    dialog.close();
-    if (execute) api.runWorkflow();
+    if (!execute) return dialog.close();
+
+    // The selection has already been applied, even if the queue rejects it.
+    committed = encoded;
+    find("[data-cancel]").textContent = "Close";
+    find("header").inert = canvas.inert = apply.disabled = run.disabled = true;
+    status.textContent = "Selection applied. Submitting workflow…";
+    try {
+      await api.submitWorkflow();
+      dialog.close();
+    } catch (error) {
+      find("header").inert = canvas.inert = false;
+      update();
+      status.textContent = "Selection applied. Workflow submission failed · " + error.message;
+    }
   }
   find("[data-cancel]").onclick = () => dialog.close();
   apply.onclick = () => commit(false);
