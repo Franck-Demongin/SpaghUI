@@ -47,6 +47,7 @@ Natures : `feat` | `process` | `tech` | `docs`.
 | 2026-12-29 | PRD-022 | `nexAgent` : badge HITL permanent et switch de session | `docs/prds/PRD-022-nex-agent-hitl-badge-switch/` (demande directe) |
 | 2026-12-30 | ETUDE-004 | `nexAgent` : gestion du contexte (fenêtre, troncature, mémoire) | `docs/etudes/ETUDE-004-nex-agent-context/` (demande directe) |
 | 2026-12-30 | PRD-023 | `nexAgent` : observabilité du contexte (étape 0, lecture seule) | `docs/prds/PRD-023-nex-agent-context-observability/` (issu ETUDE-004) |
+| 2026-12-30 | direct | `nexAgent` Prompt : rendu JSON seulement pour une vraie réponse JSON (profils JSON) | `custom_packs/nex/web/shared/markdown.js` (correctif local + tests Node) |
 
 ## Entrées
 
@@ -118,18 +119,6 @@ Reproduit IRL le 2026-12-27 (onglet `nexAgent-Tests` : deux `secret_bus_set`
 « message » copiés, champs liés `source_prompt`/`instructions` non résolus).
 Suite suggérée : PR local court (ou PR amont si le comportement appartient au
 cœur).
-
-### `nexAgent` Prompt — affichage JSON forcé même pour une réponse conversationnelle — feat — 2026-12-30
-
-Avec un profil de sortie JSON sélectionné (ex. `fibo2_vgl` / `ideogram46_json`),
-**toutes** les réponses assistant sont rendues dans un bloc de code, y compris
-les réponses conversationnelles qui ne sont pas un prompt structuré (réponse
-d'explication, question, etc.). Détecter si la réponse est réellement un JSON
-structuré (en tolérant/préservant les blocs de code JSON imbriqués dans une
-réponse texte) pour n'appliquer le rendu bloc de code que dans ce cas, sinon
-garder le rendu Markdown normal.
-Repéré IRL le 2026-12-30 (atelier Prompt). Suite suggérée : PR local court
-(rendu UI + tests statiques/Node).
 
 ### `nexAgent` — validation JSON de sortie trop laxiste avant validation du prompt — tech — 2026-12-30
 

@@ -153,8 +153,14 @@ function all(nodes, tag) {
   assert.equal(shouldRenderAsJson('{"a": 1}', "text"), true);
   assert.equal(shouldRenderAsJson('  [1, 2]', "text"), true);
   assert.equal(shouldRenderAsJson('```json\n{"a": 1}\n```', "ideogram46_json"), false);
-  assert.equal(shouldRenderAsJson('Here is the prompt', "ideogram46_json"), true);
+  assert.equal(shouldRenderAsJson('Here is the prompt', "ideogram46_json"), false);
+  assert.equal(shouldRenderAsJson('{"a": 1}', "ideogram46_json"), true);
+  assert.equal(shouldRenderAsJson('{\n  "short_description": "chat",\n  "text_render": "x"\n}', "fibo2_vgl"), true);
   assert.equal(shouldRenderAsJson('[link](https://example.com)', "text"), false);
+  assert.equal(shouldRenderAsJson('{"a": 1} trailing prose', "fibo2_vgl"), false);
+  assert.equal(shouldRenderAsJson('Explication :\n\n```json\n{"a": 1}\n```', "ideogram46_json"), false);
+  assert.equal(shouldRenderAsJson('{"incomplete": ', "fibo2_vgl", false), true);
+  assert.equal(shouldRenderAsJson('{"incomplete": ', "fibo2_vgl", true), false);
   const raw = '{\n  "high_level_description": "a_b * c",\n  "nested": {"k_1": true}\n}';
   const root = new FakeNode("div");
   renderAssistantMarkdown(root, raw, { final: true, profile: "ideogram46_json", document: fakeDocument });
@@ -172,6 +178,18 @@ function all(nodes, tag) {
   renderAssistantMarkdown(fenced, '```json\n{"a": 1}\n```', { final: true, profile: "ideogram46_json", document: fakeDocument });
   assert.equal(all(fenced.children, "pre").length, 1);
   assert.equal(fenced.children[0].children[0].textContent, '{"a": 1}');
+  // JSON profile: conversational answer with a nested JSON code block stays Markdown.
+  const mixed = new FakeNode("div");
+  const mixedText = 'Voici une réponse conversationnelle.\n\n```json\n{"a": 1}\n```';
+  renderAssistantMarkdown(mixed, mixedText, { final: true, profile: "fibo2_vgl", document: fakeDocument });
+  assert.equal(all(mixed.children, "pre").length, 1);
+  assert.equal(all(mixed.children, "pre")[0].children[0].textContent, '{"a": 1}');
+  assert.match(mixed.textContent, /Voici une réponse conversationnelle\./);
+  // JSON profile: a real JSON payload keeps the raw JSON code block.
+  const payload = new FakeNode("div");
+  renderAssistantMarkdown(payload, '{"short_description": "chat"}', { final: true, profile: "fibo2_vgl", document: fakeDocument });
+  assert.equal(all(payload.children, "pre").length, 1);
+  assert.equal(payload.children[0].children[0].textContent, '{"short_description": "chat"}');
 }
 
 console.log("markdown parser tests OK");

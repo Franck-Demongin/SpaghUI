@@ -534,22 +534,39 @@ export function renderCodeBlock(container, text, { language = "json", document: 
   return container;
 }
 
-export function shouldRenderAsJson(text, profile = "") {
+function looksLikeJsonStart(trimmed) {
+  if (trimmed.startsWith("{")) return true;
+  if (trimmed === "[") return true;
+  if (!trimmed.startsWith("[")) return false;
+  // Markdown links ("[label](url)") are not JSON arrays.
+  if (/^\[[^\]\n]*\]\(/.test(trimmed)) return false;
+  return /^\[\s*(?:\{|\[|"|-?\d|true\b|false\b|null\b|\])/.test(trimmed);
+}
+
+// A response is rendered as a JSON code block only when it is itself a JSON
+// payload (object/array), regardless of the selected output profile. During
+// streaming an unfinished JSON payload keeps the code block; once final, only
+// valid JSON qualifies. Conversational answers (including nested JSON code
+// blocks) fall back to regular Markdown rendering.
+export function shouldRenderAsJson(text, profile = "", final = true) {
   const raw = String(text ?? "");
-  const trimmed = raw.trimStart();
-  if (!trimmed) return false;
-  if (trimmed.startsWith("```") || trimmed.startsWith("~~~")) return false;
-  const name = String(profile || "").trim();
-  if (name === "ideogram46_json" || name === "fibo2_vgl") return true;
-  if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
-    if (trimmed.startsWith("{")) return true;
-    return /^\[\s*(?:\{|\[|"|-?\d|true\b|false\b|null\b|\])/.test(trimmed);
+  const trimmedStart = raw.trimStart();
+  if (!trimmedStart) return false;
+  if (trimmedStart.startsWith("```") || trimmedStart.startsWith("~~~")) return false;
+  const candidate = raw.trim();
+  if (!candidate) return false;
+  if (candidate[0] !== "{" && candidate[0] !== "[") return false;
+  try {
+    const parsed = JSON.parse(candidate);
+    return parsed !== null && typeof parsed === "object";
+  } catch {
+    if (final) return false;
+    return looksLikeJsonStart(candidate);
   }
-  return false;
 }
 
 export function renderAssistantMarkdown(container, text, { final = false, profile = "", document: doc = null } = {}) {
-  if (shouldRenderAsJson(text, profile)) {
+  if (shouldRenderAsJson(text, profile, final)) {
     return renderCodeBlock(container, text, { language: "json", document: doc });
   }
   return renderMarkdown(container, text, { final, document: doc });

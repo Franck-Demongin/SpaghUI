@@ -46,6 +46,11 @@
 
 ## Prochaine action
 
+1. **Backlog (correctifs directs)** — `nexAgent` Prompt : rendu JSON seulement
+   pour une vraie réponse JSON **livré le 2026-12-30** (`markdown.js` +
+   tests Node, runtime recopié) ; reste l'entrée **validation JSON de sortie
+   trop laxiste** (profil VGL : JSON non minifié accepté, champ `text_render`
+   manquant non rejeté) à traiter avant PRD-024.
 1. **Aucun ticket actif** — **PRD-023 `nexAgent` : observabilité du contexte
    (étape 0, lecture seule) terminé et validé IRL le 2026-12-30** (T01→T07 :
    `236b68b`→`0a248ef`, T05 docs/runtime, `695ab83` T06 bascule/release,

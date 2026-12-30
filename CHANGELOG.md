@@ -7,6 +7,15 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Fixed
 
+- **`nexAgent` Prompt — rendu JSON seulement pour une vraie réponse JSON** :
+  avec un profil `ideogram46_json` / `fibo2_vgl`, les réponses
+  conversationnelles ne sont plus forcées dans un bloc de code. Le choix
+  bloc JSON vs Markdown dépend désormais du **contenu** (`shouldRenderAsJson`
+  parse le JSON objet/tableau, garde le bloc pour un JSON incomplet en
+  streaming et laisse le Markdown pour le texte, y compris les blocs de code
+  JSON imbriqués) ; les profils texte gardent la détection objet/tableau.
+  Tests Node `markdown` étendus.
+
 - **`nexAgent` — ouverture fiable des accordéons Thinking pendant un run** :
   le live n'est plus reconstruit (`replaceChildren`) à chaque token ; la
   timeline met à jour les nœuds existants en place (corps Thinking via
