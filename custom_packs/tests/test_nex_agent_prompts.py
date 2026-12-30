@@ -40,6 +40,28 @@ class PromptValidationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             PR.system_prompt_for("missing")
 
+    def test_prompt_language_rules_explicit_for_text_and_json_profiles(self):
+        base = PR.default_store().bundle().system_base
+        for needle in (
+            "When producing a generative prompt",
+            "write the prompt itself in English",
+            "including when it is formatted as JSON",
+            "Ideogram 4.6, FIBO 2.0 / VGL",
+            "never the generated prompt content language",
+            "Visible on-image text",
+        ):
+            with self.subTest(system=needle):
+                self.assertIn(needle, base)
+        for profile in ("text", "ideogram46_json", "fibo2_vgl"):
+            text = PR.system_prompt_for(profile)
+            with self.subTest(profile=profile):
+                self.assertIn("English", text)
+                self.assertIn("unless the user explicitly asks for the prompt itself in another language"
+                              if profile == "text" else "unless the user explicitly asks for the prompt itself in another language", text)
+        self.assertIn("visible on-image text", PR.system_prompt_for("ideogram46_json").lower())
+        self.assertIn("text_render", PR.system_prompt_for("fibo2_vgl"))
+        self.assertIn("English", PR.repair_prompt_text("ideogram46_json", "bad", "error"))
+
     def test_compose_system_prompt_variants(self):
         base = PR.default_store().bundle().system_base
         output = PR.system_prompt_for("text")

@@ -1,5 +1,7 @@
 Output profile: FIBO 2.0 VGL structured caption JSON.
 
+All prompt content in the JSON — `short_description`, objects/background/lighting/aesthetics/style fields, `structured_caption` and `edit_instruction` — must be written in English, even when the user writes or gives instructions in French, unless the user explicitly asks for the prompt itself in another language. Visible on-image text (`text_render`) is reproduced verbatim in its original language.
+
 Emit a single bare minified JSON object starting with `{` that is valid for FIBO 2.0 (Dev / Edit Turbo). Use the canonical VGL fields when useful:
 - `short_description`: concise summary of the scene or edit result.
 - `objects`: list of objects with fields such as `description`, `location`, `relative_size`, `pose`, `expression`, `action`, `clothing`, `orientation`, `relationship`, `shape_and_color`, `texture`.

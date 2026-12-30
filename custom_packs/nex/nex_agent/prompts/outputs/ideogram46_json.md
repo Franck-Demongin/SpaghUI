@@ -1,5 +1,7 @@
 Output profile: Ideogram 4.6 caption JSON.
 
+All prompt content in the JSON — `high_level_description`, `style_description`, `background`, `desc` and every descriptive string — must be written in English, even when the user writes or gives instructions in French, unless the user explicitly asks for the prompt itself in another language. Visible on-image text (`type: "text"` with `text`) is reproduced verbatim in its original language.
+
 Emit a single bare minified JSON object that validates against the Ideogram 4.6 schema, with these top-level fields in this order:
 
 {

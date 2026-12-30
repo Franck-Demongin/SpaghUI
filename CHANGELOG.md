@@ -7,6 +7,15 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Fixed
 
+- **`nexAgent` — langue des prompts générés (Prompt atelier)** : les
+  instructions imposent explicitement l'anglais pour tout prompt généré,
+  y compris les profils JSON (`ideogram46_json`, `fibo2_vgl`) et tous leurs
+  champs descriptifs/`edit_instruction`, même avec une demande, un
+  `source_prompt` ou des instructions en français ; `text_render` et le texte
+  visible dans l'image restent dans leur langue d'origine. Règle renforcée dans
+  `system/agent.md`, les profils `outputs/*.md`, `tasks/repair.md` et
+  `templates/user_instructions.md` ; test ajouté (`test_prompt_language_rules_explicit_for_text_and_json_profiles`).
+
 - **`nexAgent` — détection vision du catalogue OpenCode** : l'adaptateur
   `opencode` lit désormais `modalities.input` (`image/*`) du catalogue console
   quand `capabilities.vision` est absent (format actuel), en plus de l'ancien
