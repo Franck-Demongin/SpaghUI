@@ -1,7 +1,7 @@
 # TICKET-01 — Références de ressources typées et suivi actif/compacté
 
 - PRD : `PRD-025-nex-agent-compaction-resources`
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2026-12-30
 
@@ -34,10 +34,18 @@ compactées dans l'API session.
 
 ## Critères d'acceptation
 
-- [ ] PRD-025 validé par l'utilisateur (date) avant exécution.
-- [ ] Références typées disponibles et classées actives/compactées.
-- [ ] Sessions PRD-024 existantes lisibles sans migration.
-- [ ] Tests ajoutés ; gates `custom_packs/tests`, `spaghui_app/tests`.
-- [ ] Commit atomique `[PRD-025/TICKET-01]`.
+- [x] PRD-025 validé par l'utilisateur le 2026-12-30 avant exécution.
+- [x] Références typées disponibles et classées actives/compactées.
+- [x] Sessions PRD-024 existantes lisibles sans migration.
+- [x] Tests ajoutés (`test_nex_agent_resource_refs.py`, 2 tests) ; gates
+      `custom_packs/tests` 321/321, `spaghui_app/tests` 179/179.
+- [x] Commit atomique `[PRD-025/TICKET-01]`.
 
 ## Notes / décisions
+
+- Livré : `context_projection.derive_resources` (refs typées `asset`, `file`,
+  `tool_output`, extensible ; `entry_ids`, `compaction_ids`, `active`,
+  `compacted`, `pinned`) ; projection accepte `pinned_resources` (bloc
+  `resource_ref` après résumé, assets/images ou lignes de référence) ; session
+  v2 additive `pinned_resources` (défaut `[]`) et vue `resources` dérivée non
+  persistée ; compatibilité sessions PRD-024 par défaut.

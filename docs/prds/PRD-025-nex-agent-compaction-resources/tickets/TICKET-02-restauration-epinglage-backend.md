@@ -1,7 +1,7 @@
 # TICKET-02 — Réinjection ponctuelle et épingle backend/projection
 
 - PRD : `PRD-025-nex-agent-compaction-resources`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01
 - Dernière maj : 2026-12-30
 
@@ -41,11 +41,24 @@ une projection adaptée (vision/placeholder), sans casser la compaction.
 
 ## Critères d'acceptation
 
-- [ ] PRD-025 validé par l'utilisateur (date) avant exécution.
-- [ ] Épingle survit aux compactions/réouverture/sessions ; jamais résumée.
-- [ ] Réinjection ponctuelle réutilise l'asset/référence sans duplication.
-- [ ] Placeholder/vision et garde-fous budget propres.
-- [ ] Tests ajoutés ; gates `custom_packs/tests`, `spaghui_app/tests`.
-- [ ] Commit atomique `[PRD-025/TICKET-02]`.
+- [x] PRD-025 validé par l'utilisateur le 2026-12-30 avant exécution.
+- [x] Épingle survit aux compactions/réouverture/sessions ; jamais résumée.
+- [x] Réinjection ponctuelle réutilise l'asset/référence sans duplication.
+- [x] Placeholder/vision et garde-fous budget propres (plafonds 8 images /
+      16 refs, skip/erreur si épingles > seuil).
+- [x] Tests ajoutés (`test_nex_agent_resource_pin.py`, 4 tests) ; gates
+      `custom_packs/tests` 321/321, `spaghui_app/tests` 179/179.
+- [x] Commit atomique `[PRD-025/TICKET-02]`.
 
 ## Notes / décisions
+
+- Livré : routes scopées `POST /api/nex_agent/<atelier>/session/resources/pin`
+  (`{session_id, ref_id|resource, pinned}`) et `/restore` ; validation
+  asset/fichier/tool_output (existence, blacklist, kind, répertoire des sorties
+  d'outils), audit `resource` (`pin`/`unpin`/`restore`), refus si tour actif,
+  plafonds `MAX_PINNED_RESOURCES=16` / `MAX_PINNED_IMAGES=8` ; restauration
+  renvoie `attachment` (asset/label) ou `suggestion` (chemin) +
+  `vision_required` ; projection/compaction incluent le bloc épinglé (data URI
+  si vision, placeholder `[image — asset <label>]` sinon, lignes de référence
+  pour fichiers/artefacts) ; garde-fou seuil : auto skip + audit si épingles
+  seules ≥ seuil, compact manuel refusé proprement.

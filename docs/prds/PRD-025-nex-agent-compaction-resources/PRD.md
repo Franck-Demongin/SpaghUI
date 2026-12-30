@@ -2,18 +2,17 @@
 
 - Référence : PRD-025
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork, suite de PRD-024
-- État : brouillon
+- État : en cours
 - Date d'ouverture : 2026-12-30
-- Validé par l'utilisateur le : — (obligatoire avant tout ticket `en cours`, code/commit)
+- Validé par l'utilisateur le : 2026-12-30
 - Branche : aucune PR — implémentation locale directe sur `main`
 - Point de reprise global : `STATUS.md`
 
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-025/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : ce PRD est une **proposition** (`brouillon`, tickets
-> `à faire`). L'agent s'arrête après rédaction et attend la validation explicite
-> de l'utilisateur avant toute branche, tout code ou tout commit de ticket.
+> **Gate PRD (C-003)** : PRD validé le 2026-12-30 par l'utilisateur, mode
+> autonome autorisé pour l'enchaînement T01→T05.
 
 ## 1. Contexte et objectif
 
@@ -157,8 +156,8 @@ compaction ni la fenêtre de contexte.
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Références de ressources typées et suivi actif/compacté](tickets/TICKET-01-references-ressources.md) | — | à faire |
-| T02 | [Réinjection ponctuelle et épingle backend/projection](tickets/TICKET-02-restauration-epinglage-backend.md) | T01 | à faire |
+| T01 | [Références de ressources typées et suivi actif/compacté](tickets/TICKET-01-references-ressources.md) | — | validé |
+| T02 | [Réinjection ponctuelle et épingle backend/projection](tickets/TICKET-02-restauration-epinglage-backend.md) | T01 | validé |
 | T03 | [UI ressources compactées : réinjecter, épingler, état](tickets/TICKET-03-ui-ressources.md) | T02 | à faire |
 | T04 | [Outil Code `read_resource(ref)` (texte/CSV/artefacts)](tickets/TICKET-04-tool-read-resource.md) | T01 | à faire |
 | T05 | [Docs, tests, runtime et recette IRL modèles adaptés](tickets/TICKET-05-docs-tests-irl.md) | T02, T03, T04 | à faire |
