@@ -1,7 +1,7 @@
 # TICKET-07 — Docs, tests, runtime et recette IRL avec modèles adaptés
 
 - PRD : `PRD-024-nex-agent-compaction`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T03, T04, T05, T06
 - Dernière maj : 2026-12-30
 
@@ -42,10 +42,34 @@ Hors périmètre : prompts Code/validateur JSON, surcharge UI fenêtre.
 
 ## Critères d'acceptation
 
-- [ ] PRD-024 validé par l'utilisateur (date) avant exécution.
-- [ ] Docs/runtime à jour ; gates complètes au vert.
-- [ ] Recette IRL avec modèles adaptés documentée et validée.
-- [ ] Commit atomique `[PRD-024/TICKET-07]` et clôture PRD (ou attente IRL).
+- [x] PRD-024 validé par l'utilisateur le 2026-12-30 avant exécution.
+- [x] Docs/runtime à jour ; gates
+      `custom_packs/tests` 313/313, `spaghui_app/tests` 179/179,
+      `node --check`, `check_install --require-cuda` OK.
+- [x] Recette IRL automatique avec modèle adapté (Basalt local `qwen4-stq4`,
+      fenêtre temporaire configurée 8192 pour provoquer le seuil) déroulée et
+      consignée (§7) ; validation finale utilisateur en attente.
+- [x] Commit atomique `[PRD-024/TICKET-07]` ; PRD laissé `en cours —
+      implémentation livrée + tests IRL automatiques OK, validation utilisateur
+      en attente`.
 ## Notes / décisions
 
+- Docs : README `nex_agent` (section Compaction), CHANGELOG, STATUS, PRD/tickets,
+  `docs/prds/README.md` ; runtime recopié.
+- Recette IRL automatique (2026-12-30, serveur 8189, `basalt/qwen4-stq4`,
+  override temporaire `context_window = 8192` restauré après tests, serveur
+  redémarré, modèles libérés) : voir PRD-024 §7. Ajustement issu du run :
+  résumé généré avec raisonnement désactivé (`thinking="off"`, repli si
+  refusé) et borne de sortie minimale 1024 tokens pour éviter un `length` sur
+  les résumés longs.
+
 ## Notes / décisions
+
+- Docs : README `nex_agent` (section Compaction), CHANGELOG, STATUS, PRD/tickets,
+  `docs/prds/README.md` ; runtime recopié.
+- Recette IRL automatique (2026-12-30, serveur 8189, `basalt/qwen4-stq4`,
+  override temporaire `context_window = 8192` restauré après tests, serveur
+  redémarré, modèles libérés) : voir PRD-024 §7. Ajustement issu du run :
+  résumé généré avec raisonnement désactivé (`thinking="off"`, repli si
+  refusé) et borne de sortie minimale 1024 tokens pour éviter un `length` sur
+  les résumés longs.

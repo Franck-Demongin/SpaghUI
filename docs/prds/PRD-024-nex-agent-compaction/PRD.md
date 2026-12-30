@@ -2,7 +2,7 @@
 
 - Référence : PRD-024
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon
+- État : en cours — implémentation livrée + tests IRL automatiques OK, validation IRL utilisateur en attente
 - Date d'ouverture : 2026-12-30
 - Validé par l'utilisateur le : — (obligatoire avant tout ticket `en cours`, code/commit)
 - Branche : aucune PR — implémentation locale directe sur `main`
@@ -227,7 +227,7 @@ ouvert.
 | T04 | [Sorties d'outils tronquées à la source avec fichier complet](tickets/TICKET-04-sorties-outils-fichier-complet.md) | T01 | validé |
 | T05 | [Images : références au résumé et placeholder hors-vision](tickets/TICKET-05-images-placeholder-references.md) | T02 | validé |
 | T06 | [UI : commande `/compact`, marqueur et état de compaction](tickets/TICKET-06-ui-compaction.md) | T03 | validé |
-| T07 | [Docs, tests, runtime et recette IRL avec modèles adaptés](tickets/TICKET-07-docs-tests-irl.md) | T03, T04, T05, T06 | à faire |
+| T07 | [Docs, tests, runtime et recette IRL avec modèles adaptés](tickets/TICKET-07-docs-tests-irl.md) | T03, T04, T05, T06 | validé |
 
 ### Vérification finale du PRD
 
@@ -243,5 +243,48 @@ ouvert.
 
 ## 7. Validation et clôture
 
-En attente de validation du PRD par l'utilisateur. Aucun code, aucune branche,
-aucun commit de ticket avant celle-ci.
+PRD validé le 2026-12-30 par l'utilisateur, mode autonome autorisé. **T01→T07
+livrés** : session v2/projection, moteur de compaction, runtime auto 90 % /
+manuel / overflow, sorties d'outils + fichier complet, images/placeholder,
+UI `/compact` + marqueur, docs/runtime/gates. Gates : `custom_packs/tests`
+313/313, `spaghui_app/tests` 179/179, `node --check` OK,
+`check_install.py --mode cuda --require-cuda` OK.
+
+### Recette IRL automatique (2026-12-30, modèle adapté local)
+
+Conditions : serveur `127.0.0.1:8189`, `basalt/qwen4-stq4`, override temporaire
+`context_window = 8192` pour provoquer le seuil (restauré et serveur redémarré
+après tests ; modèles libérés). Sessions laissées pour inspection : Code
+`s_fa6ac2b6ed1345dd`, Prompt `s_39cdf06b240d45f0`, Code manuel
+`s_5158768262894633`.
+
+- **A — Code auto + outils + troncature** : 1er tour 8 appels/outils lecture
+  (estimé 1678→6032) ; tour suivant 3 appels, **compaction automatique**
+  déclenchée entre lots d'outils (`reason=threshold`, 7075 → 3888 tokens estimés,
+  réduction **45 %** — fenêtre de test réduite à 8192 avec surcoût
+  system+tools ; sur 32k la réduction attendue est plus proche des 65–75 %,
+  summary split-turn `Original Request/Progress/Context` + 580 tokens de
+  résumé, usage 3401/580). Entrées brutes conservées (23 messages dont 10 tool
+  + 1 compaction, 11 assistant tool_calls), `stats.calls` par appel OK,
+  sortie `read_guide("standards")` tronquée (3462 chars) + fichier complet
+  5754 o dans `data/nex_agent/tool_outputs/`.
+- **B — Prompt manuel `/compact` avec image** : tour image (Basalt vision),
+  `POST /api/nex_agent/compact` avec instructions → `ok`, 1663 → 747 tokens
+  estimés (réduction **55,1 %**), 1,5 s, `details.image_assets` contient
+  `ref.png` + asset, résumé `<image-assets>` avec asset, instructions stockées,
+  pièce jointe brute conservée, résumé split-turn de préfixe.
+- **C — Code manuel scopé** : `read_guide` tronqué (3459 chars + fichier),
+  `POST /api/nex_agent/code/compact` → `ok`, 2607 → 2139 tokens (18 %, contexte
+  court), 1 compaction, 2 appels.
+- **Ajustement issu du run** : la première tentative a échoué en `length`
+  (`Compaction failed: generation hit the token cap…`) car le modèle de
+  résumé héritait du thinking par défaut (`high`) ; le résumé est passé en
+  `thinking="off"` (repli si provider refuse) et la borne de sortie minimale à
+  1024 tokens ; échec propre observé (aucune entrée perdue, tour poursuivi),
+  puis les 3 scénarios passent.
+- **Nettoyage** : `settings.toml` restauré à l'identique, serveur redémarré,
+  `POST /api/nex_agent/release {all:true}` → basalt/polystrata `unloaded`,
+  `busy_servers: []`.
+
+**Validation finale** : en attente du retour utilisateur (rapport ci-dessus et
+sessions inspectables dans l'UI) avant passage à `terminé`.

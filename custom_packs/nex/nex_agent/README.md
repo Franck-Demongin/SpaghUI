@@ -557,6 +557,59 @@ observe l'évolution du contexte par rapport au maximum autorisé.
   migrées (aucune rétro-compatibilité requise) ; les nouveaux champs sont
   optionnels à l'affichage.
 
+## Compaction du contexte façon PI (PRD-024, 2026-12-30)
+
+- **Session v2** : stockage canonique `entries` (entrées brutes user/assistant/
+  tool + entrées `compaction`), **aucun élagage destructif par count** ; les
+  vues UI `messages`/`compactions` sont dérivées. Les paires
+  `assistant(tool_calls)`/`tool(tool_call_id)` sont conservées et rejouées dans
+  la projection ; le résumé de compaction est injecté comme message de contexte
+  dédié, suivi des entrées depuis `first_kept_entry_id`. Aucune
+  rétro-compatibilité de session n'est requise (les anciens fichiers
+  `messages` restent lisibles au mieux).
+- **Déclenchement** : automatique quand `contextTokens > 0.90 × window`
+  (mesure hybride : dernier `prompt_tokens` provider + estimation des entrées
+  ajoutées, repli estimation locale), vérifié **avant chaque appel provider**
+  y compris entre lots d'outils Code ; manuel via la commande **`/compact
+  [instructions]`** dans le composer (Prompt + Code, jamais envoyée au modèle)
+  ou `POST /api/nex_agent/<atelier>/compact` / `POST /api/nex_agent/compact`
+  (`{session_id, instructions?}`, refus si un tour est actif).
+- **Budget conservé** : `keepRecentTokens` = **20 % de la fenêtre**, constante
+  interne au module de compaction (`context.py`), jamais exposée à
+  l'utilisateur.
+- **Coupe/résumé** : points de coupe user/assistant uniquement (jamais un
+  résultat d'outil), split d'un long span user → résumé de préfixe de tour
+  fusionné au résumé d'historique ; sérialisation linéaire
+  `[User]/[Assistant]/[Assistant tool calls]/[Tool result]` (thinking omis,
+  résultats d'outils tronqués à 2 000 chars dans le texte à résumer) ; format
+  structuré Goal/Constraints/Progress/Key Decisions/Next Steps/Critical
+  Context + blocs déterminés `<read-files>`, `<modified-files>` (cumulés),
+  `<image-assets>`, `<steps>` ; résumé itératif (résumé précédent inclus) ;
+  modèle/provider courants, **outils désactivés**, sortie bornée, échec dur si
+  `error`/`length` ou `toolCall`, `usage` du résumé compté dans la session.
+- **Récupération d'overflow** : erreur de contexte provider ou
+  `finish_reason=length` précoce → **une** tentative compaction `reason=overflow`
+  + retry ; échec propre sinon (aucune perte d'entrée brute).
+- **Observabilité/audit** : entrée `compaction` (`summary`,
+  `first_kept_entry_id`, `tokens_before`, `tokens_after_est`, `reduction`,
+  `usage`, `details`, `reason` manual|threshold|overflow), audit `compaction`
+  (succès/échec), `turn["compaction"]` exposé au poll ; l'UI affiche un
+  marqueur non-modèle « Contexte compacté : X → Y tokens (≈ −Z %) » à la
+  position de la compaction et l'état « Compactage du contexte… ».
+- **Sorties d'outils** : troncature à la source avec marqueur explicite
+  `[... N chars omitted — full output saved to <chemin> ...]` et **fichier
+  complet** sous `data/nex_agent/tool_outputs/` (lisible par
+  `read_text_file`, purge 7 jours / 200 fichiers) ; limite inline ≈ 10 % de la
+  fenêtre en tokens (≈ 13 104 chars sur 32k, plancher 2 000).
+- **Images** : les images restent dans la projection tant que leur message y
+  est et sortent du contexte quand il est résumé ; le résumé référence les
+  assets (`<image-assets>` asset/label) et les assets restent dans
+  `data/assets`. Sur modèle **non-vision**, les images historiques sont
+  envoyées comme placeholder `[image — asset <label>]` (+ avertissement UI,
+  `turn["image_placeholder_warning"]`) au lieu de bloquer la session ; le
+  refus reste pour de nouvelles pièces jointes non-vision ; les images
+  réelles reviennent automatiquement sur un modèle vision.
+
 ## Ressources locales / VRAM (v0)
 
 - **Un seul couple local distinct actif à la fois** entre tours de chat ; deux

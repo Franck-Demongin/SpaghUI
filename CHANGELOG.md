@@ -61,6 +61,27 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` — compaction du contexte façon PI (PRD-024)** : session v2
+  canonique `entries` (entrées brutes user/assistant/tool + compactions, plus
+  d'élagage destructif par count ; `messages`/`compactions` dérivées, paires
+  tool rejouées) ; compaction automatique au seuil réel 90 % avant chaque
+  appel provider (y compris entre lots d'outils Code) et manuelle
+  `/compact [instructions]` (routes `/api/nex_agent/<atelier>/compact` et
+  `/api/nex_agent/compact`) ; `keepRecentTokens` = 20 % de la fenêtre (interne,
+  jamais exposé) ; coupe aux frontières user/assistant sans jamais couper un
+  résultat d'outil, split de tour fusionné, résumé structuré PI + blocs
+  `<read-files>`/`<modified-files>`/`<image-assets>`/`<steps>` cumulés,
+  sérialisation linéaire avec résultats d'outils tronqués à 2 000 chars,
+  résumé itératif, garde-fous (`error`/`length`/`toolCall`, sortie bornée,
+  usage compté) ; récupération overflow une tentative + retry ; audit
+  `compaction` + marqueur UI « Contexte compacté : X → Y tokens (≈ −Z %) » ;
+  sorties d'outils tronquées avec marqueur + fichier complet sous
+  `data/nex_agent/tool_outputs/` ; images référencées dans le résumé et
+  placeholder `[image — asset <label>]` + avertissement UI hors-vision (refus
+  seulement pour nouvelles pièces jointes). Tests ajoutés
+  (`projection`, `compaction`, `compaction_runtime`, `tool_truncation`,
+  `ui_compaction`, chats images) ; runtime recopié.
+
 - **`nexAgent` — observabilité du contexte, étape 0 (PRD-023)** : valeurs de
   base centralisées (`nex_agent/context.py` : fenêtre inconnue 32 768, forfait
   image 4 800 chars, `chars/4`) et estimation locale du payload ; capture par

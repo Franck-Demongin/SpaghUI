@@ -1081,11 +1081,20 @@ class AgentRuntime:
                               if m.get("role") == "system"), "")
         user_prompt = next((str(m.get("content") or "") for m in reversed(messages)
                             if m.get("role") == "user"), "")
-        chat = factory.build_session(
-            "compaction-summary", provider=provider_id, model=model_id,
-            thinking=thinking or None, system_prompt=system_prompt,
-            max_history=0, max_tokens=int(max_tokens), tools=None,
-        )
+        # Summaries run with reasoning disabled so the CoT cannot consume the
+        # bounded summary output budget; fall back if a provider rejects "off".
+        try:
+            chat = factory.build_session(
+                "compaction-summary", provider=provider_id, model=model_id,
+                thinking="off", system_prompt=system_prompt,
+                max_history=0, max_tokens=int(max_tokens), tools=None,
+            )
+        except Exception:
+            chat = factory.build_session(
+                "compaction-summary", provider=provider_id, model=model_id,
+                thinking=None, system_prompt=system_prompt,
+                max_history=0, max_tokens=int(max_tokens), tools=None,
+            )
         try:
             chat.tools = []
         except Exception:

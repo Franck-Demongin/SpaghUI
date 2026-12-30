@@ -177,7 +177,7 @@ def effective_prompt_tokens(record: Mapping[str, Any] | None) -> tuple[int | Non
 COMPACTION_THRESHOLD_RATIO = 0.90  # trigger when context > 90% of the window
 COMPACTION_KEEP_RECENT_RATIO = 0.20  # recent context kept un-summarized
 TOOL_RESULT_SUMMARY_MAX_CHARS = 2000  # tool results truncated in summary text
-SUMMARY_OUTPUT_MIN_TOKENS = 512
+SUMMARY_OUTPUT_MIN_TOKENS = 1024
 SUMMARY_OUTPUT_MAX_TOKENS = 2048
 SUMMARY_OUTPUT_WINDOW_RATIO = 0.12  # output cap <= 12% of the window
 TOOL_OUTPUT_INLINE_RATIO = 0.10  # inline tool output <= 10% of the window (tokens)
