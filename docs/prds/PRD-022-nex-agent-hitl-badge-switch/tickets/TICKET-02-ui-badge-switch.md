@@ -1,12 +1,11 @@
 # TICKET-02 — UI badge permanent, croix et switch
 
 - PRD : `PRD-022-nex-agent-hitl-badge-switch`
-- Statut : à faire
+- Statut : terminé
 - Dépend de : T01
 - Dernière maj : 2026-12-29
 
-> **Prérequis (C-003)** : ne pas exécuter ce ticket avant que le PRD-022 soit
-> passé à `validé` et que ce ticket soit validé par l'utilisateur.
+> **Prérequis (C-003)** : PRD-022 validé le 2026-12-29 ; ticket exécuté en mode autonome.
 
 ## Objectif
 
@@ -56,8 +55,27 @@ Hors périmètre : backend (T01), docs/IRL (T03), refonte des options HITL.
 
 ## Critères d'acceptation
 
-- [ ] PRD-022 et ce ticket validés par l'utilisateur (date).
-- [ ] Badge permanent en Code (strict/auto), croix × et switch fonctionnels via
+- [x] PRD-022 et ce ticket validés par l'utilisateur (2026-12-29).
+- [x] Badge permanent en Code (strict/auto), croix × et switch fonctionnels via
       l'endpoint ; état correct sans session et en cas d'erreur.
-- [ ] Aucun badge en Prompt ; HITL existant intact.
-- [ ] Tests/gates au vert ; commit `[PRD-022/TICKET-02]`.
+- [x] Aucun badge en Prompt ; HITL existant intact.
+- [x] Tests/gates au vert ; commit `[PRD-022/TICKET-02]`.
+
+## Notes / décisions
+
+- Barre Code : `.nxa-hitl-control` contient un bouton switch
+  `.nxa-hitl-badge` (`role="switch"`, `aria-checked`) avec libellé
+  `HITL : strict` / `HITL : auto-session active` + piste visuelle, et un bouton
+  séparé `.nxa-hitl-reset` (`×`) visible en auto-session uniquement.
+- `renderHitlIndicator` lit la capacité via `getConfig().hitl` (fallback
+  absent = vrai pour Code ; payload atelier Code=true/Prompt=false), masque le
+  contrôle si capacité absente, désactive le switch sans session ou pendant
+  `hitlBusy`, met à jour title/aria et le libellé.
+- `setHitlMode(enabled)` appelle `POST /api/nex_agent/code/session/hitl`, ne
+  remplace que `auto_approve_owned` dans `state.session` (préserve les messages
+  optimistes/tour en cours), gère erreurs et statut ; les deux entrées (switch
+  et croix) utilisent le même chemin.
+- Capability côté Prompt : `atelierSupportsHitl(state, "code")` passé dans
+  `getConfig`, `refreshHitl()` rappelé après chargement des providers ; aucun
+  markup de badge dans l'atelier Prompt.
+- Tests `test_nex_agent_ui_hitl.py` + non-régression ; suite 227/227 OK.

@@ -219,9 +219,28 @@ function ensureStyle() {
     .nxa-explorer-section { flex:1; min-height:0; }
     .nxa-code-bar, .nxa-code-toolbar { display:flex; gap:6px; align-items:center; flex-wrap:wrap; padding:8px 10px;
       border-bottom:1px solid #2a3849; font-size:12px; }
-    .nxa-hitl-badge { padding:2px 7px; border-radius:8px; background:#2a2116; border:1px solid #7a5a2e;
-      color:#f2d29b; font-size:10px; white-space:nowrap; }
-    .nxa-hitl-badge[hidden] { display:none; }
+    .nxa-hitl-control { display:inline-flex; align-items:center; gap:3px; }
+    .nxa-hitl-control[hidden] { display:none; }
+    .nxa-hitl-badge { display:inline-flex; align-items:center; gap:5px; padding:2px 7px;
+      border-radius:8px; background:#162131; border:1px solid #3c4d63; color:#b9c7d6;
+      font-size:10px; white-space:nowrap; cursor:pointer; font-family:inherit; }
+    .nxa-hitl-badge:hover { border-color:var(--accent,#84efd5); }
+    .nxa-hitl-badge:disabled { opacity:.55; cursor:default; }
+    .nxa-hitl-badge.auto { background:#2a2116; border-color:#7a5a2e; color:#f2d29b; }
+    .nxa-hitl-badge:focus-visible, .nxa-hitl-reset:focus-visible {
+      outline:2px solid var(--accent,#84efd5); outline-offset:1px; }
+    .nxa-hitl-switch { position:relative; width:18px; height:10px; border-radius:6px;
+      background:#2a3a4c; display:inline-block; flex:0 0 auto; }
+    .nxa-hitl-switch::after { content:""; position:absolute; top:1px; left:1px; width:8px;
+      height:8px; border-radius:50%; background:#93a4b8;
+      transition:transform .12s ease, background .12s ease; }
+    .nxa-hitl-badge.auto .nxa-hitl-switch { background:#7a5a2e; }
+    .nxa-hitl-badge.auto .nxa-hitl-switch::after { transform:translateX(8px); background:#f2d29b; }
+    .nxa-hitl-reset { border:0; background:transparent; color:#f2d29b; cursor:pointer;
+      font-size:13px; line-height:1; padding:1px 3px; border-radius:3px; font-family:inherit; }
+    .nxa-hitl-reset:hover { color:#fff; background:rgba(255,255,255,.08); }
+    .nxa-hitl-reset:disabled { opacity:.45; cursor:default; }
+    .nxa-hitl-reset[hidden] { display:none; }
     .nxa-code-bar strong { margin-right:auto; }
     .nxa-code-projects { overflow:auto; padding:5px 6px; display:grid; gap:3px; align-content:start; }
     .nxa-project-btn { text-align:left; font-size:11px; padding:4px 7px; overflow:hidden; text-overflow:ellipsis;
@@ -1221,6 +1240,7 @@ async function refreshModal(state) {
     state.sessions = sessions.sessions || [];
     fillProviders(state);
     renderSessions(state);
+    state.codeAtelier?.refreshHitl?.();
     const inputError = await resolveInputs(state);
     if (state.params.session_id) await loadSession(state, state.params.session_id);
     else renderMessages(state);
@@ -1469,6 +1489,13 @@ async function releaseLocal(state) {
   }
 }
 
+function atelierSupportsHitl(state, atelierId = "code") {
+  const list = state.providers?.ateliers;
+  if (!Array.isArray(list)) return atelierId === "code";
+  const found = list.find(item => item?.id === atelierId);
+  return Boolean(found?.hitl);
+}
+
 function setAtelierTab(state, atelier) {
   const target = atelier === "code" ? "code" : "prompt";
   state.activeAtelier = target;
@@ -1615,6 +1642,7 @@ function createModal(state) {
       model: els.model.value,
       thinking: els.thinking.value,
       local: isLocalModel(state),
+      hitl: atelierSupportsHitl(state, "code"),
     }),
   });
   for (const tab of backdrop.querySelectorAll(".nxa-tab")) {

@@ -143,7 +143,7 @@ croix `×` demandée en mode auto-session pour revenir en strict.
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
 | T01 | [Capacité HITL et switch backend de session](tickets/TICKET-01-backend-capacite-switch.md) | — | terminé |
-| T02 | [UI badge permanent, croix et switch](tickets/TICKET-02-ui-badge-switch.md) | T01 | à faire |
+| T02 | [UI badge permanent, croix et switch](tickets/TICKET-02-ui-badge-switch.md) | T01 | terminé |
 | T03 | [Docs, tests, runtime et IRL](tickets/TICKET-03-docs-tests-irl.md) | T02 | à faire |
 
 ### Vérification finale du PRD

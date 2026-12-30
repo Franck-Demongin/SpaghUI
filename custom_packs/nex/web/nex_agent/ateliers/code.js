@@ -125,7 +125,13 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
           <select class="nxa-btn nxa-code-sessions" aria-label="Code sessions"><option value="">Sessions…</option></select>
           <button type="button" class="nxa-btn nxa-code-new">New session</button>
           <button type="button" class="nxa-btn nxa-code-delete">Delete</button>
-          <span class="nxa-hitl-badge" hidden title="Les écritures dans le sandbox sont auto-validées pour cette session ; les fichiers hors sandbox demandent toujours confirmation.">HITL : auto-session active</span>
+          <div class="nxa-hitl-control" role="group" aria-label="Statut HITL de la session" hidden>
+            <button type="button" class="nxa-hitl-badge strict" role="switch" aria-checked="false" title="Chaque création/édition demande confirmation." disabled>
+              <span class="nxa-hitl-badge-text">HITL : strict</span>
+              <span class="nxa-hitl-switch" aria-hidden="true"></span>
+            </button>
+            <button type="button" class="nxa-hitl-reset" title="Revenir au mode strict" aria-label="Désactiver l'auto-validation de session" hidden>×</button>
+          </div>
         </div>
         <details class="nxa-inputs nxa-code-inputs">
           <summary class="nxa-inputs-summary">Contexte / tâche &amp; instructions</summary>
@@ -176,7 +182,10 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     iconSend: container.querySelector(".nxa-code-action .nxa-icon-send"),
     iconStop: container.querySelector(".nxa-code-action .nxa-icon-stop"),
     status: container.querySelector(".nxa-code-status"),
+    hitlControl: container.querySelector(".nxa-hitl-control"),
     hitlBadge: container.querySelector(".nxa-hitl-badge"),
+    hitlBadgeText: container.querySelector(".nxa-hitl-badge-text"),
+    hitlReset: container.querySelector(".nxa-hitl-reset"),
     source: container.querySelector(".nxa-code-source"),
     instructions: container.querySelector(".nxa-code-instructions"),
     projects: container.querySelector(".nxa-code-projects"),
@@ -196,7 +205,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     sessions: [], sessionId: storageGet(storageKey), session: null,
     turn: null, polling: null, approvalBusy: false, approvalAwaiting: "",
     messagesKey: "", approvalKey: "", starting: false,
-    localModel: false, pollErrors: 0, disposed: false,
+    localModel: false, pollErrors: 0, disposed: false, hitlBusy: false,
     projects: [], activeProject: "", cwd: "", explorerDepth: 0,
     historySig: "", liveEl: null, liveTurnId: "", liveCard: null, liveTimeline: null,
     liveSegmentNodes: [], liveFlashEl: null,
@@ -234,9 +243,54 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
   }
 
   function renderHitlIndicator() {
+    const config = getConfig() || {};
+    const supported = config.hitl !== false;
+    els.hitlControl.hidden = !supported;
+    if (!supported) return;
     const active = Boolean(state.session?.auto_approve_owned);
-    els.hitlBadge.hidden = !active;
-    els.hitlBadge.textContent = active ? "HITL : auto-session active" : "";
+    const hasSession = Boolean(state.session?.id);
+    const locked = Boolean(state.hitlBusy || !hasSession);
+    els.hitlBadge.disabled = locked;
+    els.hitlBadge.classList.toggle("auto", active);
+    els.hitlBadge.classList.toggle("strict", !active);
+    els.hitlBadge.setAttribute("aria-checked", active ? "true" : "false");
+    els.hitlBadgeText.textContent = active ? "HITL : auto-session active" : "HITL : strict";
+    const baseTitle = active
+      ? "Les écritures dans le sandbox sont auto-validées pour cette session ; les fichiers hors sandbox demandent toujours confirmation. Cliquer pour revenir au mode strict."
+      : "Chaque création/édition demande confirmation. Cliquer pour autoriser les modifications sandbox pour cette session.";
+    els.hitlBadge.title = hasSession ? baseTitle : `${baseTitle} Aucune session active.`;
+    els.hitlBadge.setAttribute("aria-label", active
+      ? "HITL : auto-session active — revenir au mode strict"
+      : "HITL : strict — autoriser les modifications sandbox pour la session");
+    els.hitlReset.hidden = !active;
+    els.hitlReset.disabled = locked;
+  }
+
+  async function setHitlMode(enabled) {
+    const sessionId = state.session?.id;
+    if (!sessionId || state.hitlBusy) return;
+    if (Boolean(state.session?.auto_approve_owned) === Boolean(enabled)) return;
+    state.hitlBusy = true;
+    renderHitlIndicator();
+    setStatus(enabled ? "Activation de l'auto-session…" : "Retour au mode strict…", false, true);
+    try {
+      const record = await postJSON("/api/nex_agent/code/session/hitl", {
+        session_id: sessionId, auto_approve_owned: Boolean(enabled),
+      });
+      state.hitlBusy = false;
+      state.session = {
+        ...(state.session || {}),
+        auto_approve_owned: Boolean(record?.auto_approve_owned),
+      };
+      renderHitlIndicator();
+      setStatus(record?.auto_approve_owned
+        ? "HITL : auto-session active (sandbox)."
+        : "HITL : mode strict.", false, false);
+    } catch (error) {
+      state.hitlBusy = false;
+      renderHitlIndicator();
+      setStatus(error.message || String(error), true);
+    }
   }
 
   function renderSessions() {
@@ -700,6 +754,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
       if (started.session_id) state.scrollSession = started.session_id;
       state.session = state.session || { id: state.sessionId, messages: [] };
       state.session.messages = (state.session.messages || []).concat([{ role: "user", content: text }]);
+      renderHitlIndicator();
       renderMessages();
       syncControls();
       setStatus(turnStatusText(state.turn, state.localModel), false, true);
@@ -911,6 +966,12 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
   });
   els.newBtn.addEventListener("click", newSession);
   els.deleteBtn.addEventListener("click", deleteSession);
+  els.hitlBadge.addEventListener("click", () => {
+    setHitlMode(!Boolean(state.session?.auto_approve_owned));
+  });
+  els.hitlReset.addEventListener("click", () => {
+    setHitlMode(false);
+  });
   els.refreshProjects.addEventListener("click", refreshProjects);
   els.explorerRefresh.addEventListener("click", refreshExplorer);
   els.explorerBack.addEventListener("click", backDirectory);
@@ -933,6 +994,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
 
   return {
     refresh,
+    refreshHitl() { renderHitlIndicator(); },
     resetScroll() { state.scroll?.reset(); },
     setActive(active) { if (active) refresh().catch(() => {}); },
     dispose() {
