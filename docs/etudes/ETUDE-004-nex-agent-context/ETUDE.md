@@ -37,7 +37,9 @@ Points à trancher (§5) :
 - **Non bloquants** (défauts documentés possibles) : emplacement de la config
   de fenêtre, forme du compteur UI, conservation des messages évincés.
 - **Arbitrages** : réinjection (ou non) des tool calls/résultats des tours
-  précédents, différences Prompt vs Code, rétro-compatibilité des sessions.
+  précédents, différences Prompt vs Code, rétro-compatibilité des sessions
+  (tranché le 2026-12-30 : **aucune rétro-compatibilité requise**, feuille
+  blanche).
 
 ## 2. Recherches
 
@@ -370,9 +372,10 @@ qu'un blocage.
   l'appel provider (pas pendant le stream) ; la compaction par un appel LLM
   ajouterait latence, coût et dépendance à un provider disponible (et un
   risque de résumé non déterministe).
-- **Rétro-compatibilité** : sessions JSON existantes (dont Code avec 158
-  messages) doivent se charger sans perte de données ni crash ; tests
-  `custom_packs/tests` sans GPU ; hook brain inchangé.
+- **Rétro-compatibilité : non requise** (décision utilisateur 2026-12-30) :
+  les conversations existantes n'ont servi que de tests, sans valeur ajoutée ;
+  on peut repartir d'une feuille blanche pour le format d'historique/session.
+  Tests `custom_packs/tests` sans GPU ; hook brain inchangé.
 - **Confidentialité** : pas de contenu de session dans les logs/erreurs ; les
   images ne doivent pas être dupliquées inutilement.
 
@@ -454,9 +457,9 @@ parti de notre magasin d'assets. Détail par brique :
 
 | Brique PI | Pertinence nexAgent | Avis / adaptation |
 |---|---|---|
-| Rétention intégrale (entrées brutes + entrée compaction + projection) | **Forte** — corrige la perte définitive actuelle (`MAX_MESSAGES=60`) | Adopter tel quel ; schéma JSON de session rétro-compatible |
+| Rétention intégrale (entrées brutes + entrée compaction + projection) | **Forte** — corrige la perte définitive actuelle (`MAX_MESSAGES=60`) | Adopter tel quel ; schéma neuf possible (**aucune rétro-compat requise**) |
 | Mesure hybride (usage provider + `chars/4`) | **Forte** | Déjà actée à l'étape 0 ; forfait image ~1 200 tokens |
-| Seuil 90 % réel + `keepRecentTokens` | **Forte**, mais **défauts PI inadaptés à 32k** | Sur 32k : 90 % = 28,8k ; garder 20k comme PI ne réduirait que ~25 %. Viser `keepRecentTokens` ≈ 20–25 % de la fenêtre (≈ 6,5–8k sur 32k) pour obtenir la réduction 70-80 % observée ; exprimer les deux en ratio/config par modèle |
+| Seuil 90 % réel + `keepRecentTokens` | **Forte**, mais **défauts PI inadaptés à 32k** | Sur 32k : 90 % = 28,8k ; garder 20k comme PI ne réduirait que ~25 %. **Tranché : `keepRecentTokens` = 20 % de la fenêtre** (≈ 6,5k sur 32k) → réduction attendue ~65–75 % ; valeurs de base centralisées dans un module unique (voir §4) et surchargeables par modèle/UI |
 | Déclenchement aussi **entre tours/après chaque lot d'outils** | **Forte, surtout Code** | Code = 64 tours d'outils (`max_history=0`) ; sans contrôle en cours de tour, un modèle 32k explose avant la fin. Vérifier avant chaque appel après les outils (comme PI dans `prepareNextTurn`) ; coupe à une frontière `assistant` (ses résultats d'outils restent accouplés) |
 | Résumé structuré + fichiers cumulés + résumé itératif | **Forte** | Adopter le format ; adapter l'extraction aux outils nexAgent (`read_text_file`/`write_text_file`/`edit_text_file`, `validate_sandbox_node`) |
 | Références images dans le résumé | **Forte** (mieux que PI) | PI ne référence pas les images ; nexAgent a `data/assets` → ajouter `asset`/label/étape au résumé |
@@ -531,7 +534,8 @@ provider). Les décisions de régulation viendront après ces mesures.
    aucun déclenchement).
 4. **Tests sans GPU** : fixtures provider (usage présent/absent,
    `/api/show`, `/props`, `/v1/models`), multi-appels dans un même tour,
-   non-régression sessions existantes.
+   **aucune compatibilité avec les sessions existantes requise** (repartir de
+   zéro : les anciennes sessions peuvent être ignorées/supprimées).
 
 Fichiers pressentis : `providers/contracts.py`, `providers/ollama_native.py`,
 `providers/client.py`, `providers/adapters.py`, `providers/factory.py`,
@@ -563,7 +567,9 @@ cible ; elle peut rester un filet de sécurité résiduel.
    usage, details {fichiers/images/étapes référencés}}` ; la projection envoyée
    au modèle = system + résumé + messages depuis `firstKeptEntryId` ;
    compactions répétées repartent de la frontière précédente ; `tokensBefore`
-   recalculé sur la projection réelle.
+   recalculé sur la projection réelle. **Aucune rétro-compatibilité requise**
+   avec l'ancien format de session : schéma repensé proprement, anciennes
+   conversations jetables (ignorées ou supprimées).
 3. **Coupe** : uniquement aux frontières valides (`user`, `assistant`,
    messages custom) ; **jamais sur un résultat d'outil** (paires
    `tool_calls`/`tool` préservées) ; si un même tour/span user dépasse le
@@ -584,9 +590,16 @@ cible ; elle peut rester un filet de sécurité résiduel.
 6. **Observabilité** : s'appuie sur l'étape 0 (usage + estimation) et ajoute
    `tokensBefore` / `estimateTokensAfter` / réduction (%) pour mesurer l'effet
    des compactions ; fenêtre déclarable ou sondée comme prévu §2.3/2.4.
-7. **Défauts restant à trancher** (§5) : format/portée des références
-   images, conservation ou non d'un accès « historique complet » dans l'UI,
-   migration des sessions existantes.
+7. **Valeurs de base centralisées** : un **endroit unique** (module de
+   constantes/paramètres de contexte partagé par le runtime, les providers,
+   la compaction et l'UI via les payloads) porte les défauts ajustables pendant
+   le dev : fenêtre inconnue 32 768, seuil 90 %, `keepRecentTokens` = 20 % de
+   la fenêtre, forfait image, troncature des sorties d'outils (ratio fenêtre),
+   troncature de sérialisation 2 000 chars, borne de sortie du résumé, etc.
+   Surcharges par provider/modèle et par l'utilisateur (UI) par-dessus ces
+   défauts ; aucune valeur magique dispersée dans le code.
+8. **Défauts restant à trancher** (§5) : format/portée des références
+   images, conservation ou non d'un accès « historique complet » dans l'UI.
 
 ## 5. Décisions
 
@@ -612,13 +625,13 @@ reste `brouillon` et attend validation §4-§5 avant tout PRD/implémentation.
 | 6 | Élagage mémoire tour Code | Filet de sécurité résiduel seulement ; le cœur = compaction | Non (défaut) | — | — |
 | 7 | Compaction par résumé | **Retenue comme cible** (n'est plus « hors v1 ») ; référence PI §2.4 | non | utilisateur | 2026-12-30 |
 | 8 | UI (régulation) | Commande manuelle `/compact [instructions]` + indicateur usage/fenêtre + résultat de compaction (tokens avant/après, % gagné) + édition de la fenêtre de contexte (propositions/plages calculées à la volée) | Non (défaut) | — | — |
-| 9 | Sessions existantes | Chargement inchangé ; migration/compaction des anciennes sessions à décider | Non (défaut) | — | — |
+| 9 | Sessions existantes | **Acté : aucune rétro-compatibilité requise** — feuille blanche pour le format de session/historique ; anciennes conversations ignorées/supprimées | non — acté | utilisateur | 2026-12-30 |
 | 10 | Seuil auto | **Acté : 90 % réel** (`0.9 × fenêtre`), pas de réserve fixe façon PI (16 384 écarté) ; fenêtre inconnue → base 32 768 | non — acté | utilisateur | 2026-12-30 |
 | 11 | Format du résumé | Format PI (Goal/Constraints/Progress/Key Decisions/Next Steps/Critical Context + read/modified files) + références images/étapes | Non (défaut) | — | — |
 | 12 | Rétention | Toutes les entrées brutes conservées ; compaction = entrée ajoutée + projection (`firstKeptEntryId`) | Non (défaut) | — | — |
 | 13 | Récupération overflow | Une tentative compaction + retry après erreur de contexte ou `length` précoce | Non (défaut) | — | — |
 | 14 | Sorties d'outils | Troncature à la source avec marqueur + fichier complet sauvegardé ; limite inline adaptée à 32k (≈ 8–12k chars, ≤ 10–15 % fenêtre) plutôt que 50 Ko de PI | Non (défaut) | — | — |
-| 15 | Budget conservé (`keepRecentTokens`) | **Ratio ≈ 20–25 % de la fenêtre** (≈ 6,5–8k sur 32k) pour viser la réduction 70–80 % ; pas le 20k fixe de PI (inadapté à 32k) | Oui (arbitrage) | — | — |
+| 15 | Budget conservé (`keepRecentTokens`) | **Acté : 20 % de la fenêtre** (≈ 6,5k sur 32k) → réduction attendue ~65–75 % ; valeur **facilement modifiable** depuis un **module unique de valeurs de base** partagé par les composants (ajustable pendant le dev) | non — acté | utilisateur | 2026-12-30 |
 | 16 | Déclenchement en cours de tour | Vérifier avant chaque appel provider (après chaque lot d'outils), pas seulement entre tours ; coupe à une frontière `assistant` | Non (défaut) | — | — |
 | 17 | Images hors-vision | Placeholder explicite `[image — asset <label>]` + avertissement UI (pas de refus de session) ; refus conservé pour nouvelles pièces jointes | Oui (arbitrage) | — | — |
 
@@ -632,7 +645,7 @@ branche, aucun commit de code.
 - **Étape 0 (proposée en premier)** : PRD-023 court ou implémentation directe
   ciblée sur l'observabilité lecture seule (capture par appel, résolution
   capacité, évolution contexte/max, tests sans GPU) ; les mesures obtenues
-  alimenteront les décisions restantes (§5 : images historiques, migration).
+  alimenteront les décisions restantes (§5 : images, seuils).
 - **Puis PRD-024 — compaction façon PI** (cible retenue) : modèle de données
   (entrées brutes + entrée compaction + projection), déclenchement manuel
   (`/compact [instructions]`) et auto (~90 %, réserve en ratio configurable),
@@ -640,7 +653,7 @@ branche, aucun commit de code.
   références fichiers/images/étapes, sorties d'outils tronquées avec fichier
   complet, récupération overflow, observabilité tokens avant/après et % de
   réduction, tests sans GPU.
-- Migration/compactage des sessions existantes et éventuelles options
-  complémentaires (historique complet UI, archivage) à cadrer séparément.
+- Anciennes sessions : jetables (aucune migration ; suppression/nettoyage à la
+  bascule du nouveau format).
 - Éventuelle fiche `brain/` de connaissance sur le pipeline de contexte une
   fois la cible validée (connaissance uniquement, décisions ici).

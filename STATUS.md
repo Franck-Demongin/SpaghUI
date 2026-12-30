@@ -57,8 +57,10 @@
    surchargeable depuis l'UI plus tard avec propositions/plages calculées à la
    volée selon provider et modèle) ;
    **cible retenue = compaction façon PI** avec **seuil réel 90 %**
-   (`0.9 × fenêtre`, réserve fixe 16 384 écartée) ; restent à trancher images
-   historiques et migration sessions.
+   (`0.9 × fenêtre`, réserve fixe 16 384 écartée) et **`keepRecentTokens` =
+   20 % de la fenêtre** (valeurs de base centralisées dans un module unique,
+   ajustables) ; **aucune rétro-compatibilité requise** (feuille blanche pour
+   le format de session) ; restent à trancher : références/placeholder images.
 1. **PRD-022 — `nexAgent` : badge HITL permanent et switch de session** :
    PRD validé le 2026-12-29 (`docs/prds/PRD-022-nex-agent-hitl-badge-switch/`) ;
    T01→T03 livrés en mode autonome (`00b650f`, `65f008e`, + T03 docs/runtime),
