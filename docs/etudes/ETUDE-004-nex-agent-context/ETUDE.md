@@ -272,6 +272,18 @@ concrète pour les choix à venir.
      que modification des déclarations d'outils pour préserver le cache de
      prompt ; cache warming borné (coût évité > 0,05 $) ; écritures de cache
      désactivées pour les résumés ponctuels.
+8. **Retour d'usage utilisateur (2026-12-30)** — jugé très efficace en usage
+   réel : à la reprise après compaction on n'est pas perdu, le résumé contient
+   les infos essentielles pour reconstituer la suite et les différentes étapes
+   (références vers les images ou les fichiers consultés, p. ex.) ; le
+   déclenchement se fait à la demande (`/compact`) ou automatiquement vers le
+   seuil des ~90 % ; la réduction du contexte après compaction est souvent
+   **supérieure à 70–80 %**.
+   Nuance factuelle sur le seuil : PI n'utilise pas un pourcentage mais
+   `contextTokens > contextWindow - reserveTokens` (`reserveTokens` = 16 384
+   par défaut, fixe) — soit ~87 % pour une fenêtre de 128k, ~92 % pour 200k
+   mais ~49 % pour 32k. Pour viser 90 % quelle que soit la fenêtre, il faudra
+   exprimer la réserve en ratio (10 %) ou la rendre proportionnelle.
 
 ## 3. Analyse de faisabilité
 
@@ -404,56 +416,61 @@ Fichiers pressentis : `providers/contracts.py`, `providers/ollama_native.py`,
 `runtime.py`, UI `web/nex_agent/` (+ atelier code), tests
 `custom_packs/tests/`.
 
-Cible ultérieure recommandée en **deux temps**, sans nouvelle dépendance :
+**Cible retenue (orientation utilisateur 2026-12-30) : compaction façon PI**
 
-**Temps 1 — Socle mesuré et garde-fou déterministe (cœur du PRD à venir)**
-1. **Fenêtre de contexte déclarable** : ajouter une capacité/champ
-   `context_window` (par provider et/ou par modèle dans `settings.toml`),
-   validée par `providers/config.py`, exposée dans `ModelDescriptor` et les
-   payloads catalogue ; prévoir une sonde quand le serveur l'expose
-   (`/props`, config Basalt/PolyStrata) et un **défaut prudent** sinon.
-2. **Estimateur de tokens local** (stdlib) : texte par caractères/mots selon
-   role/outil + coût forfaitaire par image ; marge de sécurité ; jamais
-   présenté comme un comptage exact.
-3. **Budget de prompt avant chaque appel** (`ChatSession` ou helper dédié) :
-   - conserver system prompt + fenêtre récente ;
-   - élaguer dans l'ordre : (a) images des messages anciens (garder les plus
-     récentes selon une politique à trancher), (b) résultats d'outils les plus
-     volumineux/anciens du tour courant (résumé borné possible), (c) messages
-     anciens user/assistant par paires, en préservant l'intégrité
-     `tool_calls`/`tool` ;
-   - les limites en nombre (`MAX_MESSAGES`, `MAX_TOOL_MESSAGES`) restent comme
-     garde-fous de persistance ;
-   - pour Ollama natif, transmettre `options.num_ctx` quand la fenêtre est
-     connue/configurée (évite la troncature silencieuse).
-4. **Observabilité** : exposer dans `/poll` et l'UI l'usage estimé/rempli
-   (tokens prompt estimés vs fenêtre, ou `prompt_tokens` provider quand
-   disponible) et signaler une troncature appliquée ; garder les stats
-   existantes.
-5. **Cohérence atelier** : documenter/appliquer la même politique de budget en
-   Prompt et Code ; le cas Code garde l'historique complet **à l'intérieur d'un
-   tour** mais borné par le budget tokens (et non plus seulement par le nombre
-   de tours).
+L'approche du harness PI (§2.4) est retenue comme cible robuste : à la reprise
+on conserve les informations essentielles (étapes, références images/fichiers,
+décisions, prochaines étapes) et la réduction du contexte dépasse souvent
+70–80 %. La régulation déterministe simple (élagage B) n'est plus le cœur de
+cible ; elle peut rester un filet de sécurité résiduel.
 
-**Temps 2 — Confort (optionnel, PRD séparé si retenu)**
-- Compaction/résumé des messages évincés (option C) ou archivage/épingle (E) ;
-- réinjection optionnelle des tool events (D) ;
-- migration/compactage des sessions existantes.
-
-**Défauts proposés** (à confirmer en §5) :
-- fenêtre inconnue → défaut prudent **8 192 tokens** (ou valeur configurée
-  explicite) avec avertissement UI ;
-- images : rejouer uniquement les **N dernières** images (proposition : 2 ou
-  la dernière image user) ou les convertir en simple légende ; trancher ;
-- tool events : **non rejoués** entre tours (état actuel conservé), bornés
-  pendant le tour courant par le budget ;
-- messages évincés : restent dans le JSON de session (aucune suppression
-  supplémentaire en Temps 1) ; pas de suppression de la partie archivée.
+1. **Déclenchement** :
+   - **manuel** : commande UI dédiée type `/compact [instructions]` (consigne
+     optionnelle pour orienter le résumé) ;
+   - **automatique** : au seuil (~90 % de la fenêtre). PI utilise une réserve
+     fixe (`reserveTokens = 16 384`) ; pour tenir la cible des ~90 % sur
+     toutes les fenêtres, exprimer la réserve en ratio (10 % de la fenêtre)
+     ou en valeur configurable par modèle ; vérifié avant un prompt et entre
+     deux tours après les outils ;
+   - **récupération d'overflow** : erreur de contexte provider ou `length`
+     précoce → une tentative compaction + retry (sans retry si la compaction
+     échoue/est annulée).
+2. **Modèle de données et rétention** : conserver **toutes les entrées
+   brutes** (aucune suppression comme `MAX_MESSAGES=60` aujourd'hui) ; la
+   compaction **ajoute une entrée** `{summary, firstKeptEntryId, tokensBefore,
+   usage, details {fichiers/images/étapes référencés}}` ; la projection envoyée
+   au modèle = system + résumé + messages depuis `firstKeptEntryId` ;
+   compactions répétées repartent de la frontière précédente ; `tokensBefore`
+   recalculé sur la projection réelle.
+3. **Coupe** : uniquement aux frontières valides (`user`, `assistant`,
+   messages custom) ; **jamais sur un résultat d'outil** (paires
+   `tool_calls`/`tool` préservées) ; si un même tour/span user dépasse le
+   budget conservé (`keepRecentTokens`), coupe à un message assistant → deux
+   résumés fusionnés (history + préfixe du tour).
+4. **Résumé structuré** : format PI (Goal, Constraints & Preferences,
+   Progress Done/In Progress/Blocked, Key Decisions, Next Steps, Critical
+   Context) + listes `<read-files>` / `<modified-files>` **cumulées** de
+   compaction en compaction + références images/assets et étapes ;
+   sérialisation linéaire `[User]/[Assistant]/[Assistant tool calls]/[Tool
+   result]` ; `thinking` omis ; résultats d'outils tronqués à 2 000 chars dans
+   le texte à résumer ; résumé précédent passé en contexte (itératif) ; sortie
+   bornée pour tenir dans la fenêtre ; `usage` du résumé compté dans la session.
+5. **Sorties d'outils à la source** (complément) : troncature avec marqueur
+   explicite + **fichier complet sauvegardé** et chemin fourni (modèle PI :
+   2 000 lignes / 50 Ko) au lieu du 24 k chars muet actuel ; les images
+   référencées dans le résumé restent accessibles via `data/assets`.
+6. **Observabilité** : s'appuie sur l'étape 0 (usage + estimation) et ajoute
+   `tokensBefore` / `estimateTokensAfter` / réduction (%) pour mesurer l'effet
+   des compactions ; fenêtre déclarable ou sondée comme prévu §2.3/2.4.
+7. **Défauts restant à trancher** (§5) : seuil exact (ratio 10 % vs réserve
+   fixe), format/portée des références images, conservation ou non d'un accès
+   « historique complet » dans l'UI, migration des sessions existantes.
 
 ## 5. Décisions
 
-Statut : l'orientation générale du §4 (étape 0 = observabilité seule d'abord,
-sans régulation) est **actée par l'utilisateur le 2026-12-30** ; l'étude reste
+Statut : l'orientation générale du §4 est **actée par l'utilisateur le
+2026-12-30** : étape 0 = observabilité seule d'abord, puis **cible retenue =
+compaction façon PI** (§2.4, option C avec ses garde-fous) ; l'étude reste
 `brouillon` et attend validation §4-§5 avant tout PRD/implémentation.
 
 | # | Sujet | Proposition / défaut | À trancher | Par | Date |
@@ -464,15 +481,20 @@ sans régulation) est **actée par l'utilisateur le 2026-12-30** ; l'étude rest
 | 0c | Absence d'usage provider | Estimation locale du payload en repli (jamais présentée comme exacte) | non — défaut | — | — |
 | 0c-bis | Schéma de mesure (réf. PI §2.4) | Hybride : ancrage sur `usage` provider + estimation `chars/4` du suffixe/payload ; forfait image ~4 800 chars | non — défaut | — | — |
 | 0d | Affichage étape 0 | Ligne stats lecture seule (« évalué / capacité · estimé »), aucune régulation | non — défaut | — | — |
-| 1 | Périmètre cible (après étape 0) | Temps 1 (A+B) d'abord, Temps 2 (C/E/D) plus tard | Oui (bloquant, après mesures) | — | — |
-| 2 | Fenêtre inconnue | Défaut prudent 8 192 tokens + avertissement | Oui (bloquant, après mesures) | — | — |
-| 3 | Images historiques | Ne rejouer que les N dernières (ou supprimer du contexte au-delà) | Oui (bloquant, après mesures) | — | — |
+| 1 | Périmètre cible (après étape 0) | **Compaction façon PI retenue** (§2.4) : entrées brutes conservées, résumé structuré, coupe aux tours, jamais toolResult | non — acté | utilisateur | 2026-12-30 |
+| 2 | Fenêtre inconnue | Défaut prudent 8 192 tokens + avertissement (ou fenêtre déclarée en config) | Oui (bloquant pour le seuil auto) | — | — |
+| 3 | Images historiques | Références images dans le résumé + accès via assets ; rejouer les N dernières ou légender | Oui (bloquant) | — | — |
 | 4 | Config fenêtre | Clé `capabilities.context_window` par provider et surcharge par modèle | Non (défaut) | — | — |
 | 5 | Tool events passés | Non réinjectés entre tours (comportement actuel conservé) | Arbitrage | — | — |
-| 6 | Élagage mémoire tour Code | Budget tokens avant chaque appel, paires tool préservées | Non (défaut) | — | — |
-| 7 | Compaction par résumé | Hors v1 ; PRD ultérieur ; modèle de référence = compaction PI (§2.4 : coupe aux tours, jamais toolResult, résumé structuré + fichiers, entrées brutes conservées) | Oui (si Temps 2) | — | — |
-| 8 | UI (régulation) | Indicateur usage/fenêtre + signal troncature | Non (défaut) | — | — |
-| 9 | Sessions existantes | Chargement inchangé, pas de migration en étape 0/Temps 1 | Non (défaut) | — | — |
+| 6 | Élagage mémoire tour Code | Filet de sécurité résiduel seulement ; le cœur = compaction | Non (défaut) | — | — |
+| 7 | Compaction par résumé | **Retenue comme cible** (n'est plus « hors v1 ») ; référence PI §2.4 | non | utilisateur | 2026-12-30 |
+| 8 | UI (régulation) | Commande manuelle `/compact [instructions]` + indicateur usage/fenêtre + résultat de compaction (tokens avant/après, % gagné) | Non (défaut) | — | — |
+| 9 | Sessions existantes | Chargement inchangé ; migration/compaction des anciennes sessions à décider | Non (défaut) | — | — |
+| 10 | Seuil auto | ~90 % cible : réserve en ratio (10 % de la fenêtre) plutôt que fixe 16 384 de PI ; configurable par modèle | Oui (arbitrage) | — | — |
+| 11 | Format du résumé | Format PI (Goal/Constraints/Progress/Key Decisions/Next Steps/Critical Context + read/modified files) + références images/étapes | Non (défaut) | — | — |
+| 12 | Rétention | Toutes les entrées brutes conservées ; compaction = entrée ajoutée + projection (`firstKeptEntryId`) | Non (défaut) | — | — |
+| 13 | Récupération overflow | Une tentative compaction + retry après erreur de contexte ou `length` précoce | Non (défaut) | — | — |
+| 14 | Sorties d'outils | Troncature à la source avec marqueur + fichier complet sauvegardé (modèle PI 2 000 lignes / 50 Ko) | Non (défaut) | — | — |
 
 ## 6. Implémentation et tests
 
@@ -484,9 +506,15 @@ branche, aucun commit de code.
 - **Étape 0 (proposée en premier)** : PRD-023 court ou implémentation directe
   ciblée sur l'observabilité lecture seule (capture par appel, résolution
   capacité, ligne stats, tests sans GPU) ; les mesures obtenues alimenteront
-  les décisions bloquantes restantes (§5, n° 1–3).
-- Ensuite, après mesures et validation §4-§5 : **Temps 1** (budget/garde-fou
-  déterministe) et **Temps 2** (compaction/résumé, archivage/épingle,
-  réinjection tool events) à cadrer séparément selon les retours IRL.
+  le seuil et les décisions restantes (§5, n° 2–3, 10).
+- **Puis PRD-024 — compaction façon PI** (cible retenue) : modèle de données
+  (entrées brutes + entrée compaction + projection), déclenchement manuel
+  (`/compact [instructions]`) et auto (~90 %, réserve en ratio configurable),
+  coupe aux frontières sans casser les paires tool, résumé structuré avec
+  références fichiers/images/étapes, sorties d'outils tronquées avec fichier
+  complet, récupération overflow, observabilité tokens avant/après et % de
+  réduction, tests sans GPU.
+- Migration/compactage des sessions existantes et éventuelles options
+  complémentaires (historique complet UI, archivage) à cadrer séparément.
 - Éventuelle fiche `brain/` de connaissance sur le pipeline de contexte une
   fois la cible validée (connaissance uniquement, décisions ici).
