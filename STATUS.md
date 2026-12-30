@@ -46,6 +46,10 @@
 
 ## Prochaine action
 
+1. **PRD-022 — `nexAgent` : badge HITL permanent et switch de session** :
+   PRD `brouillon` (`docs/prds/PRD-022-nex-agent-hitl-badge-switch/`, 3
+   tickets) — attend validation du cadrage (capacité HITL par atelier, badge
+   permanent Code, switch strict ↔ auto-session, croix ×, route dédiée).
 1. **Aucun ticket actif** — correctif `nexAgent` ouverture des Thinking en live
    (course `toggle`/reconstruction) **validé IRL le 2026-12-29** : mise à jour
    en place de la timeline live + état ouvert synchrone au clic
@@ -128,6 +132,7 @@
 | PRD-019 | `nexAgent` : affichage compact du Thinking et des tool calls | terminé (validé IRL 2026-12-29) | `docs/prds/PRD-019-nex-agent-chat-compact/` |
 | PRD-020 | `nexAgent` : auto-scroll intelligent et badge dernier message | terminé (validé IRL 2026-12-29) | `docs/prds/PRD-020-nex-agent-autoscroll/` |
 | PRD-021 | `nexAgent` : segments ordonnés thinking / réponses par étape | terminé (validé IRL 2026-12-29) | `docs/prds/PRD-021-nex-agent-segments/` |
+| PRD-022 | `nexAgent` : badge HITL permanent et switch de session | brouillon — attend validation | `docs/prds/PRD-022-nex-agent-hitl-badge-switch/` |
 
 ## Comment reprendre
 
