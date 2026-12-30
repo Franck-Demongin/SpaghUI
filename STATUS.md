@@ -58,8 +58,9 @@
    volée selon provider et modèle) ;
    **cible retenue = compaction façon PI** avec **seuil réel 90 %**
    (`0.9 × fenêtre`, réserve fixe 16 384 écartée) et **`keepRecentTokens` =
-   20 % de la fenêtre** (valeurs de base centralisées dans un module unique,
-   ajustables) ; **aucune rétro-compatibilité requise** (feuille blanche pour
+   20 % de la fenêtre** (interne au module de compaction, jamais exposé à
+   l'utilisateur ; constantes dans un module unique ajustable) ; **aucune
+   rétro-compatibilité requise** (feuille blanche pour
    le format de session) ; restent à trancher : références/placeholder images.
 1. **PRD-022 — `nexAgent` : badge HITL permanent et switch de session** :
    PRD validé le 2026-12-29 (`docs/prds/PRD-022-nex-agent-hitl-badge-switch/`) ;

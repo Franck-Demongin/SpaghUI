@@ -459,7 +459,7 @@ parti de notre magasin d'assets. Détail par brique :
 |---|---|---|
 | Rétention intégrale (entrées brutes + entrée compaction + projection) | **Forte** — corrige la perte définitive actuelle (`MAX_MESSAGES=60`) | Adopter tel quel ; schéma neuf possible (**aucune rétro-compat requise**) |
 | Mesure hybride (usage provider + `chars/4`) | **Forte** | Déjà actée à l'étape 0 ; forfait image ~1 200 tokens |
-| Seuil 90 % réel + `keepRecentTokens` | **Forte**, mais **défauts PI inadaptés à 32k** | Sur 32k : 90 % = 28,8k ; garder 20k comme PI ne réduirait que ~25 %. **Tranché : `keepRecentTokens` = 20 % de la fenêtre** (≈ 6,5k sur 32k) → réduction attendue ~65–75 % ; valeurs de base centralisées dans un module unique (voir §4) et surchargeables par modèle/UI |
+| Seuil 90 % réel + `keepRecentTokens` | **Forte**, mais **défauts PI inadaptés à 32k** | Sur 32k : 90 % = 28,8k ; garder 20k comme PI ne réduirait que ~25 %. **Tranché : `keepRecentTokens` = 20 % de la fenêtre** (≈ 6,5k sur 32k) → réduction attendue ~65–75 % ; **paramètre interne au module de compaction, jamais exposé à l'utilisateur** ; constante ajustable dans le module unique de valeurs de base (voir §4) |
 | Déclenchement aussi **entre tours/après chaque lot d'outils** | **Forte, surtout Code** | Code = 64 tours d'outils (`max_history=0`) ; sans contrôle en cours de tour, un modèle 32k explose avant la fin. Vérifier avant chaque appel après les outils (comme PI dans `prepareNextTurn`) ; coupe à une frontière `assistant` (ses résultats d'outils restent accouplés) |
 | Résumé structuré + fichiers cumulés + résumé itératif | **Forte** | Adopter le format ; adapter l'extraction aux outils nexAgent (`read_text_file`/`write_text_file`/`edit_text_file`, `validate_sandbox_node`) |
 | Références images dans le résumé | **Forte** (mieux que PI) | PI ne référence pas les images ; nexAgent a `data/assets` → ajouter `asset`/label/étape au résumé |
@@ -596,8 +596,10 @@ cible ; elle peut rester un filet de sécurité résiduel.
    le dev : fenêtre inconnue 32 768, seuil 90 %, `keepRecentTokens` = 20 % de
    la fenêtre, forfait image, troncature des sorties d'outils (ratio fenêtre),
    troncature de sérialisation 2 000 chars, borne de sortie du résumé, etc.
-   Surcharges par provider/modèle et par l'utilisateur (UI) par-dessus ces
-   défauts ; aucune valeur magique dispersée dans le code.
+   `keepRecentTokens` reste **interne au module de compaction, jamais exposé à
+   l'utilisateur** ; les autres valeurs peuvent avoir des surcharges par
+   provider/modèle ou utilisateur (UI) par-dessus ces défauts ; aucune valeur
+   magique dispersée dans le code.
 8. **Défauts restant à trancher** (§5) : format/portée des références
    images, conservation ou non d'un accès « historique complet » dans l'UI.
 
@@ -631,7 +633,7 @@ reste `brouillon` et attend validation §4-§5 avant tout PRD/implémentation.
 | 12 | Rétention | Toutes les entrées brutes conservées ; compaction = entrée ajoutée + projection (`firstKeptEntryId`) | Non (défaut) | — | — |
 | 13 | Récupération overflow | Une tentative compaction + retry après erreur de contexte ou `length` précoce | Non (défaut) | — | — |
 | 14 | Sorties d'outils | Troncature à la source avec marqueur + fichier complet sauvegardé ; limite inline adaptée à 32k (≈ 8–12k chars, ≤ 10–15 % fenêtre) plutôt que 50 Ko de PI | Non (défaut) | — | — |
-| 15 | Budget conservé (`keepRecentTokens`) | **Acté : 20 % de la fenêtre** (≈ 6,5k sur 32k) → réduction attendue ~65–75 % ; valeur **facilement modifiable** depuis un **module unique de valeurs de base** partagé par les composants (ajustable pendant le dev) | non — acté | utilisateur | 2026-12-30 |
+| 15 | Budget conservé (`keepRecentTokens`) | **Acté : 20 % de la fenêtre** (≈ 6,5k sur 32k) → réduction attendue ~65–75 % ; **interne au module de compaction, jamais exposé à l'utilisateur** ; constante ajustable dans le module unique de valeurs de base | non — acté | utilisateur | 2026-12-30 |
 | 16 | Déclenchement en cours de tour | Vérifier avant chaque appel provider (après chaque lot d'outils), pas seulement entre tours ; coupe à une frontière `assistant` | Non (défaut) | — | — |
 | 17 | Images hors-vision | Placeholder explicite `[image — asset <label>]` + avertissement UI (pas de refus de session) ; refus conservé pour nouvelles pièces jointes | Oui (arbitrage) | — | — |
 
