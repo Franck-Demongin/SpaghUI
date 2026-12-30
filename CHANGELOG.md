@@ -43,6 +43,14 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` — badge HITL permanent et switch de session (PRD-022)** :
+  capacité `hitl` déclarée par atelier (`Code` true, `Prompt` false) ; l'atelier
+  Code affiche un badge/switch permanent `HITL : strict` ↔ `HITL : auto-session
+  active` avec croix `×` en auto-session pour revenir en strict. Route scopée
+  `POST /api/nex_agent/<atelier>/session/hitl` (booléen strict, atelier HITL
+  requis), persistée et appliquée aux tours actifs, audit `approval_mode` ;
+  option d'approbation `session` conservée. Tests runtime/routes/UI.
+
 - **`nexAgent` — auto-scroll intelligent et badge dernier message (PRD-020)** :
   module partagé `web/shared/autoscroll.js` (seuil 28 px, sticky par défaut,
   détection scroll/molette/tactile sans boucle programmatique, préservation de

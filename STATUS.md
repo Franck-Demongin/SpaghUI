@@ -33,7 +33,7 @@
   `data/nex_agent/basalt.log` (PRD-012 terminé, validé IRL le 2026-12-28 :
   démarrage à la demande, unload avant image, rechargement auto, arrêt propre à
   la sortie sans orphelin).
-- **Gates** : `unittest` cœur 179/179 ; `custom_packs/tests` 221/221 ;
+- **Gates** : `unittest` cœur 179/179 ; `custom_packs/tests` 227/227 ;
   `check_install.py --mode cuda --require-cuda` OK (CUDA 13.2, RTX 5080
   Laptop, kernel INT8 ConvRot OK, 370 types hors pack custom) ; lint brain
   12 notes, 0 erreur. `tesseract` absent du PATH (OCR indisponible, non
@@ -47,9 +47,11 @@
 ## Prochaine action
 
 1. **PRD-022 — `nexAgent` : badge HITL permanent et switch de session** :
-   PRD `brouillon` (`docs/prds/PRD-022-nex-agent-hitl-badge-switch/`, 3
-   tickets) — attend validation du cadrage (capacité HITL par atelier, badge
-   permanent Code, switch strict ↔ auto-session, croix ×, route dédiée).
+   PRD validé le 2026-12-29 (`docs/prds/PRD-022-nex-agent-hitl-badge-switch/`) ;
+   T01→T03 livrés en mode autonome (`00b650f`, `65f008e`, + T03 docs/runtime),
+   gates vertes, runtime recopié — **validation IRL utilisateur en attente**
+   (badge Code strict/auto, switch + croix, persistance/reload, effet tour
+   actif, hors sandbox, aucun badge Prompt) avant clôture.
 1. **Aucun ticket actif** — correctif `nexAgent` ouverture des Thinking en live
    (course `toggle`/reconstruction) **validé IRL le 2026-12-29** : mise à jour
    en place de la timeline live + état ouvert synchrone au clic
@@ -132,7 +134,7 @@
 | PRD-019 | `nexAgent` : affichage compact du Thinking et des tool calls | terminé (validé IRL 2026-12-29) | `docs/prds/PRD-019-nex-agent-chat-compact/` |
 | PRD-020 | `nexAgent` : auto-scroll intelligent et badge dernier message | terminé (validé IRL 2026-12-29) | `docs/prds/PRD-020-nex-agent-autoscroll/` |
 | PRD-021 | `nexAgent` : segments ordonnés thinking / réponses par étape | terminé (validé IRL 2026-12-29) | `docs/prds/PRD-021-nex-agent-segments/` |
-| PRD-022 | `nexAgent` : badge HITL permanent et switch de session | brouillon — attend validation | `docs/prds/PRD-022-nex-agent-hitl-badge-switch/` |
+| PRD-022 | `nexAgent` : badge HITL permanent et switch de session | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-022-nex-agent-hitl-badge-switch/` |
 
 ## Comment reprendre
 

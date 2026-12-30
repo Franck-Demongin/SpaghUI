@@ -2,7 +2,7 @@
 
 - Référence : PRD-022
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — implémentation en mode autonome
+- État : en cours — implémentation livrée, validation IRL en attente
 - Date d'ouverture : 2026-12-29
 - Validé par l'utilisateur le : 2026-12-29
 - Branche : aucune PR — implémentation locale directe sur `main`
@@ -144,17 +144,30 @@ croix `×` demandée en mode auto-session pour revenir en strict.
 |---|---|---|---|
 | T01 | [Capacité HITL et switch backend de session](tickets/TICKET-01-backend-capacite-switch.md) | — | terminé |
 | T02 | [UI badge permanent, croix et switch](tickets/TICKET-02-ui-badge-switch.md) | T01 | terminé |
-| T03 | [Docs, tests, runtime et IRL](tickets/TICKET-03-docs-tests-irl.md) | T02 | à faire |
+| T03 | [Docs, tests, runtime et IRL](tickets/TICKET-03-docs-tests-irl.md) | T02 | terminé |
 
 ### Vérification finale du PRD
 
 - [x] PRD validé par l'utilisateur avant exécution (date : 2026-12-29).
-- [ ] Tous les tickets validés (gate au vert, commit référencé).
-- [ ] Code : badge permanent strict/auto, croix et switch fonctionnels,
-      persistance/reload et tour actif cohérents ; Prompt : aucun badge.
-- [ ] Hors sandbox toujours confirmé ; audit et HITL existants non régressés.
-- [ ] Documentation mise à jour ; runtime recopié ; validation IRL.
+- [x] Tous les tickets validés (gate au vert, commit référencé).
+- [x] Code : badge permanent strict/auto, croix et switch fonctionnels,
+      persistance/reload et tour actif cohérents ; Prompt : aucun badge (couvert
+      par tests runtime/routes/UI ; à confirmer visuellement en IRL).
+- [x] Hors sandbox toujours confirmé ; audit et HITL existants non régressés
+      (tests de non-régression).
+- [x] Documentation mise à jour ; gates vertes ; runtime recopié ;
+      **validation IRL utilisateur en attente**.
 
 ## 7. Validation et clôture
 
-<À compléter après exécution.>
+- Implémentation livrée en mode autonome le 2026-12-29 : commits `00b650f`
+  (T01 backend), `65f008e` (T02 UI), puis T03 docs/runtime.
+- Gates : `custom_packs/tests` 227/227 OK, `spaghui_app/tests` 179/179 OK,
+  `node --check` OK, `check_install.py --mode cuda --require-cuda` OK
+  (RTX 5080, CUDA 13.2, tesseract absent non bloquant).
+- Runtime recopié dans `data/custom_nodes/nex/` ; audit Playwright non exécuté.
+- Recette IRL utilisateur à faire après redémarrage SpaghUI : badge Code strict
+  au démarrage/nouvelle session, switch strict→auto et croix auto→strict,
+  persistance après reload, effet immédiat pendant un tour, hors sandbox
+  toujours confirmé, cohérence avec l'option d'approbation `session`, aucun
+  badge dans Prompt. Clôture formelle après retour IRL.

@@ -415,12 +415,25 @@ l'annulation sont respectés.
   uniquement, même si l'auto-validation de session est active.
 - `auto_approve_owned` et `owned_paths` sont stockés dans la session JSON ;
   le flag d'auto-validation est réinitialisé à chaque nouvelle session. En v1,
-  l'auto-validation ne couvre que les écritures dans le sandbox Code. Un badge
-  **« HITL : auto-session active »** rappelle en permanence l'état dans la barre
-  de l'atelier Code tant que le flag est actif.
-- Audit dans la session (`audit`) : `tool_call`, `tool_request`, `approval`
-  (décision `once`/`session`/`auto`/`reject`), `tool_result`, `turn` ; aucune
-  valeur secrète.
+  l'auto-validation ne couvre que les écritures dans le sandbox Code.
+- **Badge HITL permanent et switch (PRD-022)** : la capacité est déclarée par
+  atelier (`Atelier.hitl`, exposée dans `/api/nex_agent/providers` ; `Code` =
+  true, `Prompt` = false). L'atelier Code affiche en permanence un badge/switch
+  `.nxa-hitl-badge` (`role="switch"`) avec deux états : `HITL : strict`
+  (`auto_approve_owned=false`, toute écriture demande confirmation) et
+  `HITL : auto-session active` (`true`, modifications sandbox autorisées, hors
+  sandbox toujours confirmé) ; en auto-session une croix `.nxa-hitl-reset`
+  (`×`) ramène en strict. Le switch et la croix appellent
+  `POST /api/nex_agent/code/session/hitl` avec
+  `{session_id, auto_approve_owned: bool}` ; sans session le badge est strict
+  désactivé. Aucun badge n'est rendu dans un atelier sans capacité HITL
+  (Prompt aujourd'hui).
+- Le switch met à jour la session persistée et les records des tours actifs
+  (effet immédiat, non écrasé au commit) ; l'option d'approbation
+  « Accepter et auto-valider pour la session » active toujours `auto-session`.
+  Audit dans la session (`audit`) : `tool_call`, `tool_request`, `approval`
+  (décision `once`/`session`/`auto`/`reject`), `approval_mode`
+  (`strict`/`auto_session`), `tool_result`, `turn` ; aucune valeur secrète.
 
 ### Blacklist de lecture
 
@@ -492,7 +505,7 @@ read_deny = ["*.log", "data/private/**"]
 
 Routes scopées par atelier : `GET /api/nex_agent/<atelier>/sessions`,
 `GET /api/nex_agent/<atelier>/session?id=…`,
-`POST /api/nex_agent/<atelier>/session/new|reset|delete`,
+`POST /api/nex_agent/<atelier>/session/new|reset|delete|hitl`,
 `POST /api/nex_agent/<atelier>/chat`, `GET /api/nex_agent/<atelier>/poll?turn_id=…`,
 `POST /api/nex_agent/<atelier>/stop`, `POST /api/nex_agent/<atelier>/approval`
 (`turn_id`, `approval_id`, `decision` = `once|session|reject`).
@@ -578,7 +591,7 @@ sandbox Code et validation en sous-processus (`test_nex_agent_ateliers.py`,
 `test_nex_agent_tools.py`, `test_nex_agent_code_atelier.py`,
 `test_nex_agent_ui_ateliers.py`, `test_nex_agent_thinking.py`,
 `test_nex_agent_tool_flash.py`, `test_nex_agent_ui_segments.py`,
-`test_nex_agent_ui_autoscroll.py`).
+`test_nex_agent_ui_autoscroll.py`, `test_nex_agent_ui_hitl.py`).
 
 ## Migration des anciennes sessions
 
