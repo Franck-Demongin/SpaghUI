@@ -195,6 +195,12 @@ Source : paquet npm installé `@earendil-works/pi-coding-agent` v1.12.0
 `docs/message-types.md`, `docs/settings.md`, `docs/models-configuration.md`,
 `docs/skills.md`, `docs/mcp.md`, `dist/core/compaction/*.js`,
 `dist/core/agent-session.js`, `dist/core/tools/truncate.js`) — lecture seule.
+Les `.js.map` embarquent le **TypeScript source original** (`sourcesContent`),
+et les prompts exacts sont dans `dist/core/compaction/compaction.js`
+(`SUMMARIZATION_SYSTEM_PROMPT` dans `utils.js`, `SUMMARIZATION_PROMPT`,
+`UPDATE_SUMMARIZATION_INSTRUCTIONS`/`PROMPT`,
+`TURN_PREFIX_SUMMARIZATION_PROMPT`) — accès complet aux instructions et au code
+déterministe.
 L'utilisateur le trouve très efficace à l'usage ; le cas sert de référence
 concrète pour les choix à venir.
 
@@ -286,6 +292,26 @@ concrète pour les choix à venir.
    par défaut, fixe) — soit ~87 % pour une fenêtre de 128k, ~92 % pour 200k
    mais **50 %** pour 32k (32 768 − 16 384 = 16 384). Pour viser 90 % quelle que soit la fenêtre, il faudra
    exprimer la réserve en ratio (10 %) ou la rendre proportionnelle.
+9. **Garde-fous déterministes autour du résumé** (`compaction.js`) :
+   - prompt système `SUMMARIZATION_SYSTEM_PROMPT` (ne pas continuer la
+     conversation, ne produire que le résumé structuré) + message user
+     contenant `<conversation>…</conversation>`, puis
+     `<previous-summary>…</previous-summary>` si itératif, puis le prompt
+     (initial ou update) et, si fourni, `Additional focus: <instructions>` ;
+   - deux prompts distincts : création initiale et **mise à jour** d'un résumé
+     existant (conserver les infos, déplacer Done/In Progress, préserver chemins
+     exacts/fonctions/messages d'erreur) ; prompt dédié au **préfixe de tour
+     splitté** (Original Request / Progress So Far / Context Needed to Continue,
+     sans reconstruire les messages ultérieurs) ; fusion
+     `history\n\n---\n\n**Turn Context (split turn):**…` ;
+   - échec dur si `stopReason === "error"` ou `"length"` (un résumé tronqué
+     n'est jamais persisté) ; **rejet si la réponse contient un `toolCall`**
+     (le résumé ne doit pas appeler d'outil) ; retry générique
+     (`retryAssistantCall`) pour les coupures de flux transitoires ;
+     `cacheRetention: "none"` pour les résumés ponctuels ;
+   - listes `<read-files>` / `<modified-files>` ajoutées **après** le texte
+     généré par une passe déterministe (`formatFileOperations`), et recopiées
+     dans `details` de l'entrée de compaction.
 
 ### 2.5 Cas concret PI — images et réponses d'outils (détail vérifié dans le code)
 
