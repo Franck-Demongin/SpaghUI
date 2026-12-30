@@ -183,9 +183,8 @@ livrés** (références typées, restore/pin backend/projection, UI, outil Code
 ### Recette IRL automatique (2026-12-30, Basalt local `qwen4-stq4`)
 
 Conditions : serveur `127.0.0.1:8189`, runtime PRD-025 recopié/redémarré,
-settings inchangés. Sessions laissées pour inspection : Prompt
-`s_...` (voir rapport `tmp/recette_resources_irl_report.json` ; ID affiché
-dans le log), Code `...`.
+settings inchangés. Sessions laissées pour inspection : Prompt `s_e45f8cb7718946de`, Code
+`s_a7d97981addb4e1f` (rapport `tmp/recette_resources_irl_report.json`).
 
 - **A — Prompt : image compactée → réinjection → épingle → recompaction** :
   tour avec image `ref.png` ; compaction manuelle **1642 → 714 tokens (−56,5 %)**
