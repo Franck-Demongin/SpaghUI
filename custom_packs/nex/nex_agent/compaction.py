@@ -306,7 +306,7 @@ def prepare_compaction(record: dict[str, Any], *, window: int,
     previous_summary = str(compaction.get("summary") or "") if compaction else ""
     previous_details = dict(compaction.get("details") or {}) if compaction else {}
     keep = context_usage.compaction_keep_recent_tokens(window)
-    cut = find_cut_point(active, keep, allow_manual_fallback=reason == "manual")
+    cut = find_cut_point(active, keep, allow_manual_fallback=reason in {"manual", "overflow"})
     if cut is None:
         return None
     details = extract_details(

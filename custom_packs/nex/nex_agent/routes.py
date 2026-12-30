@@ -150,6 +150,20 @@ async def agent_stop(request):
         return _error(str(exc))
 
 
+@ROUTES.post("/api/nex_agent/compact")
+async def agent_compact(request):
+    try:
+        data = await _body(request)
+        atelier = _request_atelier(data.get("atelier"))
+        return web.json_response(get_runtime().compact_session(
+            str(data.get("session_id") or ""),
+            atelier,
+            str(data.get("instructions") or ""),
+        ))
+    except _ERRORS as exc:
+        return _error(str(exc))
+
+
 @ROUTES.post("/api/nex_agent/approval")
 async def agent_approval(request):
     try:
@@ -394,6 +408,18 @@ def _register_atelier_routes(atelier_id: str) -> None:
                 return web.json_response({"ok": result.startswith("OK:"), "result": result})
             except _ERRORS as exc:
                 return _error(str(exc))
+
+    @ROUTES.post(f"{base}/compact")
+    async def scoped_compact(request, _atelier=atelier_id):
+        try:
+            data = await _body(request)
+            return web.json_response(get_runtime().compact_session(
+                str(data.get("session_id") or ""),
+                _atelier,
+                str(data.get("instructions") or ""),
+            ))
+        except _ERRORS as exc:
+            return _error(str(exc))
 
     @ROUTES.post(f"{base}/approval")
     async def scoped_approval(request, _atelier=atelier_id):

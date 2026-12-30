@@ -1,7 +1,7 @@
 # TICKET-03 — Intégration runtime : auto 90 %, manuel, overflow, audit
 
 - PRD : `PRD-024-nex-agent-compaction`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T02
 - Dernière maj : 2026-12-30
 
@@ -49,11 +49,29 @@ Hors périmètre : UI (T06), sorties d'outils (T04), images (T05).
 
 ## Critères d'acceptation
 
-- [ ] PRD-024 validé par l'utilisateur (date) avant exécution.
-- [ ] Auto 90 % (y compris en cours de tour d'outils), manuel et overflow
+- [x] PRD-024 validé par l'utilisateur le 2026-12-30 avant exécution.
+- [x] Auto 90 % (y compris en cours de tour d'outils), manuel et overflow
       (une tentative) opérationnels et testés.
-- [ ] Audit/état tour exposés ; aucune régression PRD-023.
-- [ ] Tests ajoutés ; gates `custom_packs/tests`, `spaghui_app/tests`.
-- [ ] Commit atomique `[PRD-024/TICKET-03]`.
+- [x] Audit/état tour exposés ; aucune régression PRD-023.
+- [x] Tests ajoutés (`test_nex_agent_compaction_runtime.py`, 7 tests) ; gates
+      `custom_packs/tests` 302/302, `spaghui_app/tests` 179/179.
+- [x] Commit atomique `[PRD-024/TICKET-03]`.
 
 ## Notes / décisions
+
+- Livré : boucle `_run_turn` avec vérification du seuil 90 % **avant chaque
+  appel provider** (y compris entre lots d'outils Code), mesure hybride ancrée
+  sur le dernier `prompt_tokens` provider + estimation des entrées ajoutées
+  (repli estimation complète) ; compaction automatique `reason=threshold` ;
+  récupération overflow (`context_length_exceeded`/erreurs de contexte ou
+  `finish_reason=length`) avec **une** tentative `reason=overflow` + retry
+  (affichage partiel restauré, aucun doublon d'entrée) ; `compact_session`
+  manuel + routes `POST /api/nex_agent/compact` et
+  `POST /api/nex_agent/<atelier>/compact` (`{session_id, instructions?}`,
+  refus si tour actif, erreur si rien à compacter) ; audit `compaction`
+  (succès/échec) ; `turn["compaction"]` (`running`/`done`/`failed`/`skipped`)
+  exposé au poll ; `_provider_summary_call` (modèle/provider courants, outils
+  désactivés, `max_tokens` borné, usage remonté) ; échec auto propre (le tour
+  continue, session utilisable) ; entrées brutes matérialisées dans la
+  session pendant le tour puis sauvées au commit (ou après compaction).
+- `AgentRuntime(..., compaction_caller=...)` permet les tests sans GPU.

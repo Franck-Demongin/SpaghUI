@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from .providers import (
+    ChatError,
     ChatMessage,
     ProviderConfigError,
     ProviderFactory,
@@ -26,6 +27,7 @@ from .providers import (
 from .providers import resources as provider_resources
 from . import context as context_usage
 from . import context_projection
+from . import compaction as compaction_engine
 from .providers.context_window import build_context_capacity
 from .images import MAX_IMAGES_PER_MESSAGE, normalize_asset, validate_asset_id
 from .sessions import SessionStore, agent_root
@@ -127,6 +129,7 @@ class AgentRuntime:
         factory_kwargs: Mapping[str, Any] | None = None,
         turn_runner: Callable[..., None] | None = None,
         project_root: Path | None = None,
+        compaction_caller: Callable[..., dict[str, Any]] | None = None,
     ) -> None:
         self.store = store or SessionStore()
         self.project_root = Path(project_root) if project_root is not None else agent_root().parents[1]
@@ -134,6 +137,7 @@ class AgentRuntime:
         self._env = env
         self._factory_kwargs = dict(factory_kwargs or {})
         self._turn_runner = turn_runner
+        self._compaction_caller = compaction_caller
         self._lock = threading.RLock()
         self._factory: ProviderFactory | None = None
         self._signature: tuple[Any, ...] | None = None
@@ -682,6 +686,7 @@ class AgentRuntime:
             "updated_at": time.time(),
             "stats": None,
             "context": None,
+            "compaction": None,
             "context_entries": [],
             "attachments": _attachment_metadata(normalized_current),
             "images": current_images,
@@ -1026,11 +1031,225 @@ class AgentRuntime:
             segments=segments, tool_calls=tool_calls,
         ))
 
+    def _load_chat_history(self, record: dict[str, Any], chat: Any) -> None:
+        """Rebuild chat.history from the session projection (summary + kept)."""
+        chat.history.clear()
+        for item in context_projection.projected_messages(record.get("entries", [])):
+            role = item.get("role")
+            content = str(item.get("content") or "")
+            if role == "user":
+                history_images: list[str] = []
+                if item.get("type") != "summary" and isinstance(item.get("attachments"), list):
+                    for attachment in item.get("attachments", []):
+                        if isinstance(attachment, dict) and attachment.get("asset"):
+                            history_images.append(
+                                normalize_asset(str(attachment["asset"]),
+                                                label=str(attachment.get("label") or "")).data_uri
+                            )
+                chat.history.append(ChatMessage("user", content, images=history_images))
+            elif role == "assistant":
+                chat.history.append(ChatMessage(
+                    "assistant", content, tool_calls=item.get("tool_calls") or None
+                ))
+            elif role == "tool":
+                chat.history.append(ChatMessage(
+                    "tool", content, tool_call_id=item.get("tool_call_id") or None
+                ))
+
+    @staticmethod
+    def _find_entry(record: dict[str, Any], entry_id: str | None) -> dict[str, Any] | None:
+        if not entry_id:
+            return None
+        for entry in reversed(record.get("entries") or []):
+            if isinstance(entry, dict) and entry.get("id") == entry_id:
+                return entry
+        return None
+
+    @staticmethod
+    def _is_context_overflow_error(exc: Exception) -> bool:
+        text = str(exc).lower()
+        markers = (
+            "context_length_exceeded", "context length", "context window",
+            "maximum context", "max context", "prompt is too long", "too many tokens",
+            "token limit", "exceeds the context", "n_ctx", "context is too long",
+            "out of context", "input is too long",
+        )
+        return any(marker in text for marker in markers)
+
+    def _provider_summary_call(self, factory: Any, provider_id: str, model_id: str,
+                               thinking: str | None, messages: list[dict[str, Any]],
+                               max_tokens: int) -> dict[str, Any]:
+        system_prompt = next((str(m.get("content") or "") for m in messages
+                              if m.get("role") == "system"), "")
+        user_prompt = next((str(m.get("content") or "") for m in reversed(messages)
+                            if m.get("role") == "user"), "")
+        chat = factory.build_session(
+            "compaction-summary", provider=provider_id, model=model_id,
+            thinking=thinking or None, system_prompt=system_prompt,
+            max_history=0, max_tokens=int(max_tokens), tools=None,
+        )
+        try:
+            chat.tools = []
+        except Exception:
+            pass
+        parts: list[str] = []
+        try:
+            stream = factory.stream_fn(provider_id)(chat, user_prompt)
+            for event in stream:
+                if event.phase == "content":
+                    parts.append(event.text)
+        except ChatError as exc:
+            return {"text": "", "stop_reason": "error", "error": str(exc)}
+        except Exception as exc:
+            return {"text": "", "stop_reason": "error", "error": str(exc)}
+        stop_reason = str(getattr(chat, "last_finish_reason", None) or "stop")
+        tool_calls = list(getattr(chat, "last_tool_calls", None) or [])
+        stats = getattr(chat, "last_stats", None)
+        usage = None
+        if stats is not None:
+            usage = {
+                "prompt_tokens": getattr(stats, "prompt_tokens", None),
+                "completion_tokens": getattr(stats, "completion_tokens", None),
+            }
+        return {"text": "".join(parts), "stop_reason": stop_reason,
+                "usage": usage, "tool_calls": tool_calls}
+
+    def _make_compaction_caller(self, factory: Any, provider_id: str,
+                                model_id: str, thinking: str | None):
+        if self._compaction_caller is not None:
+            return self._compaction_caller
+        def caller(messages, *, max_tokens):
+            return self._provider_summary_call(
+                factory, provider_id, model_id, thinking, messages, max_tokens,
+            )
+        return caller
+
+    def _run_compaction(self, *, record: dict[str, Any], factory: Any,
+                        provider_id: str, model_id: str, chat: Any,
+                        system_prompt: str, tools_schemas: list[dict[str, Any]],
+                        window: int, reason: str, instructions: str,
+                        caller: Callable[..., dict[str, Any]],
+                        turn: dict[str, Any] | None = None) -> dict[str, Any] | None:
+        if turn is not None:
+            with self._lock:
+                turn["compaction"] = {"status": "running", "reason": reason}
+                turn["phase"] = "compacting"
+                turn["updated_at"] = time.time()
+        try:
+            result = compaction_engine.compact_record(
+                record, window=window, system_prompt=system_prompt,
+                tools=tools_schemas, caller=caller, reason=reason,
+                instructions=instructions,
+            )
+        except Exception as exc:
+            if turn is not None:
+                with self._lock:
+                    turn["compaction"] = {"status": "failed", "reason": reason,
+                                          "error": str(exc)}
+            self.store.append_audit(record, {
+                "kind": "compaction", "atelier": record.get("atelier", "prompt"),
+                "reason": reason, "status": "failed", "error": str(exc)[:300],
+            })
+            raise
+        if result is None:
+            if turn is not None:
+                with self._lock:
+                    turn["compaction"] = {"status": "skipped", "reason": reason}
+            return None
+        summary_event = {
+            "status": "done", "reason": reason,
+            "entry_id": result["entry_id"],
+            "tokens_before": result["tokens_before"],
+            "tokens_after_est": result["tokens_after_est"],
+            "reduction": result["reduction"],
+            "usage": result.get("usage"),
+            "first_kept_entry_id": result["first_kept_entry_id"],
+        }
+        if turn is not None:
+            with self._lock:
+                turn["compaction"] = summary_event
+                turn["updated_at"] = time.time()
+        self.store.append_audit(record, {
+            "kind": "compaction", "atelier": record.get("atelier", "prompt"),
+            **{key: summary_event.get(key) for key in
+               ("reason", "tokens_before", "tokens_after_est", "reduction", "usage")},
+        })
+        self.store.save(record)
+        return result
+
+    def compact_session(self, session_id: str, atelier: str | None = None,
+                        instructions: str = "") -> dict[str, Any]:
+        atelier_id = normalize_atelier(atelier) if atelier is not None else "prompt"
+        if len(str(instructions or "")) > MAX_MESSAGE_CHARS:
+            raise ValueError(f"instructions is limited to {MAX_MESSAGE_CHARS} characters.")
+        with self._lock:
+            for turn in self._turns.values():
+                if (turn.get("session_id") == session_id
+                        and turn.get("status") in {"running", "stopping", "awaiting_confirmation"}):
+                    raise ValueError("A turn is active for this session; wait for it to finish.")
+        record = self.store.require(session_id, atelier_id)
+        factory = self.factory()
+        provider_id, model_id = factory.resolve(
+            provider=record.get("provider") or None, model=record.get("model") or None
+        )
+        spec = factory.catalog.get(provider_id)
+        capacity = None
+        resolver = getattr(factory, "resolve_context_capacity", None)
+        if callable(resolver):
+            try:
+                capacity = resolver(provider_id, model_id)
+            except Exception:
+                capacity = None
+        if not isinstance(capacity, dict):
+            capacity = build_context_capacity()
+        window = int(capacity.get("window") or context_usage.DEFAULT_CONTEXT_WINDOW)
+        atelier_spec = get_atelier(atelier_id)
+        registry, _filesystem = self._tools_for(atelier_spec)
+        tools_schemas = registry.schemas()
+        system_prompt = atelier_spec.system_prompt(
+            profile=record.get("prompt_profile") or "text"
+        )
+        factory.ensure_ready([provider_id], models_by_provider={provider_id: model_id})
+        caller = self._make_compaction_caller(
+            factory, provider_id, model_id, record.get("thinking") or None
+        )
+        result = self._run_compaction(
+            record=record, factory=factory, provider_id=provider_id, model_id=model_id,
+            chat=None, system_prompt=system_prompt, tools_schemas=tools_schemas,
+            window=window, reason="manual", instructions=str(instructions or ""),
+            caller=caller, turn=None,
+        )
+        if result is None:
+            raise ValueError("Nothing to compact: the active context is already minimal.")
+        return {
+            "ok": True,
+            "session_id": session_id,
+            "atelier": atelier_id,
+            "entry_id": result["entry_id"],
+            "tokens_before": result["tokens_before"],
+            "tokens_after_est": result["tokens_after_est"],
+            "reduction": result["reduction"],
+            "usage": result.get("usage"),
+            "first_kept_entry_id": result["first_kept_entry_id"],
+            "details": result.get("details"),
+            "reason": result.get("reason"),
+        }
+
     def _run_turn(self, turn, factory, provider_id, chat, record, message, cancel,
                   registry: ToolRegistry | None = None, filesystem: Any = None,
                   atelier_spec: Any = None) -> None:
         stopped = False
         context_calls: list[dict[str, Any]] = []
+        compaction_caller = self._make_compaction_caller(
+            factory, provider_id, chat.model, turn.get("thinking") or None
+        )
+        window = context_usage.DEFAULT_CONTEXT_WINDOW
+        system_prompt = str(getattr(chat, "system_prompt", "") or "")
+        last_provider_tokens: int | None = None
+        anchor_index: int | None = None
+        last_assistant_entry_id: str | None = None
+        overflow_retried = False
+        user_pending = True
         try:
             factory.ensure_ready([provider_id], models_by_provider={provider_id: chat.model})
             capacity: dict[str, Any] | None = None
@@ -1044,6 +1263,13 @@ class AgentRuntime:
                 capacity = build_context_capacity()
             with self._lock:
                 turn["context"] = capacity
+            window = int(capacity.get("window") or context_usage.DEFAULT_CONTEXT_WINDOW)
+            # Materialize the current user entry in the canonical log so the
+            # projection and compaction see it immediately (persisted only on commit).
+            user_entry_id = self.store.append_entry(record, {
+                "type": "message", "role": "user", "content": message,
+                "attachments": turn.get("attachments") or [],
+            })
             stream_fn = factory.stream_fn(provider_id)
             user_text: str | None = message
             images = turn.get("images") or []
@@ -1059,83 +1285,175 @@ class AgentRuntime:
                         chat.tools = []
                     except Exception:
                         pass
-                if user_text is None:
-                    stream = stream_fn(chat, None)
-                else:
-                    stream = stream_fn(chat, user_text, images=images) if images else stream_fn(chat, user_text)
-                content_before = len(turn.get("content") or "")
-                reasoning_before = len(turn.get("reasoning") or "")
-                segment_before = len(turn.get("segments") or [])
-                try:
-                    stopped = self._consume_stream(turn, stream, cancel, separate=step > 0)
-                except Exception:
-                    partial_calls = list(getattr(chat, "last_tool_calls", None) or [])
-                    self._record_step(
-                        turn, content_before=content_before, reasoning_before=reasoning_before,
-                        segment_before=segment_before, separate=step > 0,
-                        tool_calls=partial_calls,
+                while True:
+                    # Threshold compaction before every provider call (including
+                    # between tool batches inside a Code turn).
+                    if not cancel.is_set():
+                        tools_schemas = list(getattr(chat, "tools", None) or [])
+                        if last_provider_tokens is not None and anchor_index is not None:
+                            added = [entry for entry in (record.get("entries") or [])[anchor_index:]
+                                     if isinstance(entry, dict) and entry.get("type") != "compaction"]
+                            context_tokens = int(last_provider_tokens) + sum(
+                                compaction_engine.estimate_entry_tokens(entry) for entry in added
+                            )
+                        else:
+                            context_tokens = compaction_engine.estimate_context_tokens(
+                                record, system_prompt=system_prompt, tools=tools_schemas
+                            )
+                        if context_usage.should_compact(context_tokens, window):
+                            try:
+                                result = self._run_compaction(
+                                    record=record, factory=factory, provider_id=provider_id,
+                                    model_id=chat.model, chat=chat,
+                                    system_prompt=system_prompt, tools_schemas=tools_schemas,
+                                    window=window, reason="threshold", instructions="",
+                                    caller=compaction_caller, turn=turn,
+                                )
+                            except Exception:
+                                result = None
+                            if result is not None:
+                                self._load_chat_history(record, chat)
+                                user_pending = False
+                                user_text = None
+                                images = []
+                                last_provider_tokens = None
+                                anchor_index = None
+                    call_started = time.time()
+                    if user_text is None:
+                        stream = stream_fn(chat, None)
+                    else:
+                        stream = stream_fn(chat, user_text, images=images) if images else stream_fn(chat, user_text)
+                    content_before = len(turn.get("content") or "")
+                    reasoning_before = len(turn.get("reasoning") or "")
+                    segment_before = len(turn.get("segments") or [])
+                    tool_calls_before = len(turn.get("tool_calls") or [])
+                    request_entry_index = len(record.get("entries") or [])
+                    try:
+                        stopped = self._consume_stream(turn, stream, cancel, separate=step > 0)
+                        finish_reason = str(getattr(chat, "last_finish_reason", None) or "")
+                        if finish_reason == "length" and not overflow_retried:
+                            # Early length stop: try one overflow compaction + retry.
+                            self._restore_turn_display(
+                                turn, content_before=content_before, reasoning_before=reasoning_before,
+                                segment_before=segment_before, tool_calls_before=tool_calls_before,
+                            )
+                            if self._overflow_compact(
+                                    record=record, factory=factory, provider_id=provider_id,
+                                    chat=chat, system_prompt=system_prompt, window=window,
+                                    caller=compaction_caller, turn=turn):
+                                overflow_retried = True
+                                self._load_chat_history(record, chat)
+                                user_pending = False
+                                user_text = None
+                                images = []
+                                last_provider_tokens = None
+                                anchor_index = None
+                                continue
+                    except Exception as exc:
+                        self._restore_turn_display(
+                            turn, content_before=content_before, reasoning_before=reasoning_before,
+                            segment_before=segment_before, tool_calls_before=tool_calls_before,
+                        )
+                        if not overflow_retried and self._is_context_overflow_error(exc):
+                            if self._overflow_compact(
+                                    record=record, factory=factory, provider_id=provider_id,
+                                    chat=chat, system_prompt=system_prompt, window=window,
+                                    caller=compaction_caller, turn=turn):
+                                overflow_retried = True
+                                self._load_chat_history(record, chat)
+                                user_pending = False
+                                user_text = None
+                                images = []
+                                last_provider_tokens = None
+                                anchor_index = None
+                                continue
+                        raise
+                    # Successful provider call: record per-call context stats.
+                    call_record = context_call_record(getattr(chat, "last_stats", None), step=step)
+                    if call_record is not None:
+                        context_calls.append(call_record)
+                    tool_calls = list(getattr(chat, "last_tool_calls", None) or [])
+                    step_entry = self._step_entry(
+                        turn, content=str(turn.get("content") or "")[content_before:],
+                        reasoning=str(turn.get("reasoning") or "")[reasoning_before:],
+                        segments=[dict(item) for item in (turn.get("segments") or [])[segment_before:]],
+                        tool_calls=tool_calls,
                     )
-                    raise
-                call_record = context_call_record(getattr(chat, "last_stats", None), step=step)
-                if call_record is not None:
-                    context_calls.append(call_record)
-                tool_calls = list(getattr(chat, "last_tool_calls", None) or [])
-                self._record_step(
-                    turn, content_before=content_before, reasoning_before=reasoning_before,
-                    segment_before=segment_before, separate=step > 0,
-                    tool_calls=tool_calls,
-                )
-                if stopped:
-                    break
-                if not tool_calls:
-                    break
-                if step >= max_rounds:
-                    raise RuntimeError(
-                        f"NEX_AGENT_TOOL_LIMIT: maximum {max_rounds} tool rounds reached."
+                    if step > 0:
+                        if str(step_entry.get("content") or "").startswith("\n\n"):
+                            step_entry["content"] = step_entry["content"][2:]
+                        if str(step_entry.get("reasoning") or "").startswith("\n\n"):
+                            step_entry["reasoning"] = step_entry["reasoning"][2:]
+                    last_assistant_entry_id = self.store.append_entry(record, step_entry)
+                    stats = getattr(chat, "last_stats", None)
+                    last_provider_tokens = (
+                        int(stats.prompt_tokens)
+                        if stats is not None and isinstance(stats.prompt_tokens, int)
+                        else None
                     )
-                used_rounds = step + 1
-                remaining_rounds = max_rounds - used_rounds
-                budget_note = (
-                    f"\n\n[tool budget: used {used_rounds}/{max_rounds} tool rounds, "
-                    f"{remaining_rounds} remaining]"
-                )
-                if remaining_rounds <= 0:
-                    budget_note += (
-                        "\n[tool budget exhausted: 0 tool rounds remaining. Do not call any "
-                        "other tool. Provide your final answer now and hand control back to the user.]"
-                    )
-                for call in tool_calls:
-                    call = call if isinstance(call, dict) else {}
-                    call_id = str(call.get("id") or f"call_{step}_{len(turn.get('tool_events', []))}")
-                    result, call_stopped = self._execute_tool_call(
-                        turn, record, call=call, registry=registry or ToolRegistry(),
-                        filesystem=filesystem, cancel=cancel,
-                    )
-                    result = f"{result}{budget_note}"
-                    function = call.get("function") if isinstance(call.get("function"), dict) else {}
-                    name = str(function.get("name") or call.get("name") or "")
-                    events = turn.setdefault("tool_events", [])
-                    event = {
-                        "call_id": call_id, "name": name, "result": result,
-                        "status": "error" if result.startswith(("Tool error:", "FAILED:")) else (
-                            "rejected" if result.startswith("Rejected by user") else "ok"),
-                        "segment_index": len(turn.get("segments", [])),
-                    }
-                    events.append(event)
-                    turn.setdefault("session_tools", []).append(event)
-                    turn.setdefault("context_entries", []).append({
-                        "type": "message", "role": "tool", "content": result,
-                        "tool_name": name, "tool_call_id": call_id,
-                        "status": event["status"],
-                    })
-                    chat.history.append(ChatMessage("tool", result, tool_call_id=call_id))
-                    if call_stopped:
-                        stopped = True
+                    anchor_index = request_entry_index
+                    if user_text is not None:
+                        user_pending = False
+                        user_text = None
+                        images = []
+                    if stopped:
                         break
+                    if not tool_calls:
+                        break
+                    if step >= max_rounds:
+                        raise RuntimeError(
+                            f"NEX_AGENT_TOOL_LIMIT: maximum {max_rounds} tool rounds reached."
+                        )
+                    used_rounds = step + 1
+                    remaining_rounds = max_rounds - used_rounds
+                    budget_note = (
+                        f"\n\n[tool budget: used {used_rounds}/{max_rounds} tool rounds, "
+                        f"{remaining_rounds} remaining]"
+                    )
+                    if remaining_rounds <= 0:
+                        budget_note += (
+                            "\n[tool budget exhausted: 0 tool rounds remaining. Do not call any "
+                            "other tool. Provide your final answer now and hand control back to the user.]"
+                        )
+                    for call in tool_calls:
+                        call = call if isinstance(call, dict) else {}
+                        call_id = str(call.get("id") or f"call_{step}_{len(turn.get('tool_events', []))}")
+                        result, call_stopped = self._execute_tool_call(
+                            turn, record, call=call, registry=registry or ToolRegistry(),
+                            filesystem=filesystem, cancel=cancel,
+                        )
+                        result = f"{result}{budget_note}"
+                        function = call.get("function") if isinstance(call.get("function"), dict) else {}
+                        name = str(function.get("name") or call.get("name") or "")
+                        events = turn.setdefault("tool_events", [])
+                        event = {
+                            "call_id": call_id, "name": name, "result": result,
+                            "status": "error" if result.startswith(("Tool error:", "FAILED:")) else (
+                                "rejected" if result.startswith("Rejected by user") else "ok"),
+                            "segment_index": len(turn.get("segments", [])),
+                        }
+                        events.append(event)
+                        turn.setdefault("session_tools", []).append(event)
+                        self.store.append_entry(record, {
+                            "type": "message", "role": "tool", "content": result,
+                            "tool_name": name, "tool_call_id": call_id,
+                            "status": event["status"],
+                        })
+                        chat.history.append(ChatMessage("tool", result, tool_call_id=call_id))
+                        if call_stopped:
+                            stopped = True
+                            break
+                    if stopped:
+                        break
+                    if user_text is not None:
+                        user_text = None
+                        images = []
+                    break
                 if stopped:
                     break
-                user_text = None
-                images = []
+                # If the inner retry loop finished without tool calls, stop.
+                if not list(getattr(chat, "last_tool_calls", None) or []):
+                    break
             if stopped:
                 turn["status"] = "stopped"
             else:
@@ -1150,12 +1468,12 @@ class AgentRuntime:
                     base_stats["calls"] = context_calls
                     base_stats["context"] = turn.get("context")
                 turn["stats"] = base_stats
-                for entry in reversed(turn.get("context_entries") or []):
-                    if isinstance(entry, dict) and entry.get("role") == "assistant":
-                        if base_stats is not None:
-                            entry["stats"] = base_stats
-                            entry["context"] = turn.get("context")
-                        break
+                entry = self._find_entry(record, last_assistant_entry_id)
+                if entry is not None:
+                    if base_stats is not None:
+                        entry["stats"] = base_stats
+                        entry["context"] = turn.get("context")
+                    entry["prompt_profile"] = turn.get("prompt_profile", "")
                 turn["pending_approval"] = None
                 if turn["status"] in {"completed", "stopped"}:
                     self._commit_turn(record, message, turn)
@@ -1167,15 +1485,41 @@ class AgentRuntime:
                 self._turn_records.pop(turn["turn_id"], None)
                 turn["updated_at"] = time.time()
 
+    @staticmethod
+    def _restore_turn_display(turn: dict[str, Any], *, content_before: int,
+                              reasoning_before: int, segment_before: int,
+                              tool_calls_before: int) -> None:
+        turn["content"] = str(turn.get("content") or "")[:content_before]
+        turn["reasoning"] = str(turn.get("reasoning") or "")[:reasoning_before]
+        segments = turn.get("segments") or []
+        if len(segments) > segment_before:
+            del segments[segment_before:]
+        tool_calls = turn.get("tool_calls") or []
+        if len(tool_calls) > tool_calls_before:
+            del tool_calls[tool_calls_before:]
+        turn["phase"] = "generating"
+        turn["updated_at"] = time.time()
+
+    def _overflow_compact(self, *, record: dict[str, Any], factory: Any,
+                          provider_id: str, chat: Any, system_prompt: str,
+                          window: int, caller: Callable[..., dict[str, Any]],
+                          turn: dict[str, Any]) -> bool:
+        try:
+            result = self._run_compaction(
+                record=record, factory=factory, provider_id=provider_id,
+                model_id=chat.model, chat=chat, system_prompt=system_prompt,
+                tools_schemas=list(getattr(chat, "tools", None) or []),
+                window=window, reason="overflow", instructions="",
+                caller=caller, turn=turn,
+            )
+            return result is not None
+        except Exception as exc:
+            if not turn.get("error"):
+                turn["error"] = str(exc)
+            return False
+
     def _commit_turn(self, record: dict[str, Any], message: str, turn: dict[str, Any]) -> None:
         try:
-            self.store.append_entry(record, {
-                "type": "message", "role": "user", "content": message,
-                "attachments": turn.get("attachments") or [],
-            })
-            for entry in turn.get("context_entries") or []:
-                if isinstance(entry, dict):
-                    self.store.append_entry(record, entry)
             record["provider"] = turn["provider"]
             record["model"] = turn["model"]
             record["thinking"] = turn["thinking"]
