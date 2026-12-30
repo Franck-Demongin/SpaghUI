@@ -154,7 +154,7 @@ class RuntimeContextCaptureTests(unittest.TestCase):
             root = Path(folder)
             (root / "notes.txt").write_text("hello\n", encoding="utf-8")
             rt = _runtime(root, _CaptureFactory(None, provider_tokens=True))
-            started = rt.start_turn(None, "inspect", provider="ollama", atelier="code")
+            started = rt.start_turn(rt.new_session(provider="ollama", atelier="code")["id"], "inspect", atelier="code")
             state = _wait(rt, started["turn_id"])
             self.assertEqual(state["status"], "completed")
             stats = state["stats"]
@@ -180,7 +180,7 @@ class RuntimeContextCaptureTests(unittest.TestCase):
             root = Path(folder)
             (root / "notes.txt").write_text("hello\n", encoding="utf-8")
             rt = _runtime(root, _CaptureFactory(None, provider_tokens=False))
-            started = rt.start_turn(None, "inspect", provider="ollama", atelier="code")
+            started = rt.start_turn(rt.new_session(provider="ollama", atelier="code")["id"], "inspect", atelier="code")
             state = _wait(rt, started["turn_id"])
             self.assertEqual(state["status"], "completed")
             calls = state["stats"]["calls"]

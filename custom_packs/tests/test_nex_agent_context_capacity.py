@@ -366,7 +366,7 @@ class RuntimeCapacityTests(unittest.TestCase):
             rt = AgentRuntime(store, project_root=root, env={},
                               settings_path_fn=lambda: path)
             rt.factory = lambda: factory
-            started = rt.start_turn(None, "hello", provider="ollama", atelier="prompt")
+            started = rt.start_turn(rt.new_session(provider="ollama", atelier="prompt")["id"], "hello", atelier="prompt")
             for _ in range(500):
                 state = rt.turn_state(started["turn_id"], "prompt")
                 if state["status"] in {"completed", "error", "stopped"}:

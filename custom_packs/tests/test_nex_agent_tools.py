@@ -317,7 +317,7 @@ class ToolLoopTests(unittest.TestCase):
                  "content": "NODE = None\n"},
             ))
             rt = _runtime(root, factory)
-            started = rt.start_turn(None, "crée le brouillon", provider="ollama", atelier="code")
+            started = rt.start_turn(rt.new_session(provider="ollama", atelier="code")["id"], "crée le brouillon", atelier="code")
             turn_id = started["turn_id"]
             state = _wait(rt, turn_id, statuses={"awaiting_confirmation"})
             pending = state["pending_approval"]
@@ -356,7 +356,7 @@ class ToolLoopTests(unittest.TestCase):
                 {"path": "data/custom_nodes/nex_agent_sandbox/a.txt", "content": "x"},
             ))
             rt = _runtime(root, factory)
-            started = rt.start_turn(None, "write", provider="ollama", atelier="code")
+            started = rt.start_turn(rt.new_session(provider="ollama", atelier="code")["id"], "write", atelier="code")
             state = _wait(rt, started["turn_id"], statuses={"awaiting_confirmation"})
             rt.approve_turn(started["turn_id"], state["pending_approval"]["approval_id"], "reject")
             state = _wait(rt, started["turn_id"])
@@ -381,14 +381,14 @@ class ToolLoopTests(unittest.TestCase):
 
             factory = ScriptedFactory(_catalog(root), call_for=call_for)
             rt = _runtime(root, factory)
-            first = rt.start_turn(None, "first", provider="ollama", atelier="code")
+            first = rt.start_turn(rt.new_session(provider="ollama", atelier="code")["id"], "first", atelier="code")
             state = _wait(rt, first["turn_id"], statuses={"awaiting_confirmation"})
             rt.approve_turn(first["turn_id"], state["pending_approval"]["approval_id"], "session")
             _wait(rt, first["turn_id"])
             session = rt.get_session(first["session_id"], "code")
             self.assertTrue(session["auto_approve_owned"])
             # Next sandbox mutation in the same session is auto-approved.
-            second = rt.start_turn(first["session_id"], "second", provider="ollama", atelier="code")
+            second = rt.start_turn(first["session_id"], "second", atelier="code")
             state = _wait(rt, second["turn_id"])
             self.assertEqual(state["status"], "completed")
             self.assertTrue((root / "data/custom_nodes/nex_agent_sandbox/1.txt").exists())
@@ -396,7 +396,7 @@ class ToolLoopTests(unittest.TestCase):
                     if e["kind"] == "approval" and e["decision"] == "auto"]
             self.assertTrue(auto)
             # Outside the sandbox still asks, even with session auto enabled.
-            third = rt.start_turn(first["session_id"], "outside", provider="ollama", atelier="code")
+            third = rt.start_turn(first["session_id"], "outside", atelier="code")
             state = _wait(rt, third["turn_id"], statuses={"awaiting_confirmation"})
             self.assertEqual(state["pending_approval"]["options"], ["once", "reject"])
             with self.assertRaises(ValueError):
@@ -413,7 +413,7 @@ class ToolLoopTests(unittest.TestCase):
                 "write_text_file", {"path": "data/custom_nodes/nex_agent_sandbox/stop.txt", "content": "x"},
             ))
             rt = _runtime(root, factory)
-            started = rt.start_turn(None, "write", provider="ollama", atelier="code")
+            started = rt.start_turn(rt.new_session(provider="ollama", atelier="code")["id"], "write", atelier="code")
             _wait(rt, started["turn_id"], statuses={"awaiting_confirmation"})
             rt.stop_turn(turn_id=started["turn_id"], atelier="code")
             state = _wait(rt, started["turn_id"])
@@ -429,7 +429,7 @@ class ToolLoopTests(unittest.TestCase):
                 "read_text_file", {"path": ".env"},
             ))
             rt = _runtime(root, factory)
-            started = rt.start_turn(None, "read secret", provider="ollama", atelier="code")
+            started = rt.start_turn(rt.new_session(provider="ollama", atelier="code")["id"], "read secret", atelier="code")
             state = _wait(rt, started["turn_id"])
             self.assertEqual(state["status"], "completed")
             session = rt.get_session(started["session_id"], "code")
@@ -443,7 +443,7 @@ class ToolLoopTests(unittest.TestCase):
                 "read_text_file", {"path": "notes.txt"},
             ), always_call=True)
             rt2 = _runtime(root, looping)
-            limited = rt2.start_turn(None, "loop", provider="ollama", atelier="code")
+            limited = rt2.start_turn(rt2.new_session(provider="ollama", atelier="code")["id"], "loop", atelier="code")
             state = _wait(rt2, limited["turn_id"])
             self.assertEqual(state["status"], "error")
             self.assertIn("NEX_AGENT_TOOL_LIMIT", state["error"])
@@ -460,7 +460,7 @@ class ToolLoopTests(unittest.TestCase):
             factory = BudgetFactory(_catalog(root))
             rt = _runtime(root, factory)
             with mock.patch("custom_packs.nex.nex_agent.ateliers.code.CodeAtelier.max_tool_rounds", 2):
-                started = rt.start_turn(None, "read notes", provider="ollama", atelier="code")
+                started = rt.start_turn(rt.new_session(provider="ollama", atelier="code")["id"], "read notes", atelier="code")
                 state = _wait(rt, started["turn_id"])
             self.assertEqual(state["status"], "completed")
             self.assertEqual(state["content"], "final answer")
@@ -485,7 +485,7 @@ class ToolLoopTests(unittest.TestCase):
                 session = rt.new_session(provider="ollama", model="m", atelier="code")
                 if not enabled:
                     rt.set_auto_approve_owned(session["id"], True, atelier="code")
-                started = rt.start_turn(session["id"], "gate", provider="ollama", atelier="code")
+                started = rt.start_turn(session["id"], "gate", atelier="code")
                 # Toggle the HITL state while the turn is still active (blocked in stream).
                 rt.set_auto_approve_owned(started["session_id"], enabled, atelier="code")
                 gate.set()
@@ -536,7 +536,7 @@ class ToolLoopTests(unittest.TestCase):
             (root / "notes.txt").write_text("hello\n", encoding="utf-8")
             factory = MultiStepContentFactory(_catalog(root))
             rt = _runtime(root, factory)
-            started = rt.start_turn(None, "inspect", provider="ollama", atelier="code")
+            started = rt.start_turn(rt.new_session(provider="ollama", atelier="code")["id"], "inspect", atelier="code")
             state = _wait(rt, started["turn_id"])
             self.assertEqual(state["status"], "completed")
             self.assertEqual(state["content"],
@@ -576,7 +576,7 @@ class ToolLoopTests(unittest.TestCase):
             root = Path(folder)
             (root / "notes.txt").write_text("hello\n", encoding="utf-8")
             rt = _runtime(root, SegmentFactory(_catalog(root)))
-            started = rt.start_turn(None, "inspect", provider="ollama", atelier="code")
+            started = rt.start_turn(rt.new_session(provider="ollama", atelier="code")["id"], "inspect", atelier="code")
             state = _wait(rt, started["turn_id"])
             self.assertEqual(state["status"], "completed")
             expected = [
@@ -621,7 +621,7 @@ class ToolLoopTests(unittest.TestCase):
             root = Path(folder)
             (root / "notes.txt").write_text("hello\n", encoding="utf-8")
             rt = _runtime(root, ReasoningOnlyFactory(_catalog(root)))
-            started = rt.start_turn(None, "inspect", provider="ollama", atelier="code")
+            started = rt.start_turn(rt.new_session(provider="ollama", atelier="code")["id"], "inspect", atelier="code")
             state = _wait(rt, started["turn_id"])
             self.assertEqual(state["status"], "completed")
             self.assertEqual(state["segments"], [
@@ -672,8 +672,12 @@ class ToolLoopTests(unittest.TestCase):
             ))
             rt = _runtime(root, factory)
             with mock.patch.object(routes_module, "get_runtime", return_value=rt):
+                status, session = _call_route("POST", "/api/nex_agent/code/session/new", {
+                    "provider": "ollama", "model": "qwen3:8b",
+                })
+                self.assertEqual(status, 200)
                 status, started = _call_route("POST", "/api/nex_agent/code/chat", {
-                    "message": "write", "provider": "ollama", "model": "qwen3:8b",
+                    "session_id": session["id"], "message": "write",
                 })
                 self.assertEqual(status, 200)
                 turn_id = started["turn_id"]

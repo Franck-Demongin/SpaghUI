@@ -16,6 +16,7 @@ for entry in (ROOT, ROOT / "spaghui_app"):
 
 from node_extensions import Request  # noqa: E402
 from custom_packs.nex.nex_agent import routes as routes_module  # noqa: E402
+from custom_packs.nex.nex_agent.providers import ProviderConfigError  # noqa: E402
 from custom_packs.nex.nex_agent.runtime import AgentRuntime  # noqa: E402
 from custom_packs.nex.nex_agent.sessions import SessionStore  # noqa: E402
 
@@ -131,6 +132,68 @@ class SessionConfigTests(unittest.TestCase):
                 rt.update_session_config(prompt["id"], atelier="prompt", thinking="on")
             self.assertIn("turn is active", str(ctx.exception))
             self.assertEqual(rt.get_session(prompt["id"], "prompt")["thinking"], "")
+
+    def test_new_session_validates_config_and_chat_requires_session(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            rt = self._runtime(root)
+            with self.assertRaises(ProviderConfigError):
+                rt.new_session(provider="missing")
+            with self.assertRaises(ProviderConfigError):
+                rt.new_session(provider="ollama", model="qwen3:8b", thinking="nope")
+            with self.assertRaises(ValueError):
+                rt.new_session(provider="ollama", model="qwen3:8b", prompt_profile="nope")
+            created = rt.new_session(provider="ollama", model="qwen3:8b",
+                                     thinking="on", prompt_profile="fibo2_vgl")
+            self.assertEqual(created["thinking"], "on")
+            self.assertEqual(created["prompt_profile"], "fibo2_vgl")
+            with mock.patch.object(routes_module, "get_runtime", return_value=rt):
+                status, error = _call_route(
+                    "POST", "/api/nex_agent/prompt/chat", {"message": "hi"},
+                )
+                self.assertEqual(status, 400)
+                self.assertIn("session_id is required", error["error"])
+
+    def test_legacy_unscoped_session_routes_are_removed(self):
+        for method, path in (
+            ("POST", "/api/nex_agent/session/new"),
+            ("GET", "/api/nex_agent/sessions"),
+            ("GET", "/api/nex_agent/session"),
+            ("POST", "/api/nex_agent/chat"),
+            ("GET", "/api/nex_agent/poll"),
+            ("POST", "/api/nex_agent/stop"),
+            ("POST", "/api/nex_agent/compact"),
+            ("POST", "/api/nex_agent/approval"),
+        ):
+            with self.subTest(path=path):
+                self.assertIsNone(routes_module.ROUTES.match(method, path))
+        for method, path in (
+            ("POST", "/api/nex_agent/prompt/chat"),
+            ("POST", "/api/nex_agent/code/chat"),
+            ("POST", "/api/nex_agent/prompt/session/config"),
+            ("POST", "/api/nex_agent/code/session/config"),
+        ):
+            with self.subTest(scoped=path):
+                self.assertIsNotNone(routes_module.ROUTES.match(method, path))
+
+    def test_commit_turn_never_overwrites_session_config(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            rt = self._runtime(root)
+            record = rt.new_session(provider="ollama", model="qwen3:8b",
+                                    thinking="on", prompt_profile="fibo2_vgl")
+            before = {key: record[key] for key in ("provider", "model", "thinking", "prompt_profile")}
+            turn = {
+                "provider": "other", "model": "other-model", "thinking": "off",
+                "prompt_profile": "text", "atelier": "prompt",
+                "status": "completed", "tool_events": [],
+            }
+            rt._commit_turn(record, "hi", turn)
+            after = rt.get_session(record["id"], "prompt")
+            self.assertEqual({key: after[key] for key in before}, before)
+            with self.assertRaises(ValueError) as ctx:
+                rt.start_turn(None, "hi")
+            self.assertIn("session_id is required", str(ctx.exception))
 
 
 if __name__ == "__main__":

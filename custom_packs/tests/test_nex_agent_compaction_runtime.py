@@ -176,7 +176,7 @@ class AutoCompactionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             rt, factory, _ = _setup(Path(folder), window=1500, compaction_caller=_caller(calls))
             record = self._seed_session(rt)
-            started = rt.start_turn(record["id"], "nouvelle demande", provider="ollama")
+            started = rt.start_turn(record["id"], "nouvelle demande")
             state = _wait(rt, started["turn_id"])
             self.assertEqual(state["status"], "completed")
             self.assertTrue(calls, "compaction caller was not invoked")
@@ -212,8 +212,7 @@ class AutoCompactionTests(unittest.TestCase):
             record = rt.new_session(provider="ollama", model="m", atelier="code")
             self.rt_ctx = record
             # Make the tool result/message big enough to exceed threshold after step 0.
-            started = rt.start_turn(record["id"], "lis le dossier " + ("z" * 1200),
-                                    provider="ollama", atelier="code")
+            started = rt.start_turn(record["id"], "lis le dossier " + ("z" * 1200), atelier="code")
             state = _wait(rt, started["turn_id"], "code")
             self.assertEqual(state["status"], "completed", state.get("error"))
             self.assertTrue(calls, "compaction between tool rounds did not run")
@@ -230,7 +229,7 @@ class AutoCompactionTests(unittest.TestCase):
             rt, factory, _ = _setup(Path(folder), window=1500,
                                     compaction_caller=failing_caller)
             record = self._seed_session(rt)
-            started = rt.start_turn(record["id"], "demande", provider="ollama")
+            started = rt.start_turn(record["id"], "demande")
             state = _wait(rt, started["turn_id"])
             self.assertEqual(state["status"], "completed")
             self.assertEqual(state["compaction"]["status"], "failed")
@@ -255,7 +254,7 @@ class OverflowRecoveryTests(unittest.TestCase):
             store.append_message(record, "user", "old question " + "q" * 800)
             store.append_message(record, "assistant", "old answer " + "a" * 800)
             store.save(record)
-            started = rt.start_turn(record["id"], "new question", provider="ollama")
+            started = rt.start_turn(record["id"], "new question")
             state = _wait(rt, started["turn_id"])
             self.assertEqual(state["status"], "completed", state.get("error"))
             self.assertEqual(factory.call_index, 2)
@@ -276,7 +275,7 @@ class OverflowRecoveryTests(unittest.TestCase):
             store.append_message(record, "user", "old question " + "q" * 800)
             store.append_message(record, "assistant", "old answer " + "a" * 800)
             store.save(record)
-            started = rt.start_turn(record["id"], "new question", provider="ollama")
+            started = rt.start_turn(record["id"], "new question")
             state = _wait(rt, started["turn_id"])
             self.assertEqual(state["status"], "completed", state.get("error"))
             self.assertEqual(factory.call_index, 2)
@@ -297,7 +296,7 @@ class OverflowRecoveryTests(unittest.TestCase):
             store.append_message(record, "user", "old question " + "q" * 800)
             store.append_message(record, "assistant", "old answer " + "a" * 800)
             store.save(record)
-            started = rt.start_turn(record["id"], "new question", provider="ollama")
+            started = rt.start_turn(record["id"], "new question")
             state = _wait(rt, started["turn_id"])
             self.assertEqual(state["status"], "error")
             self.assertEqual(factory.call_index, 2)

@@ -167,7 +167,7 @@ class CodeContextAccountingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             rt, factory = _setup(root, steps)
-            started = rt.start_turn(None, "Inspecte le sandbox", provider="ollama", atelier="code")
+            started = rt.start_turn(rt.new_session(provider="ollama", atelier="code")["id"], "Inspecte le sandbox", atelier="code")
             state = _wait(rt, started["turn_id"])
             self.assertEqual(state["status"], "completed", state.get("error"))
             self.assertEqual(state["content"], "Sandbox inspected and validated.")
@@ -210,7 +210,7 @@ class CodeContextAccountingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             rt, factory = _setup(root, [])
-            started = rt.start_turn(None, "Bonjour", provider="ollama", atelier="code")
+            started = rt.start_turn(rt.new_session(provider="ollama", atelier="code")["id"], "Bonjour", atelier="code")
             state = _wait(rt, started["turn_id"])
             self.assertEqual(state["status"], "completed")
             call = state["stats"]["calls"][-1]

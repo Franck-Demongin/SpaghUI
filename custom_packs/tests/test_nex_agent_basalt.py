@@ -306,7 +306,7 @@ class BasaltReleaseTests(unittest.TestCase):
             factory = _FakeFactory(catalog, stream=slow_stream)
             rt = _runtime_with_factory(Path(folder), factory)
             record = rt.new_session(provider="basalt", model="qwen4-stq4")
-            started = rt.start_turn(record["id"], "hi", provider="basalt", model="qwen4-stq4")
+            started = rt.start_turn(record["id"], "hi")
             turn_id = started["turn_id"]
             for _ in range(200):
                 if rt.turn_state(turn_id)["content"]:

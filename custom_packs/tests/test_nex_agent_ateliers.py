@@ -225,7 +225,7 @@ class RuntimeIsolationTests(unittest.TestCase):
     def test_turn_and_session_are_scoped_by_atelier(self):
         with tempfile.TemporaryDirectory() as folder:
             rt, fake = _runtime(Path(folder))
-            started = rt.start_turn(None, "hello", provider="ollama", atelier="code")
+            started = rt.start_turn(rt.new_session(provider="ollama", atelier="code")["id"], "hello", atelier="code")
             self.assertEqual(started["atelier"], "code")
             state = _wait(rt, started["turn_id"], "code")
             self.assertEqual(state["status"], "completed")
@@ -239,8 +239,7 @@ class RuntimeIsolationTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 rt.get_session(started["session_id"], "prompt")
             with self.assertRaises(ValueError):
-                rt.start_turn(started["session_id"], "wrong atelier", provider="ollama",
-                              atelier="prompt")
+                rt.start_turn(started["session_id"], "wrong atelier", atelier="prompt")
             with self.assertRaises(ValueError):
                 rt.turn_state(started["turn_id"], "prompt")
             with self.assertRaises(ValueError):
@@ -249,7 +248,7 @@ class RuntimeIsolationTests(unittest.TestCase):
     def test_prompt_system_prompt_is_unchanged(self):
         with tempfile.TemporaryDirectory() as folder:
             rt, fake = _runtime(Path(folder))
-            started = rt.start_turn(None, "hello", provider="ollama")
+            started = rt.start_turn(rt.new_session(provider="ollama")["id"], "hello")
             _wait(rt, started["turn_id"])
             from custom_packs.nex.nex_agent.prompts import compose_system_prompt
             self.assertEqual(fake.calls[0][0].system_prompt, compose_system_prompt("text"))
@@ -257,7 +256,7 @@ class RuntimeIsolationTests(unittest.TestCase):
 
 
 class ScopedRouteTests(unittest.TestCase):
-    def test_scoped_sessions_chat_poll_and_legacy_prompt(self):
+    def test_scoped_sessions_chat_and_poll(self):
         with tempfile.TemporaryDirectory() as folder:
             rt, _fake = _runtime(Path(folder))
             with mock.patch.object(routes_module, "get_runtime", return_value=rt):
@@ -265,17 +264,16 @@ class ScopedRouteTests(unittest.TestCase):
                                                {"provider": "ollama", "model": "qwen3:8b"})
                 self.assertEqual(status, 200)
                 self.assertEqual(code_new["atelier"], "code")
-                status, prompt_new = _call_route("POST", "/api/nex_agent/session/new",
+                status, prompt_new = _call_route("POST", "/api/nex_agent/prompt/session/new",
                                                  {"provider": "ollama", "model": "qwen3:8b"})
                 self.assertEqual(status, 200)
                 self.assertEqual(prompt_new["atelier"], "prompt")
                 status, code_list = _call_route("GET", "/api/nex_agent/code/sessions")
                 self.assertEqual([s["id"] for s in code_list["sessions"]], [code_new["id"]])
-                status, prompt_list = _call_route("GET", "/api/nex_agent/sessions")
+                status, prompt_list = _call_route("GET", "/api/nex_agent/prompt/sessions")
                 self.assertEqual([s["id"] for s in prompt_list["sessions"]], [prompt_new["id"]])
                 status, started = _call_route("POST", "/api/nex_agent/code/chat",
-                                              {"session_id": code_new["id"], "message": "hi",
-                                               "provider": "ollama", "model": "qwen3:8b"})
+                                              {"session_id": code_new["id"], "message": "hi"})
                 self.assertEqual(status, 200)
                 turn_id = started["turn_id"]
                 for _ in range(200):

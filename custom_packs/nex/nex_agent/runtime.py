@@ -250,9 +250,14 @@ class AgentRuntime:
                     thinking: str = "", prompt_profile: str = "text",
                     atelier: str = "prompt") -> dict[str, Any]:
         atelier = normalize_atelier(atelier)
+        config = self._validate_session_config(
+            {}, provider=provider, model=model, thinking=thinking,
+            prompt_profile=prompt_profile, factory=self.factory(),
+        )
         return self.store.new_session(
-            provider=provider, model=model, thinking=thinking,
-            prompt_profile=prompt_profile, atelier=atelier,
+            provider=config["provider"], model=config["model"],
+            thinking=config["thinking"], prompt_profile=config["prompt_profile"],
+            atelier=atelier,
         )
 
     def get_session(self, session_id: str, atelier: str | None = None) -> dict[str, Any]:
@@ -280,14 +285,14 @@ class AgentRuntime:
         )
         thinking_value = (record.get("thinking") or "") if thinking is None else str(thinking).strip()
         if thinking_value:
-            decision = factory.thinking_decision_for(
-                provider_id, model_id, thinking=thinking_value,
-            )
-            if decision.applied is None:
-                raise ValueError(
-                    f"thinking {thinking_value!r} n'est pas supporté par {provider_id}/{model_id}"
-                )
-            thinking_value = decision.applied
+            decision_for = getattr(factory, "thinking_decision_for", None)
+            if callable(decision_for):
+                decision = decision_for(provider_id, model_id, thinking=thinking_value)
+                if decision.applied is None:
+                    raise ValueError(
+                        f"thinking {thinking_value!r} n'est pas supporté par {provider_id}/{model_id}"
+                    )
+                thinking_value = decision.applied
         profile_value = ((record.get("prompt_profile") or "text")
                          if prompt_profile is None else (str(prompt_profile).strip() or "text"))
         from . import prompts
@@ -639,10 +644,6 @@ class AgentRuntime:
         message: str,
         *,
         atelier: str = "prompt",
-        provider: str | None = None,
-        model: str | None = None,
-        thinking: str | None = None,
-        prompt_profile: str | None = None,
         source_prompt: str = "",
         instructions: str = "",
         attachments: list[dict[str, Any]] | None = None,
@@ -653,16 +654,18 @@ class AgentRuntime:
             raise ValueError("Message is required.")
         if len(message) > MAX_MESSAGE_CHARS:
             raise ValueError(f"Message is limited to {MAX_MESSAGE_CHARS} characters.")
+        if not session_id:
+            raise ValueError("A session_id is required; create a session first.")
         source_prompt = bounded_input(source_prompt, "source_prompt")
         instructions = bounded_input(instructions, "instructions")
         attachment_specs = validate_attachments(attachments)
         factory = self.factory()
-        record = self.store.require(session_id, atelier_id) if session_id else None
-        if record is not None and record.get("atelier", "prompt") != atelier_id:
+        record = self.store.require(session_id, atelier_id)
+        if record.get("atelier", "prompt") != atelier_id:
             raise ValueError("Session belongs to another atelier.")
-        chosen_provider = provider if provider is not None and str(provider).strip() else ((record or {}).get("provider") or None)
-        chosen_model = model if model is not None and str(model).strip() else ((record or {}).get("model") or None)
-        provider_id, model_id = factory.resolve(provider=chosen_provider, model=chosen_model)
+        provider_id, model_id = factory.resolve(
+            provider=record.get("provider") or None, model=record.get("model") or None,
+        )
         capable = getattr(factory, "vision_capable", None)
         vision_capable_flag = bool(capable(provider_id, model_id)) if callable(capable) else True
         if attachment_specs and not vision_capable_flag:
@@ -678,19 +681,13 @@ class AgentRuntime:
         normalized_current = [
             normalize_asset(item["asset"], label=item["label"]) for item in attachment_specs
         ]
-        if record is None:
-            record = self.new_session(
-                provider=provider or "", model=model or "",
-                thinking=thinking or "", prompt_profile=prompt_profile or "text",
-                atelier=atelier_id,
-            )
         spec = factory.catalog.get(provider_id)
         is_local = resolve_local(spec, model_id)
         if is_local:
             with self._lock:
                 self._touched_local.add((provider_id, model_id))
-        chosen_thinking = thinking if thinking not in (None, "") else (record.get("thinking") or None)
-        profile = prompt_profile or record.get("prompt_profile") or "text"
+        chosen_thinking = record.get("thinking") or None
+        profile = record.get("prompt_profile") or "text"
         system_prompt = atelier_spec.system_prompt(
             profile=profile, instructions=instructions, source_prompt=source_prompt
         )
@@ -755,11 +752,6 @@ class AgentRuntime:
             self._turn_records[turn_id] = record
             self._cancel[turn_id] = cancel
             self._prune_turns()
-        record["provider"] = provider_id
-        record["model"] = model_id
-        record["thinking"] = chosen_thinking or ""
-        record["prompt_profile"] = profile
-        self.store.save(record)
         runner = self._turn_runner or self._run_turn
         if self._turn_runner is None:
             thread = threading.Thread(
@@ -1628,11 +1620,6 @@ class AgentRuntime:
 
     def _commit_turn(self, record: dict[str, Any], message: str, turn: dict[str, Any]) -> None:
         try:
-            record["provider"] = turn["provider"]
-            record["model"] = turn["model"]
-            record["thinking"] = turn["thinking"]
-            record["prompt_profile"] = turn["prompt_profile"]
-            record["atelier"] = turn.get("atelier", record.get("atelier", "prompt"))
             self.store.append_audit(record, {
                 "kind": "turn", "atelier": record["atelier"],
                 "status": turn.get("status", ""), "turns": len(turn.get("tool_events", [])),

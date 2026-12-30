@@ -1,7 +1,7 @@
 # TICKET-03 — Runtime et API : config lue dans la session, suppression des doublons legacy
 
 - PRD : `PRD-026-nex-agent-session-ownership`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T02
 - Dernière maj : 2026-12-30
 
@@ -52,18 +52,24 @@ Hors périmètre : UI/nœud (T02), docs/IRL finale (T04), compaction/outils.
 
 ## Critères d'acceptation
 
-- [ ] PRD parent validé par l'utilisateur (date) avant exécution.
-- [ ] `/chat` ne transporte plus de config ; la session ciblée existe et sa
+- [x] PRD parent validé par l'utilisateur (2026-12-30) avant exécution.
+- [x] `/chat` ne transporte plus de config ; la session ciblée existe et sa
       config est utilisée.
-- [ ] Un tour/compact/HITL/stop ne modifie pas la config de session.
-- [ ] Les routes legacy non scopées de session/tour sont supprimées ; seules les
+- [x] Un tour/compact/HITL/stop ne modifie pas la config de session.
+- [x] Les routes legacy non scopées de session/tour sont supprimées ; seules les
       routes scopées par atelier sont exposées pour ces opérations.
-- [ ] Tests backend et scripts de recette mis à jour et verts.
-- [ ] Gate(s) du projet au vert : `custom_packs/tests`, `spaghui_app/tests`.
-- [ ] Traces mises à jour : `STATUS.md`, PRD, `CHANGELOG.md` si notable.
-- [ ] Commit atomique référencé `[PRD-026/TICKET-03]`.
+- [x] Tests backend et scripts de recette mis à jour et verts.
+- [x] Gate(s) du projet au vert : `custom_packs/tests`, `spaghui_app/tests`.
+- [x] Traces mises à jour : `STATUS.md`, PRD, `CHANGELOG.md` si notable.
+- [x] Commit atomique référencé `[PRD-026/TICKET-03]`.
 
 ## Notes / décisions
 
-- À remplir pendant l'exécution (traitement des endpoints validate/finalize,
-  compatibilité scripts temporaires, forme du snapshot d'audit du tour).
+- Livré : `start_turn` exige une session existante et lit sa config ;
+  `new_session` valide la config initiale ; `_commit_turn` et `start_turn`
+  n'écrivent plus la config ; `/chat` scopé sans config ; suppression des routes
+  non scopées de session/tour (`/providers`, `/release`, `/validate`,
+  `/finalize` conservées).
+- Tests : nouveaux contrôles dans `test_nex_agent_session_config.py` ; tests
+  runtime/routes/outils migrés vers sessions explicites et routes scopées ;
+  `custom_packs/tests` 334/334.

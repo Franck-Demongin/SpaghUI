@@ -46,7 +46,7 @@
 
 ## Prochaine action
 
-1. **PRD-026 — `nexAgent` : propriété des sessions par atelier et configuration unique** : PRD validé le 2026-12-30, mode autonome autorisé (`docs/prds/PRD-026-nex-agent-session-ownership/`) ; **T01 et T02 validés** (backend config session/atelier, nœud/UI propriétaire unique), T03→T04 en cours. Objet : une session appartient à un seul atelier et possède sa config (`provider/model/thinking/prompt_profile`), le nœud ne porte que `source_prompt`/`instructions`/`prompt`, les sélecteurs projettent `state.session` et mettent à jour la session immédiatement.
+1. **PRD-026 — `nexAgent` : propriété des sessions par atelier et configuration unique** : PRD validé le 2026-12-30, mode autonome autorisé (`docs/prds/PRD-026-nex-agent-session-ownership/`) ; **T01→T03 validés** (backend config session/atelier, nœud/UI propriétaire unique, runtime/API config unique), T04 en cours. Objet : une session appartient à un seul atelier et possède sa config (`provider/model/thinking/prompt_profile`), le nœud ne porte que `source_prompt`/`instructions`/`prompt`, les sélecteurs projettent `state.session` et mettent à jour la session immédiatement.
 1. **Aucun ticket actif — PRD-024 et PRD-025 terminés et validés le
    2026-12-30** (inspection des résultats/sessions par l'utilisateur ;
    ajustements éventuels à traiter selon les vrais runs).

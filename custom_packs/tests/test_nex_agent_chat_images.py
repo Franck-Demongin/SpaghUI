@@ -118,10 +118,7 @@ class AttachmentRuntimeTests(unittest.TestCase):
             try:
                 asset = _asset(assets)
                 rt, fake = _runtime(root)
-                started = rt.start_turn(
-                    None, "Inspire-toi de cette image", provider="ollama",
-                    attachments=[{"asset": asset, "label": "source.png"}],
-                )
+                started = rt.start_turn(rt.new_session(provider="ollama")["id"], "Inspire-toi de cette image", attachments=[{"asset": asset, "label": "source.png"}])
                 state = _wait(rt, started["turn_id"])
                 self.assertEqual(state["status"], "completed")
                 self.assertEqual(len(fake.calls[0]["images"]), 1)
@@ -156,29 +153,23 @@ class AttachmentRuntimeTests(unittest.TestCase):
                 assets = [_asset(IMG.ASSETS, size=(10 + i, 10)) for i in range(5)]
                 rt, fake = _runtime(root)
                 # Four images accepted.
-                started = rt.start_turn(
-                    None, "Quatre", provider="ollama",
-                    attachments=[{"asset": assets[i]} for i in range(4)],
-                )
+                started = rt.start_turn(rt.new_session(provider="ollama")["id"], "Quatre", attachments=[{"asset": assets[i]} for i in range(4)])
                 _wait(rt, started["turn_id"])
                 self.assertEqual(len(fake.calls[0]["images"]), 4)
                 # Five rejected.
                 with self.assertRaises(ValueError) as ctx:
-                    rt.start_turn(None, "Cinq", provider="ollama",
-                                  attachments=[{"asset": a} for a in assets])
+                    rt.start_turn(rt.new_session(provider="ollama")["id"], "Cinq", attachments=[{"asset": a} for a in assets])
                 self.assertIn("At most 4", str(ctx.exception))
                 with self.assertRaises(ValueError):
-                    rt.start_turn(None, "Bad id", provider="ollama",
-                                  attachments=[{"asset": "../escape"}])
+                    rt.start_turn(rt.new_session(provider="ollama")["id"], "Bad id", attachments=[{"asset": "../escape"}])
                 with self.assertRaises(ValueError) as ctx:
-                    rt.start_turn(None, "Missing", provider="ollama",
-                                  attachments=[{"asset": "c" * 64}])
+                    rt.start_turn(rt.new_session(provider="ollama")["id"], "Missing", attachments=[{"asset": "c" * 64}])
                 self.assertIn("missing from the local asset store", str(ctx.exception))
                 self.assertEqual(validate_attachments(None), [])
             finally:
                 IMG.ASSETS = old_assets
 
-    def test_non_vision_model_rejected_before_creating_session(self):
+    def test_non_vision_model_rejected_before_mutating_session(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             old_assets = IMG.ASSETS
@@ -186,11 +177,11 @@ class AttachmentRuntimeTests(unittest.TestCase):
             try:
                 asset = _asset(IMG.ASSETS)
                 rt, _fake = _runtime(root, vision=False)
+                session = rt.new_session(provider="ollama")
                 with self.assertRaises(ValueError) as ctx:
-                    rt.start_turn(None, "Image", provider="ollama",
-                                  attachments=[{"asset": asset}])
+                    rt.start_turn(session["id"], "Image", attachments=[{"asset": asset}])
                 self.assertIn("does not support vision", str(ctx.exception))
-                self.assertEqual(rt.list_sessions(), [])
+                self.assertEqual(rt.get_session(session["id"])["messages"], [])
             finally:
                 IMG.ASSETS = old_assets
 
@@ -202,8 +193,7 @@ class AttachmentRuntimeTests(unittest.TestCase):
             try:
                 asset = _asset(IMG.ASSETS)
                 rt, fake = _runtime(root)
-                started = rt.start_turn(None, "Image", provider="ollama",
-                                        attachments=[{"asset": asset, "label": "photo.png"}])
+                started = rt.start_turn(rt.new_session(provider="ollama")["id"], "Image", attachments=[{"asset": asset, "label": "photo.png"}])
                 _wait(rt, started["turn_id"])
                 fake.vision = False
                 second = rt.start_turn(started["session_id"], "Suite texte")
@@ -229,8 +219,7 @@ class AttachmentRuntimeTests(unittest.TestCase):
                 # New attachments are still refused on a non-vision model.
                 fake.vision = False
                 with self.assertRaises(ValueError) as ctx:
-                    rt.start_turn(started["session_id"], "Nouvelle image", provider="ollama",
-                                  attachments=[{"asset": asset}])
+                    rt.start_turn(started["session_id"], "Nouvelle image", attachments=[{"asset": asset}])
                 self.assertIn("does not support vision", str(ctx.exception))
             finally:
                 IMG.ASSETS = old_assets
@@ -243,8 +232,7 @@ class AttachmentRuntimeTests(unittest.TestCase):
             try:
                 asset = _asset(IMG.ASSETS)
                 rt, _fake = _runtime(root)
-                started = rt.start_turn(None, "Image", provider="ollama",
-                                        attachments=[{"asset": asset}])
+                started = rt.start_turn(rt.new_session(provider="ollama")["id"], "Image", attachments=[{"asset": asset}])
                 _wait(rt, started["turn_id"])
                 (IMG.ASSETS / (asset + ".png")).unlink()
                 with self.assertRaises(ValueError) as ctx:
@@ -256,9 +244,9 @@ class AttachmentRuntimeTests(unittest.TestCase):
 
 class ChatRouteImageTests(unittest.TestCase):
     def _call(self, body):
-        found = routes_module.ROUTES.match("POST", "/api/nex_agent/chat")
+        found = routes_module.ROUTES.match("POST", "/api/nex_agent/prompt/chat")
         callback, info = found
-        request = Request("/api/nex_agent/chat", json.dumps(body).encode("utf-8"), info, headers={})
+        request = Request("/api/nex_agent/prompt/chat", json.dumps(body).encode("utf-8"), info, headers={})
         result = callback(request)
         if asyncio.iscoroutine(result):
             result = asyncio.run(result)
@@ -269,15 +257,18 @@ class ChatRouteImageTests(unittest.TestCase):
         stub.start_turn.return_value = {"turn_id": "t1", "session_id": "s1", "status": "running"}
         with mock.patch.object(routes_module, "get_runtime", return_value=stub):
             status, payload = self._call({
-                "message": "hi", "provider": "ollama", "model": "qwen3:8b",
+                "session_id": "s1", "message": "hi",
                 "attachments": [{"asset": "a" * 64, "label": "img.png"}],
             })
         self.assertEqual(status, 200)
         kwargs = stub.start_turn.call_args.kwargs
         self.assertEqual(kwargs["attachments"], [{"asset": "a" * 64, "label": "img.png"}])
+        for forbidden in ("provider", "model", "thinking", "prompt_profile"):
+            self.assertNotIn(forbidden, kwargs)
         stub.start_turn.side_effect = ValueError("Model ollama/qwen3:8b does not support vision; select a vision-capable model or remove the images.")
         with mock.patch.object(routes_module, "get_runtime", return_value=stub):
-            status, payload = self._call({"message": "hi", "attachments": [{"asset": "a" * 64}]})
+            status, payload = self._call({"session_id": "s1", "message": "hi",
+                                          "attachments": [{"asset": "a" * 64}]})
         self.assertEqual(status, 400)
         self.assertIn("does not support vision", payload["error"])
 

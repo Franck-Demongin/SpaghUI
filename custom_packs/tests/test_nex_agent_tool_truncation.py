@@ -174,7 +174,7 @@ class RuntimeToolTruncationTests(unittest.TestCase):
             rt = AgentRuntime(store, project_root=root, env={},
                               settings_path_fn=lambda: path)
             rt.factory = lambda: factory
-            started = rt.start_turn(None, "lis big.txt", provider="ollama", atelier="code")
+            started = rt.start_turn(rt.new_session(provider="ollama", atelier="code")["id"], "lis big.txt", atelier="code")
             for _ in range(500):
                 state = rt.turn_state(started["turn_id"], "code")
                 if state["status"] in {"completed", "error", "stopped"}:

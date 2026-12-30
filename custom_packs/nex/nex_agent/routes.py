@@ -1,8 +1,8 @@
 """HTTP routes for the nexAgent node (pack-local, served by SpaghUI).
 
-Legacy Prompt routes remain under ``/api/nex_agent/...`` for backward
-compatibility.  Scoped routes under ``/api/nex_agent/<atelier>/...`` isolate
-session and turn state per atelier.
+Session and turn routes are scoped under ``/api/nex_agent/<atelier>/...``:
+each session belongs to exactly one atelier (its owner).  Global routes are
+limited to provider inventory, local release and prompt validation.
 """
 from __future__ import annotations
 
@@ -45,138 +45,6 @@ def _request_atelier(value: object = None) -> str:
 async def agent_providers(request):
     try:
         return web.json_response(get_runtime().providers_payload())
-    except _ERRORS as exc:
-        return _error(str(exc))
-
-
-@ROUTES.get("/api/nex_agent/sessions")
-async def agent_sessions(request):
-    try:
-        atelier = _request_atelier(request.query.get("atelier"))
-        return web.json_response({"sessions": get_runtime().list_sessions(atelier)})
-    except _ERRORS as exc:
-        return _error(str(exc))
-
-
-@ROUTES.get("/api/nex_agent/session")
-async def agent_session(request):
-    session_id = request.query.get("id", "")
-    try:
-        atelier = _request_atelier(request.query.get("atelier"))
-        return web.json_response(get_runtime().get_session(session_id, atelier))
-    except _ERRORS as exc:
-        return _error(str(exc), 404)
-
-
-@ROUTES.post("/api/nex_agent/session/new")
-async def agent_session_new(request):
-    try:
-        data = await _body(request)
-        record = get_runtime().new_session(
-            provider=str(data.get("provider") or ""),
-            model=str(data.get("model") or ""),
-            thinking=str(data.get("thinking") or ""),
-            prompt_profile=str(data.get("prompt_profile") or "text"),
-            atelier=_request_atelier(data.get("atelier")),
-        )
-        return web.json_response(record)
-    except _ERRORS as exc:
-        return _error(str(exc))
-
-
-@ROUTES.post("/api/nex_agent/session/reset")
-async def agent_session_reset(request):
-    try:
-        data = await _body(request)
-        atelier = _request_atelier(data.get("atelier"))
-        return web.json_response(get_runtime().reset_session(str(data.get("session_id") or ""), atelier))
-    except _ERRORS as exc:
-        return _error(str(exc))
-
-
-@ROUTES.post("/api/nex_agent/session/delete")
-async def agent_session_delete(request):
-    try:
-        data = await _body(request)
-        atelier = _request_atelier(data.get("atelier"))
-        deleted = get_runtime().delete_session(str(data.get("session_id") or ""), atelier)
-        return web.json_response({"deleted": deleted})
-    except _ERRORS as exc:
-        return _error(str(exc))
-
-
-@ROUTES.post("/api/nex_agent/chat")
-async def agent_chat(request):
-    try:
-        data = await _body(request)
-        result = get_runtime().start_turn(
-            data.get("session_id") or None,
-            data.get("message"),
-            atelier=_request_atelier(data.get("atelier")),
-            provider=data.get("provider") or None,
-            model=data.get("model") or None,
-            thinking=data.get("thinking"),
-            prompt_profile=data.get("prompt_profile") or None,
-            source_prompt=data.get("source_prompt") if isinstance(data.get("source_prompt"), str) else "",
-            instructions=data.get("instructions") if isinstance(data.get("instructions"), str) else "",
-            attachments=data.get("attachments"),
-        )
-        return web.json_response(result)
-    except _ERRORS as exc:
-        return _error(str(exc))
-
-
-@ROUTES.get("/api/nex_agent/poll")
-async def agent_poll(request):
-    turn_id = request.query.get("turn_id", "")
-    try:
-        atelier = _request_atelier(request.query.get("atelier"))
-        return web.json_response(get_runtime().turn_state(turn_id, atelier))
-    except _ERRORS as exc:
-        return _error(str(exc), 404)
-
-
-@ROUTES.post("/api/nex_agent/stop")
-async def agent_stop(request):
-    try:
-        data = await _body(request)
-        result = get_runtime().stop_turn(
-            turn_id=data.get("turn_id") or None,
-            session_id=data.get("session_id") or None,
-            atelier=_request_atelier(data.get("atelier")),
-        )
-        return web.json_response(result)
-    except _ERRORS as exc:
-        return _error(str(exc))
-
-
-@ROUTES.post("/api/nex_agent/compact")
-async def agent_compact(request):
-    try:
-        data = await _body(request)
-        atelier = _request_atelier(data.get("atelier"))
-        return web.json_response(get_runtime().compact_session(
-            str(data.get("session_id") or ""),
-            atelier,
-            str(data.get("instructions") or ""),
-        ))
-    except _ERRORS as exc:
-        return _error(str(exc))
-
-
-@ROUTES.post("/api/nex_agent/approval")
-async def agent_approval(request):
-    try:
-        data = await _body(request)
-        turn_id = str(data.get("turn_id") or "")
-        runtime = get_runtime()
-        runtime.turn_state(turn_id, "prompt")
-        result = runtime.approve_turn(
-            turn_id,
-            str(data.get("approval_id") or ""),
-            str(data.get("decision") or ""),
-        )
-        return web.json_response(result)
     except _ERRORS as exc:
         return _error(str(exc))
 
@@ -345,10 +213,6 @@ def _register_atelier_routes(atelier_id: str) -> None:
                 data.get("session_id") or None,
                 data.get("message"),
                 atelier=_atelier,
-                provider=data.get("provider") or None,
-                model=data.get("model") or None,
-                thinking=data.get("thinking"),
-                prompt_profile=data.get("prompt_profile") or None,
                 source_prompt=data.get("source_prompt") if isinstance(data.get("source_prompt"), str) else "",
                 instructions=data.get("instructions") if isinstance(data.get("instructions"), str) else "",
                 attachments=data.get("attachments"),

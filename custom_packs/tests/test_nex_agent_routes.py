@@ -184,7 +184,7 @@ class TurnTests(unittest.TestCase):
     def test_chat_turn_completes_and_persists(self):
         with tempfile.TemporaryDirectory() as folder:
             rt = _make_runtime(Path(folder))
-            started = rt.start_turn(None, "Bonjour", provider="ollama")
+            started = rt.start_turn(rt.new_session(provider="ollama")["id"], "Bonjour")
             turn_id = started["turn_id"]
             for _ in range(200):
                 state = rt.turn_state(turn_id)
@@ -216,7 +216,7 @@ class TurnTests(unittest.TestCase):
                 yield StreamEvent("content", "ok")
 
             rt = _make_runtime(Path(folder), fake_factory=FakeFactory(catalog, stream_factory=gated))
-            started = rt.start_turn(None, "Hi", provider="ollama")
+            started = rt.start_turn(rt.new_session(provider="ollama")["id"], "Hi")
             turn_id = started["turn_id"]
             state = rt.turn_state(turn_id)
             self.assertEqual(state["status"], "running")
@@ -247,7 +247,7 @@ class TurnTests(unittest.TestCase):
                 raise ChatError("boom")
 
             rt = _make_runtime(Path(folder), fake_factory=FakeFactory(catalog, stream_factory=failing))
-            started = rt.start_turn(None, "Hi", provider="ollama")
+            started = rt.start_turn(rt.new_session(provider="ollama")["id"], "Hi")
             for _ in range(200):
                 state = rt.turn_state(started["turn_id"])
                 if state["status"] != "running":
@@ -268,7 +268,7 @@ class TurnTests(unittest.TestCase):
                     yield StreamEvent("content", "x")
 
             rt = _make_runtime(Path(folder), fake_factory=FakeFactory(catalog, stream_factory=slow))
-            started = rt.start_turn(None, "Long", provider="ollama")
+            started = rt.start_turn(rt.new_session(provider="ollama")["id"], "Long")
             for _ in range(200):
                 if rt.turn_state(started["turn_id"])["content"]:
                     break
@@ -296,13 +296,13 @@ class TurnTests(unittest.TestCase):
                 yield StreamEvent("content", "end")
 
             rt = _make_runtime(Path(folder), fake_factory=FakeFactory(catalog, stream_factory=blocked))
-            first = rt.start_turn(None, "one", provider="ollama")
+            first = rt.start_turn(rt.new_session(provider="ollama")["id"], "one")
             for _ in range(200):
                 if rt.turn_state(first["turn_id"])["content"]:
                     break
                 time.sleep(0.002)
             with self.assertRaises(ValueError) as ctx:
-                rt.start_turn(None, "two", provider="polystrata")
+                rt.start_turn(rt.new_session(provider="polystrata")["id"], "two")
             self.assertIn("déjà actif", str(ctx.exception))
             gate.set()
             for _ in range(400):
@@ -323,7 +323,7 @@ class TurnTests(unittest.TestCase):
                 yield StreamEvent("content", "hello")
 
             rt = _make_runtime(Path(folder), fake_factory=FakeFactory(catalog, stream_factory=stats_stream))
-            started = rt.start_turn(None, "hi", provider="ollama", model="qwen3:8b")
+            started = rt.start_turn(rt.new_session(provider="ollama", model="qwen3:8b")["id"], "hi")
             for _ in range(200):
                 state = rt.turn_state(started["turn_id"])
                 if state["status"] != "running":
@@ -391,14 +391,13 @@ class TurnTests(unittest.TestCase):
             rt = _make_runtime(Path(folder), fake_factory=FakeFactory(catalog, stream_factory=stream))
             from custom_packs.nex.nex_agent.prompts import compose_system_prompt
             base = compose_system_prompt("text")
-            started = rt.start_turn(None, "hi", provider="ollama", model="qwen3:8b")
+            started = rt.start_turn(rt.new_session(provider="ollama", model="qwen3:8b")["id"], "hi")
             for _ in range(200):
                 if rt.turn_state(started["turn_id"])["status"] != "running":
                     break
                 time.sleep(0.002)
             self.assertEqual(captured[0].system_prompt, base)
-            started = rt.start_turn(None, "hi", provider="ollama", model="qwen3:8b",
-                                    source_prompt="Un chat", instructions="Style doux")
+            started = rt.start_turn(rt.new_session(provider="ollama", model="qwen3:8b")["id"], "hi", source_prompt="Un chat", instructions="Style doux")
             for _ in range(200):
                 if rt.turn_state(started["turn_id"])["status"] != "running":
                     break
@@ -430,7 +429,7 @@ class TurnTests(unittest.TestCase):
             rt = _make_runtime(Path(folder))
             record = rt.new_session(provider="ollama", model="qwen3:8b")
             # start a fake turn on ollama -> touched local pair registered
-            rt.start_turn(record["id"], "hi", provider="ollama", model="qwen3:8b")
+            rt.start_turn(record["id"], "hi")
             for _ in range(200):
                 turn = rt.turn_state(next(iter(rt._turns)))
                 if turn["status"] != "running":
@@ -455,7 +454,7 @@ class TurnTests(unittest.TestCase):
             catalog = load_providers_config(_settings_file(Path(folder)))
             rt = _make_runtime(Path(folder))
             record = rt.new_session(provider="polystrata", model="poly-model")
-            rt.start_turn(record["id"], "hi", provider="polystrata", model="poly-model")
+            rt.start_turn(record["id"], "hi")
             for _ in range(200):
                 turn = rt.turn_state(next(iter(rt._turns)))
                 if turn["status"] != "running":
@@ -546,34 +545,33 @@ class NodeAndRouteTests(unittest.TestCase):
                 self.assertEqual(status, 200)
                 self.assertEqual(payload["default_provider"], "ollama")
                 self.assertEqual(payload["providers"][1]["id"], "ollama")
-                status, created = _call_route("POST", "/api/nex_agent/session/new",
+                status, created = _call_route("POST", "/api/nex_agent/prompt/session/new",
                                               {"provider": "ollama", "model": "qwen3:8b"})
                 self.assertEqual(status, 200)
                 session_id = created["id"]
-                status, listed = _call_route("GET", "/api/nex_agent/sessions")
+                status, listed = _call_route("GET", "/api/nex_agent/prompt/sessions")
                 self.assertEqual([s["id"] for s in listed["sessions"]], [session_id])
-                status, loaded = _call_route("GET", f"/api/nex_agent/session?id={session_id}")
+                status, loaded = _call_route("GET", f"/api/nex_agent/prompt/session?id={session_id}")
                 self.assertEqual(loaded["id"], session_id)
-                status, error = _call_route("POST", "/api/nex_agent/chat",
+                status, error = _call_route("POST", "/api/nex_agent/prompt/chat",
                                             {"session_id": session_id, "message": ""})
                 self.assertEqual(status, 400)
                 self.assertIn("Message is required", error["error"])
-                status, started = _call_route("POST", "/api/nex_agent/chat",
-                                              {"session_id": session_id, "message": "hi",
-                                               "provider": "ollama", "model": "qwen3:8b"})
+                status, started = _call_route("POST", "/api/nex_agent/prompt/chat",
+                                              {"session_id": session_id, "message": "hi"})
                 self.assertEqual(status, 200)
                 turn_id = started["turn_id"]
                 for _ in range(200):
-                    status, state = _call_route("GET", f"/api/nex_agent/poll?turn_id={turn_id}")
+                    status, state = _call_route("GET", f"/api/nex_agent/prompt/poll?turn_id={turn_id}")
                     if state["status"] != "running":
                         break
                     time.sleep(0.005)
                 self.assertEqual(state["status"], "completed")
                 self.assertEqual(state["content"], "Hello world")
-                status, reset = _call_route("POST", "/api/nex_agent/session/reset",
+                status, reset = _call_route("POST", "/api/nex_agent/prompt/session/reset",
                                             {"session_id": session_id})
                 self.assertEqual(reset["messages"], [])
-                status, deleted = _call_route("POST", "/api/nex_agent/session/delete",
+                status, deleted = _call_route("POST", "/api/nex_agent/prompt/session/delete",
                                               {"session_id": session_id})
                 self.assertTrue(deleted["deleted"])
                 with mock.patch("custom_packs.nex.nex_agent.providers.resources.release_ollama_models",
@@ -584,21 +582,23 @@ class NodeAndRouteTests(unittest.TestCase):
                 self.assertEqual(status, 200)
                 self.assertIn("unloaded_servers", released)
                 self.assertIn("polystrata", released["unloaded_servers"])
-                status, missing = _call_route("GET", "/api/nex_agent/poll?turn_id=nope")
+                status, missing = _call_route("GET", "/api/nex_agent/prompt/poll?turn_id=nope")
                 self.assertEqual(status, 404)
 
     def test_chat_route_forwards_source_prompt_and_instructions(self):
         stub = mock.Mock()
         stub.start_turn.return_value = {"turn_id": "t1", "session_id": "s1", "status": "running"}
         with mock.patch.object(routes_module, "get_runtime", return_value=stub):
-            status, payload = _call_route("POST", "/api/nex_agent/chat", {
-                "session_id": "s1", "message": "hi", "provider": "ollama", "model": "qwen3:8b",
-                "prompt_profile": "text", "source_prompt": "Un chat", "instructions": "Style doux",
+            status, payload = _call_route("POST", "/api/nex_agent/prompt/chat", {
+                "session_id": "s1", "message": "hi",
+                "source_prompt": "Un chat", "instructions": "Style doux",
             })
         self.assertEqual(status, 200)
         kwargs = stub.start_turn.call_args.kwargs
         self.assertEqual(kwargs["source_prompt"], "Un chat")
         self.assertEqual(kwargs["instructions"], "Style doux")
+        for forbidden in ("provider", "model", "thinking", "prompt_profile"):
+            self.assertNotIn(forbidden, kwargs)
 
     def test_route_providers_reports_bad_settings(self):
         with tempfile.TemporaryDirectory() as folder:

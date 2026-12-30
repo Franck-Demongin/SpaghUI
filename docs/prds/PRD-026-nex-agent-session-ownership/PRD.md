@@ -188,7 +188,7 @@ Aucun point bloquant ouvert avant exécution.
 |---|---|---|---|
 | T01 | [Backend : appartenance des sessions à l'atelier et mise à jour de configuration](tickets/TICKET-01-backend-config-session.md) | — | validé |
 | T02 | [Nœud et UI : un seul propriétaire par atelier, sélecteurs projetés](tickets/TICKET-02-ui-noeud-proprietaire-unique.md) | T01 | validé |
-| T03 | [Runtime et API : config lue dans la session, suppression des doublons legacy](tickets/TICKET-03-runtime-api-config-unique.md) | T02 | à faire |
+| T03 | [Runtime et API : config lue dans la session, suppression des doublons legacy](tickets/TICKET-03-runtime-api-config-unique.md) | T02 | validé |
 | T04 | [Docs, tests, runtime et recette IRL](tickets/TICKET-04-docs-tests-irl.md) | T03 | à faire |
 
 ### Vérification finale du PRD

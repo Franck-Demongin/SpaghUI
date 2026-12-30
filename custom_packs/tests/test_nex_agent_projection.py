@@ -193,7 +193,7 @@ class RuntimeV2Tests(unittest.TestCase):
             rt = AgentRuntime(store, project_root=root, env={},
                               settings_path_fn=lambda: path)
             rt.factory = lambda: factory
-            started = rt.start_turn(None, "go", provider="ollama", atelier="code")
+            started = rt.start_turn(rt.new_session(provider="ollama", atelier="code")["id"], "go", atelier="code")
             for _ in range(500):
                 state = rt.turn_state(started["turn_id"], "code")
                 if state["status"] in {"completed", "error", "stopped"}:
@@ -209,7 +209,7 @@ class RuntimeV2Tests(unittest.TestCase):
             self.assertEqual([m["role"] for m in session["messages"]],
                              ["user", "tool", "assistant"])
             # Second turn replays raw assistant tool_calls + tool result pair.
-            started2 = rt.start_turn(started["session_id"], "encore", provider="ollama", atelier="code")
+            started2 = rt.start_turn(started["session_id"], "encore", atelier="code")
             for _ in range(500):
                 state2 = rt.turn_state(started2["turn_id"], "code")
                 if state2["status"] in {"completed", "error", "stopped"}:

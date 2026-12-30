@@ -175,8 +175,7 @@ class ModelDrivenResourceTests(unittest.TestCase):
                 ]
                 rt, factory = _setup(root, script, vision=True)
                 record = _compact_image_record(rt, asset)
-                started = rt.start_turn(record["id"], "Que montre l'image compactée ?",
-                                        provider="ollama", atelier="prompt")
+                started = rt.start_turn(record["id"], "Que montre l'image compactée ?", atelier="prompt")
                 state = _wait(rt, started["turn_id"], "prompt")
                 self.assertEqual(state["status"], "completed", state.get("error"))
                 self.assertEqual(factory.calls, 2)
@@ -218,8 +217,7 @@ class ModelDrivenResourceTests(unittest.TestCase):
                 ]
                 rt, factory = _setup(root, script, vision=False)
                 record = _compact_image_record(rt, asset)
-                started = rt.start_turn(record["id"], "Regarde l'image", provider="ollama",
-                                        atelier="prompt")
+                started = rt.start_turn(record["id"], "Regarde l'image", atelier="prompt")
                 state = _wait(rt, started["turn_id"], "prompt")
                 self.assertEqual(state["status"], "completed", state.get("error"))
                 history = factory.seen_histories[1]
@@ -247,8 +245,7 @@ class ModelDrivenResourceTests(unittest.TestCase):
                 ]
                 rt, factory = _setup(root, script, vision=True)
                 record = _compact_image_record(rt, asset)
-                started = rt.start_turn(record["id"], "Regarde puis revérifie", provider="ollama",
-                                        atelier="prompt")
+                started = rt.start_turn(record["id"], "Regarde puis revérifie", atelier="prompt")
                 state = _wait(rt, started["turn_id"], "prompt")
                 self.assertEqual(state["status"], "completed", state.get("error"))
                 self.assertEqual(factory.calls, 3)
