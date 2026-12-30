@@ -506,7 +506,8 @@ class NodeAndRouteTests(unittest.TestCase):
         self.assertIn("prompt", description["fields"])
         self.assertIn("source_prompt", description["fields"])
         self.assertIn("instructions", description["fields"])
-        self.assertIn("session_id", description["fields"])
+        for removed in ("session_id", "provider", "model", "thinking", "prompt_profile"):
+            self.assertNotIn(removed, description["fields"])
         self.assertEqual([key for key, _ in description["outputs"]], ["prompt"])
         self.assertEqual(description["outputTypes"], {"prompt": "text"})
         self.assertEqual(description["ports"], [("source_prompt", "Prompt à améliorer"),

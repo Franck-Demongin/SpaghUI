@@ -24,7 +24,7 @@ class AtelierTabsStaticTests(unittest.TestCase):
         self.assertIn("mountCodeAtelier", source)
         self.assertIn("nxa-pane-code", source)
         # Prompt behavior stays in the existing index module.
-        self.assertIn('postJSON("/api/nex_agent/chat"', source)
+        self.assertIn('postJSON("/api/nex_agent/prompt/chat"', source)
         self.assertIn("attachmentPayload", source)
         self.assertIn("p.kind !== p.id", source)
         self.assertIn(".nxa-pane-prompt .nxa-compose, .nxa-pane-code .nxa-compose { align-items:flex-start; }", source)

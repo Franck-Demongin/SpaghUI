@@ -1,7 +1,7 @@
 # TICKET-02 — Nœud et UI : un seul propriétaire par atelier, sélecteurs projetés
 
 - PRD : `PRD-026-nex-agent-session-ownership`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01
 - Dernière maj : 2026-12-30
 
@@ -59,22 +59,30 @@ Hors périmètre : suppression des routes/params legacy backend et contrat
 
 ## Critères d'acceptation
 
-- [ ] PRD parent validé par l'utilisateur (date) avant exécution.
-- [ ] Définition du nœud sans `provider/model/thinking/prompt_profile/session_id`.
-- [ ] Chaque atelier possède sa session active/liste et persiste sa référence
+- [x] PRD parent validé par l'utilisateur (2026-12-30) avant exécution.
+- [x] Définition du nœud sans `provider/model/thinking/prompt_profile/session_id`.
+- [x] Chaque atelier possède sa session active/liste et persiste sa référence
       hors paramètres du nœud.
-- [ ] Changement de sélecteur avec session active → requête config immédiate,
+- [x] Changement de sélecteur avec session active → requête config immédiate,
       `state.session` et DOM à jour depuis le record ; erreur → rollback.
-- [ ] Sans session active → défauts providers ; création de session capture les
+- [x] Sans session active → défauts providers ; création de session capture les
       valeurs affichées ; fermeture sans écriture.
-- [ ] Changement d'atelier/session repeint la config de la session ciblée sans
+- [x] Changement d'atelier/session repeint la config de la session ciblée sans
       fuite entre ateliers ; sélecteurs désactivés pendant un tour actif.
-- [ ] Gate(s) du projet au vert : `custom_packs/tests`, `node --check`.
-- [ ] Tests ajoutés/mis à jour.
-- [ ] Traces mises à jour : `STATUS.md`, PRD, `CHANGELOG.md` si notable.
-- [ ] Commit atomique référencé `[PRD-026/TICKET-02]`.
+- [x] Gate(s) du projet au vert : `custom_packs/tests`, `node --check`.
+- [x] Tests ajoutés/mis à jour.
+- [x] Traces mises à jour : `STATUS.md`, PRD, `CHANGELOG.md` si notable.
+- [x] Commit atomique référencé `[PRD-026/TICKET-02]`.
 
 ## Notes / décisions
 
-- À remplir pendant l'exécution (clé localStorage retenue, contrat du module
-  partagé de persistance, gestion du changement d'atelier pendant un tour actif).
+- Livré : nœud réduit à `prompt`/`source_prompt`/`instructions` ; module partagé
+  `web/shared/session-state.js` (`spaghui.nex-agent.session.<atelier>.<nodeId>`)
+  pour la session active par atelier ; UI Prompt/Code refactorée en projection
+  de `state.session` avec sauvegarde immédiate via `session/config`, défauts
+  providers sans session, repeint au changement d'atelier/session, verrouillage
+  pendant un tour actif, suppression des `setParams` de config/session.
+- Routes UI passées sur les endpoints scopés `/api/nex_agent/prompt/...` et
+  `/api/nex_agent/code/...`.
+- Tests : `test_nex_agent_ui_session_ownership.py` (5 tests, helper JS Node),
+  tests UI existants ajustés ; `custom_packs/tests` 331/331.

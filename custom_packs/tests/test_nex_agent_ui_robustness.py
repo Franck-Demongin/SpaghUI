@@ -52,10 +52,10 @@ class UiRobustnessTests(unittest.TestCase):
         source = INDEX.read_text(encoding="utf-8")
         self.assertIn("function clearStaleError(state)", source)
         self.assertIn('if (els.status.classList.contains("error")) setModalStatus(state, "");', source)
-        provider_block = source[source.index('els.provider.addEventListener("change"'):source.index('els.model.addEventListener("change"')]
-        model_block = source[source.index('els.model.addEventListener("change"'):source.index('els.thinking.addEventListener("change"')]
-        self.assertIn("clearStaleError(state);", provider_block)
-        self.assertIn("clearStaleError(state);", model_block)
+        self.assertIn('handleSelectorChange(state, "provider")', source)
+        self.assertIn('handleSelectorChange(state, "model")', source)
+        handler = source[source.index("async function handleSelectorChange(state, kind)"):]
+        self.assertIn("clearStaleError(state);", handler)
 
     def test_code_stop_is_robust(self):
         source = CODE.read_text(encoding="utf-8")

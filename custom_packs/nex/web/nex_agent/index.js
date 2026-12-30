@@ -15,6 +15,7 @@ import { displaySegments, hasExplicitSegments, segmentThinkingKey, lastContentIn
 import { createAutoScrollController } from "../shared/autoscroll.js";
 import { contextStatsLine } from "../shared/context-stats.js";
 import { compactionMarkerText, parseCompactCommand } from "../shared/compaction.js";
+import { getActiveSession, setActiveSession } from "../shared/session-state.js";
 
 export const replaceFields = true;
 
@@ -368,7 +369,8 @@ function getState(nodeId, context) {
     state = {
       nodeId, context, params: context.getParams(),
       modal: null, isOpen: false, mini: null,
-      providers: null, sessions: [], session: null, turn: null,
+      providers: null, sessions: [], sessionId: getActiveSession(nodeId, "prompt"),
+      session: null, turn: null, configBusy: false, codeBusy: false,
       activeAtelier: "prompt", codeAtelier: null,
       historySig: "", liveEl: null, liveTurnId: "", liveTimeline: null, liveSegmentNodes: [],
       openThinking: new Set(),
@@ -398,15 +400,16 @@ function setParams(state, changes) {
 
 function updateMini(state) {
   if (!state.mini) return;
-  const sid = state.params.session_id || "";
-  const prov = state.params.provider || "default";
-  const model = state.params.model || "";
+  const sid = state.sessionId || "";
+  const prov = state.session?.provider || state.providers?.default_provider || "—";
+  const model = state.session?.model || "";
   state.mini.status.textContent = sid
     ? `${prov}${model ? " / " + model : ""} · session ${sid.slice(0, 10)}…`
     : `Provider: ${prov}${model ? " / " + model : ""}`;
   const prompt = String(state.params.prompt || "").trim();
+  const profile = state.session?.prompt_profile || "text";
   state.mini.prompt.textContent = prompt
-    ? `[${state.params.prompt_profile || "text"}] ${prompt}`
+    ? `[${profile}] ${prompt}`
     : "Aucun prompt validé — « Open APP » pour chatter puis Valider.";
 }
 
@@ -504,7 +507,7 @@ function openModal(state, { fromRun = false } = {}) {
   state.isOpen = true;
   state.modal.backdrop.style.display = "flex";
   state.scroll?.reset();
-  state.scrollSession = state.params.session_id || "";
+  state.scrollSession = state.sessionId || "";
   state.codeAtelier?.resetScroll?.();
   state.modal.els.panel.focus();
   updateWatcher(state);
@@ -676,6 +679,15 @@ function syncControls(state) {
   const turnBusy = Boolean(state.turn && (state.turn.status === "running" || state.turn.status === "stopping"));
   const stopping = state.turn?.status === "stopping";
   const busy = Boolean(turnBusy || state.starting || state.validating || state.uploading || state.compacting);
+  const activeBusy = state.activeAtelier === "code" ? Boolean(state.codeBusy) : turnBusy;
+  const configDisabled = Boolean(state.configBusy || activeBusy || state.starting
+    || state.validating || state.uploading || state.compacting);
+  const selectedModel = modelEntry(state);
+  const thinkingValues = Array.isArray(selectedModel?.thinking?.values) ? selectedModel.thinking.values : [];
+  if (els.provider) els.provider.disabled = configDisabled;
+  if (els.model) els.model.disabled = configDisabled;
+  if (els.thinking) els.thinking.disabled = configDisabled || (!thinkingValues.length && !els.thinking.value);
+  if (els.profile) els.profile.disabled = configDisabled;
   const vision = modelSupportsVision(state);
   const hasNewImages = state.attachments.length > 0;
   const hasHistoryImages = sessionHasImages(state);
@@ -883,16 +895,68 @@ function modelEntry(state) {
   return (provider?.models || []).find(m => m.id === els.model.value) || null;
 }
 
-function fillThinking(state) {
+function providerList(state) {
+  return state.providers?.providers || [];
+}
+
+function defaultProfileId(state) {
+  const profiles = state.providers?.prompt_profiles?.length
+    ? state.providers.prompt_profiles
+    : [{ id: "text", label: "Text" }];
+  return profiles[0]?.id || "text";
+}
+
+function defaultsForProvider(state, providerId = "", modelId = "") {
+  const providers = providerList(state);
+  let provider = String(providerId || state.providers?.default_provider || providers[0]?.id || "");
+  if (!providerId && providers.length && !providers.some(item => item.id === provider)) {
+    provider = providers[0]?.id || "";
+  }
+  const entry = providers.find(item => item.id === provider) || null;
+  const models = entry?.models || [];
+  let model = String(modelId || "");
+  if (!model) {
+    const declared = String(entry?.default_model || "");
+    if (declared && (models.some(item => item.id === declared) || !models.length)) model = declared;
+    else model = models[0]?.id || declared || "";
+  }
+  return {
+    provider,
+    model,
+    thinking: "",
+    prompt_profile: defaultProfileId(state),
+  };
+}
+
+function defaultConfig(state) {
+  return defaultsForProvider(state);
+}
+
+function configFromSession(state, session) {
+  const base = defaultConfig(state);
+  if (!session) return base;
+  const provider = String(session.provider || base.provider || "");
+  const fallback = defaultsForProvider(state, provider, session.model || "");
+  return {
+    provider: provider || fallback.provider,
+    model: String(session.model || fallback.model || ""),
+    thinking: session.thinking != null ? String(session.thinking) : "",
+    prompt_profile: String(session.prompt_profile || base.prompt_profile || "text"),
+  };
+}
+
+function fillThinking(state, desiredThinking = "") {
   const els = modalEls(state);
   const model = modelEntry(state);
   const thinking = model?.thinking;
   const values = Array.isArray(thinking?.values) ? thinking.values : [];
+  const desired = String(desiredThinking || "");
   const options = [["", "Server default"]].concat(values.map(v => [v, v]));
+  if (desired && !values.includes(desired)) options.push([desired, `${desired} (indisponible)`]);
   els.thinking.innerHTML = options.map(([value, label]) =>
     `<option value="${esc(value)}">${esc(label)}</option>`).join("");
-  els.thinking.value = values.includes(state.params.thinking) ? state.params.thinking : "";
-  els.thinking.disabled = !values.length;
+  els.thinking.value = options.some(([value]) => value === desired) ? desired : "";
+  els.thinking.disabled = !values.length && !desired;
 }
 
 function renderBadges(state) {
@@ -917,13 +981,14 @@ function renderBadges(state) {
     + (provider.error ? `<span class="nxa-badge off">${esc(provider.error)}</span>` : "");
 }
 
-function fillModels(state) {
+function fillModels(state, desiredModel = "") {
   const els = modalEls(state);
   const provider = providerEntry(state);
   const models = provider?.models || [];
+  const desired = String(desiredModel || "");
   const options = [];
-  if (state.params.model && !models.some(m => m.id === state.params.model)) {
-    options.push([state.params.model, state.params.model]);
+  if (desired && !models.some(model => model.id === desired)) {
+    options.push([desired, `${desired} (indisponible)`]);
   }
   for (const model of models) options.push([model.id, model.name || model.id]);
   if (!options.length && provider?.default_model) {
@@ -932,30 +997,68 @@ function fillModels(state) {
   if (!options.length) options.push(["", "No eligible model"]);
   els.model.innerHTML = options.map(([value, label]) =>
     `<option value="${esc(value)}">${esc(label)}</option>`).join("");
-  if (state.params.model && options.some(([value]) => value === state.params.model)) {
-    els.model.value = state.params.model;
+  let selected = desired;
+  if (!selected || !options.some(([value]) => value === selected)) {
+    const declared = provider?.default_model || "";
+    if (declared && options.some(([value]) => value === declared)) selected = declared;
+    else selected = options[0][0];
   }
-  fillThinking(state);
-  renderBadges(state);
+  els.model.value = selected;
+  return selected;
 }
 
-function fillProviders(state) {
+function paintConfig(state, config) {
   const els = modalEls(state);
+  if (!els) return;
   const data = state.providers;
-  const providers = data?.providers || [];
-  els.provider.innerHTML = providers.length
-    ? providers.map(p => `<option value="${esc(p.id)}">${esc(p.id)}${p.is_default ? " (default)" : ""}${p.kind && p.kind !== p.id ? ` · ${esc(p.kind)}` : ""}</option>`).join("")
-    : `<option value="">No provider configured</option>`;
-  const desired = state.params.provider || data?.default_provider || providers[0]?.id || "";
-  if (providers.some(p => p.id === desired)) els.provider.value = desired;
-  fillModels(state);
+  const providers = providerList(state);
+  const desiredProvider = String(config?.provider || "");
+  const providerOptions = providers.map(p =>
+    `<option value="${esc(p.id)}">${esc(p.id)}${p.is_default ? " (default)" : ""}${p.kind && p.kind !== p.id ? ` · ${esc(p.kind)}` : ""}</option>`);
+  if (desiredProvider && !providers.some(p => p.id === desiredProvider)) {
+    providerOptions.push(`<option value="${esc(desiredProvider)}">${esc(desiredProvider)} (indisponible)</option>`);
+  }
+  els.provider.innerHTML = providerOptions.length ? providerOptions.join("") : `<option value="">No provider configured</option>`;
+  const providerIds = Array.from(els.provider.options).map(option => option.value);
+  els.provider.value = providerIds.includes(desiredProvider)
+    ? desiredProvider : (providerIds[0] || "");
+  fillModels(state, config?.model || "");
+  fillThinking(state, config?.thinking || "");
   const profiles = data?.prompt_profiles?.length
     ? data.prompt_profiles
     : [{ id: "text", label: "Text" }, { id: "ideogram46_json", label: "Ideogram 4.6 JSON" }];
-  els.profile.innerHTML = profiles.map(p =>
-    `<option value="${esc(p.id)}">${esc(p.label || p.id)}</option>`).join("");
-  els.profile.value = profiles.some(p => p.id === state.params.prompt_profile)
-    ? state.params.prompt_profile : (profiles[0]?.id || "text");
+  const desiredProfile = String(config?.prompt_profile || profiles[0]?.id || "text");
+  const profileOptions = profiles.map(p =>
+    `<option value="${esc(p.id)}">${esc(p.label || p.id)}</option>`);
+  if (desiredProfile && !profiles.some(p => p.id === desiredProfile)) {
+    profileOptions.push(`<option value="${esc(desiredProfile)}">${esc(desiredProfile)} (indisponible)</option>`);
+  }
+  els.profile.innerHTML = profileOptions.join("");
+  els.profile.value = desiredProfile;
+  renderBadges(state);
+  updateMini(state);
+}
+
+function activeAtelierSession(state) {
+  if (state.activeAtelier === "code") return state.codeAtelier?.getSession?.() || null;
+  return state.session;
+}
+
+function paintConfigFromActive(state) {
+  const config = configFromSession(state, activeAtelierSession(state));
+  paintConfig(state, config);
+  return config;
+}
+
+function readConfigFromControls(state) {
+  const els = modalEls(state);
+  if (!els) return defaultConfig(state);
+  return {
+    provider: els.provider.value || "",
+    model: els.model.value || "",
+    thinking: els.thinking.value || "",
+    prompt_profile: els.profile.value || defaultProfileId(state),
+  };
 }
 
 function appendThinking(container, state, key, text) {
@@ -1096,8 +1199,7 @@ function appendMessageNode(state, message, buttonsDisabled, index = 0) {
   if (message.role === "user") {
     div.appendChild(document.createTextNode(message.content || ""));
   } else {
-    const profile = message.prompt_profile || state.session?.prompt_profile
-      || state.params?.prompt_profile || "text";
+    const profile = message.prompt_profile || state.session?.prompt_profile || "text";
     const segments = displaySegments(message, {
       fallbackContent: String(message.content || ""),
     });
@@ -1210,7 +1312,7 @@ function renderMessages(state) {
     const timeline = state.liveTimeline;
     const explicit = hasExplicitSegments(state.turn);
     const baseKey = `live:${turnId}`;
-    const profile = state.params?.prompt_profile || state.session?.prompt_profile || "text";
+    const profile = state.session?.prompt_profile || "text";
     state.liveSegmentNodes = reconcileSegmentNodes(state.liveSegmentNodes, segments, {
       create(segment, segmentIndex) {
         if (segment.type === "reasoning") {
@@ -1267,9 +1369,16 @@ function renderSessions(state) {
   const items = state.sessions || [];
   els.sessions.innerHTML = `<option value="">Sessions (${items.length})…</option>` +
     items.map(item => `<option value="${esc(item.id)}">${esc(item.provider || "?")}/${esc(item.model || "?")} · ${esc((item.preview || "").slice(0, 40))}</option>`).join("");
-  if (state.params.session_id && items.some(item => item.id === state.params.session_id)) {
-    els.sessions.value = state.params.session_id;
+  if (state.sessionId && items.some(item => item.id === state.sessionId)) {
+    els.sessions.value = state.sessionId;
   }
+}
+
+async function refreshSessions(state) {
+  const sessions = await fetchJSON("/api/nex_agent/prompt/sessions");
+  state.sessions = sessions.sessions || [];
+  renderSessions(state);
+  return state.sessions;
 }
 
 async function loadSession(state, id) {
@@ -1280,6 +1389,8 @@ async function loadSession(state, id) {
     }
     state.session = null;
     renderMessages(state);
+    if (state.activeAtelier === "prompt") paintConfigFromActive(state);
+    syncControls(state);
     return;
   }
   const els = modalEls(state);
@@ -1288,19 +1399,24 @@ async function loadSession(state, id) {
     state.scrollSession = id;
   }
   try {
-    state.session = await fetchJSON(`/api/nex_agent/session?id=${encodeURIComponent(id)}`);
-    if (state.session.provider && (state.providers?.providers || []).some(p => p.id === state.session.provider)) {
-      els.provider.value = state.session.provider;
+    state.session = await fetchJSON(`/api/nex_agent/prompt/session?id=${encodeURIComponent(id)}`);
+    if (state.sessionId !== id) {
+      state.sessionId = id;
+      setActiveSession(state.nodeId, "prompt", id);
     }
-    if (state.session.model) state.params.model = state.session.model;
-    if (state.session.thinking != null && state.session.thinking !== "") state.params.thinking = state.session.thinking;
-    if (state.session.prompt_profile && els.profile.querySelector(`option[value="${CSS.escape(state.session.prompt_profile)}"]`)) {
-      els.profile.value = state.session.prompt_profile;
-    }
-    fillModels(state);
+    if (state.activeAtelier === "prompt") paintConfigFromActive(state);
+    else updateMini(state);
     renderMessages(state);
     syncControls(state);
   } catch (error) {
+    state.session = null;
+    if (state.sessionId === id) {
+      state.sessionId = "";
+      setActiveSession(state.nodeId, "prompt", "");
+    }
+    if (state.activeAtelier === "prompt") paintConfigFromActive(state);
+    renderMessages(state);
+    syncControls(state);
     setModalStatus(state, error.message || String(error), true);
   }
 }
@@ -1310,19 +1426,24 @@ async function refreshModal(state) {
   try {
     const [providers, sessions] = await Promise.all([
       fetchJSON("/api/nex_agent/providers"),
-      fetchJSON("/api/nex_agent/sessions"),
+      fetchJSON("/api/nex_agent/prompt/sessions"),
     ]);
     state.providers = providers;
     state.sessions = sessions.sessions || [];
-    fillProviders(state);
+    state.sessionId = getActiveSession(state.nodeId, "prompt");
     renderSessions(state);
     state.codeAtelier?.refreshHitl?.();
     const inputError = await resolveInputs(state);
-    if (state.params.session_id) await loadSession(state, state.params.session_id);
-    else renderMessages(state);
+    if (state.sessionId) await loadSession(state, state.sessionId);
+    else {
+      state.session = null;
+      renderMessages(state);
+    }
+    paintConfigFromActive(state);
     if (inputError) setModalStatus(state, `Entrées liées non résolues : ${inputError}`, true);
     else setModalStatus(state, `Settings: ${providers.settings_path || ""}`);
     syncControls(state);
+    updateMini(state);
   } catch (error) {
     setModalStatus(state, error.message || String(error), true);
   }
@@ -1331,7 +1452,7 @@ async function refreshModal(state) {
 async function pollTurn(state) {
   if (!state.turn || !state.modal || !document.body.contains(state.modal.backdrop)) return;
   try {
-    const turn = await fetchJSON(`/api/nex_agent/poll?turn_id=${encodeURIComponent(state.turn.turn_id)}`);
+    const turn = await fetchJSON(`/api/nex_agent/prompt/poll?turn_id=${encodeURIComponent(state.turn.turn_id)}`);
     state.pollErrors = 0;
     const busy = turn.status === "running" || turn.status === "stopping";
     if (busy) {
@@ -1349,13 +1470,12 @@ async function pollTurn(state) {
     if (turn.status === "error") setModalStatus(state, turn.error || "Turn failed.", true);
     else if (turn.status === "stopped") setModalStatus(state, "Stopped.");
     else setModalStatus(state, `Done (${turn.model || ""}).`);
-    if (turn.session_id && turn.session_id !== state.params.session_id) {
-      setParams(state, { session_id: turn.session_id });
+    if (turn.session_id && turn.session_id !== state.sessionId) {
+      state.sessionId = turn.session_id;
+      setActiveSession(state.nodeId, "prompt", turn.session_id);
     }
-    const sessions = await fetchJSON("/api/nex_agent/sessions");
-    state.sessions = sessions.sessions || [];
-    renderSessions(state);
-    await loadSession(state, turn.session_id || state.params.session_id);
+    await refreshSessions(state).catch(() => {});
+    await loadSession(state, turn.session_id || state.sessionId);
   } catch (error) {
     if (!state.turn) {
       state.polling = null;
@@ -1382,7 +1502,7 @@ async function runCompact(state, instructions) {
   if (state.compacting) return;
   const els = modalEls(state);
   if (!els) return;
-  if (!state.params.session_id) {
+  if (!state.sessionId) {
     setModalStatus(state, "Aucune session de chat.", true);
     return;
   }
@@ -1390,14 +1510,13 @@ async function runCompact(state, instructions) {
   syncControls(state);
   setModalStatus(state, "Compactage du contexte…", false, true);
   try {
-    const result = await postJSON("/api/nex_agent/compact", {
-      session_id: state.params.session_id,
+    const result = await postJSON("/api/nex_agent/prompt/compact", {
+      session_id: state.sessionId,
       instructions: instructions || "",
-      atelier: "prompt",
     });
     els.input.value = "";
     autoGrowInput(state);
-    await loadSession(state, state.params.session_id);
+    await loadSession(state, state.sessionId);
     setModalStatus(state,
       `Contexte compacté : ${result.tokens_before} → ${result.tokens_after_est} tokens (≈ −${result.reduction} %)`);
   } catch (error) {
@@ -1406,6 +1525,28 @@ async function runCompact(state, instructions) {
     state.compacting = false;
     syncControls(state);
   }
+}
+
+async function ensurePromptSession(state) {
+  if (state.sessionId) {
+    if (!state.session) await loadSession(state, state.sessionId);
+    if (state.session) return state.session;
+  }
+  const config = readConfigFromControls(state);
+  if (!config.provider) throw new Error("Configure providers in data/nex_agent/settings.toml first.");
+  if (!config.model) throw new Error("No eligible model selected for this provider.");
+  const record = await postJSON("/api/nex_agent/prompt/session/new", {
+    provider: config.provider,
+    model: config.model,
+    thinking: config.thinking || "",
+    prompt_profile: config.prompt_profile || defaultProfileId(state),
+  });
+  state.session = record;
+  state.sessionId = record.id;
+  setActiveSession(state.nodeId, "prompt", record.id);
+  paintConfigFromActive(state);
+  await refreshSessions(state).catch(() => {});
+  return record;
 }
 
 async function sendMessage(state) {
@@ -1417,12 +1558,11 @@ async function sendMessage(state) {
     await runCompact(state, compactCommand.instructions);
     return;
   }
-  const provider = els.provider.value;
-  const model = els.model.value;
-  const thinking = els.thinking.value;
-  const profile = els.profile.value;
-  if (!provider) { setModalStatus(state, "Configure providers in data/nex_agent/settings.toml first.", true); return; }
-  if (!model) { setModalStatus(state, "No eligible model selected for this provider.", true); return; }
+  const config = readConfigFromControls(state);
+  if (!state.sessionId) {
+    if (!config.provider) { setModalStatus(state, "Configure providers in data/nex_agent/settings.toml first.", true); return; }
+    if (!config.model) { setModalStatus(state, "No eligible model selected for this provider.", true); return; }
+  }
   await resolveInputs(state);
   if (state.inputError) {
     setModalStatus(state, `Entrées liées non résolues : ${state.inputError}`, true);
@@ -1436,20 +1576,20 @@ async function sendMessage(state) {
   const sourcePrompt = state.inputValues?.source_prompt ?? state.params.source_prompt ?? "";
   const instructions = state.inputValues?.instructions ?? state.params.instructions ?? "";
   const attachmentPayload = state.attachments.map(item => ({ asset: item.asset, label: item.label || "" }));
-  setParams(state, { provider, model, thinking, prompt_profile: profile });
   state.starting = true;
   syncControls(state);
   setValidationErrors(state, "");
   setModalStatus(state, "Sending…", false, true);
   try {
-    const started = await postJSON("/api/nex_agent/chat", {
-      session_id: state.params.session_id || null,
-      provider, model, thinking: thinking || null, prompt_profile: profile,
+    const session = await ensurePromptSession(state);
+    const started = await postJSON("/api/nex_agent/prompt/chat", {
+      session_id: session.id,
       source_prompt: sourcePrompt, instructions, message: text,
       attachments: attachmentPayload,
     });
-    if (started.session_id && started.session_id !== state.params.session_id) {
-      setParams(state, { session_id: started.session_id });
+    if (started.session_id && started.session_id !== state.sessionId) {
+      state.sessionId = started.session_id;
+      setActiveSession(state.nodeId, "prompt", started.session_id);
     }
     els.input.value = "";
     autoGrowInput(state);
@@ -1488,7 +1628,7 @@ async function stopTurn(state) {
   syncControls(state);
   setModalStatus(state, "Stopping…", false, true);
   try {
-    const result = await postJSON("/api/nex_agent/stop", { turn_id: turnId });
+    const result = await postJSON("/api/nex_agent/prompt/stop", { turn_id: turnId });
     if (result && typeof result === "object" && result.status && state.turn?.turn_id === turnId) {
       state.turn = { ...state.turn, ...result };
     }
@@ -1505,7 +1645,13 @@ async function stopTurn(state) {
     syncControls(state);
     renderMessages(state);
     setModalStatus(state, "Stopped.");
-    if (stopped?.session_id) await loadSession(state, stopped.session_id);
+    if (stopped?.session_id) {
+      if (state.sessionId !== stopped.session_id) {
+        state.sessionId = stopped.session_id;
+        setActiveSession(state.nodeId, "prompt", stopped.session_id);
+      }
+      await loadSession(state, stopped.session_id);
+    }
   } catch (error) {
     if (state.turn?.turn_id === turnId) state.turn = { ...state.turn, status: previous };
     syncControls(state);
@@ -1520,11 +1666,8 @@ async function validatePrompt(state, content) {
   const els = modalEls(state);
   const text = typeof content === "string" ? content : "";
   if (!text || !text.trim()) { setModalStatus(state, "Aucune réponse assistant à valider.", true); return; }
-  if (!state.params.session_id) { setModalStatus(state, "Aucune session de chat.", true); return; }
-  const provider = els.provider.value;
-  const model = els.model.value;
-  const thinking = els.thinking.value;
-  const profile = els.profile.value;
+  if (!state.sessionId) { setModalStatus(state, "Aucune session de chat.", true); return; }
+  const profile = state.session?.prompt_profile || els.profile.value;
   await resolveInputs(state);
   if (state.inputError) {
     setModalStatus(state, `Entrées liées non résolues : ${state.inputError}`, true);
@@ -1540,7 +1683,7 @@ async function validatePrompt(state, content) {
     ? "Validation puis reformatage LLM éventuel…" : "Validation…");
   try {
     const result = await postJSON("/api/nex_agent/finalize", {
-      session_id: state.params.session_id, text, prompt_profile: profile,
+      session_id: state.sessionId, text, prompt_profile: profile,
       source_prompt: sourcePrompt, instructions,
     });
     if (!result.ok) {
@@ -1551,13 +1694,7 @@ async function validatePrompt(state, content) {
       setModalStatus(state, note + " Corrige la réponse ou renvoie un message.", true);
       return;
     }
-    setParams(state, {
-      prompt: result.prompt,
-      prompt_profile: profile,
-      provider,
-      model,
-      thinking: thinking || "",
-    });
+    setParams(state, { prompt: result.prompt });
     const warnings = Array.isArray(result.warnings) ? result.warnings : [];
     setModalStatus(state, warnings.length
       ? "Prompt validé avec avertissements de format non bloquants."
@@ -1579,24 +1716,25 @@ async function newSession(state) {
   const els = modalEls(state);
   if (state.polling) { clearTimeout(state.polling); state.polling = null; }
   state.turn = null;
-  const provider = els.provider.value;
-  const model = els.model.value;
-  const thinking = els.thinking.value;
-  const profile = els.profile.value;
+  const config = readConfigFromControls(state);
+  if (!config.provider) { setModalStatus(state, "Configure providers in data/nex_agent/settings.toml first.", true); return; }
+  if (!config.model) { setModalStatus(state, "No eligible model selected for this provider.", true); return; }
   try {
-    const record = await postJSON("/api/nex_agent/session/new", {
-      provider, model, thinking, prompt_profile: profile,
-    });
-    setParams(state, {
-      session_id: record.id, provider, model, thinking, prompt_profile: profile,
+    const record = await postJSON("/api/nex_agent/prompt/session/new", {
+      provider: config.provider,
+      model: config.model,
+      thinking: config.thinking || "",
+      prompt_profile: config.prompt_profile || defaultProfileId(state),
     });
     state.session = record;
+    state.sessionId = record.id;
+    setActiveSession(state.nodeId, "prompt", record.id);
     state.scroll?.reset();
     state.scrollSession = record.id;
+    paintConfigFromActive(state);
     renderMessages(state);
-    const sessions = await fetchJSON("/api/nex_agent/sessions");
-    state.sessions = sessions.sessions || [];
-    renderSessions(state);
+    await refreshSessions(state).catch(() => {});
+    syncControls(state);
     setModalStatus(state, "New session started.");
   } catch (error) {
     setModalStatus(state, error.message || String(error), true);
@@ -1604,20 +1742,21 @@ async function newSession(state) {
 }
 
 async function deleteSession(state) {
-  if (!state.params.session_id) return;
+  if (!state.sessionId) return;
   if (!window.confirm("Delete this session?")) return;
   if (state.polling) { clearTimeout(state.polling); state.polling = null; }
   try {
-    await postJSON("/api/nex_agent/session/delete", { session_id: state.params.session_id });
-    setParams(state, { session_id: "" });
+    await postJSON("/api/nex_agent/prompt/session/delete", { session_id: state.sessionId });
+    setActiveSession(state.nodeId, "prompt", "");
+    state.sessionId = "";
     state.session = null;
     state.turn = null;
     state.scroll?.reset();
     state.scrollSession = "";
+    paintConfigFromActive(state);
     renderMessages(state);
-    const sessions = await fetchJSON("/api/nex_agent/sessions");
-    state.sessions = sessions.sessions || [];
-    renderSessions(state);
+    await refreshSessions(state).catch(() => {});
+    syncControls(state);
     setModalStatus(state, "Session deleted.");
   } catch (error) {
     setModalStatus(state, error.message || String(error), true);
@@ -1669,6 +1808,64 @@ function setAtelierTab(state, atelier) {
     pane.hidden = pane.dataset.atelier !== target;
   }
   if (target === "code") state.codeAtelier?.setActive?.(true);
+  paintConfigFromActive(state);
+  syncControls(state);
+}
+
+async function handleSelectorChange(state, kind) {
+  if (state.configBusy) return;
+  const els = modalEls(state);
+  if (!els) return;
+  const before = configFromSession(state, activeAtelierSession(state));
+  let next = readConfigFromControls(state);
+  if (kind === "provider") {
+    const fallback = defaultsForProvider(state, next.provider, "");
+    next = { ...next, provider: next.provider, model: fallback.model, thinking: "" };
+    paintConfig(state, next);
+  } else if (kind === "model") {
+    const model = modelEntry(state);
+    const values = Array.isArray(model?.thinking?.values) ? model.thinking.values : [];
+    if (next.thinking && !values.includes(next.thinking)) next.thinking = "";
+    paintConfig(state, next);
+  }
+  const session = activeAtelierSession(state);
+  if (!session) {
+    syncControls(state);
+    updateMini(state);
+    return;
+  }
+  const codeMode = state.activeAtelier === "code";
+  const payload = codeMode
+    ? { provider: next.provider, model: next.model, thinking: next.thinking || "" }
+    : {
+      provider: next.provider,
+      model: next.model,
+      thinking: next.thinking || "",
+      prompt_profile: next.prompt_profile || defaultProfileId(state),
+    };
+  state.configBusy = true;
+  syncControls(state);
+  try {
+    if (codeMode) {
+      await state.codeAtelier?.updateConfig?.(payload);
+      paintConfigFromActive(state);
+    } else {
+      const record = await postJSON("/api/nex_agent/prompt/session/config", {
+        session_id: state.sessionId, ...payload,
+      });
+      state.session = record;
+      paintConfigFromActive(state);
+      refreshSessions(state).catch(() => {});
+    }
+    clearStaleError(state);
+  } catch (error) {
+    paintConfig(state, before);
+    if (codeMode) state.codeAtelier?.showStatus?.(error.message || String(error), true);
+    else setModalStatus(state, error.message || String(error), true);
+  } finally {
+    state.configBusy = false;
+    syncControls(state);
+  }
 }
 
 function createModal(state) {
@@ -1798,32 +1995,30 @@ function createModal(state) {
   state.codeAtelier = mountCodeAtelier(backdrop.querySelector(".nxa-pane-code"), {
     nodeId: state.nodeId,
     getConfig: () => ({
-      provider: els.provider.value,
-      model: els.model.value,
-      thinking: els.thinking.value,
+      ...readConfigFromControls(state),
       local: isLocalModel(state),
       hitl: atelierSupportsHitl(state, "code"),
     }),
+    onSessionChange: () => {
+      if (state.activeAtelier === "code") {
+        paintConfigFromActive(state);
+        syncControls(state);
+      }
+      updateMini(state);
+    },
+    onBusyChange: (busy) => {
+      state.codeBusy = Boolean(busy);
+      syncControls(state);
+    },
   });
   for (const tab of backdrop.querySelectorAll(".nxa-tab")) {
     tab.addEventListener("click", () => setAtelierTab(state, tab.dataset.atelier));
   }
   setAtelierTab(state, state.activeAtelier || "prompt");
-  els.provider.addEventListener("change", () => {
-    setParams(state, { provider: els.provider.value, model: "" });
-    fillModels(state);
-    clearStaleError(state);
-    syncControls(state);
-  });
-  els.model.addEventListener("change", () => {
-    setParams(state, { model: els.model.value });
-    fillThinking(state);
-    renderBadges(state);
-    clearStaleError(state);
-    syncControls(state);
-  });
-  els.thinking.addEventListener("change", () => setParams(state, { thinking: els.thinking.value }));
-  els.profile.addEventListener("change", () => setParams(state, { prompt_profile: els.profile.value }));
+  els.provider.addEventListener("change", () => handleSelectorChange(state, "provider"));
+  els.model.addEventListener("change", () => handleSelectorChange(state, "model"));
+  els.thinking.addEventListener("change", () => handleSelectorChange(state, "thinking"));
+  els.profile.addEventListener("change", () => handleSelectorChange(state, "profile"));
   bindInputField(state, els.sourcePrompt, "source_prompt");
   bindInputField(state, els.instructions, "instructions");
   els.sessions.addEventListener("change", async () => {
@@ -1831,7 +2026,8 @@ function createModal(state) {
     if (!id) return;
     if (state.polling) { clearTimeout(state.polling); state.polling = null; }
     state.turn = null;
-    setParams(state, { session_id: id });
+    state.sessionId = id;
+    setActiveSession(state.nodeId, "prompt", id);
     await loadSession(state, id);
     setModalStatus(state, `Loaded session ${id}.`);
   });

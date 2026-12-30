@@ -6,9 +6,9 @@ import { displaySegments, hasExplicitSegments, segmentThinkingKey, lastContentIn
 import { createAutoScrollController } from "../../shared/autoscroll.js";
 import { contextStatsLine } from "../../shared/context-stats.js";
 import { compactionMarkerText, parseCompactCommand } from "../../shared/compaction.js";
+import { getActiveSession, setActiveSession } from "../../shared/session-state.js";
 // Mounted inside the shared nexAgent modal shell; no core changes.
 const POLL_MS = 220;
-const STORAGE_PREFIX = "spaghui.nex-agent.code-session.";
 
 function esc(value) {
   return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
@@ -30,17 +30,6 @@ function postJSON(path, body) {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-}
-
-function storageGet(key) {
-  try { return window.localStorage.getItem(key) || ""; } catch { return ""; }
-}
-
-function storageSet(key, value) {
-  try {
-    if (value) window.localStorage.setItem(key, value);
-    else window.localStorage.removeItem(key);
-  } catch {}
 }
 
 function approvalLabel(decision) {
@@ -101,8 +90,7 @@ function appendStats(container, stats) {
   return div;
 }
 
-export function mountCodeAtelier(container, { nodeId, getConfig }) {
-  const storageKey = STORAGE_PREFIX + String(nodeId || "");
+export function mountCodeAtelier(container, { nodeId, getConfig, onSessionChange, onBusyChange }) {
   container.innerHTML = `
     <div class="nxa-code-layout">
       <aside class="nxa-code-side">
@@ -207,7 +195,8 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
   };
   const state = {
     nodeId, container, els, getConfig,
-    sessions: [], sessionId: storageGet(storageKey), session: null,
+    sessions: [], sessionId: getActiveSession(nodeId, "code"), session: null,
+    lastBusy: null,
     turn: null, polling: null, approvalBusy: false, approvalAwaiting: "",
     messagesKey: "", approvalKey: "", starting: false, compacting: false,
     localModel: false, pollErrors: 0, disposed: false, hitlBusy: false,
@@ -245,6 +234,10 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     els.newBtn.disabled = busy;
     els.deleteBtn.disabled = busy;
     els.sessions.disabled = busy;
+    if (state.lastBusy !== busy) {
+      state.lastBusy = busy;
+      onBusyChange?.(busy);
+    }
   }
 
   function renderHitlIndicator() {
@@ -660,6 +653,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
       state.session = null;
       renderHitlIndicator();
       renderMessages();
+      onSessionChange?.(null);
       return;
     }
     if (state.scrollSession !== id) {
@@ -669,6 +663,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     state.session = await fetchJSON(`/api/nex_agent/code/session?id=${encodeURIComponent(id)}`);
     renderHitlIndicator();
     renderMessages();
+    onSessionChange?.(state.session);
   }
 
   async function refreshSessions() {
@@ -676,35 +671,76 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     state.sessions = data.sessions || [];
     if (state.sessionId && !state.sessions.some(item => item.id === state.sessionId)) {
       state.sessionId = "";
-      storageSet(storageKey, "");
+      setActiveSession(nodeId, "code", "");
     }
     if (!state.sessionId && state.sessions.length) {
       state.sessionId = state.sessions[0].id;
-      storageSet(storageKey, state.sessionId);
+      setActiveSession(nodeId, "code", state.sessionId);
     }
     renderSessions();
     if (state.sessionId) await loadSession(state.sessionId);
-    else renderMessages();
+    else {
+      state.session = null;
+      renderHitlIndicator();
+      renderMessages();
+      onSessionChange?.(null);
+    }
+  }
+
+  async function createSession() {
+    const { provider, model, thinking } = getConfig() || {};
+    if (!provider) throw new Error("Configurer un provider dans data/nex_agent/settings.toml.");
+    if (!model) throw new Error("Aucun modèle éligible sélectionné.");
+    const record = await postJSON("/api/nex_agent/code/session/new", {
+      provider, model: model || "", thinking: thinking || "",
+    });
+    state.sessionId = record.id;
+    setActiveSession(nodeId, "code", record.id);
+    state.session = record;
+    state.turn = null;
+    state.scroll?.reset();
+    state.scrollSession = record.id;
+    renderHitlIndicator();
+    onSessionChange?.(record);
+    return record;
+  }
+
+  async function ensureSession() {
+    if (state.sessionId) {
+      if (!state.session) await loadSession(state.sessionId);
+      if (state.session) return state.session;
+    }
+    const record = await createSession();
+    await refreshSessions();
+    return state.session || record;
   }
 
   async function newSession() {
     if (turnBusy()) return;
-    const { provider, model, thinking } = getConfig() || {};
     try {
-      const record = await postJSON("/api/nex_agent/code/session/new", {
-        provider: provider || "", model: model || "", thinking: thinking || "",
-      });
-      state.sessionId = record.id;
-      storageSet(storageKey, record.id);
-      state.session = record;
-      state.turn = null;
-      state.scroll?.reset();
-      state.scrollSession = record.id;
-      renderHitlIndicator();
+      await createSession();
       await refreshSessions();
       setStatus("Nouvelle session Code.");
     } catch (error) {
       setStatus(error.message || String(error), true);
+    }
+  }
+
+  async function updateConfig(config) {
+    if (!state.sessionId || !state.session) return null;
+    try {
+      const record = await postJSON("/api/nex_agent/code/session/config", {
+        session_id: state.sessionId,
+        provider: config.provider,
+        model: config.model,
+        thinking: config.thinking || "",
+      });
+      state.session = record;
+      onSessionChange?.(record);
+      return record;
+    } catch (error) {
+      setStatus(error.message || String(error), true);
+      throw error;
     }
   }
 
@@ -716,7 +752,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
       state.sessionId = "";
       state.session = null;
       state.turn = null;
-      storageSet(storageKey, "");
+      setActiveSession(nodeId, "code", "");
       state.scroll?.reset();
       state.scrollSession = "";
       renderHitlIndicator();
@@ -792,25 +828,26 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
       return;
     }
     const config = getConfig() || {};
-    const { provider, model, thinking } = config;
     state.localModel = Boolean(config.local);
-    if (!provider) { setStatus("Configurer un provider dans data/nex_agent/settings.toml.", true); return; }
-    if (!model) { setStatus("Aucun modèle éligible sélectionné.", true); return; }
+    if (!state.sessionId) {
+      if (!config.provider) { setStatus("Configurer un provider dans data/nex_agent/settings.toml.", true); return; }
+      if (!config.model) { setStatus("Aucun modèle éligible sélectionné.", true); return; }
+    }
     state.starting = true;
     state.pollErrors = 0;
     syncControls();
     setStatus("Envoi…", false, true);
     try {
+      const session = await ensureSession();
       const started = await postJSON("/api/nex_agent/code/chat", {
-        session_id: state.sessionId || null,
-        provider, model, thinking: thinking || null,
+        session_id: session.id,
         source_prompt: els.source.value || "",
         instructions: els.instructions.value || "",
         message: text,
       });
       if (started.session_id) {
         state.sessionId = started.session_id;
-        storageSet(storageKey, state.sessionId);
+        setActiveSession(nodeId, "code", state.sessionId);
       }
       els.input.value = "";
       state.starting = false;
@@ -852,7 +889,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
       syncControls();
       if (turn.session_id && turn.session_id !== state.sessionId) {
         state.sessionId = turn.session_id;
-        storageSet(storageKey, state.sessionId);
+        setActiveSession(nodeId, "code", state.sessionId);
       }
       if (["running", "stopping", "awaiting_confirmation"].includes(turn.status)) {
         setStatus(turnStatusText(turn, state.localModel), false, true);
@@ -1024,7 +1061,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
   els.sessions.addEventListener("change", async () => {
     if (!els.sessions.value) return;
     state.sessionId = els.sessions.value;
-    storageSet(storageKey, state.sessionId);
+    setActiveSession(nodeId, "code", state.sessionId);
     try { await loadSession(state.sessionId); setStatus(`Session ${state.sessionId}.`); }
     catch (error) { setStatus(error.message || String(error), true); }
   });
@@ -1066,6 +1103,11 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     refreshHitl() { renderHitlIndicator(); },
     resetScroll() { state.scroll?.reset(); },
     setActive(active) { if (active) refresh().catch(() => {}); },
+    getSession() { return state.session; },
+    getSessionId() { return state.sessionId; },
+    updateConfig,
+    showStatus(text, error = false) { setStatus(text, error); },
+    isBusy() { return Boolean(state.lastBusy); },
     dispose() {
       state.disposed = true;
       if (state.polling) { clearTimeout(state.polling); state.polling = null; }

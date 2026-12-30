@@ -14,12 +14,6 @@ from .runtime import release_local_resources
 NODE_ID = "nex_agent"
 EMPTY_PROMPT_MARKER = "NEX_AGENT_EMPTY_PROMPT"
 
-try:
-    from .prompts import profiles_payload as _profiles_payload
-    PROFILES = tuple((item["id"], item["label"]) for item in _profiles_payload())
-except Exception:
-    PROFILES = (("text", "Text"), ("ideogram46_json", "Ideogram 4.6 JSON"), ("fibo2_vgl", "FIBO 2.0 / VGL"))
-
 
 def _field(kind: str, label: str, default: str, **extra) -> dict:
     return {"kind": kind, "label": label, "default": default, **extra}
@@ -61,12 +55,6 @@ NODE = Node(
         "prompt": _field("text", "Prompt", "", multiline=True, maximumLength=65536),
         "source_prompt": _field("text", "Prompt à améliorer", "", multiline=True, maximumLength=65536),
         "instructions": _field("text", "Instructions", "", multiline=True, maximumLength=65536),
-        "session_id": _field("text", "Session", "", maximumLength=64),
-        "provider": _field("text", "Provider", "", maximumLength=64),
-        "model": _field("text", "Model", "", maximumLength=256),
-        "thinking": _field("text", "Thinking", "", maximumLength=32),
-        "prompt_profile": _field("select", "Prompt profile", "text",
-                                 options=[list(item) for item in PROFILES]),
     },
     uses_node_context=True,
     description="Minimal agent chat node (pack nex): chat in the editor, then Validate to store "
