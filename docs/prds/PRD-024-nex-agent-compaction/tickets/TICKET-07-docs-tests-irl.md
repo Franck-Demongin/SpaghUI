@@ -48,7 +48,7 @@ Hors périmètre : prompts Code/validateur JSON, surcharge UI fenêtre.
       `node --check`, `check_install --require-cuda` OK.
 - [x] Recette IRL automatique avec modèle adapté (Basalt local `qwen4-stq4`,
       fenêtre temporaire configurée 8192 pour provoquer le seuil) déroulée et
-      consignée (§7) ; validation finale utilisateur en attente.
+      consignée (§7) ; validée par l'utilisateur le 2026-12-30.
 - [x] Commit atomique `[PRD-024/TICKET-07]` ; PRD laissé `en cours —
       implémentation livrée + tests IRL automatiques OK, validation utilisateur
       en attente`.

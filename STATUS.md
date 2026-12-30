@@ -36,7 +36,7 @@
 - **Gates** : `unittest` cœur 179/179 ; `custom_packs/tests` 323/323 ;
   `check_install.py --mode cuda --require-cuda` OK (CUDA 13.2, RTX 5080
   Laptop, kernel INT8 ConvRot OK, 370 types hors pack custom) ; lint brain
-  12 notes, 0 erreur. `tesseract` absent du PATH (OCR indisponible, non
+  13 notes, 0 erreur. `tesseract` absent du PATH (OCR indisponible, non
   bloquant).
 - **Workflow PR amont** : `brain/notes/procedure-pr-amont.md` + skill
   `upstream-pr` (`pr_workflow.py status|start|check|sync-main|cleanup`).
@@ -72,15 +72,14 @@
    architecture puis 65536 `provider_context` chargé, création+validation
    sandbox, reprise multi-tours, persistance) ; S4b refus HITL = modèle qui
    réessaie en boucle (28 rejets, stoppé proprement, fichier inchangé) ;
-   `release {all:true}` OK sans `busy`. **Prochaine étape : cadrer PRD-024
-   (compaction façon PI) sur feu vert explicite.**
+   `release {all:true}` OK sans `busy` (PRD-023 clos ; suite PRD-024/025
+   terminée le 2026-12-30).
 1. **Backlog (correctifs directs) — les deux entrées livrées le 2026-12-30** :
    (1) rendu JSON seulement pour une vraie réponse JSON (`markdown.js` +
    tests Node) ; (2) JSON structuré invalide/vide bloquant à la validation
    (`prompts.py` : `finalize_prompt` renvoie `ok: false`, reformatage LLM
    déclenché ; schéma valide non strict toujours en avertissement) — runtime
-   recopié. **Aucun ticket actif ; prochaine étape : cadrer PRD-024
-   (compaction façon PI) sur feu vert explicite.**
+   recopié. **Aucun ticket actif.**
 1. **Aucun ticket actif** — **PRD-023 `nexAgent` : observabilité du contexte
    (étape 0, lecture seule) terminé et validé IRL le 2026-12-30** (T01→T07 :
    `236b68b`→`0a248ef`, T05 docs/runtime, `695ab83` T06 bascule/release,
@@ -88,8 +87,8 @@
    `custom_packs/tests` 273/273, `spaghui_app/tests` 179/179, `node --check`,
    `check_install --require-cuda` OK ; runtime recopié). Retour IRL : bascules
    Basalt ↔ Ollama ↔ Basalt ↔ Polystrata, reprise de session, stats cohérentes
-   (aussi avec images) ; défauts remontés hors périmètre. **Prochaine étape :
-   cadrer PRD-024 (compaction façon PI) sur feu vert explicite.**
+   (aussi avec images) ; défauts remontés hors périmètre. **Suite PRD-024/025
+   terminée le 2026-12-30.**
 1. **ETUDE-004 — `nexAgent` : gestion du contexte (fenêtre, troncature,
    mémoire)** : étude **validée le 2026-12-30**
    (`docs/etudes/ETUDE-004-nex-agent-context/`) ; §1–§5 complets (pipeline
@@ -107,7 +106,7 @@
    format de session) ; **images hors-vision : placeholder explicite
    `[image — asset <label>]` + avertissement UI** (refus conservé pour les
    nouvelles pièces jointes). **PRD-023 terminé et validé IRL le 2026-12-30** ;
-   **PRD-024 compaction livré (tests IRL auto OK, validation utilisateur en attente).**
+   **PRD-024/025 terminés et validés le 2026-12-30.**
 1. **PRD-022 — `nexAgent` : badge HITL permanent et switch de session** :
    PRD validé le 2026-12-29 (`docs/prds/PRD-022-nex-agent-hitl-badge-switch/`) ;
    T01→T03 livrés en mode autonome (`00b650f`, `65f008e`, + T03 docs/runtime),

@@ -27,9 +27,9 @@ le runtime, passer les gates et rejouer la recette IRL avec modèles adaptés.
       `spaghui_app/tests` 179/179, `node --check`,
       `check_install --require-cuda` OK.
 - [x] Recette IRL révisée documentée (PRD-025 §7, sessions
-      `s_f3f15538ee1243b5` et `s_cd5ac8dc15e94f6c`) ; validation finale
-      utilisateur en attente.
-- [x] Commit atomique `[PRD-025/TICKET-05]` ; PRD laissé `en cours`
-      (validation utilisateur en attente).
+      `s_f3f15538ee1243b5`, `s_cd5ac8dc15e94f6c`, `s_55b4dd75f22c49ed`,
+      `s_47eadc59e47d4a8d`) ; validé par l'utilisateur le 2026-12-30.
+- [x] Commit atomique `[PRD-025/TICKET-05]` ; PRD passé à `terminé` après
+      validation utilisateur finale du 2026-12-30.
 
 ## Notes / décisions
