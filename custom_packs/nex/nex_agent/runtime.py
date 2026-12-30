@@ -24,6 +24,7 @@ from .providers import (
     thinking_to_dict,
 )
 from .providers import resources as provider_resources
+from . import context as context_usage
 from .images import MAX_IMAGES_PER_MESSAGE, normalize_asset, validate_asset_id
 from .sessions import SessionStore, agent_root
 from .ateliers import get_atelier, list_ateliers_payload, normalize_atelier
@@ -50,7 +51,26 @@ def serialize_stats(stats: Any) -> dict[str, Any] | None:
         "generation_s": stats.generation_s,
         "tokens_per_s": tokens_per_s if math.isfinite(tokens_per_s) else None,
         "completion_estimated": bool(getattr(stats, "completion_estimated", False)),
+        "estimated_prompt_tokens": getattr(stats, "estimated_prompt_tokens", None),
     }
+
+
+def context_call_record(stats: Any, *, step: int | None = None) -> dict[str, Any] | None:
+    """Build one normalized per-call context record from ChatStats."""
+    base = serialize_stats(stats)
+    if base is None:
+        return None
+    return context_usage.build_context_call(
+        provider_prompt_tokens=base.get("prompt_tokens"),
+        estimated_prompt_tokens=base.get("estimated_prompt_tokens"),
+        completion_tokens=base.get("completion_tokens"),
+        completion_estimated=bool(base.get("completion_estimated")),
+        duration_s=base.get("duration_s"),
+        ttft_s=base.get("ttft_s"),
+        generation_s=base.get("generation_s"),
+        tokens_per_s=base.get("tokens_per_s"),
+        step=step,
+    )
 
 
 def validate_attachments(value: Any) -> list[dict[str, str]]:
@@ -966,6 +986,7 @@ class AgentRuntime:
                   registry: ToolRegistry | None = None, filesystem: Any = None,
                   atelier_spec: Any = None) -> None:
         stopped = False
+        context_calls: list[dict[str, Any]] = []
         try:
             factory.ensure_ready([provider_id], models_by_provider={provider_id: chat.model})
             stream_fn = factory.stream_fn(provider_id)
@@ -988,6 +1009,9 @@ class AgentRuntime:
                 else:
                     stream = stream_fn(chat, user_text, images=images) if images else stream_fn(chat, user_text)
                 stopped = self._consume_stream(turn, stream, cancel, separate=step > 0)
+                call_record = context_call_record(getattr(chat, "last_stats", None), step=step)
+                if call_record is not None:
+                    context_calls.append(call_record)
                 if stopped:
                     break
                 tool_calls = list(getattr(chat, "last_tool_calls", None) or [])
@@ -1044,7 +1068,10 @@ class AgentRuntime:
             turn["status"] = "error"
         finally:
             with self._lock:
-                turn["stats"] = serialize_stats(getattr(chat, "last_stats", None))
+                base_stats = serialize_stats(getattr(chat, "last_stats", None))
+                if base_stats is not None:
+                    base_stats["calls"] = context_calls
+                turn["stats"] = base_stats
                 turn["pending_approval"] = None
                 if turn["status"] in {"completed", "stopped"}:
                     self._commit_turn(record, message, turn)

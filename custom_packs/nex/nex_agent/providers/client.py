@@ -9,6 +9,7 @@ import time
 from collections.abc import Generator
 from typing import Any
 
+from ..context import estimate_payload_tokens
 from .contracts import (
     ChatError,
     ChatMessage,
@@ -38,6 +39,9 @@ def send_events(
     if user_text is not None:
         session.history.append(ChatMessage("user", user_text, images=list(images or [])))
     payload = session.request_payload(stream=True)
+    estimated_prompt_tokens = estimate_payload_tokens(
+        payload.get("messages") or [], tools=payload.get("tools")
+    )
     started = time.perf_counter()
     content_parts: list[str] = []
     reasoning_parts: list[str] = []
@@ -113,10 +117,13 @@ def send_events(
     session.trim_history()
     reported_completion = completion_tokens
     completion_count = reported_completion if reported_completion is not None else (chunks or None)
-    session.last_stats = ChatStats(
+    stats = ChatStats(
         prompt_tokens=prompt_tokens,
         completion_tokens=completion_count,
         ttft_s=(first_token_at - started) if first_token_at is not None else None,
         total_s=finished - started,
         completion_estimated=reported_completion is None and chunks > 0,
+        estimated_prompt_tokens=estimated_prompt_tokens,
     )
+    session.last_stats = stats
+    session.call_stats.append(stats)

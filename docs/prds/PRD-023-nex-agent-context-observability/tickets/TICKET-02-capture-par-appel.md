@@ -1,7 +1,7 @@
 # TICKET-02 — Capture par appel provider et persistance des stats de contexte
 
 - PRD : `PRD-023-nex-agent-context-observability`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01
 - Dernière maj : 2026-12-30
 
@@ -57,18 +57,27 @@ modification de payload.
 
 ## Critères d'acceptation
 
-- [ ] PRD-023 validé par l'utilisateur (date) avant exécution.
-- [ ] Chaque appel d'un tour (y compris retours d'outils multi-étapes) laisse
+- [x] PRD-023 validé par l'utilisateur le 2026-12-30 avant exécution.
+- [x] Chaque appel d'un tour (y compris retours d'outils multi-étapes) laisse
       une entrée avec tokens provider (ou `null`) + estimation locale.
-- [ ] Les stats intermédiaires ne sont plus écrasées ; session et `/poll`
-      exposent les données.
-- [ ] Le payload/les options envoyés au provider sont inchangés.
-- [ ] Tests ajoutés ; gates au vert (`custom_packs/tests`, `spaghui_app/tests`).
-- [ ] Traces mises à jour (`STATUS.md`, PRD §6, CHANGELOG si notable).
-- [ ] Commit atomique `[PRD-023/TICKET-02]`.
+- [x] Les stats intermédiaires ne sont plus écrasées ; session et `/poll`
+      exposent les données (`stats.calls`).
+- [x] Le payload/les options envoyés au provider sont inchangés (testé).
+- [x] Tests ajoutés (`test_nex_agent_context_capture.py`, 4 tests) ; gates
+      `custom_packs/tests` 240/240, `spaghui_app/tests` 179/179.
+- [x] Traces mises à jour (`STATUS.md`, PRD §6).
+- [x] Commit atomique `[PRD-023/TICKET-02]`.
 
 ## Notes / décisions
 
 - Décision ETUDE-004 : estimation à posteriori ancrée sur les retours provider
   après réponse complète, collectée à chaque fois que possible ; estimation
   locale en complément/repli.
+- Livré : `ChatStats.estimated_prompt_tokens`, `ChatSession.call_stats`,
+  estimation calculée dans `client.send_events` et
+  `ollama_native.stream_ollama_native` sur le payload réellement construit
+  (sans modifier ce payload), `runtime.serialize_stats` expose
+  `estimated_prompt_tokens` et `context_call_record()`/`stats.calls` conserve
+  chaque étape (le test multi-appels vérifie les 2 appels). `sessions.py`
+  persistait déjà le dict `stats` tel quel : aucun changement de format requis
+  (rétro-compat non requise) ; le message assistant contient `stats.calls`.

@@ -9,6 +9,7 @@ import time
 from collections.abc import Generator
 from typing import Any
 
+from ..context import estimate_payload_tokens
 from .contracts import (
     ChatError,
     ChatMessage,
@@ -174,6 +175,9 @@ def stream_ollama_native(
     if user_text is not None:
         session.history.append(ChatMessage("user", user_text, images=list(images or [])))
     payload = build_native_payload(session)
+    estimated_prompt_tokens = estimate_payload_tokens(
+        payload.get("messages") or [], tools=payload.get("tools")
+    )
     headers = {"Content-Type": "application/json"}
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     import urllib.error
@@ -274,10 +278,13 @@ def stream_ollama_native(
     session.trim_history()
     finished = time.perf_counter()
     completion_count = completion_tokens if completion_tokens is not None else (chunks or None)
-    session.last_stats = ChatStats(
+    stats = ChatStats(
         prompt_tokens=prompt_tokens,
         completion_tokens=completion_count,
         ttft_s=(first_token_at - started) if first_token_at is not None else None,
         total_s=finished - started,
         completion_estimated=completion_tokens is None and chunks > 0,
+        estimated_prompt_tokens=estimated_prompt_tokens,
     )
+    session.last_stats = stats
+    session.call_stats.append(stats)

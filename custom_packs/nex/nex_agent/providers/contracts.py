@@ -52,6 +52,7 @@ class ChatStats:
     ttft_s: float | None = None
     total_s: float | None = None
     completion_estimated: bool = False
+    estimated_prompt_tokens: int | None = None
 
     @property
     def generation_s(self) -> float | None:
@@ -237,6 +238,7 @@ class ChatSession:
     tools: list[dict[str, Any]] = field(default_factory=list)
     history: list[ChatMessage] = field(default_factory=list)
     last_stats: ChatStats | None = None
+    call_stats: list[ChatStats] = field(default_factory=list)
     last_tool_calls: list[dict[str, Any]] = field(default_factory=list)
     last_finish_reason: str | None = None
     last_reasoning: str = ""
@@ -244,6 +246,8 @@ class ChatSession:
 
     def reset(self) -> None:
         self.history.clear()
+        self.call_stats.clear()
+        self.last_stats = None
 
     def trimmed_history(self) -> list[ChatMessage]:
         if self.max_history <= 0:
