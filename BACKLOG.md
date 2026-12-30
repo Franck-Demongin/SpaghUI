@@ -118,3 +118,28 @@ Reproduit IRL le 2026-12-27 (onglet `nexAgent-Tests` : deux `secret_bus_set`
 « message » copiés, champs liés `source_prompt`/`instructions` non résolus).
 Suite suggérée : PR local court (ou PR amont si le comportement appartient au
 cœur).
+
+### `nexAgent` Prompt — affichage JSON forcé même pour une réponse conversationnelle — feat — 2026-12-30
+
+Avec un profil de sortie JSON sélectionné (ex. `fibo2_vgl` / `ideogram46_json`),
+**toutes** les réponses assistant sont rendues dans un bloc de code, y compris
+les réponses conversationnelles qui ne sont pas un prompt structuré (réponse
+d'explication, question, etc.). Détecter si la réponse est réellement un JSON
+structuré (en tolérant/préservant les blocs de code JSON imbriqués dans une
+réponse texte) pour n'appliquer le rendu bloc de code que dans ce cas, sinon
+garder le rendu Markdown normal.
+Repéré IRL le 2026-12-30 (atelier Prompt). Suite suggérée : PR local court
+(rendu UI + tests statiques/Node).
+
+### `nexAgent` — validation JSON de sortie trop laxiste avant validation du prompt — tech — 2026-12-30
+
+Lorsqu'un profil JSON est sélectionné et que la réponse modèle est validée pour
+devenir la sortie du nœud `nexAgent`, le parsing de vérification supprime bien
+les chaînes avant/après mais laisse passer des défauts de forme : JSON écrit sur
+plusieurs lignes alors que le profil impose un objet minifié sur une ligne, et
+absence de champ requis (`text_render` pour le profil VGL) — ce qui a produit un
+rendu incohérent. Durcir la validation par profil (minification/one-line
+exigée, champs requis du schéma) avant écriture dans le nœud, avec message
+d'erreur explicite.
+Repéré IRL le 2026-12-30 (atelier Prompt, profil VGL). Suite suggérée : PR local
+court (validation + tests sans GPU).
