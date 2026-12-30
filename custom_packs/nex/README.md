@@ -24,7 +24,7 @@ custom_packs/nex/
 │   ├── tools/             # registre d'outils, fichiers, blacklist, validation
 │   ├── sessions.py        # sessions isolées par atelier (data/nex_agent/sessions)
 │   ├── runtime.py         # tours, boucle tool-calling, HITL, audit, VRAM
-│   ├── routes.py          # /api/nex_agent/* (Prompt legacy + scopes ateliers)
+│   ├── routes.py          # /api/nex_agent/* (scopes ateliers uniquement)
 │   ├── images.py          # assets images : validation, normalisation, data URI
 │   ├── prompt_store.py    # manifeste + prompts .md externalisés + overrides + schémas
 │   ├── prompts.py         # composition hiérarchique + nettoyage/validation jsonschema
@@ -36,10 +36,12 @@ custom_packs/nex/
 ├── web/                   # assets web servis par SpaghUI
 │   ├── nex_loader/
 │   │   └── index.js       # panneau du nœud
-│   └── nex_agent/
-│       ├── index.js       # shell modale à onglets + atelier Prompt
-│       └── ateliers/
-│           └── code.js    # atelier Code (sessions, sandbox, approbations)
+│   ├── nex_agent/
+│   │   ├── index.js       # shell modale à onglets + atelier Prompt
+│   │   └── ateliers/
+│   │       └── code.js    # atelier Code (sessions, sandbox, approbations)
+│   └── shared/
+│       └── session-state.js # session active persistée par atelier
 └── examples/
     └── icons.html         # catalogue autonome des icônes SVG de l'UI (cœur + nex)
 ```

@@ -2,7 +2,7 @@
 
 - Référence : PRD-026
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : validé
+- État : en cours — T04 livré, validation finale en attente
 - Date d'ouverture : 2026-12-30
 - Validé par l'utilisateur le : 2026-12-30 (mode autonome autorisé)
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
@@ -189,20 +189,53 @@ Aucun point bloquant ouvert avant exécution.
 | T01 | [Backend : appartenance des sessions à l'atelier et mise à jour de configuration](tickets/TICKET-01-backend-config-session.md) | — | validé |
 | T02 | [Nœud et UI : un seul propriétaire par atelier, sélecteurs projetés](tickets/TICKET-02-ui-noeud-proprietaire-unique.md) | T01 | validé |
 | T03 | [Runtime et API : config lue dans la session, suppression des doublons legacy](tickets/TICKET-03-runtime-api-config-unique.md) | T02 | validé |
-| T04 | [Docs, tests, runtime et recette IRL](tickets/TICKET-04-docs-tests-irl.md) | T03 | à faire |
+| T04 | [Docs, tests, runtime et recette IRL](tickets/TICKET-04-docs-tests-irl.md) | T03 | validé |
 
 ### Vérification finale du PRD
 
 - [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2026-12-30).
-- [ ] Tous les tickets validés (gate au vert, commit référencé).
-- [ ] Critères de réussite observés : changement provider/modèle/thinking →
+- [x] Tous les tickets validés (gate au vert, commit référencé).
+- [x] Critères de réussite observés : changement provider/modèle/thinking →
       JSON de session à jour immédiatement ; fermeture/réouverture → valeurs
       conservées ; changement de session/atelier → config de la session ciblée ;
       nœud sans champ config/session ; défauts providers sans session.
-- [ ] Non-régression compaction/ressources/validate (gates et smoke).
-- [ ] Documentation mise à jour ; runtime recopié ; recette IRL consignée.
-- [ ] Merge vers la branche stable **après accord explicite**.
+- [x] Non-régression compaction/ressources/validate (gates et smoke).
+- [x] Documentation mise à jour ; runtime recopié ; recette IRL consignée.
+- [x] Intégration locale sur `main` (mode autonome PRD validé ; pas de push/PR).
 
 ## 7. Validation et clôture
 
-À compléter après validation du PRD et exécution des tickets.
+PRD validé le 2026-12-30 par l'utilisateur, mode autonome autorisé. **T01→T04
+livrés** : backend config session/atelier, nœud/UI propriétaire unique, runtime/
+API config unique, docs/gates/IRL.
+
+### Gates (2026-12-30)
+
+- `custom_packs/tests` : **334/334** OK.
+- `spaghui_app/tests` : **179/179** OK.
+- `node --check` : OK (`index.js`, `code.js`, `session-state.js`).
+- `scripts/check_install.py --mode cuda --require-cuda` : OK (CUDA 13.2,
+  kernel INT8 ConvRot OK, 370 types hors pack).
+- Runtime recopié `custom_packs/nex/` → `data/custom_nodes/nex/`, serveur
+  redémarré.
+
+### Recette IRL navigateur (2026-12-30)
+
+- **API s_735...** : session `s_735257cf48094453` passée
+  `ollama/gemma4:e4b/on → basalt/qwen4-stq4/high/fibo2_vgl` via
+  `POST /api/nex_agent/prompt/session/config` ; JSON disque et GET relus à jour
+  immédiatement, puis config d'origine restaurée pour ne pas modifier la
+  session utilisateur.
+- **Prompt (navigateur headless, geckodriver)** : défauts sans session
+  (`polystrata/nemochonk-nano-95b-a7b-preview-ud-iq2_xxs`, thinking vide,
+  profil `text`) ; changement immédiat des sélecteurs persisté dans une
+  nouvelle session `s_ce965e6ba45f4e50` (`basalt/qwen4-stq4/high/fibo2_vgl`) ;
+  fermeture/réouverture → valeurs conservées ; params du nœud limités à
+  `prompt`, `source_prompt`, `instructions`. Session de test supprimée.
+- **Code (navigateur headless)** : session `s_9f8575ed7eef43b3` créée
+  `basalt/qwen4-stq4/high`, changement `thinking=xhigh` persisté immédiatement
+  dans le JSON ; fermeture/réouverture → `xhigh` conservé ; onglet Prompt →
+  défauts providers (pas de fuite Code), retour Code → config Code conservée.
+  Session de test supprimée.
+- Aucune modification des workflows perso ; modèle non chargé/aucun tour LLM
+  lancé pendant la recette.

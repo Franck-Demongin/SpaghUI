@@ -43,7 +43,7 @@ de nature `process` (méthode, outillage, harness, skills, brain) vivent dans
 | PRD-023 | `nexAgent` : observabilité du contexte (étape 0, lecture seule) | feat | terminé (validé IRL 2026-12-30) | 2026-12-30 |
 | PRD-024 | `nexAgent` : compaction du contexte façon PI | feat | terminé (validé IRL 2026-12-30) | 2026-12-30 |
 | PRD-025 | `nexAgent` : récupération des ressources référencées après compaction | feat | terminé (validé IRL 2026-12-30, révision pilotage modèle) | 2026-12-30 |
-| PRD-026 | `nexAgent` : propriété des sessions par atelier et configuration unique | feat | brouillon — attente validation | 2026-12-30 |
+| PRD-026 | `nexAgent` : propriété des sessions par atelier et configuration unique | feat | en cours — T04 livré, validation finale en attente | 2026-12-30 |
 
 <!-- Une ligne par PRD au lancement, état tenu à jour (brouillon / validé /
      en cours / terminé / mergé). Le détail des tickets reste dans le dossier. -->

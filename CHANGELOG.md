@@ -7,6 +7,24 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Fixed
 
+- **`nexAgent` — propriété des sessions par atelier et configuration persistée
+  (PRD-026)** : changer provider/modèle/thinking/profil dans l'éditeur ne
+  revient plus aux valeurs de l'ancienne session à la réouverture. Chaque
+  atelier possède sa liste de sessions, sa session active (persistée par
+  `nodeId + atelier`) et sa configuration ; le nœud ne porte plus que
+  `prompt`, `source_prompt`, `instructions` (suppression de `provider`, `model`,
+  `thinking`, `prompt_profile`, `session_id`, aucun code legacy). Les sélecteurs
+  projettent `state.session` ; sans session ils affichent les défauts providers,
+  sinon chaque changement est persisté immédiatement via
+  `POST /api/nex_agent/<atelier>/session/config` (validation, record décoré,
+  rollback en erreur, verrouillage pendant un tour actif). `/chat` ne transporte
+  plus la config (lue dans la session) ; `new_session` valide la config
+  initiale ; tours/compaction/HITL/Stop ne réécrivent plus la config ; routes
+  legacy non scopées supprimées. Vérifié en IRL navigateur (Prompt et Code :
+  changement immédiat, fermeture/réouverture, onglets isolés) ; tests
+  `test_nex_agent_session_config.py`, `test_nex_agent_ui_session_ownership.py`
+  + helper `session-state`.
+
 - **`nexAgent` — JSON structuré invalide bloquant à la validation** : pour les
   profils structurés non stricts (`fibo2_vgl`), un JSON non parsable ou vide
   était accepté (`ok: true` + avertissement non bloquant) et écrit tel quel

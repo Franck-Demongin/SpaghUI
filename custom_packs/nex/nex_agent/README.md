@@ -10,8 +10,10 @@ plusieurs ateliers présentés comme onglets complets dans la même modale
 entité indépendante pour ses sessions/historique, son tour en cours
 (streaming/polling), son composer et son bouton Envoyer/Arrêter, ses outils, sa
 politique HITL, sa blacklist et son audit ; le socle providers/tools/sessions
-et les composants UI sont mutualisés. Provider/modèle/thinking restent communs
-au-dessus des onglets en v1.
+et les composants UI sont mutualisés. Chaque atelier possède sa liste de
+sessions, sa session active et sa configuration d'exécution ; le nœud ne porte
+que les données workflow (`source_prompt`, `instructions`, `prompt`). Voir
+« Propriété des sessions et configuration » (PRD-026).
 
 > 100 % dans le custom node : aucune modification du cœur. Le socle providers
 > est adapté d'AI Studio (MIT, même auteur — voir
@@ -161,8 +163,8 @@ catalogue console (`api.chat-completions` + tools).
   unique Envoyer/Arrêter** à icône (bascule visible selon l'état du tour) ;
   zone de saisie **auto-extensible** : 3 lignes par défaut/min, grandit avec
   le contenu jusqu'à 10 lignes puis devient scrollable. Sessions persistées
-  sous `data/nex_agent/sessions/` (voir « Historique »). Le chat n'exécute
-  **pas** le workflow global.
+  sous `data/nex_agent/sessions/` (voir « Historique » et « Propriété des
+  sessions et configuration »). Le chat n'exécute **pas** le workflow global.
 - **Entrées `source_prompt` et `instructions`** (bloc repliable, réduit par
   défaut dans la modale ; champs texte persistés dans le nœud + sockets texte
   optionnels câblables) :
@@ -185,12 +187,13 @@ catalogue console (`api.chat-completions` + tools).
   fenêtre de génération post-TTFT (`total_s - ttft_s`, sinon `total_s`),
   `—` si non mesurable. Stats persistées dans le message assistant de la
   session (champ optionnel rétrocompatible).
-- **Historique** : fichiers JSON dans `data/nex_agent/sessions/` ; **50 sessions
-  max** (purge des plus anciennes par mtime), **20 messages max** par session ;
-  le sélecteur du header liste les sessions (provider/modèle + aperçu du
-  dernier message assistant, plus récentes d'abord) avec New session / Delete.
-  Aucun secret ; le `prompt` validé vit dans le nœud (workflow) et survit à la
-  purge de la session.
+- **Historique** : fichiers JSON dans `data/nex_agent/sessions/` (sous-dossier
+  par atelier) ; **50 sessions max** par atelier (purge des plus anciennes par
+  mtime), entrées brutes conservées (session v2, compaction PRD-024) ;
+  le sélecteur de chaque atelier liste ses sessions (provider/modèle + aperçu
+  du dernier message assistant, plus récentes d'abord) avec New session /
+  Delete. Aucun secret ; le `prompt` validé vit dans le nœud (workflow) et
+  survit à la purge de la session.
 - **Copier / Utiliser par réponse** : chaque réponse assistant (historique
   rechargé inclus) porte dans son pied, alignés à droite, **Copier** (copie la
   réponse brute du LLM dans le presse-papiers, sans reasoning/stats ni
@@ -438,6 +441,39 @@ l'annulation sont respectés.
   (décision `once`/`session`/`auto`/`reject`), `approval_mode`
   (`strict`/`auto_session`), `tool_result`, `turn` ; aucune valeur secrète.
 
+## Propriété des sessions et configuration (PRD-026, 2026-12-30)
+
+- **Un seul type de session, propriétaire unique : l'atelier.** Le champ
+  `atelier` du record JSON identifie son propriétaire (`prompt` ou `code`) ;
+  toutes les opérations session/tour sont scopées
+  `/api/nex_agent/<atelier>/...` et vérifiées côté serveur. Les sessions d'un
+  atelier ne sont ni lisibles ni modifiables via un autre atelier.
+- **Nœud = données workflow uniquement** : `prompt` (sortie validée),
+  `source_prompt` et `instructions` (deux entrées partagées). Aucun champ
+  `provider`/`model`/`thinking`/`prompt_profile`/`session_id` dans la définition
+  du nœud ; les anciens params de workflows sont ignorés sans code legacy.
+- **Atelier = liste de sessions + session active** : la référence de la session
+  active est persistée dans l'état de l'atelier (`web/shared/session-state.js`,
+  clé `spaghui.nex-agent.session.<atelier>.<nodeId>`), pas dans les params du
+  nœud. Changer d'atelier ou sélectionner une session charge le record et
+  repeint les sélecteurs depuis cette session.
+- **Session = conversation + configuration d'exécution** : `provider`, `model`,
+  `thinking` (et `prompt_profile` pour Prompt) sont possédés par le record
+  backend, source de vérité ; `state.session` n'en est que la copie UI.
+- **Sélecteurs = projection** : sans session active, ils affichent les défauts
+  de `/api/nex_agent/providers` ; avec une session active, chaque changement
+  appelle immédiatement `POST /api/nex_agent/<atelier>/session/config`
+  (validation provider/modèle/thinking/profil, sauvegarde atomique, record
+  décoré retourné), met à jour `state.session` et repeint ; erreur → retour aux
+  valeurs de la session ; sélecteurs désactivés et backend refusant toute
+  modification pendant un tour actif. La fermeture de l'éditeur n'écrit rien.
+- **Cycle de création/exécution** : `POST /api/nex_agent/<atelier>/session/new`
+  valide la config initiale ; `POST /api/nex_agent/<atelier>/chat` ne transporte
+  plus de config (`session_id`, `message`, `source_prompt`, `instructions`,
+  `attachments`) et `start_turn` lit la config dans la session. Un tour, une
+  compaction, une approbation HITL ou un Stop ne réécrivent jamais la config de
+  session.
+
 ### Blacklist de lecture
 
 Appliquée sur le chemin canonique résolu (symlinks/`..`), avant lecture,
@@ -504,21 +540,26 @@ read_deny = ["*.log", "data/private/**"]
 - Le sandbox n'est pas une sandbox d'exécution OS : la promotion vers un vrai
   custom node et l'activation/restart restent des décisions explicites (v2).
 
-### Routes ajoutées (PRD-017)
+### Routes ajoutées (PRD-017, mises à jour PRD-026)
 
-Routes scopées par atelier : `GET /api/nex_agent/<atelier>/sessions`,
+Routes scopées par atelier, seules exposées pour session/tour :
+`GET /api/nex_agent/<atelier>/sessions`,
 `GET /api/nex_agent/<atelier>/session?id=…`,
-`POST /api/nex_agent/<atelier>/session/new|reset|delete|hitl`,
+`POST /api/nex_agent/<atelier>/session/new|config|reset|delete|hitl`,
 `POST /api/nex_agent/<atelier>/chat`, `GET /api/nex_agent/<atelier>/poll?turn_id=…`,
 `POST /api/nex_agent/<atelier>/stop`, `POST /api/nex_agent/<atelier>/approval`
-(`turn_id`, `approval_id`, `decision` = `once|session|reject`).
+(`turn_id`, `approval_id`, `decision` = `once|session|reject`),
+`POST /api/nex_agent/<atelier>/compact`.
+`POST /api/nex_agent/<atelier>/session/config` accepte une config partielle
+(`session_id` + `provider`/`model`/`thinking`/`prompt_profile`) et retourne le
+record complet décoré. Les anciennes routes non scopées
+`/api/nex_agent/chat|sessions|session|poll|stop|compact|approval` sont
+supprimées (aucun fallback legacy).
 Routes Code : `GET /api/nex_agent/code/projects`,
 `GET /api/nex_agent/code/projects/tree?project=…&path=…`,
 `GET /api/nex_agent/code/projects/file?project=…&path=…`,
-`POST /api/nex_agent/code/validate` (les anciennes routes legacy
-`/code/sandbox/files|file` restent servies pour compatibilité). Les routes historiques
-`/api/nex_agent/chat|sessions|session|poll|stop|approval` restent l'atelier
-Prompt (compatibilité). `GET /api/nex_agent/providers` expose `ateliers`.
+`POST /api/nex_agent/code/validate`. `GET /api/nex_agent/providers` expose
+`ateliers`.
 
 ## Contexte — observation en lecture seule (PRD-023, 2026-12-30)
 
@@ -572,7 +613,7 @@ observe l'évolution du contexte par rapport au maximum autorisé.
   ajoutées, repli estimation locale), vérifié **avant chaque appel provider**
   y compris entre lots d'outils Code ; manuel via la commande **`/compact
   [instructions]`** dans le composer (Prompt + Code, jamais envoyée au modèle)
-  ou `POST /api/nex_agent/<atelier>/compact` / `POST /api/nex_agent/compact`
+  ou `POST /api/nex_agent/<atelier>/compact`
   (`{session_id, instructions?}`, refus si un tour est actif).
 - **Budget conservé** : `keepRecentTokens` = **20 % de la fenêtre**, constante
   interne au module de compaction (`context.py`), jamais exposée à
@@ -682,11 +723,9 @@ observe l'évolution du contexte par rapport au maximum autorisé.
 
 - `GET /api/nex_agent/providers` — providers, modèles éligibles, capacités,
   `key_present`, outputs/profils lus depuis le manifeste (aucune clé).
-- `GET /api/nex_agent/sessions`, `GET /api/nex_agent/session?id=…`,
-  `POST /api/nex_agent/session/new|reset|delete`.
-- `POST /api/nex_agent/chat` (démarre un tour en tâche de fond ; accepte
-  `source_prompt`/`instructions` et `attachments` = 1–4 `{asset,label?}`), `GET /api/nex_agent/poll?turn_id=…` (état +
-  `stats` en fin de tour), `POST /api/nex_agent/stop`.
+- Routes session/tour **scopées par atelier** (voir « Routes ajoutées ») :
+  `GET|POST /api/nex_agent/<atelier>/sessions|session|session/new|session/config|
+  session/reset|session/delete|session/hitl|chat|poll|stop|compact|approval`.
 - `POST /api/nex_agent/release` — libère les modèles Ollama et les modèles des
   serveurs managés (PolyStrata/Basalt, serveur conservé) ; renvoie
   `release_ollama`, `unloaded_servers`, `stopped_servers`, `busy_servers`.

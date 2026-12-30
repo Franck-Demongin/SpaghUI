@@ -33,7 +33,7 @@
   `data/nex_agent/basalt.log` (PRD-012 terminé, validé IRL le 2026-12-28 :
   démarrage à la demande, unload avant image, rechargement auto, arrêt propre à
   la sortie sans orphelin).
-- **Gates** : `unittest` cœur 179/179 ; `custom_packs/tests` 323/323 ;
+- **Gates** : `unittest` cœur 179/179 ; `custom_packs/tests` 334/334 ;
   `check_install.py --mode cuda --require-cuda` OK (CUDA 13.2, RTX 5080
   Laptop, kernel INT8 ConvRot OK, 370 types hors pack custom) ; lint brain
   13 notes, 0 erreur. `tesseract` absent du PATH (OCR indisponible, non
@@ -46,7 +46,7 @@
 
 ## Prochaine action
 
-1. **PRD-026 — `nexAgent` : propriété des sessions par atelier et configuration unique** : PRD validé le 2026-12-30, mode autonome autorisé (`docs/prds/PRD-026-nex-agent-session-ownership/`) ; **T01→T03 validés** (backend config session/atelier, nœud/UI propriétaire unique, runtime/API config unique), T04 en cours. Objet : une session appartient à un seul atelier et possède sa config (`provider/model/thinking/prompt_profile`), le nœud ne porte que `source_prompt`/`instructions`/`prompt`, les sélecteurs projettent `state.session` et mettent à jour la session immédiatement.
+1. **PRD-026 — `nexAgent` : propriété des sessions par atelier et configuration unique** : validé le 2026-12-30, mode autonome autorisé (`docs/prds/PRD-026-nex-agent-session-ownership/`) ; **T01→T04 livrés** (backend config session/atelier `c2eec64`, nœud/UI propriétaire unique `cd8727a`, runtime/API config unique `10684c3`, docs/runtime/IRL) ; gates 334/334 + 179/179, `node --check`, `check_install --require-cuda` OK ; runtime recopié, serveur redémarré ; recette IRL navigateur Prompt+Code OK (changement immédiat, réouverture, onglets isolés, nœud sans champs config/session) ; **validation finale utilisateur en attente** avant clôture. Objet : une session appartient à un seul atelier et possède sa config (`provider/model/thinking/prompt_profile`), le nœud ne porte que `source_prompt`/`instructions`/`prompt`, les sélecteurs projettent `state.session` et mettent à jour la session immédiatement.
 1. **Aucun ticket actif — PRD-024 et PRD-025 terminés et validés le
    2026-12-30** (inspection des résultats/sessions par l'utilisateur ;
    ajustements éventuels à traiter selon les vrais runs).
@@ -201,7 +201,7 @@
 | PRD-023 | `nexAgent` : observabilité du contexte (étape 0, lecture seule) | terminé (validé IRL 2026-12-30) | `docs/prds/PRD-023-nex-agent-context-observability/` |
 | PRD-024 | `nexAgent` : compaction du contexte façon PI | terminé (validé 2026-12-30) | `docs/prds/PRD-024-nex-agent-compaction/` |
 | PRD-025 | `nexAgent` : récupération des ressources référencées après compaction | terminé (validé 2026-12-30, révision pilotage modèle) | `docs/prds/PRD-025-nex-agent-compaction-resources/` |
-| PRD-026 | `nexAgent` : propriété des sessions par atelier et configuration unique | brouillon — attente validation | `docs/prds/PRD-026-nex-agent-session-ownership/` |
+| PRD-026 | `nexAgent` : propriété des sessions par atelier et configuration unique | en cours — implémentation livrée, validation finale en attente | `docs/prds/PRD-026-nex-agent-session-ownership/` |
 
 ## Comment reprendre
 

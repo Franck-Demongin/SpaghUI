@@ -1,7 +1,7 @@
 # TICKET-04 — Docs, tests, runtime et recette IRL
 
 - PRD : `PRD-026-nex-agent-session-ownership`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T03
 - Dernière maj : 2026-12-30
 
@@ -47,17 +47,19 @@ mineurs justifiés dans le PRD.
 
 ## Critères d'acceptation
 
-- [ ] PRD parent validé par l'utilisateur (date) avant exécution.
-- [ ] Docs/README/CHANGELOG/STATUS/PRD mis à jour.
-- [ ] Runtime recopié dans `data/custom_nodes/nex/` et serveur redémarré.
-- [ ] Gates complètes au vert (résultats consignés).
-- [ ] Recette IRL observée : changement immédiatement persisté, réouverture
+- [x] PRD parent validé par l'utilisateur (2026-12-30) avant exécution.
+- [x] Docs/README/CHANGELOG/STATUS/PRD mis à jour.
+- [x] Runtime recopié dans `data/custom_nodes/nex/` et serveur redémarré.
+- [x] Gates complètes au vert (résultats consignés).
+- [x] Recette IRL observée : changement immédiatement persisté, réouverture
       conservée, config par session/atelier, défauts sans session, non-régression
       compaction/ressources, aucun `busy_servers`.
-- [ ] Preuves consignées dans PRD §7 et `STATUS.md`.
-- [ ] Commit atomique référencé `[PRD-026/TICKET-04]`.
+- [x] Preuves consignées dans PRD §7 et `STATUS.md`.
+- [x] Commit atomique référencé `[PRD-026/TICKET-04]`.
 
 ## Notes / décisions
 
-- À remplir pendant l'exécution (résultats des gates/IRL, éventuels écarts de
-  recette corrigés et justifiés).
+- Livré : README `nex_agent` (section propriété session/atelier/config, routes
+  scopées, suppression legacy), README pack, CHANGELOG, STATUS, PRD ; runtime
+  recopié ; gates complètes ; recette IRL navigateur Prompt+Code consignée
+  dans PRD §7. Aucun workflow perso modifié.
