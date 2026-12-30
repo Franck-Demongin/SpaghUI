@@ -275,6 +275,22 @@ def _register_atelier_routes(atelier_id: str) -> None:
         except _ERRORS as exc:
             return _error(str(exc), 404)
 
+    @ROUTES.post(f"{base}/session/config")
+    async def scoped_session_config(request, _atelier=atelier_id):
+        try:
+            data = await _body(request)
+            record = get_runtime().update_session_config(
+                str(data.get("session_id") or ""),
+                atelier=_atelier,
+                provider=data.get("provider") if "provider" in data else None,
+                model=data.get("model") if "model" in data else None,
+                thinking=data.get("thinking") if "thinking" in data else None,
+                prompt_profile=data.get("prompt_profile") if "prompt_profile" in data else None,
+            )
+            return web.json_response(record)
+        except _ERRORS as exc:
+            return _error(str(exc))
+
     @ROUTES.post(f"{base}/session/new")
     async def scoped_session_new(request, _atelier=atelier_id):
         try:

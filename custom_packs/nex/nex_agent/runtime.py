@@ -263,6 +263,64 @@ class AgentRuntime:
             raise ValueError("Session belongs to another atelier.")
         return record
 
+    @staticmethod
+    def _validate_session_config(record: dict[str, Any], *, provider: Any = None,
+                                  model: Any = None, thinking: Any = None,
+                                  prompt_profile: Any = None,
+                                  factory: ProviderFactory) -> dict[str, str]:
+        """Validate and return the next session config values (None keeps current)."""
+        for name, value in (("provider", provider), ("model", model),
+                            ("thinking", thinking), ("prompt_profile", prompt_profile)):
+            if value is not None and not isinstance(value, str):
+                raise ValueError(f"{name} must be a string.")
+        provider_value = (record.get("provider") or "") if provider is None else str(provider).strip()
+        model_value = (record.get("model") or "") if model is None else str(model).strip()
+        provider_id, model_id = factory.resolve(
+            provider=provider_value or None, model=model_value or None,
+        )
+        thinking_value = (record.get("thinking") or "") if thinking is None else str(thinking).strip()
+        if thinking_value:
+            decision = factory.thinking_decision_for(
+                provider_id, model_id, thinking=thinking_value,
+            )
+            if decision.applied is None:
+                raise ValueError(
+                    f"thinking {thinking_value!r} n'est pas supporté par {provider_id}/{model_id}"
+                )
+            thinking_value = decision.applied
+        profile_value = ((record.get("prompt_profile") or "text")
+                         if prompt_profile is None else (str(prompt_profile).strip() or "text"))
+        from . import prompts
+        prompts.get_profile(profile_value)
+        return {
+            "provider": provider_id,
+            "model": model_id,
+            "thinking": thinking_value,
+            "prompt_profile": profile_value,
+        }
+
+    def update_session_config(self, session_id: str, *, atelier: str | None = None,
+                              provider: Any = None, model: Any = None,
+                              thinking: Any = None,
+                              prompt_profile: Any = None) -> dict[str, Any]:
+        """Persist one session's execution config immediately (owner atelier only)."""
+        atelier_id = normalize_atelier(atelier)
+        with self._lock:
+            record = self.store.require(session_id, atelier_id)
+            if record.get("atelier", "prompt") != atelier_id:
+                raise ValueError("Session belongs to another atelier.")
+            for turn in self._turns.values():
+                if (turn.get("session_id") == session_id
+                        and turn.get("atelier", "prompt") == atelier_id
+                        and turn.get("status") in {"running", "stopping", "awaiting_confirmation"}):
+                    raise ValueError("Cannot change session configuration while a turn is active.")
+            config = self._validate_session_config(
+                record, provider=provider, model=model, thinking=thinking,
+                prompt_profile=prompt_profile, factory=self.factory(),
+            )
+            record.update(config)
+            return self.store.save(record)
+
     def reset_session(self, session_id: str, atelier: str | None = None) -> dict[str, Any]:
         if atelier is not None:
             atelier = normalize_atelier(atelier)

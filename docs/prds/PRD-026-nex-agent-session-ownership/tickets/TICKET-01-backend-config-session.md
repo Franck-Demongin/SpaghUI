@@ -1,7 +1,7 @@
 # TICKET-01 — Backend : appartenance des sessions à l'atelier et mise à jour de configuration
 
 - PRD : `PRD-026-nex-agent-session-ownership`
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2026-12-30
 
@@ -49,18 +49,20 @@ contrat `/chat`, suppression des routes legacy (T02/T03).
 
 ## Critères d'acceptation
 
-- [ ] PRD parent validé par l'utilisateur (date) avant exécution.
-- [ ] La config modifiée est écrite dans le JSON de session et relue à l'identique.
-- [ ] Provider/modèle/thinking/profil invalides rejetés sans mutation.
-- [ ] Session d'un autre atelier rejetée ; tour actif rejeté.
-- [ ] La route retourne le record complet décoré.
-- [ ] Gate(s) du projet au vert : `custom_packs/tests`, `spaghui_app/tests`.
-- [ ] Tests ajoutés/mis à jour.
-- [ ] Traces mises à jour : `STATUS.md`, PRD (décisions/§), `CHANGELOG.md` si
+- [x] PRD parent validé par l'utilisateur (2026-12-30) avant exécution.
+- [x] La config modifiée est écrite dans le JSON de session et relue à l'identique.
+- [x] Provider/modèle/thinking/profil invalides rejetés sans mutation.
+- [x] Session d'un autre atelier rejetée ; tour actif rejeté.
+- [x] La route retourne le record complet décoré.
+- [x] Gate(s) du projet au vert : `custom_packs/tests`, `spaghui_app/tests`.
+- [x] Tests ajoutés/mis à jour.
+- [x] Traces mises à jour : `STATUS.md`, PRD (décisions/§), `CHANGELOG.md` si
       notable.
-- [ ] Commit atomique référencé `[PRD-026/TICKET-01]`.
+- [x] Commit atomique référencé `[PRD-026/TICKET-01]`.
 
 ## Notes / décisions
 
-- À remplir pendant l'exécution (choix de validation thinking, statut HTTP,
-  signature partielle/complète du body).
+- Livré : `AgentRuntime.update_session_config` (validation provider/modèle/thinking/profil,
+  appartenance atelier, refus tour actif, sauvegarde immédiate, record décoré),
+  route `POST /api/nex_agent/<atelier>/session/config` (body partiel accepté).
+- Tests : `test_nex_agent_session_config.py` (3 tests) ; `custom_packs/tests` 326/326.

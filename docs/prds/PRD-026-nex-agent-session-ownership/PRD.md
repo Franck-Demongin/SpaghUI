@@ -2,9 +2,9 @@
 
 - Référence : PRD-026
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon
+- État : validé
 - Date d'ouverture : 2026-12-30
-- Validé par l'utilisateur le : — (en attente de validation)
+- Validé par l'utilisateur le : 2026-12-30 (mode autonome autorisé)
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
 - Point de reprise global : `STATUS.md`
 
@@ -193,7 +193,7 @@ Aucun point bloquant ouvert avant exécution.
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
+- [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2026-12-30).
 - [ ] Tous les tickets validés (gate au vert, commit référencé).
 - [ ] Critères de réussite observés : changement provider/modèle/thinking →
       JSON de session à jour immédiatement ; fermeture/réouverture → valeurs
