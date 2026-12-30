@@ -456,6 +456,10 @@ def compact_record(record: dict[str, Any], *, window: int,
         projection.projected_messages(temp_entries),
         system_prompt=system_prompt, tools=tools,
     )
+    reduction = (
+        round(100.0 * (tokens_before - tokens_after) / tokens_before, 1)
+        if tokens_before > 0 else 0.0
+    )
     entry_id = SessionStore.append_compaction(
         record,
         summary=summary,
@@ -466,10 +470,7 @@ def compact_record(record: dict[str, Any], *, window: int,
         reason=reason,
         instructions=instructions,
         tokens_after_est=tokens_after,
-    )
-    reduction = (
-        round(100.0 * (tokens_before - tokens_after) / tokens_before, 1)
-        if tokens_before > 0 else 0.0
+        reduction=reduction,
     )
     return {
         "ok": True,

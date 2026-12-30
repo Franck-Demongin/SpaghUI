@@ -349,7 +349,8 @@ class SessionStore:
                           details: dict[str, Any] | None = None,
                           reason: str = "threshold",
                           instructions: str = "",
-                          tokens_after_est: int | None = None) -> str:
+                          tokens_after_est: int | None = None,
+                          reduction: float | None = None) -> str:
         entry: dict[str, Any] = {
             "type": "compaction",
             "created_at": time.time(),
@@ -366,6 +367,8 @@ class SessionStore:
             entry["instructions"] = str(instructions)
         if tokens_after_est is not None:
             entry["tokens_after_est"] = int(tokens_after_est)
+        if reduction is not None:
+            entry["reduction"] = float(reduction)
         return SessionStore.append_entry(record, entry)
 
     @staticmethod

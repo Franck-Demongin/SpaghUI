@@ -176,9 +176,15 @@ def derive_display_messages(entries: list[Any]) -> list[dict[str, Any]]:
 
 def derive_compactions(entries: list[Any]) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
-    for entry in entries or []:
-        if isinstance(entry, dict) and entry.get("type") == "compaction":
-            out.append(dict(entry))
+    raw = list(entries or [])
+    for index, entry in enumerate(raw):
+        if not isinstance(entry, dict) or entry.get("type") != "compaction":
+            continue
+        item = dict(entry)
+        # UI position: number of non-tool display messages before this entry.
+        prefix = derive_display_messages(raw[:index])
+        item["display_index"] = sum(1 for msg in prefix if msg.get("role") != "tool")
+        out.append(item)
     return out
 
 

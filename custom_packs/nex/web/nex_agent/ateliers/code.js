@@ -5,6 +5,7 @@ import { createThinkingAccordion, updateThinkingAccordion } from "../../shared/t
 import { displaySegments, hasExplicitSegments, segmentThinkingKey, lastContentIndex, reconcileSegmentNodes } from "../../shared/segments.js";
 import { createAutoScrollController } from "../../shared/autoscroll.js";
 import { contextStatsLine } from "../../shared/context-stats.js";
+import { compactionMarkerText, parseCompactCommand } from "../../shared/compaction.js";
 // Mounted inside the shared nexAgent modal shell; no core changes.
 const POLL_MS = 220;
 const STORAGE_PREFIX = "spaghui.nex-agent.code-session.";
@@ -50,6 +51,7 @@ function approvalLabel(decision) {
 
 function turnStatusText(turn, localModel = false) {
   if (!turn) return "";
+  if (turn.compaction?.status === "running") return "Compactage du contexte…";
   if (turn.status === "stopping") return "Arrêt…";
   if (turn.status === "awaiting_confirmation") return "Confirmation requise.";
   const phase = turn.phase || "loading";
@@ -207,7 +209,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     nodeId, container, els, getConfig,
     sessions: [], sessionId: storageGet(storageKey), session: null,
     turn: null, polling: null, approvalBusy: false, approvalAwaiting: "",
-    messagesKey: "", approvalKey: "", starting: false,
+    messagesKey: "", approvalKey: "", starting: false, compacting: false,
     localModel: false, pollErrors: 0, disposed: false, hitlBusy: false,
     projects: [], activeProject: "", cwd: "", explorerDepth: 0,
     historySig: "", liveEl: null, liveTurnId: "", liveCard: null, liveTimeline: null,
@@ -232,11 +234,11 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
   function syncControls() {
     const active = turnBusy();
     const stopping = state.turn?.status === "stopping";
-    const busy = Boolean(active || state.approvalBusy || state.starting);
+    const busy = Boolean(active || state.approvalBusy || state.starting || state.compacting);
     els.action.dataset.state = active ? "stop" : "send";
     els.action.title = active ? "Arrêter la génération" : "Envoyer (Ctrl+Entrée)";
     els.action.setAttribute("aria-label", active ? "Arrêter" : "Envoyer");
-    els.action.disabled = Boolean(state.starting || state.approvalBusy || stopping);
+    els.action.disabled = Boolean(state.starting || state.approvalBusy || stopping || state.compacting);
     els.iconSend.toggleAttribute("hidden", active);
     els.iconStop.toggleAttribute("hidden", !active);
     els.input.disabled = Boolean(busy);
@@ -409,6 +411,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
 
   function historySignature() {
     const messages = state.session?.messages || [];
+    const compactions = state.session?.compactions || [];
     return [
       state.session?.id || "", messages.length,
       ...messages.map(message => [
@@ -417,7 +420,21 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
         Array.isArray(message?.segments) ? message.segments.length : 0,
         message?.stats ? 1 : 0,
       ].join(":")),
+      ...compactions.map(compaction => [
+        "cmp", compaction?.id || "", Number(compaction?.tokens_before || 0),
+        Number(compaction?.tokens_after_est || 0), Number(compaction?.display_index || 0),
+      ].join(":")),
     ].join("|");
+  }
+
+  function appendCompactionMarker(container, compaction) {
+    const line = compactionMarkerText(compaction);
+    if (!line) return;
+    const marker = document.createElement("div");
+    marker.className = "nxa-compaction-marker";
+    marker.dataset.compactionId = String(compaction?.id || "");
+    marker.textContent = line;
+    container.appendChild(marker);
   }
 
   function renderMessages() {
@@ -427,9 +444,17 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
       els.msgs.replaceChildren();
       clearLiveMessage();
       const history = state.session?.messages || [];
+      const compactions = state.session?.compactions || [];
+      let ordinal = 0;
       for (let index = 0; index < history.length; index += 1) {
         const message = history[index];
         if (!message || message.role === "tool") continue;
+        for (const compaction of compactions) {
+          if (Number(compaction?.display_index ?? 0) === ordinal) {
+            appendCompactionMarker(els.msgs, compaction);
+          }
+        }
+        ordinal += 1;
         const div = document.createElement("div");
         div.className = `nxa-msg ${message.role === "user" ? "user" : "assistant"}`;
         if (message.role === "user") {
@@ -463,6 +488,11 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
           div.appendChild(timeline);
         }
         els.msgs.appendChild(div);
+      }
+      for (const compaction of compactions) {
+        if (Number(compaction?.display_index ?? 0) >= ordinal) {
+          appendCompactionMarker(els.msgs, compaction);
+        }
       }
       state.historySig = signature;
     }
@@ -732,9 +762,35 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
     }
   }
 
+  async function runCompact(instructions) {
+    if (state.compacting) return;
+    if (!state.sessionId) { setStatus("Aucune session Code.", true); return; }
+    state.compacting = true;
+    syncControls();
+    setStatus("Compactage du contexte…", false, true);
+    try {
+      const result = await postJSON("/api/nex_agent/code/compact", {
+        session_id: state.sessionId, instructions: instructions || "",
+      });
+      els.input.value = "";
+      await loadSession(state.sessionId);
+      setStatus(`Contexte compacté : ${result.tokens_before} → ${result.tokens_after_est} tokens (≈ −${result.reduction} %)`);
+    } catch (error) {
+      setStatus(error.message || String(error), true);
+    } finally {
+      state.compacting = false;
+      syncControls();
+    }
+  }
+
   async function send() {
     const text = els.input.value.trim();
     if (!text) { setStatus("Écrire un message d'abord.", true); return; }
+    const compactCommand = parseCompactCommand(text);
+    if (compactCommand) {
+      await runCompact(compactCommand.instructions);
+      return;
+    }
     const config = getConfig() || {};
     const { provider, model, thinking } = config;
     state.localModel = Boolean(config.local);

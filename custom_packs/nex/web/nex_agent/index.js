@@ -14,6 +14,7 @@ import { createThinkingAccordion, updateThinkingAccordion } from "../shared/thin
 import { displaySegments, hasExplicitSegments, segmentThinkingKey, lastContentIndex, reconcileSegmentNodes } from "../shared/segments.js";
 import { createAutoScrollController } from "../shared/autoscroll.js";
 import { contextStatsLine } from "../shared/context-stats.js";
+import { compactionMarkerText, parseCompactCommand } from "../shared/compaction.js";
 
 export const replaceFields = true;
 
@@ -137,6 +138,9 @@ function ensureStyle() {
     .nxa-cot-body { margin:0; padding:8px 10px; max-height:168px; overflow-y:auto;
       overscroll-behavior:contain; font-size:11px; line-height:1.4; color:#93a4b8;
       white-space:pre-wrap; overflow-wrap:anywhere; }
+    .nxa-compaction-marker { align-self:center; max-width:86%; margin:2px 0; padding:3px 10px;
+      border:1px dashed #3c4d63; border-radius:12px; background:#111a24; color:#93a4b8;
+      font-size:10px; line-height:1.35; text-align:center; }
     .nxa-msg .nxa-stats { margin-top:6px; padding-top:4px; border-top:1px dashed #2e3e52;
       font-size:10px; color:#7f90a3; white-space:normal; }
     .nxa-msg-footer { display:flex; justify-content:flex-end; align-items:center; gap:6px;
@@ -370,7 +374,7 @@ function getState(nodeId, context) {
       openThinking: new Set(),
       scroll: null, scrollSession: "",
       polling: null, watcher: null, watchBusy: false, baseline: null,
-    pollErrors: 0, releasing: false,
+    pollErrors: 0, releasing: false, compacting: false,
       starting: false, validating: false, busyTimer: null,
       attachments: [], uploading: false, visionBlocked: false,
       inputValues: { source_prompt: "", instructions: "" },
@@ -537,6 +541,7 @@ function isLocalModel(state) {
 }
 
 function turnStatusText(state) {
+  if (state.turn?.compaction?.status === "running") return "Compactage du contexte…";
   if (state.turn?.status === "stopping") return "Stopping…";
   const phase = state.turn?.phase || "loading";
   if (phase === "thinking") return "Thinking…";
@@ -669,7 +674,7 @@ function syncControls(state) {
   if (!els) return;
   const turnBusy = Boolean(state.turn && (state.turn.status === "running" || state.turn.status === "stopping"));
   const stopping = state.turn?.status === "stopping";
-  const busy = Boolean(turnBusy || state.starting || state.validating || state.uploading);
+  const busy = Boolean(turnBusy || state.starting || state.validating || state.uploading || state.compacting);
   const vision = modelSupportsVision(state);
   const hasNewImages = state.attachments.length > 0;
   const hasHistoryImages = sessionHasImages(state);
@@ -678,14 +683,14 @@ function syncControls(state) {
   const blocked = !vision && hasNewImages;
   state.visionBlocked = blocked;
   els.action.dataset.state = turnBusy ? "stop" : "send";
-  els.action.disabled = Boolean(state.starting || state.validating || stopping || state.uploading || blocked);
+  els.action.disabled = Boolean(state.starting || state.validating || stopping || state.uploading || state.compacting || blocked);
   els.action.title = blocked ? "Modèle sans vision : images non prises en charge"
     : (turnBusy ? "Arrêter la génération" : "Envoyer (Ctrl+Entrée)");
   els.action.setAttribute("aria-label", turnBusy ? "Arrêter" : "Envoyer");
   els.iconSend.toggleAttribute("hidden", turnBusy);
   els.iconStop.toggleAttribute("hidden", !turnBusy);
   if (els.releaseBtn) {
-    els.releaseBtn.disabled = Boolean(state.releasing || state.starting || state.validating || state.uploading);
+    els.releaseBtn.disabled = Boolean(state.releasing || state.starting || state.validating || state.uploading || state.compacting);
     els.releaseBtn.setAttribute("aria-busy", state.releasing ? "true" : "false");
   }
   els.panel.querySelectorAll(".nxa-msg-btn").forEach(button => {
@@ -1031,6 +1036,7 @@ async function copyRawResponse(content) {
 
 function historySignature(state) {
   const messages = state.session?.messages || [];
+  const compactions = state.session?.compactions || [];
   return [
     state.session?.id || "",
     messages.length,
@@ -1041,7 +1047,21 @@ function historySignature(state) {
       Array.isArray(message?.attachments) ? message.attachments.length : 0,
       message?.stats ? 1 : 0,
     ].join(":")),
+    ...compactions.map(compaction => [
+      "cmp", compaction?.id || "", Number(compaction?.tokens_before || 0),
+      Number(compaction?.tokens_after_est || 0), Number(compaction?.display_index || 0),
+    ].join(":")),
   ].join("|");
+}
+
+function appendCompactionMarker(container, compaction) {
+  const line = compactionMarkerText(compaction);
+  if (!line) return;
+  const marker = document.createElement("div");
+  marker.className = "nxa-compaction-marker";
+  marker.dataset.compactionId = String(compaction?.id || "");
+  marker.textContent = line;
+  container.appendChild(marker);
 }
 
 function appendPromptFooter(container, state, raw, buttonsDisabled) {
@@ -1150,8 +1170,24 @@ function renderMessages(state) {
     els.msgs.replaceChildren();
     clearLiveMessage(state);
     const history = state.session?.messages || [];
+    const compactions = state.session?.compactions || [];
+    let ordinal = 0;
     for (let index = 0; index < history.length; index += 1) {
-      els.msgs.appendChild(appendMessageNode(state, history[index], buttonsDisabled, index));
+      const message = history[index];
+      if (message?.role !== "tool") {
+        for (const compaction of compactions) {
+          if (Number(compaction?.display_index ?? 0) === ordinal) {
+            appendCompactionMarker(els.msgs, compaction);
+          }
+        }
+        ordinal += 1;
+      }
+      els.msgs.appendChild(appendMessageNode(state, message, buttonsDisabled, index));
+    }
+    for (const compaction of compactions) {
+      if (Number(compaction?.display_index ?? 0) >= ordinal) {
+        appendCompactionMarker(els.msgs, compaction);
+      }
     }
     state.historySig = signature;
   }
@@ -1342,10 +1378,45 @@ async function pollTurn(state) {
   }
 }
 
+async function runCompact(state, instructions) {
+  if (state.compacting) return;
+  const els = modalEls(state);
+  if (!els) return;
+  if (!state.params.session_id) {
+    setModalStatus(state, "Aucune session de chat.", true);
+    return;
+  }
+  state.compacting = true;
+  syncControls(state);
+  setModalStatus(state, "Compactage du contexte…", false, true);
+  try {
+    const result = await postJSON("/api/nex_agent/compact", {
+      session_id: state.params.session_id,
+      instructions: instructions || "",
+      atelier: "prompt",
+    });
+    els.input.value = "";
+    autoGrowInput(state);
+    await loadSession(state, state.params.session_id);
+    setModalStatus(state,
+      `Contexte compacté : ${result.tokens_before} → ${result.tokens_after_est} tokens (≈ −${result.reduction} %)`);
+  } catch (error) {
+    setModalStatus(state, error.message || String(error), true);
+  } finally {
+    state.compacting = false;
+    syncControls(state);
+  }
+}
+
 async function sendMessage(state) {
   const els = modalEls(state);
   const text = els.input.value.trim();
   if (!text) { setModalStatus(state, "Write a message first."); return; }
+  const compactCommand = parseCompactCommand(text);
+  if (compactCommand) {
+    await runCompact(state, compactCommand.instructions);
+    return;
+  }
   const provider = els.provider.value;
   const model = els.model.value;
   const thinking = els.thinking.value;

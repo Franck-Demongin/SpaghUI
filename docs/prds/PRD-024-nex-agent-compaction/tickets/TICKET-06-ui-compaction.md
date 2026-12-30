@@ -1,7 +1,7 @@
 # TICKET-06 — UI : commande /compact, marqueur et état de compaction
 
 - PRD : `PRD-024-nex-agent-compaction`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T03
 - Dernière maj : 2026-12-30
 
@@ -38,11 +38,25 @@ Hors périmètre : surcharge UI de fenêtre, toggle auto, refonte du layout.
 
 ## Critères d'acceptation
 
-- [ ] PRD-024 validé par l'utilisateur (date) avant exécution.
-- [ ] `/compact [instructions]` fonctionne en Prompt et Code sans devenir un
+- [x] PRD-024 validé par l'utilisateur le 2026-12-30 avant exécution.
+- [x] `/compact [instructions]` fonctionne en Prompt et Code sans devenir un
       message ; feedback et marqueur historique corrects.
-- [ ] Tests ajoutés ; gates `custom_packs/tests`, `spaghui_app/tests`,
-      `node --check`.
-- [ ] Commit atomique `[PRD-024/TICKET-06]`.
+- [x] Tests ajoutés (`test_nex_agent_ui_compaction.py` + script Node, 5 tests) ;
+      gates `custom_packs/tests` 313/313, `spaghui_app/tests` 179/179,
+      `node --check` OK.
+- [x] Commit atomique `[PRD-024/TICKET-06]`.
 
 ## Notes / décisions
+
+- Livré : `web/shared/compaction.js` (`parseCompactCommand`,
+  `compactionMarkerText`) importé par Prompt et Code ; interception de
+  `/compact [instructions]` dans `sendMessage`/`send` avant tout POST chat,
+  appel des routes `/api/nex_agent/compact` (Prompt) et
+  `/api/nex_agent/code/compact`, feedback
+  `Contexte compacté : X → Y tokens (≈ −Z %)`, garde `state.compacting`,
+  rechargement de session.
+- Marqueurs non-modèle `.nxa-compaction-marker` insérés dans l'historique au
+  `display_index` (nombre de messages d'affichage non-tool avant l'entrée de
+  compaction, calculé par `derive_compactions`), signatures d'historique
+  incluant les compactions ; état `Compactage du contexte…` dans la bottom bar
+  (Prompt + Code) ; entrée de compaction enrichie de `reduction` pour l'UI.
