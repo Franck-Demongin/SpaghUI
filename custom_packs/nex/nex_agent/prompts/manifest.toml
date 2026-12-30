@@ -12,6 +12,26 @@ label = "Repair"
 file = "tasks/repair.md"
 variables = ["profile", "errors", "schema", "previous"]
 
+[tasks.compaction_system]
+label = "Compaction system"
+file = "tasks/compaction_system.md"
+variables = []
+
+[tasks.compaction_initial]
+label = "Compaction initial"
+file = "tasks/compaction_initial.md"
+variables = []
+
+[tasks.compaction_update]
+label = "Compaction update"
+file = "tasks/compaction_update.md"
+variables = []
+
+[tasks.compaction_turn_prefix]
+label = "Compaction turn prefix"
+file = "tasks/compaction_turn_prefix.md"
+variables = []
+
 [outputs.text]
 label = "Text"
 description = "Free-form prompt or chat answer."

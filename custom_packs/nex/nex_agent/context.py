@@ -169,3 +169,46 @@ def effective_prompt_tokens(record: Mapping[str, Any] | None) -> tuple[int | Non
     if isinstance(estimated, int) and not isinstance(estimated, bool) and estimated >= 0:
         return estimated, "estimated"
     return None, "unavailable"
+
+
+# --- Compaction defaults (PRD-024) ---------------------------------------
+# Compaction module settings.  COMPACTION_KEEP_RECENT_RATIO is internal to the
+# compaction module and is never exposed to the user.
+COMPACTION_THRESHOLD_RATIO = 0.90  # trigger when context > 90% of the window
+COMPACTION_KEEP_RECENT_RATIO = 0.20  # recent context kept un-summarized
+TOOL_RESULT_SUMMARY_MAX_CHARS = 2000  # tool results truncated in summary text
+SUMMARY_OUTPUT_MIN_TOKENS = 512
+SUMMARY_OUTPUT_MAX_TOKENS = 2048
+SUMMARY_OUTPUT_WINDOW_RATIO = 0.12  # output cap <= 12% of the window
+TOOL_OUTPUT_INLINE_RATIO = 0.10  # inline tool output <= 10% of the window (tokens)
+TOOL_OUTPUT_SAVE_DIR = "data/nex_agent/tool_outputs"
+TOOL_OUTPUT_MAX_FILES = 200
+TOOL_OUTPUT_MAX_AGE_S = 7 * 24 * 3600
+
+
+def compaction_keep_recent_tokens(window: int) -> int:
+    """Internal recent-context budget kept by compaction (20% of window)."""
+    window = int(window or DEFAULT_CONTEXT_WINDOW)
+    return max(1, int(window * COMPACTION_KEEP_RECENT_RATIO))
+
+
+def compaction_threshold_tokens(window: int) -> int:
+    """Token threshold above which auto-compaction triggers (90% of window)."""
+    window = int(window or DEFAULT_CONTEXT_WINDOW)
+    return int(window * COMPACTION_THRESHOLD_RATIO)
+
+
+def should_compact(context_tokens: int, window: int) -> bool:
+    return context_tokens > compaction_threshold_tokens(window)
+
+
+def summary_output_tokens(window: int) -> int:
+    window = int(window or DEFAULT_CONTEXT_WINDOW)
+    capped = int(window * SUMMARY_OUTPUT_WINDOW_RATIO)
+    return max(SUMMARY_OUTPUT_MIN_TOKENS, min(SUMMARY_OUTPUT_MAX_TOKENS, capped))
+
+
+def tool_inline_max_chars(window: int) -> int:
+    window = int(window or DEFAULT_CONTEXT_WINDOW)
+    # Inline budget in tokens converted to characters (chars/4 heuristic).
+    return max(2000, int(window * TOOL_OUTPUT_INLINE_RATIO) * CHARS_PER_TOKEN)

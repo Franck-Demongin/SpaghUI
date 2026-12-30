@@ -222,7 +222,7 @@ ouvert.
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
 | T01 | [Modèle de données session v2 et projection compaction](tickets/TICKET-01-modele-donnees-projection.md) | — | validé |
-| T02 | [Moteur de compaction : coupe, sérialisation, résumé, garde-fous](tickets/TICKET-02-moteur-compaction.md) | T01 | à faire |
+| T02 | [Moteur de compaction : coupe, sérialisation, résumé, garde-fous](tickets/TICKET-02-moteur-compaction.md) | T01 | validé |
 | T03 | [Intégration runtime : auto 90 %, manuel, overflow, audit](tickets/TICKET-03-runtime-declenchement.md) | T02 | à faire |
 | T04 | [Sorties d'outils tronquées à la source avec fichier complet](tickets/TICKET-04-sorties-outils-fichier-complet.md) | T01 | à faire |
 | T05 | [Images : références au résumé et placeholder hors-vision](tickets/TICKET-05-images-placeholder-references.md) | T02 | à faire |

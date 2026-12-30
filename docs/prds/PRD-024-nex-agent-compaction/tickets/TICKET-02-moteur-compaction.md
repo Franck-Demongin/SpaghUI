@@ -1,7 +1,7 @@
 # TICKET-02 — Moteur de compaction : coupe, sérialisation, résumé, garde-fous
 
 - PRD : `PRD-024-nex-agent-compaction`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01
 - Dernière maj : 2026-12-30
 
@@ -51,11 +51,29 @@ Hors périmètre : branchement auto/manuel runtime (T03), UI (T06).
 
 ## Critères d'acceptation
 
-- [ ] PRD-024 validé par l'utilisateur (date) avant exécution.
-- [ ] Coupe/sérialisation/garde-fous conformes (jamais toolResult, paires
+- [x] PRD-024 validé par l'utilisateur le 2026-12-30 avant exécution.
+- [x] Coupe/sérialisation/garde-fous conformes (jamais toolResult, paires
       préservées, split turn, échecs durs).
-- [ ] Prompts externalisés versionnés dans `prompts/` avec manifeste.
-- [ ] Tests ajoutés ; gates `custom_packs/tests`, `spaghui_app/tests`.
-- [ ] Commit atomique `[PRD-024/TICKET-02]`.
+- [x] Prompts externalisés (`compaction_system.md`, `compaction_initial.md`,
+      `compaction_update.md`, `compaction_turn_prefix.md`) + manifeste.
+- [x] Tests ajoutés (`test_nex_agent_compaction.py`, 11 tests) ; gates
+      `custom_packs/tests` 295/295, `spaghui_app/tests` 179/179.
+- [x] Commit atomique `[PRD-024/TICKET-02]`.
 
 ## Notes / décisions
+
+- Livré : constantes compaction dans `context.py` (seuil 0,90,
+  `keepRecentTokens` 20 % interne, `TOOL_RESULT_SUMMARY_MAX_CHARS=2000`,
+  borne sortie résumé, ratio inline outils T04) ; `compaction.py` :
+  estimation d'entrée/projection, `find_cut_point`/`prepare_compaction` (jamais
+  de coupe sur `tool`, recul à frontière user/assistant, split turn, fallback
+  manuel si session courte), `serialize_conversation` (linéaire, thinking omis,
+  tool results 2 000 chars, références assets), `extract_details` cumulé
+  (`read_files`, `modified_files`, `image_assets`, `steps`),
+  `format_details_blocks`, `build_compaction_prompt` (prompts externalisés),
+  `generate_summary` (garde-fous `error`/`length`/`toolCall`/vide, sortie
+  bornée, usage), `compact_record` (entrée compaction ajoutée, tokens
+  avant/après/réduction, split turn fusionné, itératif).
+- Tests : coupe (jamais tool/paires préservées), split turn, compaction
+  répétée/frontière précédente + détails cumulés, sérialisation/troncature,
+  prompts/prompts update, garde-fous, entrée compaction + réduction + itératif.
