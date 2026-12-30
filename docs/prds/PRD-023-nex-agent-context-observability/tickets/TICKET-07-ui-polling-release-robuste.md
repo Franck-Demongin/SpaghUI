@@ -1,7 +1,7 @@
 # TICKET-07 — Robustesse UI : polling, arrêt, erreurs obsolètes et bouton Release
 
 - PRD : `PRD-023-nex-agent-context-observability`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T06
 - Dernière maj : 2026-12-30
 
@@ -52,15 +52,29 @@ boutons.
 
 ## Critères d'acceptation
 
-- [ ] PRD-023 validé par l'utilisateur le 2026-12-30 avant exécution.
-- [ ] Un échec de polling ne fige plus le bouton Stop ; `stopTurn` a un effet
+- [x] PRD-023 validé par l'utilisateur le 2026-12-30 avant exécution.
+- [x] Un échec de polling ne fige plus le bouton Stop ; `stopTurn` a un effet
       visible et resynchronise l'UI (succès, échec ou tour déjà terminé).
-- [ ] Après release ou changement de provider/modèle, aucune erreur obsolète
+- [x] Après release ou changement de provider/modèle, aucune erreur obsolète
       ne subsiste ; le bouton Release ne se déclenche pas deux fois en vol.
-- [ ] Arrêt Code robuste (plus de `stopping` bloqué sans polling).
-- [ ] Tests ajoutés ; gates au vert (`custom_packs/tests`, `spaghui_app/tests`,
-      `node --check`).
-- [ ] Traces mises à jour (`STATUS.md`, PRD, CHANGELOG).
-- [ ] Commit atomique `[PRD-023/TICKET-07]`.
+- [x] Arrêt Code robuste (plus de `stopping` bloqué sans polling).
+- [x] Tests ajoutés (`test_nex_agent_ui_robustness.py`, 6 tests) ; gates
+      `custom_packs/tests` 273/273, `spaghui_app/tests` 179/179, `node --check`
+      OK.
+- [x] Traces mises à jour (`STATUS.md`, PRD, CHANGELOG).
+- [x] Commit atomique `[PRD-023/TICKET-07]`.
 
 ## Notes / décisions
+
+- Livré (Prompt `index.js`) : `pollErrors` (2 retries 500 ms « Reconnexion… » puis
+  `state.turn = null`, live nettoyé, contrôles resynchronisés) ; `pollTurn`
+  terminal efface `state.turn` avant rechargement de session ; `stopTurn`
+  exploite la réponse `/stop`, relance le polling si le tour reste actif,
+  nettoie l'état sinon, et en erreur restaure l'état + relance le polling ;
+  `releaseLocal` avec garde `state.releasing` (bouton désactivé/busy), efface
+  l'état terminal obsolète et relance le polling si un tour actif a été annulé ;
+  `clearStaleError()` appelé au changement de provider/modèle ; bouton Release
+  désactivé pendant release/starting/validating/uploading.
+- Livré (Code `code.js`) : `stopTurn` mémorise l'état précédent, exploite la
+  réponse, vide `state.turn` en terminal et relance le polling en échec.
+- Tests statiques + `node --check` : `test_nex_agent_ui_robustness.py` (6).

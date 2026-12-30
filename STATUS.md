@@ -47,14 +47,18 @@
 ## Prochaine action
 
 1. **PRD-023 — `nexAgent` : observabilité du contexte (étape 0)** :
-   PRD validé le 2026-12-30, mode autonome ; **T01→T05 livrés** (`236b68b`,
-   `02bc64e`, `7cfc1f7`, `0a248ef`, + T05 docs/runtime), gates vertes
-   (`custom_packs/tests` 259/259, `spaghui_app/tests` 179/179, `node --check`,
+   PRD validé le 2026-12-30, mode autonome ; **T01→T07 livrés** (`236b68b`→
+   `0a248ef`, T05 docs/runtime, `695ab83` T06, T07 UI), gates vertes
+   (`custom_packs/tests` 273/273, `spaghui_app/tests` 179/179, `node --check`,
    `check_install --require-cuda` OK), runtime recopié
    (`data/custom_nodes/nex/`) — **validation IRL utilisateur en attente** :
-   redémarrer SpaghUI, vérifier la ligne `contexte : X / max (%)` dans Prompt
-   et Code (live + historique), un tour Code multi-outils, marqueurs
-   `≈ (estimé)` / `· max par défaut` ; aucune régulation (observation seule).
+   redémarrer SpaghUI ; vérifier (1) ligne `contexte : X / max (%)` Prompt/Code
+   live + historique, tour Code multi-outils, marqueurs `≈ (estimé)` /
+   `· max par défaut` ; (2) incident IRL §8 : bascule Basalt → Ollama local
+   sans OOM (Basalt libéré avant chargement), bouton Release fiable
+   (annule un tour actif, retry busy, serveur arrêté = `not loaded`), plus de
+   bouton Stop figé (retry polling/arrêt), erreur effacée après release ou
+   changement de provider/modèle.
 1. **ETUDE-004 — `nexAgent` : gestion du contexte (fenêtre, troncature,
    mémoire)** : étude **validée le 2026-12-30**
    (`docs/etudes/ETUDE-004-nex-agent-context/`) ; §1–§5 complets (pipeline

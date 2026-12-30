@@ -699,24 +699,34 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
 
   async function stopTurn() {
     if (!state.turn?.turn_id) return;
+    const turnId = state.turn.turn_id;
+    const previous = state.turn.status;
     state.turn = { ...state.turn, status: "stopping" };
     state.approvalBusy = false;
     syncControls();
     setStatus("Arrêt…", false, true);
     try {
-      const turn = await postJSON("/api/nex_agent/code/stop", { turn_id: state.turn.turn_id });
-      if (turn && typeof turn === "object" && turn.status) state.turn = turn;
+      const turn = await postJSON("/api/nex_agent/code/stop", { turn_id: turnId });
+      if (turn && typeof turn === "object" && turn.status && state.turn?.turn_id === turnId) {
+        state.turn = turn;
+      }
       if (state.turn && !turnBusy()) {
         state.polling = null;
-        setStatus(state.turn.status === "error" ? (state.turn.error || "Échec du tour.") : "Arrêté.",
-                  state.turn.status === "error");
+        const terminal = state.turn;
+        state.turn = null;
+        renderApproval();
+        renderMessages();
+        syncControls();
+        setStatus(terminal.status === "error" ? (terminal.error || "Échec du tour.") : "Arrêté.",
+                  terminal.status === "error");
         await refreshSessions();
       } else if (!state.polling) {
         state.polling = setTimeout(pollTurn, POLL_MS);
       }
     } catch (error) {
-      state.turn = { ...state.turn, status: "error" };
+      if (state.turn?.turn_id === turnId) state.turn = { ...state.turn, status: previous };
       setStatus(error.message || String(error), true);
+      if (!state.polling) state.polling = setTimeout(pollTurn, POLL_MS);
     } finally {
       syncControls();
     }

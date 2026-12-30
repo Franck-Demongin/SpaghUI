@@ -2,7 +2,7 @@
 
 - Référence : PRD-023
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — implémentation livrée, correctifs IRL T06/T07 en cours
+- État : en cours — implémentation livrée + correctifs IRL T06/T07, validation IRL en attente
 - Date d'ouverture : 2026-12-30
 - Validé par l'utilisateur le : 2026-12-30
 - Branche : aucune PR — implémentation locale directe sur `main`
@@ -165,7 +165,7 @@ ouvert.
 | T04 | [Affichage lecture seule de l'évolution du contexte](tickets/TICKET-04-ui-observation.md) | T02, T03 | validé |
 | T05 | [Docs, tests, runtime et recette IRL](tickets/TICKET-05-docs-tests-irl.md) | T02, T03, T04 | validé |
 | T06 | [Libération des ressources locales à la bascule et robustesse de release](tickets/TICKET-06-release-ressources-locales.md) | T03 | validé |
-| T07 | [Robustesse UI : polling, arrêt, erreurs obsolètes et bouton Release](tickets/TICKET-07-ui-polling-release-robuste.md) | T06 | à faire |
+| T07 | [Robustesse UI : polling, arrêt, erreurs obsolètes et bouton Release](tickets/TICKET-07-ui-polling-release-robuste.md) | T06 | validé |
 
 ### Vérification finale du PRD
 
@@ -276,6 +276,17 @@ l'enchaînement T01→T05. **Implémentation livrée le 2026-12-30** (commits
   OK), sondes réelles bornées (Ollama cloud 262 144 `probe`, Ollama local
   architecture 1 048 576 / provider 32 768, OpenCode Go 1 000 000 `probe`,
   Basalt/PolyStrata arrêtés → 32 768 `default`).
+
+**Correctifs IRL du 2026-12-30 (§8, T06/T07)** :
+- T06 : libération des concurrents à la bascule locale (Basalt/PolyStrata →
+  Ollama local, managé → managé), `release_ollama_models(keep=)`,
+  `release(all=True)` avec annulation des tours actifs + retry busy + Basalt
+  déchargé sans nom imposé + serveur injoignable classé `not loaded`
+  (8 tests `test_nex_agent_release_switch.py`).
+- T07 : polling Prompt avec retries/reset, `stopTurn` qui exploite la réponse
+  et relance le polling, `releaseLocal` avec garde en vol et purge des états
+  terminaux/erreurs obsolètes, effacement de l'erreur au changement de
+  provider/modèle, arrêt Code robuste (6 tests UI + `node --check`).
 
 **Recette IRL restante (utilisateur)** : redémarrer SpaghUI (runtime recopié),
 vérifier dans Prompt et Code la ligne `contexte : X / max (%)` en live et en

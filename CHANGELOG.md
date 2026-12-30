@@ -54,8 +54,21 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   60 s, échec non bloquant, aucun `num_ctx` injecté) ; ligne de stats
   lecture seule Prompt/Code `contexte : X / max (%)` avec marqueurs estimé et
   défaut (`web/shared/context-stats.js`). Aucune régulation, aucune coupe,
-  aucune rétro-compatibilité de session. Tests `test_nex_agent_context*` et `test_nex_agent_ui_context`
-  (32 tests Python + script Node), runtime recopié.
+  aucune rétro-compatibilité de session. Tests `test_nex_agent_context*`,
+  `test_nex_agent_release_switch` et `test_nex_agent_ui_context`/`robustness`
+  (46 tests Python + scripts Node), runtime recopié.
+- **`nexAgent` — bascule locale, Release et UI robustes (PRD-023 T06/T07,
+  incident IRL 2026-12-30)** : libération du modèle local concurrent avant
+  chargement (Basalt/PolyStrata déchargés au passage vers Ollama local ou un
+  autre managé ; autres modèles Ollama déchargés sauf la cible ; aucun
+  déchargement pour un modèle cloud) ; `release(all=True)` annule les tours
+  actifs, retente une fois les `busy`, décharge Basalt sans nom imposé et
+  classe un serveur injoignable `not loaded` au lieu de `busy` ; UI Prompt :
+  polling avec 2 retries puis reset (plus de bouton Stop figé), `stopTurn`
+  exploitant la réponse et relançant le polling, `releaseLocal` avec garde en
+  vol et purge des erreurs/tours obsolètes, effacement de l'erreur au
+  changement de provider/modèle ; arrêt Code robuste. 14 tests ajoutés
+  (`test_nex_agent_release_switch.py`, `test_nex_agent_ui_robustness.py`).
 
 - **`nexAgent` — badge HITL permanent et switch de session (PRD-022)** :
   capacité `hitl` déclarée par atelier (`Code` true, `Prompt` false) ; l'atelier

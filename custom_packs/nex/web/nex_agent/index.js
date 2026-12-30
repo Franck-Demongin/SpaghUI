@@ -370,6 +370,7 @@ function getState(nodeId, context) {
       openThinking: new Set(),
       scroll: null, scrollSession: "",
       polling: null, watcher: null, watchBusy: false, baseline: null,
+    pollErrors: 0, releasing: false,
       starting: false, validating: false, busyTimer: null,
       attachments: [], uploading: false, visionBlocked: false,
       inputValues: { source_prompt: "", instructions: "" },
@@ -551,6 +552,12 @@ function setBusyStatus(state) {
   els.status.dataset.busyText = text;
 }
 
+function clearStaleError(state) {
+  const els = state.modal?.els;
+  if (!els || state.turn) return;
+  if (els.status.classList.contains("error")) setModalStatus(state, "");
+}
+
 function setValidationErrors(state, text) {
   const els = modalEls(state);
   if (!text) {
@@ -674,6 +681,10 @@ function syncControls(state) {
   els.action.setAttribute("aria-label", turnBusy ? "Arrêter" : "Envoyer");
   els.iconSend.toggleAttribute("hidden", turnBusy);
   els.iconStop.toggleAttribute("hidden", !turnBusy);
+  if (els.releaseBtn) {
+    els.releaseBtn.disabled = Boolean(state.releasing || state.starting || state.validating || state.uploading);
+    els.releaseBtn.setAttribute("aria-busy", state.releasing ? "true" : "false");
+  }
   els.panel.querySelectorAll(".nxa-msg-btn").forEach(button => {
     button.disabled = busy;
   });
@@ -1276,19 +1287,22 @@ async function refreshModal(state) {
 
 async function pollTurn(state) {
   if (!state.turn || !state.modal || !document.body.contains(state.modal.backdrop)) return;
-  const els = modalEls(state);
   try {
     const turn = await fetchJSON(`/api/nex_agent/poll?turn_id=${encodeURIComponent(state.turn.turn_id)}`);
-    state.turn = turn;
+    state.pollErrors = 0;
     const busy = turn.status === "running" || turn.status === "stopping";
-    syncControls(state);
-    renderMessages(state);
     if (busy) {
+      state.turn = turn;
+      syncControls(state);
+      renderMessages(state);
       setBusyStatus(state);
       state.polling = setTimeout(() => pollTurn(state), 200);
       return;
     }
     state.polling = null;
+    state.turn = null;
+    syncControls(state);
+    renderMessages(state);
     if (turn.status === "error") setModalStatus(state, turn.error || "Turn failed.", true);
     else if (turn.status === "stopped") setModalStatus(state, "Stopped.");
     else setModalStatus(state, `Done (${turn.model || ""}).`);
@@ -1300,7 +1314,22 @@ async function pollTurn(state) {
     renderSessions(state);
     await loadSession(state, turn.session_id || state.params.session_id);
   } catch (error) {
+    if (!state.turn) {
+      state.polling = null;
+      syncControls(state);
+      setModalStatus(state, error.message || String(error), true);
+      return;
+    }
+    state.pollErrors += 1;
+    if (state.pollErrors <= 2) {
+      state.polling = setTimeout(() => pollTurn(state), 500);
+      setModalStatus(state, "Reconnexion…", true, true);
+      return;
+    }
+    state.pollErrors = 0;
     state.polling = null;
+    state.turn = null;
+    renderMessages(state);
     syncControls(state);
     setModalStatus(state, error.message || String(error), true);
   }
@@ -1375,15 +1404,35 @@ async function sendMessage(state) {
 
 async function stopTurn(state) {
   if (!state.turn?.turn_id) return;
+  const turnId = state.turn.turn_id;
   const previous = state.turn.status;
   state.turn = { ...state.turn, status: "stopping" };
   syncControls(state);
+  setModalStatus(state, "Stopping…", false, true);
   try {
-    await postJSON("/api/nex_agent/stop", { turn_id: state.turn.turn_id });
-    setModalStatus(state, "Stopping…", false, true);
-  } catch (error) {
-    state.turn = { ...state.turn, status: previous };
+    const result = await postJSON("/api/nex_agent/stop", { turn_id: turnId });
+    if (result && typeof result === "object" && result.status && state.turn?.turn_id === turnId) {
+      state.turn = { ...state.turn, ...result };
+    }
+    const busy = Boolean(state.turn && ["running", "stopping"].includes(state.turn.status));
+    if (busy) {
+      if (!state.polling) state.polling = setTimeout(() => pollTurn(state), 120);
+      syncControls(state);
+      renderMessages(state);
+      return;
+    }
+    state.polling = null;
+    const stopped = state.turn;
+    state.turn = null;
     syncControls(state);
+    renderMessages(state);
+    setModalStatus(state, "Stopped.");
+    if (stopped?.session_id) await loadSession(state, stopped.session_id);
+  } catch (error) {
+    if (state.turn?.turn_id === turnId) state.turn = { ...state.turn, status: previous };
+    syncControls(state);
+    renderMessages(state);
+    if (!state.polling) state.polling = setTimeout(() => pollTurn(state), 200);
     setModalStatus(state, error.message || String(error), true);
   }
 }
@@ -1498,16 +1547,27 @@ async function deleteSession(state) {
 }
 
 async function releaseLocal(state) {
-  setModalStatus(state, "Releasing local models…");
+  if (state.releasing) return;
+  state.releasing = true;
+  syncControls(state);
+  setModalStatus(state, "Releasing local models…", false, true);
   try {
     const result = await postJSON("/api/nex_agent/release", { all: true });
     const unloaded = (result.release_ollama || []).join(", ") || "none";
     const models = (result.unloaded_servers || []).join(", ") || "none";
     const stopped = (result.stopped_servers || []).join(", ") || "none";
     const busy = (result.busy_servers || []).join(", ") || "none";
+    const active = Boolean(state.turn && ["running", "stopping"].includes(state.turn.status));
+    if (state.turn && !active) state.turn = null;
+    renderMessages(state);
+    if (active && !state.polling) state.polling = setTimeout(() => pollTurn(state), 120);
+    syncControls(state);
     setModalStatus(state, `Ollama unloaded: ${unloaded} · managed models unloaded: ${models} · stopped: ${stopped} · busy: ${busy}`);
   } catch (error) {
     setModalStatus(state, error.message || String(error), true);
+  } finally {
+    state.releasing = false;
+    syncControls(state);
   }
 }
 
@@ -1674,12 +1734,14 @@ function createModal(state) {
   els.provider.addEventListener("change", () => {
     setParams(state, { provider: els.provider.value, model: "" });
     fillModels(state);
+    clearStaleError(state);
     syncControls(state);
   });
   els.model.addEventListener("change", () => {
     setParams(state, { model: els.model.value });
     fillThinking(state);
     renderBadges(state);
+    clearStaleError(state);
     syncControls(state);
   });
   els.thinking.addEventListener("change", () => setParams(state, { thinking: els.thinking.value }));
