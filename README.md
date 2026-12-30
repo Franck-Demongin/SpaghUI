@@ -17,6 +17,10 @@ Follow `main` to try the development version. The latest stable release is
   acceptance and get the job ID. A late queue response preserves edits made
   after submission. Thanks to [@tritant](https://github.com/tritant) for
   reporting [#39](https://github.com/orion4d/SpaghUI/issues/39).
+- **[MaskPro](#maskpro) and [SAM 3.1 Interactive](#segmentation)** now use
+  [`submitWorkflow()`](#submitting-a-workflow) when you request a run. The editor
+  closes once the queue accepts the job. If submission fails, the editor stays
+  open and shows the reason so you can retry without losing your edits.
 - **[Krea 2 FP8 and FP8 Scaled](#krea-2-fp8-and-fp8-scaled)** checkpoints for
   Turbo and Raw work with the existing KSampler workflow. Thanks to [@tritant](https://github.com/tritant)
   for [#38](https://github.com/orion4d/SpaghUI/pull/38).
@@ -260,7 +264,11 @@ a cutout. The guides are never included in the exported mask.
 - **Save & Close** applies visible layers at the original resolution. Painted areas
   become transparent. White on the **Mask** output keeps pixels. **Image** passes
   through the original, and **Image RGBA** uses the mask as alpha. **Invert mask**
-  reverses the output. **Run after save** optionally queues the active workflow.
+  reverses the output.
+- Enable **Run after save** on the MaskPro node to queue the active workflow
+  when you click **Save & Close**. This option is off by default. MaskPro saves
+  the mask and layers first, so if submission fails you can fix the problem
+  and click **Save & Close** again without repainting.
 - Output wires now stay aligned as the preview loads. ([#23](https://github.com/orion4d/SpaghUI/issues/23))
 - **Clear Mask** returns to the connected mask or a fully opaque mask. Without
   an image the canvas uses the mask dimensions, or 512 × 512 if both inputs are empty.
@@ -893,6 +901,10 @@ Multiplex checkpoint. SegFormer uses a separate face parsing model.
   position. Outputs include a mask, cutout, preview and bounding box.
 - [SAM 3.1 Interactive](workflow/Segmentation/SAM%203.1%20Interactive.json)
   lets you draw rectangles and add inclusion or exclusion points on the image.
+  Click **Edit selection** on the standalone node. Choose **Apply** to update
+  the node without running the workflow, or **Apply & run** to queue it too.
+  If submission fails, the node keeps your points and rectangles. Click
+  **Apply & run** again to retry.
 - [SAM 3.1 Video](workflow/Segmentation/SAM%203.1%20Video.json) tracks subjects
   from a prompt or a first-frame mask. A connected mask takes priority.
   The example sends preview frames and FPS to **Build Video**. Connect
