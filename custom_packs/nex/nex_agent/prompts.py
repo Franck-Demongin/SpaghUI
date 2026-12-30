@@ -307,16 +307,15 @@ def _finalize_output(output, cleaned: str, raw: str) -> dict[str, Any]:
         error = PromptValidationError(output.model_name, [ValidationIssue(
             (), "Input should be a non-empty string", "string_too_short",
             raw if isinstance(raw, str) else "")])
-        if output.strict:
-            return {"ok": False, "errors": str(error), "warnings": []}
-        return {"ok": True, "prompt": "", "warnings": [str(error)]}
+        # Structured outputs are consumed by downstream nodes: empty or
+        # unparseable JSON can never be used as a prompt, even when the schema
+        # is non-strict (non-strict only relaxes schema diagnostics).
+        return {"ok": False, "errors": str(error), "warnings": []}
     obj = _extract_json_object(cleaned)
     if obj is None:
         error = PromptValidationError(output.model_name, [ValidationIssue(
             (), "Invalid JSON: expected a complete JSON object", "json_invalid", _short(cleaned))])
-        if output.strict:
-            return {"ok": False, "errors": str(error), "warnings": []}
-        return {"ok": True, "prompt": cleaned, "warnings": [str(error)]}
+        return {"ok": False, "errors": str(error), "warnings": []}
     normalized = json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
     try:
         _validate_with_schema(output, obj)

@@ -104,15 +104,40 @@ class Fibo2PromptTests(unittest.TestCase):
         self.assertIn("FIBOVGLPrompt", result["warnings"][0])
         self.assertEqual(json.loads(result["prompt"]), bad)
 
-    def test_empty_prompt_and_non_json_diagnostics(self):
+    def test_empty_prompt_and_non_json_are_blocking(self):
         with self.assertRaises(PromptValidationError) as ctx:
             PR.validate_prompt("fibo2_vgl", "   ")
         self.assertIn("string_too_short", str(ctx.exception))
         non_json = PR.finalize_prompt("fibo2_vgl", "just a plain description")
-        self.assertTrue(non_json["ok"])
-        self.assertTrue(non_json["warnings"])
-        self.assertIn("Invalid JSON", non_json["warnings"][0])
-        self.assertEqual(non_json["prompt"], "just a plain description")
+        self.assertFalse(non_json["ok"])
+        self.assertIn("Invalid JSON", non_json["errors"])
+        self.assertEqual(non_json["warnings"], [])
+        self.assertNotIn("prompt", non_json)
+        empty = PR.finalize_prompt("fibo2_vgl", "   ")
+        self.assertFalse(empty["ok"])
+        self.assertIn("string_too_short", empty["errors"])
+
+    def test_malformed_json_is_blocking_even_for_non_strict_profile(self):
+        # Regression: a malformed object (missing separator / stray brace) used
+        # to be accepted as ok=True with a non-blocking warning, then failed in
+        # the downstream FIBO node with "Invalid FIBO JSON at line ...".
+        malformed = (
+            '{"short_description":"A fluffy kitten pirouette on an ice rink",'
+            '"objects":[{"description":"kitten"}'
+            '{"aesthetics":{"composition":"wide shot"}}]}'
+        )
+        result = PR.finalize_prompt("fibo2_vgl", malformed)
+        self.assertFalse(result["ok"])
+        self.assertIn("Invalid JSON", result["errors"])
+        self.assertEqual(result["warnings"], [])
+        with self.assertRaises(PromptValidationError) as ctx:
+            PR.validate_prompt("fibo2_vgl", malformed)
+        self.assertIn("Invalid JSON", str(ctx.exception))
+        # Valid JSON with non-strict schema diagnostics stays non-blocking.
+        loose = PR.finalize_prompt("fibo2_vgl", json.dumps({"short_description": 123}))
+        self.assertTrue(loose["ok"])
+        self.assertTrue(loose["warnings"])
+        self.assertEqual(json.loads(loose["prompt"]), {"short_description": 123})
 
     def test_edit_with_images_requires_edit_instruction_at_runtime_skill(self):
         skill = run_skill(json.dumps({"short_description": "Garden"}), "--json", "--images", "1")

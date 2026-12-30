@@ -137,6 +137,21 @@ class FinalizeRouteTests(unittest.TestCase):
         self.assertEqual(kwargs["source_prompt"], "Un chat")
         self.assertEqual(kwargs["instructions"], "Style doux")
 
+    def test_finalize_route_non_strict_invalid_json_repairs_once(self):
+        stub = mock.Mock()
+        stub.repair_prompt.return_value = json.dumps({"short_description": "A kitten on ice."})
+        malformed = '{"short_description":"kitten" "objects":[]}'
+        with mock.patch.object(routes_module, "get_runtime", return_value=stub):
+            status, payload = self._call("/api/nex_agent/finalize", {
+                "session_id": "s", "text": malformed, "prompt_profile": "fibo2_vgl",
+            })
+        self.assertEqual(status, 200)
+        self.assertTrue(payload["ok"])
+        self.assertTrue(payload["repaired"])
+        self.assertEqual(payload["prompt"], '{"short_description":"A kitten on ice."}')
+        stub.repair_prompt.assert_called_once()
+        self.assertIn("Invalid JSON", stub.repair_prompt.call_args.args[3])
+
     def test_finalize_route_structured_invalid_no_session_does_not_repair(self):
         stub = mock.Mock()
         with mock.patch.object(routes_module, "get_runtime", return_value=stub):

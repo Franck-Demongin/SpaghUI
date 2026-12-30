@@ -7,6 +7,15 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Fixed
 
+- **`nexAgent` — JSON structuré invalide bloquant à la validation** : pour les
+  profils structurés non stricts (`fibo2_vgl`), un JSON non parsable ou vide
+  était accepté (`ok: true` + avertissement non bloquant) et écrit tel quel
+  dans le nœud, provoquant `Invalid FIBO JSON at line …` au run du workflow.
+  `finalize_prompt` rejette désormais ces cas (`ok: false`, erreur
+  `Invalid JSON` / `string_too_short`) et déclenche le reformatage LLM unique
+  existant ; les diagnostics de schéma sur un JSON valide restent non
+  bloquants. Tests `fibo2_prompt` + `finalize` ajoutés.
+
 - **`nexAgent` Prompt — rendu JSON seulement pour une vraie réponse JSON** :
   avec un profil `ideogram46_json` / `fibo2_vgl`, les réponses
   conversationnelles ne sont plus forcées dans un bloc de code. Le choix
