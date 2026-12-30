@@ -410,7 +410,12 @@ provider). Les décisions de régulation viendront après ces mesures.
    arbitraire fixée à 32 768 tokens** (toujours la même, source `default`,
    affichée comme telle : utilisateurs SpaghUI = matériel dimensionné pour la
    génération d'images et compétences informatiques de base ; 32k raisonnable
-   en mémoire et utilisable pour coder même si c'est serré).
+   en mémoire et utilisable pour coder même si c'est serré) ; **cette limite
+   sera surchargeable depuis l'UI** quand l'utilisateur pourra la fixer
+   lui-même, avec des propositions et plages de valeurs sensées **calculées à
+   la volée** à partir des réglages du provider et des capacités du modèle
+   (architecture max, `num_ctx` Ollama, `max-context`/`n_ctx` Basalt/
+   PolyStrata, `context_length` générique).
 3. **Affichage en lecture seule** : évolution du contexte par rapport au
    maximum autorisé (ex. « contexte : évalué 8 102 / 32 768 · estimé 8 240 »)
    et données disponibles dans la session pour analyse ; **on observe
@@ -492,13 +497,13 @@ reste `brouillon` et attend validation §4-§5 avant tout PRD/implémentation.
 | 0d | Affichage étape 0 | Évolution contexte / max autorisé en lecture seule ; **aucune décision, aucune coupe, aucun déclenchement** | non — acté | utilisateur | 2026-12-30 |
 | 0e | Forfait image (repli local) | ~4 800 chars ≈ 1 200 tokens (réf. PI) | Non (défaut) | — | — |
 | 1 | Périmètre cible (après étape 0) | **Compaction façon PI retenue** (§2.4) : entrées brutes conservées, résumé structuré, coupe aux tours, jamais toolResult | non — acté | utilisateur | 2026-12-30 |
-| 2 | Fenêtre inconnue | **Acté : 32 768 tokens** (limite arbitraire unique, source `default` affichée) — 8 192 écarté (trop peu ; utilisateurs SpaghUI = matériel et compétences de base, 32k raisonnable en mémoire et exploitable pour coder) | non — acté | utilisateur | 2026-12-30 |
+| 2 | Fenêtre inconnue | **Acté : 32 768 tokens** (limite arbitraire unique, source `default` affichée) — 8 192 écarté (trop peu ; utilisateurs SpaghUI = matériel et compétences de base, 32k raisonnable en mémoire et exploitable pour coder) ; **surchargeable depuis l'UI** plus tard, avec propositions et plages sensées calculées à la volée (réglages provider + capacités modèle) | non — acté | utilisateur | 2026-12-30 |
 | 3 | Images historiques | Références images dans le résumé + accès via assets ; rejouer les N dernières ou légender | Oui (bloquant) | — | — |
-| 4 | Config fenêtre | Clé `capabilities.context_window` par provider et surcharge par modèle | Non (défaut) | — | — |
+| 4 | Config fenêtre | Clé `capabilities.context_window` par provider et surcharge par modèle ; surcharge utilisateur depuis l'UI (propositions + plages de valeurs sensées calculées à la volée selon réglages provider et capacités modèle) | Non (défaut) | — | — |
 | 5 | Tool events passés | Non réinjectés entre tours (comportement actuel conservé) | Arbitrage | — | — |
 | 6 | Élagage mémoire tour Code | Filet de sécurité résiduel seulement ; le cœur = compaction | Non (défaut) | — | — |
 | 7 | Compaction par résumé | **Retenue comme cible** (n'est plus « hors v1 ») ; référence PI §2.4 | non | utilisateur | 2026-12-30 |
-| 8 | UI (régulation) | Commande manuelle `/compact [instructions]` + indicateur usage/fenêtre + résultat de compaction (tokens avant/après, % gagné) | Non (défaut) | — | — |
+| 8 | UI (régulation) | Commande manuelle `/compact [instructions]` + indicateur usage/fenêtre + résultat de compaction (tokens avant/après, % gagné) + édition de la fenêtre de contexte (propositions/plages calculées à la volée) | Non (défaut) | — | — |
 | 9 | Sessions existantes | Chargement inchangé ; migration/compaction des anciennes sessions à décider | Non (défaut) | — | — |
 | 10 | Seuil auto | **Acté : 90 % réel** (`0.9 × fenêtre`), pas de réserve fixe façon PI (16 384 écarté) ; fenêtre inconnue → base 32 768 | non — acté | utilisateur | 2026-12-30 |
 | 11 | Format du résumé | Format PI (Goal/Constraints/Progress/Key Decisions/Next Steps/Critical Context + read/modified files) + références images/étapes | Non (défaut) | — | — |

@@ -53,7 +53,9 @@
    cas concret harness PI §2.4, options A–E) — **étape 0 actée : observabilité
    lecture seule** (estimation à posteriori via retours provider, CoT et outils
    inclus, collectée à chaque fois que possible ; évolution contexte / max
-   autorisé, aucune décision) ; **fenêtre inconnue = 32 768** (défaut unique) ;
+   autorisé, aucune décision) ; **fenêtre inconnue = 32 768** (défaut unique,
+   surchargeable depuis l'UI plus tard avec propositions/plages calculées à la
+   volée selon provider et modèle) ;
    **cible retenue = compaction façon PI** avec **seuil réel 90 %**
    (`0.9 × fenêtre`, réserve fixe 16 384 écartée) ; restent à trancher images
    historiques et migration sessions.
