@@ -14,6 +14,7 @@ CODE_TOOLS = (
     "write_text_file",
     "edit_text_file",
     "validate_sandbox_node",
+    "read_resource",
 )
 
 

@@ -421,7 +421,7 @@ class AgentRuntime:
             raise ValueError("Binary file refused.")
         return {"project": name, "path": text, "content": raw.decode("utf-8", "replace")}
 
-    def _tools_for(self, atelier_spec) -> tuple[ToolRegistry, Any]:
+    def _tools_for(self, atelier_spec, record: dict[str, Any] | None = None) -> tuple[ToolRegistry, Any]:
         if not atelier_spec.tool_names:
             return ToolRegistry(), None
         base_registry, filesystem = build_filesystem_registry(
@@ -439,6 +439,10 @@ class AgentRuntime:
             from .tools.validation import build_validation_tool
 
             base_registry.register(build_validation_tool(self.project_root, self.sandbox_root()))
+        if "read_resource" in atelier_spec.tool_names and record is not None:
+            from .tools.resources import build_resource_tool
+
+            base_registry.register(build_resource_tool(self.project_root, record))
         allowed = [base_registry.get(name) for name in atelier_spec.tool_names]
         tools = [tool for tool in allowed if tool is not None]
         return ToolRegistry(tools, project_root=self.project_root), filesystem
@@ -628,7 +632,7 @@ class AgentRuntime:
         system_prompt = atelier_spec.system_prompt(
             profile=profile, instructions=instructions, source_prompt=source_prompt
         )
-        registry, filesystem = self._tools_for(atelier_spec)
+        registry, filesystem = self._tools_for(atelier_spec, record=record)
         schemas = registry.schemas()
         chat = factory.build_session(
             record["id"], provider=provider_id, model=model_id,
@@ -1348,7 +1352,7 @@ class AgentRuntime:
             capacity = build_context_capacity()
         window = int(capacity.get("window") or context_usage.DEFAULT_CONTEXT_WINDOW)
         atelier_spec = get_atelier(atelier_id)
-        registry, _filesystem = self._tools_for(atelier_spec)
+        registry, _filesystem = self._tools_for(atelier_spec, record=record)
         tools_schemas = registry.schemas()
         system_prompt = atelier_spec.system_prompt(
             profile=record.get("prompt_profile") or "text"

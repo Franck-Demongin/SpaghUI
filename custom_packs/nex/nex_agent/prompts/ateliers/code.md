@@ -49,6 +49,9 @@ targeted examples you need.
 
 1. Read the guide topics you need and `environment`.
 2. Inspect minimal examples (existing `sandbox_*` projects or `nex_loader`).
+   Use `read_resource(ref)` to read a file, CSV or saved tool output referenced in
+   the session or compaction summary when its path is no longer in context
+   (image assets only return metadata; ask the user to re-inject them in the UI).
 3. Write the focused draft in the sandbox project (after HITL approval).
 4. Run `validate_sandbox_node` on the project; fix issues reported (field kinds,
    `NODES`, `WEB_MODULES` path, render export, JS syntax).
