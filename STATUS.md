@@ -61,7 +61,9 @@
    20 % de la fenêtre** (interne au module de compaction, jamais exposé à
    l'utilisateur ; constantes dans un module unique ajustable) ; **aucune
    rétro-compatibilité requise** (feuille blanche pour
-   le format de session) ; restent à trancher : références/placeholder images.
+   le format de session) ; **images hors-vision acté : placeholder explicite
+   `[image — asset <label>]` + avertissement UI** (refus conservé pour les
+   nouvelles pièces jointes) — plus aucun arbitrage ouvert.
 1. **PRD-022 — `nexAgent` : badge HITL permanent et switch de session** :
    PRD validé le 2026-12-29 (`docs/prds/PRD-022-nex-agent-hitl-badge-switch/`) ;
    T01→T03 livrés en mode autonome (`00b650f`, `65f008e`, + T03 docs/runtime),

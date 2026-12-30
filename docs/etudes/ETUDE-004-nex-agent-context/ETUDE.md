@@ -621,7 +621,7 @@ reste `brouillon` et attend validation §4-§5 avant tout PRD/implémentation.
 | 0e | Forfait image (repli local) | ~4 800 chars ≈ 1 200 tokens (réf. PI) | Non (défaut) | — | — |
 | 1 | Périmètre cible (après étape 0) | **Compaction façon PI retenue** (§2.4) : entrées brutes conservées, résumé structuré, coupe aux tours, jamais toolResult | non — acté | utilisateur | 2026-12-30 |
 | 2 | Fenêtre inconnue | **Acté : 32 768 tokens** (limite arbitraire unique, source `default` affichée) — 8 192 écarté (trop peu ; utilisateurs SpaghUI = matériel et compétences de base, 32k raisonnable en mémoire et exploitable pour coder) ; **surchargeable depuis l'UI** plus tard, avec propositions et plages sensées calculées à la volée (réglages provider + capacités modèle) | non — acté | utilisateur | 2026-12-30 |
-| 3 | Images historiques | Suivre PI (§2.5) : pas de purge séparée, l'image reste tant que son message est dans la projection active, sort du contexte au résumé (asset conservé dans `data/assets`, référence asset/label/étape ajoutée au résumé) ; pour le hors-vision, placeholder façon `blockImages` plutôt que refus de session | Oui (arbitrage) | — | — |
+| 3 | Images historiques | **Acté : suivre PI (§2.5)** : pas de purge séparée, l'image reste tant que son message est dans la projection active, sort du contexte au résumé (asset conservé dans `data/assets`, référence asset/label/étape ajoutée au résumé) ; hors-vision : placeholder + avertissement UI (voir n° 17) | non — acté | utilisateur | 2026-12-30 |
 | 4 | Config fenêtre | Clé `capabilities.context_window` par provider et surcharge par modèle ; surcharge utilisateur depuis l'UI (propositions + plages de valeurs sensées calculées à la volée selon réglages provider et capacités modèle) | Non (défaut) | — | — |
 | 5 | Tool events passés | Non réinjectés entre tours (comportement actuel conservé) | Arbitrage | — | — |
 | 6 | Élagage mémoire tour Code | Filet de sécurité résiduel seulement ; le cœur = compaction | Non (défaut) | — | — |
@@ -635,7 +635,7 @@ reste `brouillon` et attend validation §4-§5 avant tout PRD/implémentation.
 | 14 | Sorties d'outils | Troncature à la source avec marqueur + fichier complet sauvegardé ; limite inline adaptée à 32k (≈ 8–12k chars, ≤ 10–15 % fenêtre) plutôt que 50 Ko de PI | Non (défaut) | — | — |
 | 15 | Budget conservé (`keepRecentTokens`) | **Acté : 20 % de la fenêtre** (≈ 6,5k sur 32k) → réduction attendue ~65–75 % ; **interne au module de compaction, jamais exposé à l'utilisateur** ; constante ajustable dans le module unique de valeurs de base | non — acté | utilisateur | 2026-12-30 |
 | 16 | Déclenchement en cours de tour | Vérifier avant chaque appel provider (après chaque lot d'outils), pas seulement entre tours ; coupe à une frontière `assistant` | Non (défaut) | — | — |
-| 17 | Images hors-vision | Placeholder explicite `[image — asset <label>]` + avertissement UI (pas de refus de session) ; refus conservé pour nouvelles pièces jointes | Oui (arbitrage) | — | — |
+| 17 | Images hors-vision | **Acté : placeholder explicite `[image — asset <label>]` + avertissement UI** (pas de refus de session) ; refus conservé pour nouvelles pièces jointes non-vision ; retour automatique des images si on rebascule vision | non — acté | utilisateur | 2026-12-30 |
 
 ## 6. Implémentation et tests
 
