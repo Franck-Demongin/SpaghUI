@@ -54,8 +54,8 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   60 s, échec non bloquant, aucun `num_ctx` injecté) ; ligne de stats
   lecture seule Prompt/Code `contexte : X / max (%)` avec marqueurs estimé et
   défaut (`web/shared/context-stats.js`). Aucune régulation, aucune coupe,
-  aucune rétro-compatibilité de session. Tests `test_nex_agent_context*`
-  (23 tests + script Node), runtime recopié.
+  aucune rétro-compatibilité de session. Tests `test_nex_agent_context*` et `test_nex_agent_ui_context`
+  (32 tests Python + script Node), runtime recopié.
 
 - **`nexAgent` — badge HITL permanent et switch de session (PRD-022)** :
   capacité `hitl` déclarée par atelier (`Code` true, `Prompt` false) ; l'atelier
