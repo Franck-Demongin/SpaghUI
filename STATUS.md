@@ -33,7 +33,7 @@
   `data/nex_agent/basalt.log` (PRD-012 terminé, validé IRL le 2026-12-28 :
   démarrage à la demande, unload avant image, rechargement auto, arrêt propre à
   la sortie sans orphelin).
-- **Gates** : `unittest` cœur 179/179 ; `custom_packs/tests` 227/227 ;
+- **Gates** : `unittest` cœur 179/179 ; `custom_packs/tests` 323/323 ;
   `check_install.py --mode cuda --require-cuda` OK (CUDA 13.2, RTX 5080
   Laptop, kernel INT8 ConvRot OK, 370 types hors pack custom) ; lint brain
   12 notes, 0 erreur. `tesseract` absent du PATH (OCR indisponible, non
@@ -46,39 +46,24 @@
 
 ## Prochaine action
 
-1. **PRD-025 — `nexAgent` : récupération des ressources référencées après
-   compaction (révisé)** : PRD validé le 2026-12-30 puis **révisé** (retour
-   utilisateur : suppression des actions pin/restore, récupération **pilotée
-   par le modèle** via `read_resource`) ; **T01→T05 livrés**, gates vertes
-   (`custom_packs/tests` 323/323, `spaghui_app/tests` 179/179, `node --check`,
-   `check_install --require-cuda` OK), runtime recopié. **Tests IRL révisés
-   2026-12-30 (`basalt/qwen4-stq4`)** : Prompt image compactée 1890→971
-   (−48,6 %) puis le modèle appelle `read_resource(asset:…)` → image
-   réinjectée et décrite (entrée synthétique persistée, anti-doublon) ; Code
-   compaction 2457→2292 puis `read_resource(file:…)` OK ; release `busy: []`.
-   **Recette IRL complémentaire 2026-12-30** (2 tests autonomes, fenêtre test
-   8192 restaurée) : Prompt `ollama/gemma4:e4b` image auto-compactée
-   8614→7585 puis 7682→1054 (−86,3 %) et `read_resource(asset:…)` → image
-   réinjectée/décrite (session `s_55b4dd75f22c49ed`) ; Code
-   `basalt/qwen4-stq4` doc auto-compacté 7269→3935 (−45,9 %) et
-   `read_resource(file:…)` → marqueur `IRL-QWEN4-9C4E` retrouvé (session
-   `s_47eadc59e47d4a8d`). **Validation IRL utilisateur en attente** (PRD-025
-   §7 ; sessions `s_f3f15538ee1243b5`, `s_cd5ac8dc15e94f6c`,
-   `s_55b4dd75f22c49ed`, `s_47eadc59e47d4a8d`).
-1. **PRD-024 — `nexAgent` : compaction du contexte façon PI** : PRD validé le
-   2026-12-30, mode autonome ; **T01→T07 livrés** (session v2 + projection,
-   moteur de compaction, runtime auto 90 %/manuel/overflow, sorties d'outils +
-   fichier complet, images/placeholder, UI `/compact` + marqueur, docs/runtime),
-   gates vertes (`custom_packs/tests` 313/313, `spaghui_app/tests` 179/179,
-   `node --check`, `check_install --require-cuda` OK), runtime recopié.
-   **Tests IRL automatiques 2026-12-30 avec modèle adapté local
-   (`basalt/qwen4-stq4`, override temporaire fenêtre 8192 restauré)** : Code
-   auto compaction 7075→3888 (réduction 45 %, split-turn), Prompt manuel image
-   1663→747 (55,1 %, références `<image-assets>`), Code manuel 2607→2139 ;
-   sorties d'outils tronquées + fichiers complets ; settings restauré, modèles
-   libérés (`busy: []`). **Validation IRL utilisateur en attente** (rapport
-   PRD-024 §7 ; sessions `s_fa6ac2b6ed1345dd`, `s_39cdf06b240d45f0`,
-   `s_5158768262894633`) avant passage `terminé`.
+1. **Aucun ticket actif — PRD-024 et PRD-025 terminés et validés le
+   2026-12-30** (inspection des résultats/sessions par l'utilisateur ;
+   ajustements éventuels à traiter selon les vrais runs).
+   - **PRD-024 — `nexAgent` : compaction du contexte façon PI** : session v2 +
+     projection, moteur de compaction, auto 90 %/manuel/overflow, sorties
+     d'outils tronquées + fichier complet, images/placeholder, UI `/compact` +
+     marqueur ; tests IRL auto OK (`basalt/qwen4-stq4`, fenêtre test 8192
+     restaurée), gates vertes.
+   - **PRD-025 — `nexAgent` : récupération des ressources référencées après
+     compaction** : références typées `asset`/`file`/`tool_output`, outil
+     `read_resource` Prompt+Code piloté par le modèle, injection image vision
+     par message user synthétique (anti-doublon ; métadonnées seules hors
+     vision), aucun contrôle utilisateur pin/restore ; tests IRL révisés +
+     complémentaires OK (Prompt `ollama/gemma4:e4b` session
+     `s_55b4dd75f22c49ed`, Code `basalt/qwen4-stq4` session
+     `s_47eadc59e47d4a8d`), gates vertes (`custom_packs/tests` 323/323,
+     `spaghui_app/tests` 179/179, `node --check`,
+     `check_install --require-cuda` OK), runtime recopié.
 1. **Recette IRL contexte avec les outils de l'atelier Code — exécutée
    automatiquement le 2026-12-30** (`ollama/gemma4:e4b`, session
    `s_cf048b3a671242d0`, résultats dans

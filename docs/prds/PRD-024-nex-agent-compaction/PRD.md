@@ -2,9 +2,9 @@
 
 - Référence : PRD-024
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — implémentation livrée + tests IRL automatiques OK, validation IRL utilisateur en attente
+- État : terminé (validé par l'utilisateur le 2026-12-30)
 - Date d'ouverture : 2026-12-30
-- Validé par l'utilisateur le : — (obligatoire avant tout ticket `en cours`, code/commit)
+- Validé par l'utilisateur le : 2026-12-30 (cadrage + validation finale)
 - Branche : aucune PR — implémentation locale directe sur `main`
 - Point de reprise global : `STATUS.md`
 
@@ -231,15 +231,15 @@ ouvert.
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
-- [ ] Tous les tickets validés (gate au vert, commit référencé).
-- [ ] Critères de réussite observés en IRL avec modèles adaptés : compaction
+- [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2026-12-30).
+- [x] Tous les tickets validés (gate au vert, commit référencé).
+- [x] Critères de réussite observés en IRL avec modèles adaptés : compaction
       déclenchée vers 90 % (et manuelle), réduction mesurée, reprise sans perte
       (résumé + messages conservés), entrées brutes intactes, paires d'outils
       valides, fichier complet des sorties tronquées, images/placeholder.
-- [ ] Non-régression PRD-023 (stats/appel, capacité, ligne UI, release/stop).
-- [ ] Documentation mise à jour ; runtime recopié.
-- [ ] Intégration sur `main` locale après accord explicite.
+- [x] Non-régression PRD-023 (stats/appel, capacité, ligne UI, release/stop).
+- [x] Documentation mise à jour ; runtime recopié.
+- [x] Intégration sur `main` locale après accord explicite.
 
 ## 7. Validation et clôture
 
@@ -286,10 +286,11 @@ après tests ; modèles libérés). Sessions laissées pour inspection : Code
   `POST /api/nex_agent/release {all:true}` → basalt/polystrata `unloaded`,
   `busy_servers: []`.
 
-**Validation finale** : en attente du retour utilisateur (rapport ci-dessus et
-sessions inspectables dans l'UI) avant passage à `terminé`.
+**Validation finale** : PRD **terminé**, validé par l'utilisateur le
+2026-12-30 après inspection des résultats et des sessions ; les ajustements
+éventuels seront traités au fil des vrais runs.
 
 **Suite liée** : la récupération des ressources référencées après compaction
-(images compactées, fichiers, artefacts, extension CSV/texte) est cadrée dans
-**PRD-025** (`docs/prds/PRD-025-nex-agent-compaction-resources/`, brouillon à
-valider).
+(images compactées, fichiers, artefacts, extension CSV/texte) est livrée dans
+**PRD-025** (`docs/prds/PRD-025-nex-agent-compaction-resources/`, terminé le
+2026-12-30).

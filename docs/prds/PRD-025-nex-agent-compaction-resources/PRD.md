@@ -2,10 +2,11 @@
 
 - Référence : PRD-025
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork, suite de PRD-024
-- État : en cours — implémentation révisée livrée + tests IRL automatiques OK, validation utilisateur en attente
+- État : terminé (validé par l'utilisateur le 2026-12-30)
 - Date d'ouverture : 2026-12-30
-- Validé par l'utilisateur le : 2026-12-30 (validation initiale ; **révision demandée le
-  2026-12-30** : suppression des actions utilisateur épingler/réinjecter)
+- Validé par l'utilisateur le : 2026-12-30 (validation initiale puis révision du
+  2026-12-30 : suppression des actions utilisateur épingler/réinjecter ; validation
+  finale le 2026-12-30)
 - Branche : aucune PR — implémentation locale directe sur `main`
 - Point de reprise global : `STATUS.md`
 
@@ -149,12 +150,13 @@ casser la logique de compaction ni la fenêtre de contexte.
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant exécution (date : …).
-- [ ] Tous les tickets validés (gate au vert, commit référencé).
-- [ ] Critères observés IRL : image compactée redemandée par le modèle via
+- [x] PRD validé par l'utilisateur avant exécution (date : 2026-12-30 ; révisé le
+      2026-12-30).
+- [x] Tous les tickets validés (gate au vert, commit référencé).
+- [x] Critères observés IRL : image compactée redemandée par le modèle via
       `read_resource` → injectée et décrite (vision) ; non-vision sans image ;
       fichier/CSV/artefact relu ; anti-doublon ; aucune régression PRD-023/024.
-- [ ] Docs/runtime à jour ; intégration `main` locale après accord explicite.
+- [x] Docs/runtime à jour ; intégration `main` locale après accord explicite.
 
 ## 7. Validation et clôture
 
@@ -221,5 +223,6 @@ modèles libérés). Script : `tmp/recette_irl_2tests.py` ; rapport :
 - **Nettoyage** : settings restaurés (`context_window` absent), releases
   `busy_servers: []`, `ollama ps` vide, serveur redémarré.
 
-**Validation finale** : en attente du retour utilisateur (sessions inspectables
-dans l'UI) avant passage à `terminé`.
+**Validation finale** : PRD **terminé**, validé par l'utilisateur le
+2026-12-30 après inspection des résultats et des sessions ; ajustements
+éventuels à traiter selon les retours des vrais runs.
