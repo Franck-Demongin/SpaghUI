@@ -429,6 +429,18 @@ class OllamaNativeAdapter(OpenAIChatAdapter):
             "provider_context": ps_context or parsed.get("provider_context"),
         }
 
+    def ensure_ready(self, spec, runtime, *, desired_model, allow_model_switch, ctx):
+        if runtime.ensured:
+            return
+        target = (desired_model or spec.default_model or "").strip()
+        if target and resolve_local(spec, target):
+            ctx.release_competing(spec.provider_id)
+            from . import resources as provider_resources
+            provider_resources.release_ollama_models(spec.base_url, timeout=2.0, keep=target)
+        return super().ensure_ready(
+            spec, runtime, desired_model=desired_model,
+            allow_model_switch=allow_model_switch, ctx=ctx)
+
     def release_competing_resources(self, spec, ctx):
         ctx.release_local_models(spec)
 
@@ -497,6 +509,17 @@ class BasaltAdapter(OpenAIChatAdapter):
                 raise ProviderUnavailableError(
                     f"Le modèle Basalt n'est pas chargé après {READY_TIMEOUT_S:.0f} s (sonde {health}).")
             time.sleep(POLL_INTERVAL_S)
+
+    def release_competing_resources(self, spec, ctx):
+        from . import resources as provider_resources
+        try:
+            token = ctx.token_for(spec)
+        except Exception:
+            token = None
+        try:
+            provider_resources.unload_basalt_model(spec.chat_url, "", token, timeout=10.0)
+        except Exception:
+            pass
 
     def probe_context(self, spec, model, ctx):
         try:
@@ -602,6 +625,17 @@ class PolystrataAdapter(OpenAIChatAdapter):
 
     def probe_vision(self, spec, model, ctx):
         return self._probe_vision(spec, model, ctx)
+
+    def release_competing_resources(self, spec, ctx):
+        from . import resources as provider_resources
+        try:
+            token = ctx.token_for(spec)
+        except Exception:
+            token = None
+        try:
+            provider_resources.unload_polystrata_model(spec.chat_url, token, timeout=10.0)
+        except Exception:
+            pass
 
     def probe_context(self, spec, model, ctx):
         try:

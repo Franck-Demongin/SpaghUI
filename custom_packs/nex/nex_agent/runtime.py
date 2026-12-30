@@ -1257,18 +1257,17 @@ class AgentRuntime:
         runtime = factory.runtime(provider_id)
         try:
             if spec.kind == "basalt":
-                target = (model_id or spec.default_model or "").strip()
-                status = provider_resources.unload_basalt_model(spec.chat_url, target, token)
+                target = (model_id or "").strip()
+                status = provider_resources.unload_basalt_model(
+                    spec.chat_url, target, token, timeout=10.0)
             elif spec.kind == "polystrata":
-                status = provider_resources.unload_polystrata_model(spec.chat_url, token)
+                status = provider_resources.unload_polystrata_model(
+                    spec.chat_url, token, timeout=10.0)
             else:
                 status = "unsupported"
         except Exception:
             status = "error"
         if status == "busy":
-            if "busy_servers" not in result:
-                result["busy_servers"] = []
-            result["busy_servers"].append(provider_id)
             return "busy"
         if status in {"unloaded", "not loaded"}:
             if provider_id not in result["unloaded_servers"]:
@@ -1280,16 +1279,19 @@ class AgentRuntime:
             if provider_id not in result["stopped_servers"]:
                 result["stopped_servers"].append(provider_id)
             return "stopped"
-        # Transport/5xx error: do not kill a server that may be busy/slow;
-        # leave it for the next attempt unless we own a dead process.
         if runtime.exited():
             runtime.stop()
             if provider_id not in result["stopped_servers"]:
                 result["stopped_servers"].append(provider_id)
             return "stopped"
-        if "busy_servers" not in result:
-            result["busy_servers"] = []
-        result["busy_servers"].append(provider_id)
+        # Transport/5xx: an unreachable server holds no model (nothing to free);
+        # a reachable server that refused unload stays busy for a retry.
+        from .providers.http import derive_url, probe_ok
+        probe_url = spec.probe_url or derive_url(spec.base_url, "/health") or spec.models_url
+        if probe_url and not probe_ok(probe_url, timeout=0.5):
+            if provider_id not in result["unloaded_servers"]:
+                result["unloaded_servers"].append(provider_id)
+            return "unloaded"
         return "busy"
 
     def release(self, provider: str | None = None, *, all: bool = False) -> dict[str, Any]:
@@ -1302,6 +1304,8 @@ class AgentRuntime:
         lazily on the next request).
         all=True (explicit "Release local models" button) unloads all Ollama
         models and all managed servers' models from settings.
+        Active local turns targeting the released providers are cancelled first,
+        bounded, and busy providers are retried once.
         """
         result: dict[str, Any] = {
             "release_ollama": [], "unloaded_servers": [], "stopped_servers": [], "busy_servers": [],
@@ -1310,15 +1314,36 @@ class AgentRuntime:
             return result
         factory = self._factory or self.factory()
         if all:
-            for provider_id, spec in factory.catalog.providers.items():
-                if provider is not None and provider_id != provider:
-                    continue
-                if spec.kind == "ollama-native":
-                    unloaded = provider_resources.release_ollama_models(spec.base_url)
-                    result["release_ollama"].extend(f"{provider_id}:{name}" for name in unloaded)
-                elif spec.lifecycle == "managed":
-                    self._release_managed(factory, provider_id, spec, result, spec.default_model)
-            busy_providers = set(result["busy_servers"])
+            targets = [
+                provider_id for provider_id in factory.catalog.providers
+                if provider is None or provider_id == provider
+            ]
+            self.cancel_active_turns(targets)
+
+            def all_pass(only: set[str] | None = None) -> list[str]:
+                busy_ids: list[str] = []
+                for provider_id in targets:
+                    if only is not None and provider_id not in only:
+                        continue
+                    spec = factory.catalog.providers[provider_id]
+                    if spec.kind == "ollama-native":
+                        unloaded = provider_resources.release_ollama_models(spec.base_url)
+                        for name in unloaded:
+                            item = f"{provider_id}:{name}"
+                            if item not in result["release_ollama"]:
+                                result["release_ollama"].append(item)
+                    elif spec.lifecycle == "managed":
+                        outcome = self._release_managed(factory, provider_id, spec, result, None)
+                        if outcome == "busy" and provider_id not in busy_ids:
+                            busy_ids.append(provider_id)
+                return busy_ids
+
+            busy = all_pass()
+            if busy:
+                self.cancel_active_turns(set(busy))
+                busy = all_pass(set(busy))
+            result["busy_servers"] = list(dict.fromkeys(busy))
+            busy_providers = set(busy)
             if provider is None:
                 self._touched_local = {
                     pair for pair in self._touched_local if pair[0] in busy_providers
@@ -1328,31 +1353,47 @@ class AgentRuntime:
                     pair for pair in self._touched_local
                     if pair[0] != provider or pair[0] in busy_providers
                 }
-            result["busy_servers"] = list(dict.fromkeys(result["busy_servers"]))
             return result
-        pairs = sorted(self._touched_local)
-        release_pairs: set[tuple[str, str]] = set()
-        for provider_id, model_id in pairs:
-            if provider is not None and provider_id != provider:
-                continue
-            try:
-                spec = factory.catalog.get(provider_id)
-            except ProviderConfigError:
-                release_pairs.add((provider_id, model_id))
-                continue
-            if spec.kind == "ollama-native":
-                if provider_resources.release_ollama_model(spec.base_url, model_id):
-                    result["release_ollama"].append(f"{provider_id}:{model_id}")
-                release_pairs.add((provider_id, model_id))
-            elif spec.lifecycle == "managed":
-                outcome = self._release_managed(factory, provider_id, spec, result, model_id)
-                if outcome in {"unloaded", "stopped"}:
-                    release_pairs.add((provider_id, model_id))
-        self._touched_local = {
-            pair for pair in self._touched_local
-            if pair not in release_pairs and not (provider is not None and pair[0] == provider)
-        }
-        result["busy_servers"] = list(dict.fromkeys(result["busy_servers"]))
+        targeted = sorted(
+            pair for pair in self._touched_local if provider is None or pair[0] == provider
+        )
+        if not targeted:
+            return result
+        self.cancel_active_turns({pair[0] for pair in targeted})
+        pending = list(targeted)
+        for attempt in range(2):
+            retry: list[tuple[str, str]] = []
+            for provider_id, model_id in pending:
+                try:
+                    spec = factory.catalog.get(provider_id)
+                except ProviderConfigError:
+                    continue
+                if spec.kind == "ollama-native":
+                    if provider_resources.release_ollama_model(spec.base_url, model_id):
+                        item = f"{provider_id}:{model_id}"
+                        if item not in result["release_ollama"]:
+                            result["release_ollama"].append(item)
+                    continue
+                if spec.lifecycle == "managed":
+                    outcome = self._release_managed(factory, provider_id, spec, result, model_id)
+                    if outcome == "busy":
+                        retry.append((provider_id, model_id))
+            pending = retry
+            if not pending:
+                break
+            if attempt == 0:
+                self.cancel_active_turns({pair[0] for pair in pending})
+        busy_pairs = set(pending)
+        if provider is None:
+            self._touched_local = {
+                pair for pair in self._touched_local if pair in busy_pairs or pair not in targeted
+            }
+        else:
+            self._touched_local = {
+                pair for pair in self._touched_local
+                if not (pair[0] == provider and pair not in busy_pairs)
+            }
+        result["busy_servers"] = list(dict.fromkeys(pid for pid, _ in pending))
         return result
 
     def cancel_active_turns(self, provider_ids: Iterable[str]) -> None:

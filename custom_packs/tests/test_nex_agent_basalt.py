@@ -261,7 +261,7 @@ class BasaltReleaseTests(unittest.TestCase):
                     mock.patch.object(R, "unload_polystrata_model") as poly_unload:
                 result = rt.release(all=True)
             unload.assert_called_once()
-            self.assertEqual(unload.call_args.args[1], "qwen4-stq4")
+            self.assertEqual(unload.call_args.args[1], "")
             poly_unload.assert_not_called()
             self.assertEqual(result["unloaded_servers"], ["basalt"])
             self.assertEqual(result["stopped_servers"], [])

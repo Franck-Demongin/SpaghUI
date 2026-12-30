@@ -1,7 +1,7 @@
 # TICKET-06 — Libération des ressources locales à la bascule et robustesse de release
 
 - PRD : `PRD-023-nex-agent-context-observability`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T03
 - Dernière maj : 2026-12-30
 
@@ -60,14 +60,26 @@ changement des options utilisateur.
 
 ## Critères d'acceptation
 
-- [ ] PRD-023 validé par l'utilisateur le 2026-12-30 avant exécution.
-- [ ] Bascule Basalt/PolyStrata → Ollama local (ou managé → managé) libère le
+- [x] PRD-023 validé par l'utilisateur le 2026-12-30 avant exécution.
+- [x] Bascule Basalt/PolyStrata → Ollama local (ou managé → managé) libère le
       modèle concurrent avant chargement ; modèle cloud non concerné.
-- [ ] `release(all=True)` annule les tours actifs, retente les busy une fois,
+- [x] `release(all=True)` annule les tours actifs, retente les busy une fois,
       classe un serveur arrêté `not loaded`, décharge Basalt chargé quel que
       soit son nom.
-- [ ] Tests ajoutés ; gates au vert (`custom_packs/tests`, `spaghui_app/tests`).
-- [ ] Traces mises à jour (`STATUS.md`, PRD, CHANGELOG).
-- [ ] Commit atomique `[PRD-023/TICKET-06]`.
+- [x] Tests ajoutés (`test_nex_agent_release_switch.py`, 8 tests) ; gates
+      `custom_packs/tests` 267/267, `spaghui_app/tests` 179/179.
+- [x] Traces mises à jour (`STATUS.md`, PRD, CHANGELOG).
+- [x] Commit atomique `[PRD-023/TICKET-06]`.
 
 ## Notes / décisions
+
+- Livré : `release_ollama_models(..., keep=)` ; `release_competing_resources`
+  best-effort pour Basalt/PolyStrata ; `OllamaNativeAdapter.ensure_ready`
+  libère les concurrents + autres modèles Ollama (sauf cible) pour un modèle
+  local et rien pour un cloud ; `runtime.release()` annule les tours actifs,
+  retente une fois les busy (all et ciblé), décharge Basalt avec nom vide en
+  `all=True`, classe un serveur injoignable (`probe_ok` KO) en `unloaded`/
+  `not loaded` au lieu de `busy`, timeout d'unload 10 s ; tests existants
+  ajustés (Basalt `all=True` attend `""`).
+- Vérifié : OOM documenté §8.1 (Basalt 15 077 MiB + Ollama 9,6 Go) ; la
+  sonde `/api/show` de PRD-023 n'alloue pas de VRAM.

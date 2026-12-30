@@ -365,8 +365,12 @@ def release_ollama_model(base_url: str, model: str, *, timeout: float = 2.0) -> 
     return payload is not None
 
 
-def release_ollama_models(base_url: str, *, timeout: float = 2.0) -> list[str]:
-    """Unload all loaded Ollama models to free VRAM (keep_alive: 0), best-effort."""
+def release_ollama_models(base_url: str, *, timeout: float = 2.0,
+                          keep: str | None = None) -> list[str]:
+    """Unload loaded Ollama models to free VRAM (keep_alive: 0), best-effort.
+
+    ``keep`` names one model to leave loaded (used when switching to it).
+    """
     ps_url = derive_url(base_url, "/api/ps")
     ps_payload = request_json(ps_url, timeout=timeout) if ps_url else None
     if not isinstance(ps_payload, dict):
@@ -374,6 +378,7 @@ def release_ollama_models(base_url: str, *, timeout: float = 2.0) -> list[str]:
     entries = ps_payload.get("models")
     if not isinstance(entries, list):
         return []
+    kept = str(keep or "").strip()
     names: list[str] = []
     for entry in entries:
         if not isinstance(entry, dict):
@@ -381,4 +386,5 @@ def release_ollama_models(base_url: str, *, timeout: float = 2.0) -> list[str]:
         name = entry.get("name") or entry.get("model")
         if isinstance(name, str) and name.strip() and name.strip() not in names:
             names.append(name.strip())
-    return [name for name in names if release_ollama_model(base_url, name, timeout=timeout)]
+    return [name for name in names
+            if name != kept and release_ollama_model(base_url, name, timeout=timeout)]

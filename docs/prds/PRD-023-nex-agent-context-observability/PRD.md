@@ -164,7 +164,7 @@ ouvert.
 | T03 | [Résolution de la capacité de contexte provider/modèle](tickets/TICKET-03-capacite-provider-modele.md) | T01 | validé |
 | T04 | [Affichage lecture seule de l'évolution du contexte](tickets/TICKET-04-ui-observation.md) | T02, T03 | validé |
 | T05 | [Docs, tests, runtime et recette IRL](tickets/TICKET-05-docs-tests-irl.md) | T02, T03, T04 | validé |
-| T06 | [Libération des ressources locales à la bascule et robustesse de release](tickets/TICKET-06-release-ressources-locales.md) | T03 | à faire |
+| T06 | [Libération des ressources locales à la bascule et robustesse de release](tickets/TICKET-06-release-ressources-locales.md) | T03 | validé |
 | T07 | [Robustesse UI : polling, arrêt, erreurs obsolètes et bouton Release](tickets/TICKET-07-ui-polling-release-robuste.md) | T06 | à faire |
 
 ### Vérification finale du PRD
