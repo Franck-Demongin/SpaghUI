@@ -594,23 +594,18 @@ class AgentRuntime:
         chosen_provider = provider if provider is not None and str(provider).strip() else ((record or {}).get("provider") or None)
         chosen_model = model if model is not None and str(model).strip() else ((record or {}).get("model") or None)
         provider_id, model_id = factory.resolve(provider=chosen_provider, model=chosen_model)
+        capable = getattr(factory, "vision_capable", None)
+        vision_capable_flag = bool(capable(provider_id, model_id)) if callable(capable) else True
+        if attachment_specs and not vision_capable_flag:
+            raise ValueError(
+                f"Model {provider_id}/{model_id} does not support vision; "
+                "select a vision-capable model or remove the images."
+            )
         history_has_images = bool(record and any(
             isinstance(item, dict) and item.get("role") == "user"
             and isinstance(item.get("attachments"), list) and item.get("attachments")
-            for item in record.get("messages", [])
+            for item in context_projection.projected_messages(record.get("entries", []))
         ))
-        if attachment_specs or history_has_images:
-            capable = getattr(factory, "vision_capable", None)
-            if callable(capable) and not capable(provider_id, model_id):
-                if attachment_specs:
-                    raise ValueError(
-                        f"Model {provider_id}/{model_id} does not support vision; "
-                        "select a vision-capable model or remove the images."
-                    )
-                raise ValueError(
-                    f"Model {provider_id}/{model_id} does not support vision; this conversation "
-                    "contains images — select a vision-capable model or start a new session."
-                )
         normalized_current = [
             normalize_asset(item["asset"], label=item["label"]) for item in attachment_specs
         ]
@@ -641,27 +636,7 @@ class AgentRuntime:
             chat.tools = list(schemas)
         except Exception:
             pass
-        for item in context_projection.projected_messages(record.get("entries", [])):
-            role = item.get("role")
-            content = str(item.get("content") or "")
-            if role == "user":
-                history_images: list[str] = []
-                if item.get("type") != "summary" and isinstance(item.get("attachments"), list):
-                    for attachment in item.get("attachments", []):
-                        if isinstance(attachment, dict) and attachment.get("asset"):
-                            history_images.append(
-                                normalize_asset(str(attachment["asset"]),
-                                                label=str(attachment.get("label") or "")).data_uri
-                            )
-                chat.history.append(ChatMessage("user", content, images=history_images))
-            elif role == "assistant":
-                chat.history.append(ChatMessage(
-                    "assistant", content, tool_calls=item.get("tool_calls") or None
-                ))
-            elif role == "tool":
-                chat.history.append(ChatMessage(
-                    "tool", content, tool_call_id=item.get("tool_call_id") or None
-                ))
+        self._load_chat_history(record, chat, vision=vision_capable_flag)
         current_images = [item.data_uri for item in normalized_current]
         turn_id = "t_" + uuid.uuid4().hex[:16]
         turn = {
@@ -687,6 +662,12 @@ class AgentRuntime:
             "stats": None,
             "context": None,
             "compaction": None,
+            "vision_capable": vision_capable_flag,
+            "image_placeholder_warning": (
+                "Modèle sans vision : les images historiques sont remplacées par un placeholder "
+                "[image — asset <label>]."
+                if (history_has_images and not vision_capable_flag) else None
+            ),
             "context_entries": [],
             "attachments": _attachment_metadata(normalized_current),
             "images": current_images,
@@ -1037,7 +1018,8 @@ class AgentRuntime:
             segments=segments, tool_calls=tool_calls,
         ))
 
-    def _load_chat_history(self, record: dict[str, Any], chat: Any) -> None:
+    def _load_chat_history(self, record: dict[str, Any], chat: Any, *,
+                           vision: bool = True) -> None:
         """Rebuild chat.history from the session projection (summary + kept)."""
         chat.history.clear()
         for item in context_projection.projected_messages(record.get("entries", [])):
@@ -1045,13 +1027,23 @@ class AgentRuntime:
             content = str(item.get("content") or "")
             if role == "user":
                 history_images: list[str] = []
-                if item.get("type") != "summary" and isinstance(item.get("attachments"), list):
-                    for attachment in item.get("attachments", []):
-                        if isinstance(attachment, dict) and attachment.get("asset"):
-                            history_images.append(
-                                normalize_asset(str(attachment["asset"]),
-                                                label=str(attachment.get("label") or "")).data_uri
-                            )
+                attachments = item.get("attachments") if item.get("type") != "summary" else None
+                if isinstance(attachments, list) and attachments:
+                    if vision:
+                        for attachment in attachments:
+                            if isinstance(attachment, dict) and attachment.get("asset"):
+                                history_images.append(
+                                    normalize_asset(str(attachment["asset"]),
+                                                    label=str(attachment.get("label") or "")).data_uri
+                                )
+                    else:
+                        placeholders = []
+                        for attachment in attachments:
+                            if isinstance(attachment, dict) and attachment.get("asset"):
+                                label = str(attachment.get("label") or attachment["asset"])
+                                placeholders.append(f"[image — asset {label}]")
+                        if placeholders:
+                            content = (content + "\n" if content else "") + "\n".join(placeholders)
                 chat.history.append(ChatMessage("user", content, images=history_images))
             elif role == "assistant":
                 chat.history.append(ChatMessage(
@@ -1270,6 +1262,7 @@ class AgentRuntime:
             with self._lock:
                 turn["context"] = capacity
             window = int(capacity.get("window") or context_usage.DEFAULT_CONTEXT_WINDOW)
+            vision_flag = bool(turn.get("vision_capable", True))
             # Materialize the current user entry in the canonical log so the
             # projection and compaction see it immediately (persisted only on commit).
             user_entry_id = self.store.append_entry(record, {
@@ -1318,7 +1311,7 @@ class AgentRuntime:
                             except Exception:
                                 result = None
                             if result is not None:
-                                self._load_chat_history(record, chat)
+                                self._load_chat_history(record, chat, vision=vision_flag)
                                 user_pending = False
                                 user_text = None
                                 images = []
@@ -1348,7 +1341,7 @@ class AgentRuntime:
                                     chat=chat, system_prompt=system_prompt, window=window,
                                     caller=compaction_caller, turn=turn):
                                 overflow_retried = True
-                                self._load_chat_history(record, chat)
+                                self._load_chat_history(record, chat, vision=vision_flag)
                                 user_pending = False
                                 user_text = None
                                 images = []
@@ -1366,7 +1359,7 @@ class AgentRuntime:
                                     chat=chat, system_prompt=system_prompt, window=window,
                                     caller=compaction_caller, turn=turn):
                                 overflow_retried = True
-                                self._load_chat_history(record, chat)
+                                self._load_chat_history(record, chat, vision=vision_flag)
                                 user_pending = False
                                 user_text = None
                                 images = []

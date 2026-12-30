@@ -671,8 +671,11 @@ function syncControls(state) {
   const stopping = state.turn?.status === "stopping";
   const busy = Boolean(turnBusy || state.starting || state.validating || state.uploading);
   const vision = modelSupportsVision(state);
-  const hasImages = state.attachments.length > 0 || sessionHasImages(state);
-  const blocked = !vision && hasImages;
+  const hasNewImages = state.attachments.length > 0;
+  const hasHistoryImages = sessionHasImages(state);
+  // New attachments are still refused on non-vision models; historical images
+  // are sent as explicit placeholders instead of blocking the conversation.
+  const blocked = !vision && hasNewImages;
   state.visionBlocked = blocked;
   els.action.dataset.state = turnBusy ? "stop" : "send";
   els.action.disabled = Boolean(state.starting || state.validating || stopping || state.uploading || blocked);
@@ -709,9 +712,13 @@ function syncControls(state) {
   if (els.visionWarning) {
     if (!vision) {
       els.visionWarning.hidden = false;
-      els.visionWarning.textContent = blocked
-        ? "Ce modèle ne prend pas en charge les images (vision) : choisissez un modèle vision ou retirez les images."
-        : "Ce modèle ne prend pas en charge les images (vision) : l'ajout d'image est désactivé.";
+      if (blocked) {
+        els.visionWarning.textContent = "Ce modèle ne prend pas en charge les images (vision) : retirez les nouvelles images jointes pour envoyer. Les images historiques seront remplacées par un placeholder [image — asset <label>].";
+      } else if (hasHistoryImages) {
+        els.visionWarning.textContent = "Ce modèle ne prend pas en charge les images (vision) : les images historiques sont remplacées par un placeholder [image — asset <label>].";
+      } else {
+        els.visionWarning.textContent = "Ce modèle ne prend pas en charge les images (vision) : l'ajout d'image est désactivé.";
+      }
     } else {
       els.visionWarning.hidden = true;
       els.visionWarning.textContent = "";
@@ -1352,7 +1359,7 @@ async function sendMessage(state) {
   }
   syncControls(state);
   if (state.visionBlocked) {
-    setModalStatus(state, "Ce modèle ne prend pas en charge les images (vision) : choisissez un modèle vision ou retirez les images.", true);
+    setModalStatus(state, "Ce modèle ne prend pas en charge les images (vision) : retirez les nouvelles images jointes (les images historiques utilisent un placeholder).", true);
     return;
   }
   const sourcePrompt = state.inputValues?.source_prompt ?? state.params.source_prompt ?? "";

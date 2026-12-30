@@ -1,7 +1,7 @@
 # TICKET-05 — Images : références au résumé et placeholder hors-vision
 
 - PRD : `PRD-024-nex-agent-compaction`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T02
 - Dernière maj : 2026-12-30
 
@@ -43,13 +43,25 @@ Hors périmètre : resize/format images (déjà fait), UI compaction globale (T0
 
 ## Critères d'acceptation
 
-- [ ] PRD-024 validé par l'utilisateur (date) avant exécution.
-- [ ] Images sorties au résumé avec références asset/label/étape (pas de
+- [x] PRD-024 validé par l'utilisateur le 2026-12-30 avant exécution.
+- [x] Images sorties au résumé avec références asset/label/étape (pas de
       base64/asset perdu).
-- [ ] Hors-vision : placeholder + avertissement UI, refus seulement nouvelles
+- [x] Hors-vision : placeholder + avertissement UI, refus seulement nouvelles
       pièces jointes, retour auto en vision.
-- [ ] Tests ajoutés ; gates `custom_packs/tests`, `spaghui_app/tests`,
-      `node --check`.
-- [ ] Commit atomique `[PRD-024/TICKET-05]`.
+- [x] Tests ajoutés (chat images/compaction, 7 tests) ; gates
+      `custom_packs/tests` 308/308, `spaghui_app/tests` 179/179,
+      `node --check` OK.
+- [x] Commit atomique `[PRD-024/TICKET-05]`.
 
 ## Notes / décisions
+
+- Livré : résumé de compaction portant les références
+  `<image-assets>`/`details.image_assets` (asset/label, pas de base64), raw
+  attachment conservé, projection ne rejoue plus l'entrée résumée ;
+  `_load_chat_history(..., vision=)` : modèle non-vision → placeholder
+  `[image — asset <label>]` dans le contenu envoyé (images data URI non
+  chargées), `turn["image_placeholder_warning"]` + `vision_capable` exposés ;
+  refus conservé uniquement pour de nouvelles pièces jointes non-vision ;
+  retour automatique des images réelles si le modèle redevient vision ;
+  UI Prompt : `visionBlocked` ne bloque plus que les **nouvelles** images,
+  bandeau d'avertissement placeholder pour l'historique.
