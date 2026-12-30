@@ -47,23 +47,23 @@
 ## Prochaine action
 
 1. **ETUDE-004 — `nexAgent` : gestion du contexte (fenêtre, troncature,
-   mémoire)** : étude `brouillon` lancée le 2026-12-30
-   (`docs/etudes/ETUDE-004-nex-agent-context/`) ; §1–§4 remplis (pipeline
-   actuel, mesures sessions, disponibilité provider par provider §2.3,
-   cas concret harness PI §2.4/§2.5 (images, outils), options A–E) — **étape 0 actée : observabilité
-   lecture seule** (estimation à posteriori via retours provider, CoT et outils
-   inclus, collectée à chaque fois que possible ; évolution contexte / max
-   autorisé, aucune décision) ; **fenêtre inconnue = 32 768** (défaut unique,
+   mémoire)** : étude **validée le 2026-12-30**
+   (`docs/etudes/ETUDE-004-nex-agent-context/`) ; §1–§5 complets (pipeline
+   actuel, mesures sessions, disponibilité provider §2.3, cas concret harness
+   PI §2.4/§2.5, avis §3.5, options A–E) — **étape 0 : observabilité lecture
+   seule** (estimation à posteriori via retours provider, CoT et outils inclus,
+   collectée à chaque fois que possible ; évolution contexte / max autorisé,
+   aucune décision) ; **fenêtre inconnue = 32 768** (défaut unique,
    surchargeable depuis l'UI plus tard avec propositions/plages calculées à la
-   volée selon provider et modèle) ;
-   **cible retenue = compaction façon PI** avec **seuil réel 90 %**
-   (`0.9 × fenêtre`, réserve fixe 16 384 écartée) et **`keepRecentTokens` =
-   20 % de la fenêtre** (interne au module de compaction, jamais exposé à
-   l'utilisateur ; constantes dans un module unique ajustable) ; **aucune
-   rétro-compatibilité requise** (feuille blanche pour
-   le format de session) ; **images hors-vision acté : placeholder explicite
+   volée selon provider et modèle) ; **cible retenue = compaction façon PI**
+   avec **seuil réel 90 %** (`0.9 × fenêtre`, réserve fixe 16 384 écartée) et
+   **`keepRecentTokens` = 20 % de la fenêtre** (interne au module de
+   compaction, jamais exposé à l'utilisateur ; constantes dans un module unique
+   ajustable) ; **aucune rétro-compatibilité requise** (feuille blanche pour le
+   format de session) ; **images hors-vision : placeholder explicite
    `[image — asset <label>]` + avertissement UI** (refus conservé pour les
-   nouvelles pièces jointes) — plus aucun arbitrage ouvert.
+   nouvelles pièces jointes). **Prochaine étape : cadrer le PRD-023 (étape 0)**
+   sur feu vert explicite, puis PRD-024 compaction.
 1. **PRD-022 — `nexAgent` : badge HITL permanent et switch de session** :
    PRD validé le 2026-12-29 (`docs/prds/PRD-022-nex-agent-hitl-badge-switch/`) ;
    T01→T03 livrés en mode autonome (`00b650f`, `65f008e`, + T03 docs/runtime),
@@ -137,7 +137,7 @@
 | ETUDE-001 | Système agentique encapsulé dans un custom node | brouillon — recherches R1–R9 à dérouler | `docs/etudes/ETUDE-001-agent-custom-node/` |
 | ETUDE-002 | Sélecteur visuel des images du workflow (galerie vignettes entrées + previews) | validé — PRD-015 terminé | `docs/etudes/ETUDE-002-workflow-image-gallery/` |
 | ETUDE-003 | Diffusion des custom nodes (SpaghUI-Registry, dépôt public, release) | brouillon — attend validation §4-§5 | `docs/etudes/ETUDE-003-custom-nodes-distribution/` |
-| ETUDE-004 | `nexAgent` : gestion du contexte (fenêtre, troncature, mémoire) | brouillon — attend validation §4-§5 | `docs/etudes/ETUDE-004-nex-agent-context/` |
+| ETUDE-004 | `nexAgent` : gestion du contexte (fenêtre, troncature, mémoire) | validé (2026-12-30) — PRD-023 étape 0 à cadrer | `docs/etudes/ETUDE-004-nex-agent-context/` |
 | PRD-007 | `nexAgent` minimal : PoC système agentique custom node | terminé, validé IRL (2026-12-27) | `docs/prds/PRD-007-nex-agent-poc/` |
 | PRD-008 | `nexAgent` : entrées, polish UI et stats | terminé, validé IRL (2026-12-27) | `docs/prds/PRD-008-nex-agent-ui-polish/` |
 | PRD-009 | `nexAgent` : prompts externalisés, hiérarchie, finalisation | terminé (validé IRL 2026-12-27) | `docs/prds/PRD-009-nex-agent-prompts-cleanup/` |
