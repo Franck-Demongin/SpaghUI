@@ -184,6 +184,8 @@ TOOL_OUTPUT_INLINE_RATIO = 0.10  # inline tool output <= 10% of the window (toke
 TOOL_OUTPUT_SAVE_DIR = "data/nex_agent/tool_outputs"
 TOOL_OUTPUT_MAX_FILES = 200
 TOOL_OUTPUT_MAX_AGE_S = 7 * 24 * 3600
+MAX_PINNED_RESOURCES = 16  # total pinned refs per session (PRD-025)
+MAX_PINNED_IMAGES = 8  # pinned image assets per session
 
 
 def compaction_keep_recent_tokens(window: int) -> int:

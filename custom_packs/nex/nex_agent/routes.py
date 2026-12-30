@@ -409,6 +409,37 @@ def _register_atelier_routes(atelier_id: str) -> None:
             except _ERRORS as exc:
                 return _error(str(exc))
 
+    @ROUTES.post(f"{base}/session/resources/pin")
+    async def scoped_resource_pin(request, _atelier=atelier_id):
+        try:
+            data = await _body(request)
+            pinned = data.get("pinned", True)
+            if not isinstance(pinned, bool):
+                raise ValueError("pinned must be a boolean.")
+            record = get_runtime().set_resource_pin(
+                str(data.get("session_id") or ""),
+                ref_id=str(data.get("ref_id") or "") or None,
+                resource=data.get("resource") if isinstance(data.get("resource"), dict) else None,
+                pinned=pinned, atelier=_atelier,
+            )
+            return web.json_response(record)
+        except _ERRORS as exc:
+            return _error(str(exc))
+
+    @ROUTES.post(f"{base}/session/resources/restore")
+    async def scoped_resource_restore(request, _atelier=atelier_id):
+        try:
+            data = await _body(request)
+            result = get_runtime().restore_resource(
+                str(data.get("session_id") or ""),
+                ref_id=str(data.get("ref_id") or "") or None,
+                resource=data.get("resource") if isinstance(data.get("resource"), dict) else None,
+                atelier=_atelier,
+            )
+            return web.json_response(result)
+        except _ERRORS as exc:
+            return _error(str(exc))
+
     @ROUTES.post(f"{base}/compact")
     async def scoped_compact(request, _atelier=atelier_id):
         try:
