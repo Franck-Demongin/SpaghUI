@@ -190,6 +190,7 @@ Aucun point bloquant ouvert avant exécution.
 | T02 | [Nœud et UI : un seul propriétaire par atelier, sélecteurs projetés](tickets/TICKET-02-ui-noeud-proprietaire-unique.md) | T01 | validé |
 | T03 | [Runtime et API : config lue dans la session, suppression des doublons legacy](tickets/TICKET-03-runtime-api-config-unique.md) | T02 | validé |
 | T04 | [Docs, tests, runtime et recette IRL](tickets/TICKET-04-docs-tests-irl.md) | T03 | validé |
+| T05 | [Persistance de l'atelier actif par nœud](tickets/TICKET-05-persistance-atelier-actif.md) | T02 | validé |
 
 ### Vérification finale du PRD
 
@@ -237,5 +238,9 @@ API config unique, docs/gates/IRL.
   dans le JSON ; fermeture/réouverture → `xhigh` conservé ; onglet Prompt →
   défauts providers (pas de fuite Code), retour Code → config Code conservée.
   Session de test supprimée.
+- **Persistance atelier actif (T05, bug IRL remonté)** : clé
+  `spaghui.nex-agent.atelier.<nodeId>` ; recette navigateur headless Code →
+  Close/Open → onglet et panneau Code actifs ; rechargement de page → Code
+  toujours actif ; clé de test nettoyée.
 - Aucune modification des workflows perso ; modèle non chargé/aucun tour LLM
   lancé pendant la recette.

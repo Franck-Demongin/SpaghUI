@@ -455,8 +455,10 @@ l'annulation sont respectés.
 - **Atelier = liste de sessions + session active** : la référence de la session
   active est persistée dans l'état de l'atelier (`web/shared/session-state.js`,
   clé `spaghui.nex-agent.session.<atelier>.<nodeId>`), pas dans les params du
-  nœud. Changer d'atelier ou sélectionner une session charge le record et
-  repeint les sélecteurs depuis cette session.
+  nœud ; l'atelier actif (Prompt/Code) est lui aussi mémorisé par nœud
+  (`spaghui.nex-agent.atelier.<nodeId>`) et restauré à la réouverture ou au
+  rechargement. Changer d'atelier ou sélectionner une session charge le record
+  et repeint les sélecteurs depuis cette session.
 - **Session = conversation + configuration d'exécution** : `provider`, `model`,
   `thinking` (et `prompt_profile` pour Prompt) sont possédés par le record
   backend, source de vérité ; `state.session` n'en est que la copie UI.

@@ -23,7 +23,9 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   legacy non scopées supprimées. Vérifié en IRL navigateur (Prompt et Code :
   changement immédiat, fermeture/réouverture, onglets isolés) ; tests
   `test_nex_agent_session_config.py`, `test_nex_agent_ui_session_ownership.py`
-  + helper `session-state`.
+  + helper `session-state`. L'atelier actif (Prompt/Code) est persisté par
+  nœud (`spaghui.nex-agent.atelier.<nodeId>`) et restauré à la réouverture ou
+  au rechargement de l'éditeur.
 
 - **`nexAgent` — JSON structuré invalide bloquant à la validation** : pour les
   profils structurés non stricts (`fibo2_vgl`), un JSON non parsable ou vide

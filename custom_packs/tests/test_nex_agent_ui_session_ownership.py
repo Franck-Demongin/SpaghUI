@@ -43,6 +43,8 @@ class SessionOwnershipUiTests(unittest.TestCase):
         for needle in (
             'from "../shared/session-state.js"',
             'getActiveSession(nodeId, "prompt")',
+            'getActiveAtelier(nodeId) || "prompt"',
+            'setActiveAtelier(state.nodeId, target)',
             'setActiveSession(state.nodeId, "prompt"',
             '"/api/nex_agent/prompt/session/config"',
             '"/api/nex_agent/prompt/session/new"',
