@@ -158,8 +158,8 @@ compaction ni la fenêtre de contexte.
 |---|---|---|---|
 | T01 | [Références de ressources typées et suivi actif/compacté](tickets/TICKET-01-references-ressources.md) | — | validé |
 | T02 | [Réinjection ponctuelle et épingle backend/projection](tickets/TICKET-02-restauration-epinglage-backend.md) | T01 | validé |
-| T03 | [UI ressources compactées : réinjecter, épingler, état](tickets/TICKET-03-ui-ressources.md) | T02 | à faire |
-| T04 | [Outil Code `read_resource(ref)` (texte/CSV/artefacts)](tickets/TICKET-04-tool-read-resource.md) | T01 | à faire |
+| T03 | [UI ressources compactées : réinjecter, épingler, état](tickets/TICKET-03-ui-ressources.md) | T02 | validé |
+| T04 | [Outil Code `read_resource(ref)` (texte/CSV/artefacts)](tickets/TICKET-04-tool-read-resource.md) | T01 | validé |
 | T05 | [Docs, tests, runtime et recette IRL modèles adaptés](tickets/TICKET-05-docs-tests-irl.md) | T02, T03, T04 | à faire |
 
 ### Vérification finale du PRD

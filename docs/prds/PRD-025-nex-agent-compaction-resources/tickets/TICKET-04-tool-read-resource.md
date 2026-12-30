@@ -1,7 +1,7 @@
 # TICKET-04 — Outil Code `read_resource(ref)` (texte/CSV/artefacts)
 
 - PRD : `PRD-025-nex-agent-compaction-resources`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01
 - Dernière maj : 2026-12-30
 
@@ -34,10 +34,20 @@ règles de sécurité et de troncature existantes.
 
 ## Critères d'acceptation
 
-- [ ] PRD-025 validé par l'utilisateur (date) avant exécution.
-- [ ] `read_resource` disponible en Code uniquement, lecture seule bornée.
-- [ ] Image → métadonnées/placeholder sans multimodal tool.
-- [ ] Tests ajoutés ; gates `custom_packs/tests`, `spaghui_app/tests`.
-- [ ] Commit atomique `[PRD-025/TICKET-04]`.
+- [x] PRD-025 validé par l'utilisateur le 2026-12-30 avant exécution.
+- [x] `read_resource` disponible en Code uniquement, lecture seule bornée.
+- [x] Image → métadonnées/placeholder sans multimodal tool.
+- [x] Tests ajoutés (`test_nex_agent_tool_read_resource.py`, 3 tests) ; gates
+      `custom_packs/tests` 324/324, `spaghui_app/tests` 179/179.
+- [x] Commit atomique `[PRD-025/TICKET-04]`.
 
 ## Notes / décisions
+
+- Livré : `tools/resources.py:build_resource_tool(project_root, record)` +
+  enregistrement `read_resource` dans `CODE_TOOLS`/`_tools_for` (Code
+  uniquement, record transmis) ; résolution par id exact ou label/path/asset
+  (ambiguïté -> ids), refs issus des entrées + détails de compaction ; lecture
+  texte/CSV/fichier/`tool_output` via `FilesystemTools.read_text_file`
+  (blacklist/bornes) et troncature/fichier complet du registre ; asset ->
+  métadonnées + renvoi vers « Réinjecter »/épingle (pas de multimodal) ; ref
+  inconnu/invalide -> ToolError ; constitution Code mise à jour.
