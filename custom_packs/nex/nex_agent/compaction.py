@@ -73,10 +73,7 @@ def estimate_projection_payload(messages: list[Any], *,
 def estimate_context_tokens(record: dict[str, Any], *, system_prompt: str = "",
                             tools: list[dict[str, Any]] | None = None) -> int:
     return estimate_projection_payload(
-        projection.projected_messages(
-            record.get("entries", []),
-            pinned_resources=record.get("pinned_resources"),
-        ),
+        projection.projected_messages(record.get("entries", [])),
         system_prompt=system_prompt, tools=tools,
     )
 
@@ -456,9 +453,7 @@ def compact_record(record: dict[str, Any], *, window: int,
     }
     temp_entries.append(temp_entry)
     tokens_after = estimate_projection_payload(
-        projection.projected_messages(
-            temp_entries, pinned_resources=record.get("pinned_resources")
-        ),
+        projection.projected_messages(temp_entries),
         system_prompt=system_prompt, tools=tools,
     )
     reduction = (

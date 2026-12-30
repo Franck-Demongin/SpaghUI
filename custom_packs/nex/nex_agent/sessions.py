@@ -112,12 +112,9 @@ class SessionStore:
             if not item.get("type"):
                 item["type"] = "compaction" if item.get("summary") else "message"
         data["entries"] = entries
-        pinned = data.get("pinned_resources")
-        pinned = [dict(item) for item in pinned if isinstance(item, dict)] if isinstance(pinned, list) else []
-        data["pinned_resources"] = pinned
         data["messages"] = projection.derive_display_messages(entries)
         data["compactions"] = projection.derive_compactions(entries)
-        data["resources"] = projection.derive_resources(entries, pinned)
+        data["resources"] = projection.derive_resources(entries)
         owned = data.get("owned_paths")
         data["owned_paths"] = [str(item) for item in owned] if isinstance(owned, list) else []
         data["auto_approve_owned"] = bool(data.get("auto_approve_owned", False))
@@ -142,7 +139,6 @@ class SessionStore:
             "created_at": now,
             "updated_at": now,
             "entries": [],
-            "pinned_resources": [],
             "owned_paths": [],
             "auto_approve_owned": False,
             "audit": [],
@@ -197,10 +193,6 @@ class SessionStore:
         owned = record.get("owned_paths")
         record["owned_paths"] = list(dict.fromkeys(str(item) for item in owned)) if isinstance(owned, list) else []
         record["auto_approve_owned"] = bool(record.get("auto_approve_owned", False))
-        pinned = record.get("pinned_resources")
-        record["pinned_resources"] = (
-            [dict(item) for item in pinned if isinstance(item, dict)] if isinstance(pinned, list) else []
-        )
         record["updated_at"] = time.time()
         # Canonical persisted payload: entries only (derived views recomputed on load).
         persisted = {key: value for key, value in record.items()
@@ -225,7 +217,7 @@ class SessionStore:
             self._prune(atelier)
         record["messages"] = projection.derive_display_messages(entries)
         record["compactions"] = projection.derive_compactions(entries)
-        record["resources"] = projection.derive_resources(entries, record["pinned_resources"])
+        record["resources"] = projection.derive_resources(entries)
         return record
 
     def _prune(self, atelier: str = "prompt") -> None:

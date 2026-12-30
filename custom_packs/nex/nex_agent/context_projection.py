@@ -60,50 +60,13 @@ def active_entries(entries: list[Any]) -> list[dict[str, Any]]:
             if entry.get("type") != "compaction" and entry.get("role") in {"user", "assistant", "tool"}]
 
 
-def _pinned_projection_entry(pinned_resources: list[Any] | None) -> dict[str, Any] | None:
-    if not pinned_resources:
-        return None
-    attachments: list[dict[str, Any]] = []
-    lines: list[str] = []
-    for item in pinned_resources:
-        if not isinstance(item, dict):
-            continue
-        kind = str(item.get("kind") or "")
-        if kind == "asset" and item.get("asset"):
-            attachments.append({
-                "asset": str(item["asset"]),
-                "label": str(item.get("label") or str(item["asset"])[:12]),
-            })
-        else:
-            path = str(item.get("path") or item.get("value") or "")
-            label = str(item.get("label") or path)
-            if path:
-                lines.append(f"- {kind or 'resource'}: {label} ({path})")
-    if not attachments and not lines:
-        return None
-    content = "Pinned resources kept outside compaction:\n" + "\n".join(lines) if lines else (
-        "Pinned resources kept outside compaction."
-    )
-    entry: dict[str, Any] = {
-        "id": "pinned:resources",
-        "type": "resource_ref",
-        "role": "user",
-        "content": content,
-    }
-    if attachments:
-        entry["attachments"] = attachments
-    return entry
-
-
-def projected_messages(entries: list[Any], *,
-                       pinned_resources: list[Any] | None = None) -> list[dict[str, Any]]:
-    """Return compacted summary + pinned resources + kept raw message entries."""
+def projected_messages(entries: list[Any]) -> list[dict[str, Any]]:
+    """Return compacted summary pseudo-entry + kept raw message entries."""
     raw = [entry for entry in (entries or []) if isinstance(entry, dict)]
     compaction = latest_compaction(raw)
     kept = active_entries(raw)
-    result: list[dict[str, Any]] = []
     if compaction is not None and str(compaction.get("summary") or "").strip():
-        result.append({
+        summary_entry = {
             "id": f"summary:{compaction.get('id', '')}",
             "type": "summary",
             "role": "user",
@@ -112,12 +75,9 @@ def projected_messages(entries: list[Any], *,
                 + str(compaction.get("summary") or "").strip()
                 + COMPACTION_SUMMARY_SUFFIX
             ),
-        })
-    pinned = _pinned_projection_entry(pinned_resources)
-    if pinned is not None:
-        result.append(pinned)
-    result.extend(kept)
-    return result
+        }
+        return [summary_entry, *kept]
+    return kept
 
 
 def _clean_segments(segments: Any) -> list[dict[str, str]]:
@@ -318,7 +278,7 @@ def _refs_from_entry(entry: dict[str, Any]) -> list[dict[str, Any]]:
     return refs
 
 
-def derive_resources(entries: list[Any], pinned_resources: list[Any] | None = None) -> list[dict[str, Any]]:
+def derive_resources(entries: list[Any]) -> list[dict[str, Any]]:
     """Derive typed resource references and their active/compacted/pinned state."""
     raw = [entry for entry in (entries or []) if isinstance(entry, dict)]
     active_ids = {str(entry.get("id") or "") for entry in active_entries(raw)}
@@ -362,27 +322,12 @@ def derive_resources(entries: list[Any], pinned_resources: list[Any] | None = No
             if path:
                 add(_ref("file", path, label=path, path=path), compaction_id=comp_id)
 
-    pinned_defs: list[dict[str, Any]] = []
-    for item in pinned_resources or []:
-        if not isinstance(item, dict):
-            continue
-        kind = str(item.get("kind") or "")
-        value = str(item.get("value") or item.get("path") or item.get("asset") or item.get("id") or "")
-        if not kind or not value:
-            continue
-        ref = _ref(kind, value, label=str(item.get("label") or ""),
-                   path=str(item.get("path") or ""), asset=str(item.get("asset") or ""))
-        pinned_defs.append(ref)
-        add(ref)
-        refs[ref["id"]]["pinned"] = True
-
     out: list[dict[str, Any]] = []
     for item in refs.values():
         entry_ids = list(item.get("entry_ids") or [])
         active = any(entry_id in active_ids for entry_id in entry_ids)
         item["active"] = bool(active)
         item["compacted"] = not active
-        item["pinned"] = bool(item.get("pinned"))
         out.append(item)
     out.sort(key=lambda item: (str(item.get("kind") or ""), str(item.get("id") or "")))
     return out

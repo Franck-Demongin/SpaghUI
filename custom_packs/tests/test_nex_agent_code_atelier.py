@@ -61,13 +61,15 @@ class CodeAtelierBackendTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             rt = AgentRuntime(SessionStore(root / "sessions"), project_root=root, env={})
-            prompt_registry, prompt_fs = rt._tools_for(get_atelier("prompt"))
-            self.assertEqual(prompt_registry.names(), [])
+            record = {"id": "s_test", "atelier": "prompt", "entries": []}
+            prompt_registry, prompt_fs = rt._tools_for(get_atelier("prompt"), record=record)
+            self.assertEqual(prompt_registry.names(), ["read_resource"])
             self.assertIsNone(prompt_fs)
-            code_registry, _ = rt._tools_for(get_atelier("code"))
+            code_registry, _ = rt._tools_for(get_atelier("code"), record=record)
             self.assertEqual(code_registry.names(), [
                 "read_guide", "list_directory", "read_text_file", "search_files",
                 "write_text_file", "edit_text_file", "validate_sandbox_node",
+                "read_resource",
             ])
             draft = _write_draft(root, "demo", VALID_DRAFT)
             listing = rt.sandbox_listing()

@@ -424,9 +424,16 @@ class AgentRuntime:
     def _tools_for(self, atelier_spec, record: dict[str, Any] | None = None) -> tuple[ToolRegistry, Any]:
         if not atelier_spec.tool_names:
             return ToolRegistry(), None
-        base_registry, filesystem = build_filesystem_registry(
-            self.project_root, write_deny_prefixes=atelier_spec.write_deny_prefixes,
-        )
+        filesystem_tools = {
+            "list_directory", "read_text_file", "search_files",
+            "write_text_file", "edit_text_file",
+        }
+        if any(name in filesystem_tools for name in atelier_spec.tool_names):
+            base_registry, filesystem = build_filesystem_registry(
+                self.project_root, write_deny_prefixes=atelier_spec.write_deny_prefixes,
+            )
+        else:
+            base_registry, filesystem = ToolRegistry(project_root=self.project_root), None
         if "read_guide" in atelier_spec.tool_names:
             from .tools.guides import build_guide_tool
 
@@ -608,10 +615,7 @@ class AgentRuntime:
         history_has_images = bool(record and any(
             isinstance(item, dict) and item.get("role") == "user"
             and isinstance(item.get("attachments"), list) and item.get("attachments")
-            for item in context_projection.projected_messages(
-                record.get("entries", []),
-                pinned_resources=record.get("pinned_resources"),
-            )
+            for item in context_projection.projected_messages(record.get("entries", []))
         ))
         normalized_current = [
             normalize_asset(item["asset"], label=item["label"]) for item in attachment_specs
@@ -1029,9 +1033,7 @@ class AgentRuntime:
                            vision: bool = True) -> None:
         """Rebuild chat.history from the session projection (summary + kept)."""
         chat.history.clear()
-        for item in context_projection.projected_messages(
-                record.get("entries", []),
-                pinned_resources=record.get("pinned_resources")):
+        for item in context_projection.projected_messages(record.get("entries", [])):
             role = item.get("role")
             content = str(item.get("content") or "")
             if role == "user":
@@ -1193,138 +1195,6 @@ class AgentRuntime:
         self.store.save(record)
         return result
 
-    def _resolve_resource_ref(self, record: dict[str, Any], *,
-                              ref_id: str | None = None,
-                              resource: dict[str, Any] | None = None) -> dict[str, Any]:
-        if isinstance(resource, dict) and resource:
-            candidate_id = str(resource.get("id") or "")
-            kind = str(resource.get("kind") or "")
-            value = str(resource.get("value") or resource.get("path") or resource.get("asset") or "")
-            if candidate_id or (kind and value):
-                target_id = candidate_id or f"{kind}:{value}"
-            else:
-                target_id = ""
-        else:
-            target_id = str(ref_id or "")
-        if not target_id:
-            raise ValueError("Resource reference is required.")
-        resources = context_projection.derive_resources(
-            record.get("entries", []), record.get("pinned_resources")
-        )
-        for item in resources:
-            if item.get("id") == target_id:
-                return item
-        raise ValueError(f"Resource not found: {target_id}")
-
-    def _validate_resource_ref(self, ref: dict[str, Any]) -> dict[str, Any]:
-        kind = str(ref.get("kind") or "")
-        normalized = {
-            "id": str(ref.get("id") or ""),
-            "kind": kind,
-            "value": str(ref.get("value") or ""),
-            "label": str(ref.get("label") or ""),
-        }
-        if kind == "asset":
-            asset = str(ref.get("asset") or ref.get("value") or "")
-            validate_asset_id(asset)
-            normalize_asset(asset, label=normalized["label"])
-            normalized["asset"] = asset
-        elif kind in {"file", "tool_output", "csv", "text"}:
-            path_value = str(ref.get("path") or ref.get("value") or "")
-            from .tools.blacklist import canonical_path, ensure_readable, load_read_deny
-            try:
-                path = canonical_path(path_value, self.project_root)
-                ensure_readable(path, self.project_root, load_read_deny(self.project_root))
-            except ToolError as exc:
-                raise ValueError(str(exc)) from None
-            if not path.is_file():
-                raise ValueError(f"Resource file not found: {path_value}")
-            normalized["path"] = path_value
-            normalized["value"] = path_value
-            if kind == "tool_output":
-                outputs_dir = (self.project_root / context_usage.TOOL_OUTPUT_SAVE_DIR).resolve()
-                try:
-                    path.relative_to(outputs_dir)
-                except ValueError:
-                    raise ValueError("tool_output resource is outside the saved tool outputs directory.")
-        else:
-            raise ValueError(f"Unsupported resource kind: {kind!r}")
-        return normalized
-
-    @staticmethod
-    def _active_turn_for_session(runtime: "AgentRuntime", session_id: str) -> bool:
-        with runtime._lock:
-            for turn in runtime._turns.values():
-                if (turn.get("session_id") == session_id
-                        and turn.get("status") in {"running", "stopping", "awaiting_confirmation"}):
-                    return True
-        return False
-
-    def set_resource_pin(self, session_id: str, *, ref_id: str | None = None,
-                         resource: dict[str, Any] | None = None,
-                         pinned: bool = True, atelier: str | None = None) -> dict[str, Any]:
-        atelier_id = normalize_atelier(atelier) if atelier is not None else "prompt"
-        if self._active_turn_for_session(self, session_id):
-            raise ValueError("A turn is active for this session; wait for it to finish.")
-        record = self.store.require(session_id, atelier_id)
-        ref = self._resolve_resource_ref(record, ref_id=ref_id, resource=resource)
-        normalized = self._validate_resource_ref(ref)
-        pinned_list = [dict(item) for item in (record.get("pinned_resources") or [])
-                       if isinstance(item, dict)]
-        existing_index = next((index for index, item in enumerate(pinned_list)
-                               if item.get("id") == normalized["id"]), None)
-        if pinned:
-            if existing_index is None:
-                if len(pinned_list) >= context_usage.MAX_PINNED_RESOURCES:
-                    raise ValueError(
-                        f"At most {context_usage.MAX_PINNED_RESOURCES} pinned resources are allowed."
-                    )
-                if normalized["kind"] == "asset":
-                    pinned_images = sum(1 for item in pinned_list if item.get("kind") == "asset")
-                    if pinned_images >= context_usage.MAX_PINNED_IMAGES:
-                        raise ValueError(
-                            f"At most {context_usage.MAX_PINNED_IMAGES} pinned images are allowed."
-                        )
-                pinned_list.append(normalized)
-        else:
-            if existing_index is not None:
-                pinned_list.pop(existing_index)
-        record["pinned_resources"] = pinned_list
-        self.store.append_audit(record, {
-            "kind": "resource", "atelier": atelier_id,
-            "action": "pin" if pinned else "unpin",
-            "resource_id": normalized["id"], "resource_kind": normalized["kind"],
-        })
-        return self.store.save(record)
-
-    def restore_resource(self, session_id: str, *, ref_id: str | None = None,
-                         resource: dict[str, Any] | None = None,
-                         atelier: str | None = None) -> dict[str, Any]:
-        atelier_id = normalize_atelier(atelier) if atelier is not None else "prompt"
-        if self._active_turn_for_session(self, session_id):
-            raise ValueError("A turn is active for this session; wait for it to finish.")
-        record = self.store.require(session_id, atelier_id)
-        ref = self._resolve_resource_ref(record, ref_id=ref_id, resource=resource)
-        normalized = self._validate_resource_ref(ref)
-        result: dict[str, Any] = {
-            "ok": True,
-            "resource": {**ref, "pinned": bool(ref.get("pinned"))},
-            "vision_required": normalized["kind"] == "asset",
-        }
-        if normalized["kind"] == "asset":
-            result["attachment"] = {
-                "asset": normalized["asset"],
-                "label": normalized.get("label") or normalized["asset"][:12],
-            }
-        else:
-            result["suggestion"] = normalized.get("path") or normalized.get("value") or ""
-        self.store.append_audit(record, {
-            "kind": "resource", "atelier": atelier_id, "action": "restore",
-            "resource_id": normalized["id"], "resource_kind": normalized["kind"],
-        })
-        self.store.save(record)
-        return result
-
     def compact_session(self, session_id: str, atelier: str | None = None,
                         instructions: str = "") -> dict[str, Any]:
         atelier_id = normalize_atelier(atelier) if atelier is not None else "prompt"
@@ -1357,17 +1227,6 @@ class AgentRuntime:
         system_prompt = atelier_spec.system_prompt(
             profile=record.get("prompt_profile") or "text"
         )
-        pinned_projection = context_projection.projected_messages(
-            [], pinned_resources=record.get("pinned_resources")
-        )
-        pinned_tokens = compaction_engine.estimate_projection_payload(
-            pinned_projection, system_prompt=system_prompt, tools=tools_schemas
-        )
-        if (record.get("pinned_resources")
-                and pinned_tokens >= context_usage.compaction_threshold_tokens(window)):
-            raise ValueError(
-                "Pinned resources alone reach the context threshold; unpin some resources before compacting."
-            )
         factory.ensure_ready([provider_id], models_by_provider={provider_id: model_id})
         caller = self._make_compaction_caller(
             factory, provider_id, model_id, record.get("thinking") or None
@@ -1460,26 +1319,7 @@ class AgentRuntime:
                             context_tokens = compaction_engine.estimate_context_tokens(
                                 record, system_prompt=system_prompt, tools=tools_schemas
                             )
-                        pinned_projection = context_projection.projected_messages(
-                            [], pinned_resources=record.get("pinned_resources")
-                        )
-                        pinned_tokens = compaction_engine.estimate_projection_payload(
-                            pinned_projection, system_prompt=system_prompt, tools=tools_schemas
-                        )
-                        if (context_usage.should_compact(context_tokens, window)
-                                and record.get("pinned_resources")
-                                and pinned_tokens >= context_usage.compaction_threshold_tokens(window)):
-                            with self._lock:
-                                turn["compaction"] = {
-                                    "status": "skipped", "reason": "threshold",
-                                    "error": "Pinned resources alone reach the context threshold; unpin some resources.",
-                                }
-                            self.store.append_audit(record, {
-                                "kind": "compaction", "atelier": record.get("atelier", "prompt"),
-                                "reason": "threshold", "status": "skipped",
-                                "error": "pinned resources exceed threshold",
-                            })
-                        elif context_usage.should_compact(context_tokens, window):
+                        if context_usage.should_compact(context_tokens, window):
                             try:
                                 result = self._run_compaction(
                                     record=record, factory=factory, provider_id=provider_id,
@@ -1619,6 +1459,37 @@ class AgentRuntime:
                             "status": event["status"],
                         })
                         chat.history.append(ChatMessage("tool", result, tool_call_id=call_id))
+                        if name == "read_resource":
+                            try:
+                                raw_args = function.get("arguments", call.get("arguments", {}))
+                                if isinstance(raw_args, str):
+                                    parsed_args = json.loads(raw_args)
+                                elif isinstance(raw_args, dict):
+                                    parsed_args = raw_args
+                                else:
+                                    parsed_args = {}
+                                ref_value = parsed_args.get("ref") if isinstance(parsed_args, dict) else None
+                                if isinstance(ref_value, str) and ref_value.strip():
+                                    from .tools.resources import asset_is_active, resolve_resource
+                                    target_ref = resolve_resource(record, ref_value)
+                                    if target_ref.get("kind") == "asset":
+                                        asset_id = str(target_ref.get("asset") or target_ref.get("value") or "")
+                                        label = str(target_ref.get("label") or asset_id[:12])
+                                        if vision_flag and asset_id and not asset_is_active(record, asset_id):
+                                            normalized_img = normalize_asset(asset_id, label=label)
+                                            note = (
+                                                f"Image demandée via read_resource : {label} "
+                                                f"(asset {asset_id})"
+                                            )
+                                            self.store.append_entry(record, {
+                                                "type": "message", "role": "user", "content": note,
+                                                "attachments": [{"asset": asset_id, "label": label}],
+                                            })
+                                            chat.history.append(ChatMessage(
+                                                "user", note, images=[normalized_img.data_uri]
+                                            ))
+                            except Exception:
+                                pass
                         if call_stopped:
                             stopped = True
                             break

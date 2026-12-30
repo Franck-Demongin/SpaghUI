@@ -9,7 +9,8 @@ class PromptAtelier(Atelier):
     label = "Prompt"
     description = "Improve and validate prompts (Text, Ideogram 4.6 JSON, FIBO 2.0 VGL)."
     uses_prompt_profiles = True
-    tool_names = ()
+    # Read-only resource retrieval only; Prompt has no filesystem/HITL tools.
+    tool_names = ("read_resource",)
 
     def system_prompt(self, *, profile: str = "text", instructions: str = "",
                       source_prompt: str = "") -> str:

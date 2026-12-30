@@ -424,113 +424,17 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
         "cmp", compaction?.id || "", Number(compaction?.tokens_before || 0),
         Number(compaction?.tokens_after_est || 0), Number(compaction?.display_index || 0),
       ].join(":")),
-      ...(state.session?.resources || []).map(resource => [
-        "res", resource?.id || "", resource?.active ? 1 : 0,
-        resource?.compacted ? 1 : 0, resource?.pinned ? 1 : 0,
-      ].join(":")),
     ].join("|");
   }
 
-  function resourceDisplayLabel(resource) {
-    if (!resource || typeof resource !== "object") return "";
-    if (resource.kind === "asset") return resource.label || resource.asset || resource.id || "";
-    return resource.label || resource.path || resource.value || resource.id || "";
-  }
-
-  function appendResourceActions(container, resources, disabled) {
-    if (!Array.isArray(resources) || !resources.length) return;
-    const list = document.createElement("div");
-    list.className = "nxa-resource-list";
-    for (const resource of resources) {
-      if (!resource || !resource.id) continue;
-      const row = document.createElement("div");
-      row.className = "nxa-resource-item";
-      row.dataset.resourceId = resource.id;
-      const kind = document.createElement("span");
-      kind.className = "nxa-resource-kind";
-      kind.textContent = `${resource.kind || "resource"}:`;
-      const label = document.createElement("span");
-      label.textContent = resourceDisplayLabel(resource);
-      const restore = document.createElement("button");
-      restore.type = "button";
-      restore.className = "nxa-btn nxa-resource-btn nxa-resource-restore";
-      restore.textContent = "Réinjecter";
-      restore.disabled = Boolean(disabled);
-      restore.addEventListener("click", () => restoreResource(resource));
-      const pin = document.createElement("button");
-      pin.type = "button";
-      pin.className = "nxa-btn nxa-resource-btn nxa-resource-pin";
-      pin.textContent = resource.pinned ? "Dépingle" : "Épingler";
-      pin.dataset.pinned = resource.pinned ? "1" : "0";
-      pin.disabled = Boolean(disabled);
-      pin.addEventListener("click", () => togglePinResource(resource, !resource.pinned));
-      row.append(kind, label, restore, pin);
-      list.appendChild(row);
-    }
-    container.appendChild(list);
-  }
-
-  function appendCompactionMarker(container, compaction, resources, disabled) {
+  function appendCompactionMarker(container, compaction) {
     const line = compactionMarkerText(compaction);
     if (!line) return;
     const marker = document.createElement("div");
     marker.className = "nxa-compaction-marker";
     marker.dataset.compactionId = String(compaction?.id || "");
-    const text = document.createElement("span");
-    text.textContent = line;
-    marker.appendChild(text);
-    const linked = (resources || []).filter(resource =>
-      Array.isArray(resource.compaction_ids) && resource.compaction_ids.includes(String(compaction?.id || "")));
-    appendResourceActions(marker, linked, disabled);
+    marker.textContent = line;
     container.appendChild(marker);
-  }
-
-  function appendPinnedStrip(container, resources, disabled) {
-    const pinned = (resources || []).filter(resource => resource && resource.pinned);
-    if (!pinned.length) return;
-    const strip = document.createElement("div");
-    strip.className = "nxa-pinned-resources";
-    const title = document.createElement("strong");
-    title.textContent = "Ressources épinglées (hors compaction)";
-    strip.appendChild(title);
-    appendResourceActions(strip, pinned, disabled);
-    container.appendChild(strip);
-  }
-
-  async function restoreResource(resource) {
-    if (!resource || !state.sessionId) return;
-    if (state.compacting || state.starting || state.approvalBusy) return;
-    try {
-      const result = await postJSON("/api/nex_agent/code/session/resources/restore", {
-        session_id: state.sessionId, ref_id: resource.id,
-      });
-      if (result.suggestion) {
-        els.input.value = els.input.value ? `${els.input.value}\n${result.suggestion}` : result.suggestion;
-        els.input.focus();
-        setStatus("Référence insérée dans le champ de saisie.");
-      } else if (result.attachment) {
-        setStatus(`Image ${result.attachment.label || result.attachment.asset} référencée : réinjection directe indisponible dans le composeur Code.`, true);
-      }
-    } catch (error) {
-      setStatus(error.message || String(error), true);
-    }
-  }
-
-  async function togglePinResource(resource, pinned) {
-    if (!resource || !state.sessionId) return;
-    if (state.compacting || state.starting || state.approvalBusy) return;
-    try {
-      const record = await postJSON("/api/nex_agent/code/session/resources/pin", {
-        session_id: state.sessionId, ref_id: resource.id, pinned: Boolean(pinned),
-      });
-      state.session = record;
-      renderMessages();
-      renderHitlIndicator();
-      syncControls();
-      setStatus(pinned ? "Ressource épinglée." : "Ressource désépinglée.");
-    } catch (error) {
-      setStatus(error.message || String(error), true);
-    }
   }
 
   function renderMessages() {
@@ -541,16 +445,13 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
       clearLiveMessage();
       const history = state.session?.messages || [];
       const compactions = state.session?.compactions || [];
-      const resources = state.session?.resources || [];
-      const resourceActionsDisabled = Boolean(turnBusy() || state.starting || state.approvalBusy || state.compacting);
-      appendPinnedStrip(els.msgs, resources, resourceActionsDisabled);
       let ordinal = 0;
       for (let index = 0; index < history.length; index += 1) {
         const message = history[index];
         if (!message || message.role === "tool") continue;
         for (const compaction of compactions) {
           if (Number(compaction?.display_index ?? 0) === ordinal) {
-            appendCompactionMarker(els.msgs, compaction, resources, resourceActionsDisabled);
+            appendCompactionMarker(els.msgs, compaction);
           }
         }
         ordinal += 1;
@@ -590,7 +491,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig }) {
       }
       for (const compaction of compactions) {
         if (Number(compaction?.display_index ?? 0) >= ordinal) {
-          appendCompactionMarker(els.msgs, compaction, resources, resourceActionsDisabled);
+          appendCompactionMarker(els.msgs, compaction);
         }
       }
       state.historySig = signature;

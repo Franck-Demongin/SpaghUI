@@ -50,9 +50,9 @@ def _record(root: Path):
 
 
 class ReadResourceToolTests(unittest.TestCase):
-    def test_code_tools_include_read_resource_and_prompt_has_no_tools(self):
+    def test_code_and_prompt_include_read_resource_only(self):
         self.assertIn("read_resource", CODE_TOOLS)
-        self.assertEqual(PromptAtelier.tool_names, ())
+        self.assertEqual(PromptAtelier.tool_names, ("read_resource",))
 
     def test_read_file_csv_tool_output_and_asset_metadata(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -76,7 +76,7 @@ class ReadResourceToolTests(unittest.TestCase):
             # Image asset returns metadata, never binary.
             meta = registry.execute("read_resource", {"ref": "asset:" + "a" * 64})
             self.assertIn("Image asset photo.png", meta)
-            self.assertIn("Réinjecter", meta)
+            self.assertIn("already present in the active context", meta)
             # Unknown ref / missing file / blacklist rejected.
             with self.assertRaises(ToolError):
                 registry.execute("read_resource", {"ref": "nope"})
