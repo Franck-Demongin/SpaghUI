@@ -446,6 +446,49 @@ fichier complet sauvegardé.
 - **Récupération d'overflow** : compaction + retry après erreur de contexte
   ou `length` précoce — hors étape 0, à considérer avec le Temps 1/2.
 
+### 3.5 Avis argumenté sur la pertinence (proposition de l'agent, 2026-12-30)
+
+Verdict : **la solution PI est pertinente et robuste pour nexAgent**, à
+condition d'adapter deux réglages à notre fenêtre par défaut de 32k et de tirer
+parti de notre magasin d'assets. Détail par brique :
+
+| Brique PI | Pertinence nexAgent | Avis / adaptation |
+|---|---|---|
+| Rétention intégrale (entrées brutes + entrée compaction + projection) | **Forte** — corrige la perte définitive actuelle (`MAX_MESSAGES=60`) | Adopter tel quel ; schéma JSON de session rétro-compatible |
+| Mesure hybride (usage provider + `chars/4`) | **Forte** | Déjà actée à l'étape 0 ; forfait image ~1 200 tokens |
+| Seuil 90 % réel + `keepRecentTokens` | **Forte**, mais **défauts PI inadaptés à 32k** | Sur 32k : 90 % = 28,8k ; garder 20k comme PI ne réduirait que ~25 %. Viser `keepRecentTokens` ≈ 20–25 % de la fenêtre (≈ 6,5–8k sur 32k) pour obtenir la réduction 70-80 % observée ; exprimer les deux en ratio/config par modèle |
+| Déclenchement aussi **entre tours/après chaque lot d'outils** | **Forte, surtout Code** | Code = 64 tours d'outils (`max_history=0`) ; sans contrôle en cours de tour, un modèle 32k explose avant la fin. Vérifier avant chaque appel après les outils (comme PI dans `prepareNextTurn`) ; coupe à une frontière `assistant` (ses résultats d'outils restent accouplés) |
+| Résumé structuré + fichiers cumulés + résumé itératif | **Forte** | Adopter le format ; adapter l'extraction aux outils nexAgent (`read_text_file`/`write_text_file`/`edit_text_file`, `validate_sandbox_node`) |
+| Références images dans le résumé | **Forte** (mieux que PI) | PI ne référence pas les images ; nexAgent a `data/assets` → ajouter `asset`/label/étape au résumé |
+| Images : pas de purge séparée, sortie au résumé | **Pertinente** | Les images restent tant que leur message est dans la projection ; le seuil 90 % (avec coût image ~1 200 tokens) déclenche la compaction qui les sort |
+| Images hors-vision : placeholder plutôt que refus | **Pertinente** | Permet de basculer sur un modèle texte sans perdre la session ; garder le refus pour les **nouvelles** pièces jointes non-vision ; placeholder explicite `[image — asset <label>]` + avertissement UI ; retour automatique des images si on rebascule vision |
+| Stockage images en base64 (PI) | **Non pertinente pour nous** | Garder les assets adressés par contenu (`data/assets`), déjà supérieur (partage, dédup, métadonnées) |
+| Sorties d'outils tronquées à la source + fichier complet | **Forte** | Adopter le principe (marqueur + chemin) ; **adapter les limites à 32k** : 50 Ko ≈ 12,5k tokens = ~40 % de la fenêtre, trop gros ; viser ≤ 10–15 % de la fenêtre en inline (≈ 8–12k chars sur 32k) + fichier complet dans un dossier autorisé (hors blacklist) |
+| Sérialisation résumé : résultats d'outils à 2 000 chars | **Forte** | Peu coûteux, évite que la requête de résumé déborde ; adopter |
+| Paires `tool_calls`/`tool` jamais coupées | **Forte** | Indispensable ; la troncature actuelle par count ne le garantit pas |
+| `context_edit` (omit/replace) | **Faible pour v1** | Utile surtout à la récupération d'overflow/extensions ; reporter |
+| Résumé de branche (`/tree`) | **Sans objet** | nexAgent n'a pas d'arbre de branches |
+
+Points de vigilance :
+
+- **La requête de résumé doit tenir dans la fenêtre** : modèle courant, outils
+  désactivés, sérialisation tronquée (2 000 chars/résultat), sortie bornée
+  (~1–2k tokens ou ≤ 10–15 % de la fenêtre), résumé précédent inclus ; sinon
+  risque d'overflow pendant la compaction → prévoir la tentative unique
+  compaction+retry de PI.
+- **Coût/latence** : la compaction est un appel LLM supplémentaire ; sur un
+  modèle local 32k (Ollama/Basalt), prévoir un délai visible et un échec propre
+  (pas de retry infini), la session restant utilisable sans compaction si elle
+  échoue.
+- **Code** : en plus de la compaction, le filet de sécurité déterministe
+  (élagage/placeholder des vieux résultats d'outils) reste souhaitable en
+  dernier recours si la compaction échoue ou si le provider est indisponible.
+- **Prompt** : sessions courtes et sans outils ; bénéfice surtout pour les
+  longs fils avec images et cohérence d'ensemble avec Code.
+- **Fichiers tampons des sorties complètes** : à placer dans un dossier
+  autorisé du sandbox/`data/nex_agent` et hors blacklist de lecture, avec
+  nettoyage borné (taille/âge) et chemin relatif fourni au modèle.
+
 ## 4. Proposition
 
 Orientation actée par l'utilisateur le 2026-12-30 : décomposer le sujet et
@@ -574,7 +617,10 @@ reste `brouillon` et attend validation §4-§5 avant tout PRD/implémentation.
 | 11 | Format du résumé | Format PI (Goal/Constraints/Progress/Key Decisions/Next Steps/Critical Context + read/modified files) + références images/étapes | Non (défaut) | — | — |
 | 12 | Rétention | Toutes les entrées brutes conservées ; compaction = entrée ajoutée + projection (`firstKeptEntryId`) | Non (défaut) | — | — |
 | 13 | Récupération overflow | Une tentative compaction + retry après erreur de contexte ou `length` précoce | Non (défaut) | — | — |
-| 14 | Sorties d'outils | Troncature à la source avec marqueur + fichier complet sauvegardé (modèle PI 2 000 lignes / 50 Ko) | Non (défaut) | — | — |
+| 14 | Sorties d'outils | Troncature à la source avec marqueur + fichier complet sauvegardé ; limite inline adaptée à 32k (≈ 8–12k chars, ≤ 10–15 % fenêtre) plutôt que 50 Ko de PI | Non (défaut) | — | — |
+| 15 | Budget conservé (`keepRecentTokens`) | **Ratio ≈ 20–25 % de la fenêtre** (≈ 6,5–8k sur 32k) pour viser la réduction 70–80 % ; pas le 20k fixe de PI (inadapté à 32k) | Oui (arbitrage) | — | — |
+| 16 | Déclenchement en cours de tour | Vérifier avant chaque appel provider (après chaque lot d'outils), pas seulement entre tours ; coupe à une frontière `assistant` | Non (défaut) | — | — |
+| 17 | Images hors-vision | Placeholder explicite `[image — asset <label>]` + avertissement UI (pas de refus de session) ; refus conservé pour nouvelles pièces jointes | Oui (arbitrage) | — | — |
 
 ## 6. Implémentation et tests
 
