@@ -169,7 +169,7 @@ class AgentRuntime:
             if self._factory is not None and self._signature == signature:
                 return self._factory
             old = self._factory
-            catalog = load_providers_config(path, env=self._env)
+            catalog = load_providers_config(path)
             kwargs: dict[str, Any] = {
                 "default_model": "",
                 "require_api_keys": True,

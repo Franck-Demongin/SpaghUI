@@ -473,9 +473,8 @@ def _parse_provider_table(provider_id: str, table: Any, *, context: str) -> Prov
     )
 
 
-def load_providers_config(path: Path | str | None = None, *, env: Mapping[str, str] | None = None) -> ProviderCatalog:
+def load_providers_config(path: Path | str | None = None) -> ProviderCatalog:
     """Load and validate the [providers] section of a TOML settings file."""
-    _ = env
     target = Path(path) if path is not None else default_settings_path()
     if not target.is_file():
         raise ProviderConfigError(
@@ -520,15 +519,3 @@ def load_providers_config(path: Path | str | None = None, *, env: Mapping[str, s
             f"providers.default : provider inconnu {default!r} (déclarés : {sorted(providers)})"
         )
     return ProviderCatalog(default=default, providers=providers)
-
-
-def with_base_url(spec: ProviderSpec, base_url: str) -> ProviderSpec:
-    """Copy a provider declaration with a new base URL (recomputed probes)."""
-    from .http import derive_url
-
-    return replace(
-        spec,
-        base_url=base_url,
-        probe_url=derive_url(base_url, "/health") or spec.probe_url,
-        capacity_url=derive_url(base_url, "/props") or spec.capacity_url,
-    )

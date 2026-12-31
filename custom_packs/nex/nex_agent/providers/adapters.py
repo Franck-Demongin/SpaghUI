@@ -154,16 +154,6 @@ def eligible_agent(caps: CapabilitiesSpec) -> bool:
     return bool(caps.streaming and caps.tools and caps.usage)
 
 
-def config_descriptor(adapter: "ProviderAdapter", spec: ProviderSpec, model: str) -> ModelDescriptor:
-    caps = resolve_capabilities(spec, model)
-    return ModelDescriptor(
-        id=model, name=model, capabilities=caps,
-        thinking=adapter.describe_thinking(spec, model),
-        local=resolve_local(spec, model), source="config",
-        eligible_agent=eligible_agent(caps), state="unverified",
-    )
-
-
 @dataclass(frozen=True)
 class AdapterDefaults:
     base_url: str | None = None
@@ -179,9 +169,6 @@ class AdapterDefaults:
 class ProviderAdapter(ABC):
     kind: ClassVar[str]
     defaults: ClassVar[AdapterDefaults] = AdapterDefaults()
-    shared_defaults_supported: ClassVar[bool] = False
-    current_model_supported: ClassVar[bool] = False
-    can_hot_switch: ClassVar[bool] = False
 
     @abstractmethod
     def stream(self, spec: ProviderSpec, session: ChatSession, user_text: str | None, *, images: list[Any] | None = None) -> Iterator[Any]:
@@ -197,21 +184,6 @@ class ProviderAdapter(ABC):
 
     @abstractmethod
     def list_models(self, spec: ProviderSpec, ctx: AdapterContext) -> InventoryResult:
-        ...
-
-    def describe_model(self, spec: ProviderSpec, model: str, ctx: AdapterContext) -> ModelDescriptor:
-        result = self.list_models(spec, ctx)
-        for descriptor in result.models:
-            if descriptor.id == model:
-                return descriptor
-        base = config_descriptor(self, spec, model)
-        if result.error is not None:
-            from dataclasses import replace
-            return replace(base, error=result.error.message)
-        return base
-
-    @abstractmethod
-    def probe_ready(self, spec: ProviderSpec, ctx: AdapterContext) -> bool:
         ...
 
     @abstractmethod
@@ -296,10 +268,6 @@ class OpenAIChatAdapter(ProviderAdapter):
                 eligible_agent=eligible_agent(caps),
             ))
         return InventoryResult(models)
-
-    def probe_ready(self, spec, ctx):
-        probe_url = spec.probe_url or derive_url(spec.base_url, "/health") or spec.models_url
-        return ctx.probe_ok(probe_url)
 
     def probe_capacity(self, spec, ctx):
         if spec.capacity_url is None:
@@ -807,9 +775,6 @@ class PolystrataAdapter(OpenAIChatAdapter):
     """PolyStrata family: OpenAI chat + upstream managed server, /props."""
 
     kind = "polystrata"
-    shared_defaults_supported = True
-    current_model_supported = True
-    can_hot_switch = True
     defaults = AdapterDefaults(
         base_url="http://127.0.0.1:8080/v1",
         lifecycle="managed",

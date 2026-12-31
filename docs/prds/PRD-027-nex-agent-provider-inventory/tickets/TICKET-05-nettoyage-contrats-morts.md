@@ -1,7 +1,7 @@
 # TICKET-05 — Nettoyage des contrats morts sans changement de comportement
 
 - PRD : `PRD-027-nex-agent-provider-inventory`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01, T03
 - Dernière maj : 2026-12-31
 
@@ -43,16 +43,28 @@ v0.11, nettoyage hors périmètre providers (autres modules).
 
 ## Critères d'acceptation
 
-- [ ] PRD-027 validé par l'utilisateur (date) avant exécution.
-- [ ] Tableau des symboles traités (brancher/supprimer/conserver pour PRD-028)
+- [x] PRD-027 validé par l'utilisateur le 2026-12-31 avant exécution.
+- [x] Tableau des symboles traités (brancher/supprimer/conserver pour PRD-028)
       consigné dans les notes du ticket.
-- [ ] Aucun code mort restant hors éléments explicitement réservés à PRD-028.
-- [ ] Aucune régression : tests providers et gates complets au vert.
-- [ ] Documentation/traces mises à jour si comportement/contrat d'API touché.
-- [ ] Commit atomique référencé `[PRD-027/TICKET-05]`.
+- [x] Aucun code mort restant hors éléments explicitement réservés à PRD-028.
+- [x] Aucune régression : tests providers et gates complets au vert.
+- [x] Documentation/traces mises à jour si comportement/contrat d'API touché.
+- [x] Commit atomique référencé `[PRD-027/TICKET-05]`.
 
 ## Notes / décisions
 
-- En cas de doute sur un symbole utilisé par un autre module du pack ou par un
-  test, ne pas supprimer : documenter et conserver.
-- Toute suppression doit être justifiée dans le message de commit/notes.
+| Symbole | Action | Justification |
+|---|---|---|
+| `ProviderAdapter.shared_defaults_supported/current_model_supported/can_hot_switch` (+ overrides Polystrata) | supprimé | aucun appelant ; PRD-028 s'appuie sur l'état serveur explicite |
+| `with_base_url()` (`config.py`) | supprimé | aucun appelant ; réécrivait `/health`/`/props` pour tous les kinds |
+| paramètre `env` de `load_providers_config()` | supprimé | ignoré (`_ = env`), appel runtime mis à jour sans changement de comportement |
+| `probe_ready()` (`factory.py`, `ProviderAdapter`, OpenAIChat) | supprimé | aucun appelant ; `probe_ok`/`wait_until_ready` couvrent le besoin |
+| `describe_model()` + `config_descriptor()` | supprimé | aucun appelant ; `validate_model`/inventaire couvrent le besoin |
+| `apply_thinking()` | supprimé | aucun appelant ; `build_session()` applique déjà le thinking |
+| `ProviderFactory.check_models()` | supprimé | remplacé par `validate_model()` (T04) ; clé `check_models` conservée pour compatibilité settings |
+| `probe_loaded_model` / `probe_capacity` | conservés | utilisés par `AdapterContext` / prévus pour PRD-028 T01 |
+| champs `check_models` de `ProviderSpec` | conservé | clé settings existante, testée (`test_nex_agent_basalt.py`, `test_nex_agent_providers.py`) |
+
+- Suite `custom_packs/tests` complète : 358/358 OK après nettoyage.
+- Aucun changement de comportement fonctionnel ; seule suppression de code
+  sans appelant.

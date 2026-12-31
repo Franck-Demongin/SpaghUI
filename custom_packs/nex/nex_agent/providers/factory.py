@@ -191,10 +191,6 @@ def probe_loaded_model(models_url: str, token: str | None = None, timeout: float
     return ids[0] if len(ids) == 1 else None
 
 
-def probe_ready(url: str, timeout: float = 0.5) -> bool:
-    return probe_ok(url, timeout=timeout)
-
-
 CONTEXT_CAPACITY_TTL_S = 60.0
 
 
@@ -353,11 +349,6 @@ class ProviderFactory:
             f"disponibles : [{preview}]"
         )
 
-    def describe_model(self, provider_id: str, model_id: str) -> ModelDescriptor:
-        spec = self.catalog.get(provider_id)
-        self._token_for(spec)
-        return get_adapter(spec).describe_model(spec, model_id, self._adapter_ctx)
-
     def vision_capable(self, provider_id: str, model_id: str) -> bool:
         spec = self.catalog.get(provider_id)
         self._token_for(spec)
@@ -384,26 +375,6 @@ class ProviderFactory:
         )
         self._context_capacity[key] = (now, capacity)
         return dict(capacity)
-
-    def apply_thinking(self, session: Any, provider_id: str, model_id: str, *, thinking: bool | str | None = None) -> str | None:
-        decision = self.thinking_decision_for(provider_id, model_id, thinking=thinking)
-        if decision.degraded:
-            self._record_degradation(provider_id, model_id, "thinking", "chatbot")
-        session.reasoning_effort = None
-        session.think = None
-        session.thinking_control = None
-        session.thinking = None
-        applied = decision.applied
-        if applied is not None:
-            if decision.param == "think":
-                wire = decision.value
-                session.think = wire if isinstance(wire, bool) else str(wire)
-            elif decision.param == "thinking":
-                session.thinking_control = dict(decision.value) if isinstance(decision.value, dict) else None
-            else:
-                session.reasoning_effort = str(decision.value)
-        session.thinking = applied
-        return applied
 
     def _get_env(self) -> Mapping[str, str]:
         return self._env if self._env is not None else load_env()
@@ -600,30 +571,6 @@ class ProviderFactory:
             raise ProviderConfigError(
                 f"plus d'un couple local distinct dans le run (un seul autorisé, fournisseur par défaut compris) : {details}"
             )
-
-    def check_models(self, assignments: Mapping[str, tuple[str, str]]) -> None:
-        per_provider: dict[str, set[str]] = {}
-        for provider_id, model_id in assignments.values():
-            per_provider.setdefault(provider_id, set()).add(model_id)
-        for provider_id, models in per_provider.items():
-            spec = self.catalog.get(provider_id)
-            if not spec.check_models:
-                continue
-            url = spec.models_url
-            inventory = self._models_probe(url, self._token_for(spec))
-            if inventory is None:
-                raise ProviderUnavailableError(
-                    f"impossible de lister les modèles du provider {provider_id!r} (GET {url}) — "
-                    "vérifier sa disponibilité ou déclarer check_models = false"
-                )
-            available = set(inventory)
-            missing = sorted(m for m in models if m not in available)
-            if missing:
-                shown = sorted(available)
-                preview = ", ".join(shown[:20]) + ("…" if len(shown) > 20 else "")
-                raise ProviderConfigError(
-                    f"modèle(s) absent(s) du provider {provider_id!r} : {missing} — disponibles : [{preview}]"
-                )
 
     def ensure_ready(
         self,
