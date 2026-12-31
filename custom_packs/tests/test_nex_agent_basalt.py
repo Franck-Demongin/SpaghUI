@@ -384,11 +384,12 @@ class BasaltReleaseTests(unittest.TestCase):
             catalog = _catalog()
             factory = _FakeFactory(catalog)
             rt = _runtime_with_factory(Path(folder), factory)
-            with mock.patch.object(R, "unload_basalt_model", return_value="unloaded") as unload, \
+            with mock.patch.object(R, "basalt_loaded_models", return_value=["qwen4-stq4"]), \
+                    mock.patch.object(R, "unload_basalt_model", return_value="unloaded") as unload, \
                     mock.patch.object(R, "unload_polystrata_model") as poly_unload:
                 result = rt.release(all=True)
             unload.assert_called_once()
-            self.assertEqual(unload.call_args.args[1], "")
+            self.assertEqual(unload.call_args.args[1], "qwen4-stq4")
             poly_unload.assert_not_called()
             self.assertEqual(result["unloaded_servers"], ["basalt"])
             self.assertEqual(result["stopped_servers"], [])
@@ -416,7 +417,8 @@ class BasaltReleaseTests(unittest.TestCase):
             factory = _FakeFactory(catalog)
             rt = _runtime_with_factory(Path(folder), factory)
             rt._touched_local.add(("basalt", "qwen4-stq4"))
-            with mock.patch.object(R, "unload_basalt_model", return_value="busy"):
+            with mock.patch.object(R, "basalt_loaded_models", return_value=["qwen4-stq4"]), \
+                    mock.patch.object(R, "unload_basalt_model", return_value="busy"):
                 result = rt.release(all=True)
             self.assertEqual(result["busy_servers"], ["basalt"])
             self.assertIn(("basalt", "qwen4-stq4"), rt._touched_local)

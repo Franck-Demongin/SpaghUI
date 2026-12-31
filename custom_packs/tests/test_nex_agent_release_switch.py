@@ -130,17 +130,29 @@ class OllamaModelsKeepTests(unittest.TestCase):
 
 
 class CompetingReleaseTests(unittest.TestCase):
-    def test_managed_adapters_release_competing_models_best_effort(self):
+    def test_managed_adapters_release_competing_models_refuse_when_busy(self):
         catalog = _catalog()
         ctx = _Ctx()
-        with mock.patch.object(R, "unload_basalt_model", return_value="unloaded") as basalt_unload:
+        with mock.patch.object(R, "basalt_loaded_models", return_value=["qwen4-stq4"]), \
+                mock.patch.object(R, "unload_basalt_model", return_value="unloaded") as basalt_unload:
             BasaltAdapter().release_competing_resources(catalog.get("basalt"), ctx)
-        self.assertEqual(basalt_unload.call_args.args[1], "")
+        self.assertEqual(basalt_unload.call_args.args[1], "qwen4-stq4")
         with mock.patch.object(R, "unload_polystrata_model", return_value="busy") as poly_unload:
-            PolystrataAdapter().release_competing_resources(catalog.get("polystrata"), ctx)
+            with self.assertRaises(ProviderConfigError):
+                PolystrataAdapter().release_competing_resources(catalog.get("polystrata"), ctx)
         poly_unload.assert_called_once()
-        with mock.patch.object(R, "unload_basalt_model", side_effect=ProviderUnavailableError("down")):
-            BasaltAdapter().release_competing_resources(catalog.get("basalt"), ctx)
+        # Reachable server refusing/failing unload must not be swallowed.
+        with mock.patch.object(R, "basalt_loaded_models", return_value=["qwen4-stq4"]), \
+                mock.patch.object(R, "unload_basalt_model",
+                                  side_effect=ProviderUnavailableError("down")):
+            with self.assertRaises(ProviderUnavailableError):
+                BasaltAdapter().release_competing_resources(catalog.get("basalt"), ctx)
+        # Unreachable server has nothing to release: best-effort no error.
+        ctx_down = _Ctx()
+        ctx_down.probe_ok = lambda url: False
+        with mock.patch.object(R, "unload_basalt_model") as unused:
+            BasaltAdapter().release_competing_resources(catalog.get("basalt"), ctx_down)
+        unused.assert_not_called()
 
     def test_ollama_local_ensure_ready_releases_competing_and_other_models(self):
         catalog = _catalog()
@@ -171,13 +183,15 @@ class CompetingReleaseTests(unittest.TestCase):
     def test_factory_switch_basalt_to_ollama_local_unloads_basalt(self):
         catalog = _catalog()
         factory = ProviderFactory(catalog, env={}, require_api_keys=False, probe_thinking_enabled=False)
-        with mock.patch.object(R, "unload_basalt_model", return_value="unloaded") as unload, \
+        with mock.patch.object(R, "basalt_loaded_models", return_value=["qwen4-stq4"]), \
+                mock.patch.object(R, "unload_basalt_model", return_value="unloaded") as unload, \
+                mock.patch.object(R, "unload_polystrata_model", return_value="unloaded"), \
                 mock.patch.object(R, "release_ollama_models", return_value=[]) as ollama_release, \
                 mock.patch("custom_packs.nex.nex_agent.providers.adapters.wait_until_ready"):
             factory._adapter_ctx.probe_ok = lambda url: True
             factory.ensure_ready(["ollama"], models_by_provider={"ollama": "gemma4:e4b"})
         unload.assert_called_once()
-        self.assertEqual(unload.call_args.args[1], "")
+        self.assertEqual(unload.call_args.args[1], "qwen4-stq4")
         ollama_release.assert_called_once()
 
 
@@ -189,6 +203,7 @@ class ReleaseRobustnessTests(unittest.TestCase):
             rt = _runtime(Path(folder), factory)
             with mock.patch.object(rt, "cancel_active_turns") as cancel, \
                     mock.patch.object(R, "release_ollama_models", return_value=[]), \
+                    mock.patch.object(R, "basalt_loaded_models", return_value=["qwen4-stq4"]), \
                     mock.patch.object(R, "unload_basalt_model", side_effect=["busy", "unloaded"]) as unload, \
                     mock.patch.object(R, "unload_polystrata_model", return_value="not loaded"):
                 result = rt.release(all=True)
@@ -203,6 +218,7 @@ class ReleaseRobustnessTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             rt = _runtime(Path(folder), factory)
             with mock.patch.object(R, "release_ollama_models", return_value=[]), \
+                    mock.patch.object(R, "basalt_loaded_models", return_value=None), \
                     mock.patch.object(R, "unload_basalt_model",
                                       side_effect=ProviderUnavailableError("down")), \
                     mock.patch.object(R, "unload_polystrata_model", return_value="unloaded"), \

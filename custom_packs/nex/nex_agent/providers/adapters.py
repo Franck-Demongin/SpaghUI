@@ -938,10 +938,36 @@ class BasaltAdapter(OpenAIChatAdapter):
             token = ctx.token_for(spec)
         except Exception:
             token = None
-        try:
-            provider_resources.unload_basalt_model(spec.chat_url, "", token, timeout=10.0)
-        except Exception:
-            pass
+        probe = spec.probe_url or derive_url(spec.base_url, "/health") or spec.models_url
+        if probe and not ctx.probe_ok(probe):
+            return
+        loaded = provider_resources.basalt_loaded_models(
+            spec.chat_url, token=token, timeout=5.0,
+        )
+        targets = loaded if loaded else [""]
+        if loaded == []:
+            return
+        busy: list[str] = []
+        for name in targets:
+            try:
+                status = provider_resources.unload_basalt_model(
+                    spec.chat_url, name, token, timeout=10.0,
+                )
+            except ProviderUnavailableError:
+                if probe and not ctx.probe_ok(probe):
+                    return
+                raise
+            if status == "busy":
+                busy.append(name or "<shown>")
+            elif status not in {"unloaded", "not loaded"}:
+                raise ProviderConfigError(
+                    f"basalt : libération du modèle {name or '<shown>'!r} refusée ({status})"
+                )
+        if busy:
+            raise ProviderConfigError(
+                "basalt : libération impossible (busy) avant lancement d'un provider concurrent "
+                f"({', '.join(busy)})"
+            )
 
     def probe_context(self, spec, model, ctx):
         try:
@@ -1036,10 +1062,21 @@ class PolystrataAdapter(OpenAIChatAdapter):
             token = ctx.token_for(spec)
         except Exception:
             token = None
+        probe = spec.probe_url or derive_url(spec.base_url, "/health") or spec.models_url
+        if probe and not ctx.probe_ok(probe):
+            return
         try:
-            provider_resources.unload_polystrata_model(spec.chat_url, token, timeout=10.0)
-        except Exception:
-            pass
+            status = provider_resources.unload_polystrata_model(
+                spec.chat_url, token, timeout=10.0,
+            )
+        except ProviderUnavailableError:
+            if probe and not ctx.probe_ok(probe):
+                return
+            raise
+        if status == "busy":
+            raise ProviderConfigError(
+                "polystrata : libération impossible (busy) avant lancement d'un provider concurrent"
+            )
 
     def probe_context(self, spec, model, ctx):
         try:

@@ -19,6 +19,7 @@ from .providers import (
     ChatMessage,
     ProviderConfigError,
     ProviderFactory,
+    ProviderUnavailableError,
     default_settings_path,
     load_providers_config,
     resolve_local,
@@ -1397,7 +1398,12 @@ class AgentRuntime:
                 getattr(factory, "effective_model", None)
             ) else chat.model
             if effective and effective != chat.model:
+                requested_model = chat.model
                 chat.model = effective
+                if resolve_local(factory.catalog.get(provider_id), effective):
+                    with self._lock:
+                        self._touched_local.discard((provider_id, requested_model))
+                        self._touched_local.add((provider_id, effective))
                 with self._lock:
                     turn["model"] = effective
                 compaction_caller = self._make_compaction_caller(
@@ -1816,8 +1822,13 @@ class AgentRuntime:
         effective = factory.effective_model(provider_id, chat.model) if callable(
             getattr(factory, "effective_model", None)
         ) else chat.model
-        if effective:
+        if effective and effective != chat.model:
+            requested_model = chat.model
             chat.model = effective
+            if resolve_local(spec, effective):
+                with self._lock:
+                    self._touched_local.discard((provider_id, requested_model))
+                    self._touched_local.add((provider_id, effective))
         parts: list[str] = []
         stream = factory.stream_fn(provider_id)(
             chat, prompts.repair_prompt_text(profile, text, errors)
@@ -1839,27 +1850,81 @@ class AgentRuntime:
 
     def _release_managed(self, factory: ProviderFactory, provider_id: str, spec,
                          result: dict[str, Any], model_id: str | None = None) -> str:
-        """Unload a managed server's model (keeps the server alive); fallback stop on error."""
+        """Unload managed server model(s) (keeps the server alive); explicit failures."""
         try:
             token_for = getattr(factory, "_token_for", None)
             token = token_for(spec) if callable(token_for) else None
         except ProviderConfigError:
             token = None
         runtime = factory.runtime(provider_id)
+        status = "unsupported"
+        detail = ""
         try:
             if spec.kind == "basalt":
                 target = (model_id or "").strip()
-                status = provider_resources.unload_basalt_model(
-                    spec.chat_url, target, token, timeout=10.0)
+                if target:
+                    status = provider_resources.unload_basalt_model(
+                        spec.chat_url, target, token, timeout=10.0)
+                else:
+                    loaded = provider_resources.basalt_loaded_models(
+                        spec.chat_url, token=token, timeout=5.0)
+                    if loaded is None:
+                        # Legacy fallback when /v1/models is unavailable.
+                        status = provider_resources.unload_basalt_model(
+                            spec.chat_url, "", token, timeout=10.0)
+                    elif not loaded:
+                        status = "not loaded"
+                    else:
+                        outcomes: list[str] = []
+                        for name in loaded:
+                            try:
+                                outcome = provider_resources.unload_basalt_model(
+                                    spec.chat_url, name, token, timeout=10.0)
+                            except ProviderConfigError as exc:
+                                outcomes.append("config_error")
+                                detail = str(exc)
+                                continue
+                            except ProviderUnavailableError as exc:
+                                outcomes.append("error")
+                                detail = str(exc)
+                                continue
+                            if outcome == "busy":
+                                outcomes.append("busy")
+                            elif outcome not in {"unloaded", "not loaded"}:
+                                outcomes.append("config_error")
+                                detail = f"statut inattendu pour {name!r} : {outcome}"
+                            else:
+                                outcomes.append("unloaded")
+                        if "busy" in outcomes:
+                            status = "busy"
+                        elif "config_error" in outcomes:
+                            status = "config_error"
+                        elif "error" in outcomes:
+                            status = "error"
+                        else:
+                            status = "unloaded"
             elif spec.kind == "polystrata":
                 status = provider_resources.unload_polystrata_model(
                     spec.chat_url, token, timeout=10.0)
             else:
                 status = "unsupported"
-        except Exception:
+        except ProviderConfigError as exc:
+            status = "config_error"
+            detail = str(exc)
+        except ProviderUnavailableError as exc:
             status = "error"
+            detail = str(exc)
+        except Exception as exc:
+            status = "error"
+            detail = str(exc)
         if status == "busy":
             return "busy"
+        if status in {"config_error"}:
+            errors = result.setdefault("errors", [])
+            message = f"{provider_id}: {detail or 'déchargement refusé (configuration)'}"
+            if message not in errors:
+                errors.append(message)
+            return "error"
         if status in {"unloaded", "not loaded"}:
             if provider_id not in result["unloaded_servers"]:
                 result["unloaded_servers"].append(provider_id)
@@ -1883,6 +1948,11 @@ class AgentRuntime:
             if provider_id not in result["unloaded_servers"]:
                 result["unloaded_servers"].append(provider_id)
             return "unloaded"
+        if detail:
+            errors = result.setdefault("errors", [])
+            message = f"{provider_id}: {detail}"
+            if message not in errors:
+                errors.append(message)
         return "busy"
 
     def release(self, provider: str | None = None, *, all: bool = False) -> dict[str, Any]:

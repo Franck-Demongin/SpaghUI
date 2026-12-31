@@ -441,6 +441,51 @@ def launch_basalt(spec: ProviderSpec, runtime: Any, model: str | None = None) ->
     )
 
 
+def basalt_loaded_models(chat_url: str, token: str | None = None,
+                         timeout: float = 5.0) -> list[str] | None:
+    """List model ids a running Basalt server reports as loaded.
+
+    Returns None when the inventory endpoint is unreachable/illisible; an empty
+    list means the server answered and no model is loaded.
+    """
+    if not api_root(chat_url):
+        return None
+    url = derive_url(chat_url, "/v1/models")
+    if not url:
+        return None
+    payload = request_json(url, token=token, timeout=timeout)
+    if not isinstance(payload, dict):
+        return None
+    entries = payload.get("data")
+    if not isinstance(entries, list):
+        entries = payload.get("models")
+    if not isinstance(entries, list):
+        return None
+    ids: list[str] = []
+    loaded: list[str] = []
+    has_status = False
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        ident = entry.get("id") or entry.get("name")
+        if not isinstance(ident, str) or not ident.strip():
+            continue
+        ident = ident.strip()
+        if ident not in ids:
+            ids.append(ident)
+        status = entry.get("status")
+        status_value = status.get("value") if isinstance(status, dict) else status
+        if status_value is not None:
+            has_status = True
+        if status_value == "loaded":
+            loaded.append(ident)
+    if loaded:
+        return loaded
+    if has_status:
+        return []
+    return ids  # v0.11 / models without per-model status: unload the listed model(s)
+
+
 def unload_basalt_model(chat_url: str, model: str, token: str | None = None,
                         timeout: float = 60.0) -> str:
     """Ask a running Basalt server to unload one model (keeps the server alive).

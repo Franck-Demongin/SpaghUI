@@ -32,6 +32,12 @@ directory = "{folder}"
 config = "configs/qwen4-stq40.json"
 default_model = "qwen4-stq4"
 
+"""
+
+POLY_TOML = """
+[providers]
+default = "polystrata"
+
 [providers.polystrata]
 kind = "polystrata"
 base_url = "http://127.0.0.1:18080/v1"
@@ -40,7 +46,7 @@ default_model = "model-a"
 """
 
 
-def _install(folder: Path):
+def _install(folder: Path, settings_text=None):
     binary = folder / "engine" / "bin" / "basalt"
     binary.parent.mkdir(parents=True)
     binary.write_text("#!/bin/sh\n", encoding="utf-8")
@@ -49,7 +55,8 @@ def _install(folder: Path):
     config.parent.mkdir(parents=True)
     config.write_text("{}", encoding="utf-8")
     path = folder / "settings.toml"
-    path.write_text(BASALT_TOML.replace("{folder}", str(folder)), encoding="utf-8")
+    text = settings_text if settings_text is not None else BASALT_TOML.replace("{folder}", str(folder))
+    path.write_text(text, encoding="utf-8")
     return path, binary, config
 
 
@@ -176,7 +183,7 @@ class BasaltLifecycleStateTests(unittest.TestCase):
 class PolystrataSwitchTests(unittest.TestCase):
     def test_switch_is_refused_without_flag_and_applied_with_flag(self):
         with tempfile.TemporaryDirectory() as folder:
-            settings, _binary, _config = _install(Path(folder))
+            settings, _binary, _config = _install(Path(folder), POLY_TOML)
             catalog = load_providers_config(settings)
             loaded = iter(["model-a", "model-b"])
             factory = ProviderFactory(
