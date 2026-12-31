@@ -48,7 +48,7 @@
 
 ## Prochaine action
 
-1. **ETUDE-005 — `nexAgent` : architecture providers, inventaire et cycle de vie des modèles** : étude préliminaire `brouillon` issue de l'audit de l'incident Basalt v0.12 (`muse-stq30` invisible) ; §1–§4 rédigés (14 faiblesses documentées, options A/B/C, cible proposée en 2 lots), §5 en attente de validation utilisateur sur les points bloquants avant tout PRD/code (`docs/etudes/ETUDE-005-nex-agent-provider-architecture/`).
+1. **ETUDE-005 validée (base de conception) — PRD-027 et PRD-028 `brouillon` à valider** : audit incident Basalt v0.12 (`muse-stq30` invisible), 14 faiblesses providers ; deux PRD rédigés avec tickets atomiques et exigence de non-régression documentée (`docs/prds/PRD-027-nex-agent-provider-inventory/`, `docs/prds/PRD-028-nex-agent-provider-lifecycle/`). Aucun code/branche avant validation §4–§5 des PRD ; PRD-028 dépend de PRD-027.
 1. **PRD-026 — `nexAgent` : propriété des sessions par atelier et configuration unique** : validé le 2026-12-30, mode autonome autorisé (`docs/prds/PRD-026-nex-agent-session-ownership/`) ; **T01→T05 livrés** (backend config session/atelier `c2eec64`, nœud/UI propriétaire unique `cd8727a`, runtime/API config unique `10684c3`, docs/runtime/IRL `b61c11b`, persistance atelier actif T05 dans le nœud `active_atelier`) ; gates 334/334 + 179/179, `node --check`, `check_install --require-cuda` OK ; runtime recopié, serveur redémarré ; recette IRL navigateur Prompt+Code OK (changement immédiat, réouverture, onglets isolés, atelier actif restauré après Close/Open et reload, nœud sans champs config/session) ; **validation finale utilisateur en attente** avant clôture. Objet : une session appartient à un seul atelier et possède sa config (`provider/model/thinking/prompt_profile`), le nœud ne porte que `source_prompt`/`instructions`/`prompt`, les sélecteurs projettent `state.session` et mettent à jour la session immédiatement.
 1. **Aucun ticket actif — PRD-024 et PRD-025 terminés et validés le
    2026-12-30** (inspection des résultats/sessions par l'utilisateur ;
@@ -185,7 +185,7 @@
 | ETUDE-002 | Sélecteur visuel des images du workflow (galerie vignettes entrées + previews) | validé — PRD-015 terminé | `docs/etudes/ETUDE-002-workflow-image-gallery/` |
 | ETUDE-003 | Diffusion des custom nodes (SpaghUI-Registry, dépôt public, release) | brouillon — attend validation §4-§5 | `docs/etudes/ETUDE-003-custom-nodes-distribution/` |
 | ETUDE-004 | `nexAgent` : gestion du contexte (fenêtre, troncature, mémoire) | validé (2026-12-30) — PRD-023 étape 0 à cadrer | `docs/etudes/ETUDE-004-nex-agent-context/` |
-| ETUDE-005 | `nexAgent` : architecture providers, inventaire et cycle de vie des modèles | brouillon — attend validation §4-§5 | `docs/etudes/ETUDE-005-nex-agent-provider-architecture/` |
+| ETUDE-005 | `nexAgent` : architecture providers, inventaire et cycle de vie des modèles | validé (2026-12-31) — PRD-027/028 brouillon | `docs/etudes/ETUDE-005-nex-agent-provider-architecture/` |
 | PRD-007 | `nexAgent` minimal : PoC système agentique custom node | terminé, validé IRL (2026-12-27) | `docs/prds/PRD-007-nex-agent-poc/` |
 | PRD-008 | `nexAgent` : entrées, polish UI et stats | terminé, validé IRL (2026-12-27) | `docs/prds/PRD-008-nex-agent-ui-polish/` |
 | PRD-009 | `nexAgent` : prompts externalisés, hiérarchie, finalisation | terminé (validé IRL 2026-12-27) | `docs/prds/PRD-009-nex-agent-prompts-cleanup/` |
@@ -206,6 +206,8 @@
 | PRD-024 | `nexAgent` : compaction du contexte façon PI | terminé (validé 2026-12-30) | `docs/prds/PRD-024-nex-agent-compaction/` |
 | PRD-025 | `nexAgent` : récupération des ressources référencées après compaction | terminé (validé 2026-12-30, révision pilotage modèle) | `docs/prds/PRD-025-nex-agent-compaction-resources/` |
 | PRD-026 | `nexAgent` : propriété des sessions par atelier et configuration unique | en cours — implémentation livrée, validation finale en attente | `docs/prds/PRD-026-nex-agent-session-ownership/` |
+| PRD-027 | `nexAgent` : socle providers, inventaire et capacités par modèle | brouillon — attend validation §4-§5 | `docs/prds/PRD-027-nex-agent-provider-inventory/` |
+| PRD-028 | `nexAgent` : cycle de vie serveur, ressources et UI providers | brouillon — dépend PRD-027, attend validation §4-§5 | `docs/prds/PRD-028-nex-agent-provider-lifecycle/` |
 
 ## Comment reprendre
 

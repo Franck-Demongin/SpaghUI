@@ -11,7 +11,7 @@
 > explicite de l'étude par l'utilisateur (accord sur §4-§5).
 
 - Référence : ETUDE-005
-- État : brouillon
+- État : validé
 - Date : 2026-12-31
 - Demandeur : utilisateur
 - Validée par l'utilisateur le : —
@@ -383,7 +383,7 @@ Proposition de cible (à valider/amender) :
   `ensure_ready(desired)`, unload ciblé, reload sûr, inventaire non bloquant,
   UI provenance/état, tests d’intégration.
 
-Les numéros sont indicatifs ; la numérotation PRD est attribuée au lancement.
+Découpage validé le 2026-12-31 : ces deux lots correspondent à PRD-027 et PRD-028 (voir §5 et §7).
 
 ## 5. Décisions
 
@@ -391,14 +391,16 @@ Les numéros sont indicatifs ; la numérotation PRD est attribuée au lancement.
 |---|---|---|---|
 | 1 | Ouvrir ETUDE-005 comme étude préliminaire reprenant l’audit de l’incident Basalt v0.12 et des faiblesses providers | utilisateur | 2026-12-31 |
 | 2 | Maintenir l’étude à l’état `brouillon` : aucune implémentation, branche ou ticket avant validation §4–§5 | agent (gate C-003) | 2026-12-31 |
+| 3 | Valider ETUDE-005 comme base de conception et découper les besoins en PRD-027 (socle inventaire/capacités/validation) et PRD-028 (cycle de vie/ressources/perf/UI) | utilisateur | 2026-12-31 |
+| 4 | Reprendre les points ouverts ci-dessous dans les §5 des PRD-027/028 `brouillon` pour validation avant tout code | agent (gate C-003) | 2026-12-31 |
 
-### Points ouverts (à trancher en revue)
+### Points ouverts (repris dans PRD-027/028 §5, à valider avant code)
 
 - **Bloquants** : source de vérité Basalt (configs seules, serveur seul, union
   avec priorité) ; modèle de lancement (un serveur par config vs un serveur
   multi-modèles) ; version minimale supportée (v0.12 uniquement ou v0.11+v0.12
   détecté) ; contrat `ensure_ready(desired)` et politique de refus/bascule ;
-  découpage PRD-027/PRD-028 ou PRD unique.
+  découpage PRD-027/PRD-028 validé en décision n° 3.
 - **Non bloquants** : nom de la clé de découverte (`configs_dir`/glob) et
   compatibilité `config` actuelle ; TTL/cache d’inventaire ; format d’affichage
   alias/label ; conservation du fallback hors ligne (avec marquage explicite).
@@ -409,10 +411,11 @@ Les numéros sont indicatifs ; la numérotation PRD est attribuée au lancement.
 
 ## 6. Implémentation et tests
 
-**Aucune implémentation** : étude à l’état `brouillon` (gate C-003). Aucune
-branche, aucun code, aucune configuration runtime modifiée.
+**Aucune implémentation** : étude validée comme base de conception, PRD-027 et
+PRD-028 rédigés à l’état `brouillon` (gate C-003). Aucune branche, aucun code,
+aucune configuration runtime modifiée.
 
-Stratégie de vérification proposée pour les PRD futurs (sans GPU/réseau pour
+Stratégie de vérification prévue dans les PRD (sans GPU/réseau pour
 l’essentiel) :
 
 - tests unitaires config/inventaire : lecture config Basalt mono/multi-modèles,
@@ -434,8 +437,12 @@ l’essentiel) :
 
 ## 7. Suites possibles
 
-- Lancer un ou deux PRD issus de §4 (socle contrat/inventaire, puis
-  lifecycle/ressources/UI) après validation des points bloquants du §5.
+- **PRD-027** (`docs/prds/PRD-027-nex-agent-provider-inventory/`) : socle
+  inventaire/erreurs/provenance, découverte Basalt, capacités par modèle,
+  validation session, nettoyage contrats morts, docs/tests/IRL.
+- **PRD-028** (`docs/prds/PRD-028-nex-agent-provider-lifecycle/`) : cycle de vie
+  serveur et `ensure_ready(desired)`, reload config sûr, ressources/release par
+  modèle, inventaire non bloquant, UI provenance/état, docs/tests/IRL.
 - Mettre à jour `PRD-012`/README/tests pour refléter le support Basalt v0.12
   ou formaliser une matrice de compatibilité.
 - Inscrire au `BACKLOG.md` les sujets connexes non traités ici : audit général

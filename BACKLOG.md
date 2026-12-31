@@ -53,6 +53,8 @@ Natures : `feat` | `process` | `tech` | `docs`.
 | 2026-12-30 | PRD-025 | `nexAgent` : récupération des ressources référencées après compaction | `docs/prds/PRD-025-nex-agent-compaction-resources/` (suite PRD-024) |
 | 2026-12-30 | PRD-026 | `nexAgent` : propriété des sessions par atelier et configuration unique | `docs/prds/PRD-026-nex-agent-session-ownership/` (correctif de conception, demande directe) |
 | 2026-12-31 | ETUDE-005 | `nexAgent` : architecture providers, inventaire et cycle de vie des modèles | `docs/etudes/ETUDE-005-nex-agent-provider-architecture/` (demande directe, audit incident Basalt v0.12) |
+| 2026-12-31 | PRD-027 | `nexAgent` : socle providers, inventaire et capacités par modèle | `docs/prds/PRD-027-nex-agent-provider-inventory/` (issu ETUDE-005, lot 1) |
+| 2026-12-31 | PRD-028 | `nexAgent` : cycle de vie serveur, ressources et UI providers | `docs/prds/PRD-028-nex-agent-provider-lifecycle/` (issu ETUDE-005, lot 2) |
 
 ## Entrées
 
