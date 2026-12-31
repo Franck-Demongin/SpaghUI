@@ -1299,7 +1299,14 @@ class AgentRuntime:
         system_prompt = atelier_spec.system_prompt(
             profile=record.get("prompt_profile") or "text"
         )
-        factory.ensure_ready([provider_id], models_by_provider={provider_id: model_id})
+        factory.ensure_ready(
+            [provider_id], models_by_provider={provider_id: model_id},
+            allow_model_switch=True,
+        )
+        effective = factory.effective_model(provider_id, model_id) if callable(
+            getattr(factory, "effective_model", None)
+        ) else model_id
+        model_id = effective or model_id
         caller = self._make_compaction_caller(
             factory, provider_id, model_id, record.get("thinking") or None
         )
@@ -1341,7 +1348,20 @@ class AgentRuntime:
         overflow_retried = False
         user_pending = True
         try:
-            factory.ensure_ready([provider_id], models_by_provider={provider_id: chat.model})
+            factory.ensure_ready(
+                [provider_id], models_by_provider={provider_id: chat.model},
+                allow_model_switch=True,
+            )
+            effective = factory.effective_model(provider_id, chat.model) if callable(
+                getattr(factory, "effective_model", None)
+            ) else chat.model
+            if effective and effective != chat.model:
+                chat.model = effective
+                with self._lock:
+                    turn["model"] = effective
+                compaction_caller = self._make_compaction_caller(
+                    factory, provider_id, chat.model, turn.get("thinking") or None,
+                )
             capacity: dict[str, Any] | None = None
             resolver = getattr(factory, "resolve_context_capacity", None)
             if callable(resolver):
@@ -1748,7 +1768,15 @@ class AgentRuntime:
             max_history=2,
             max_tokens=2048,
         )
-        factory.ensure_ready([provider_id], models_by_provider={provider_id: model_id})
+        factory.ensure_ready(
+            [provider_id], models_by_provider={provider_id: model_id},
+            allow_model_switch=True,
+        )
+        effective = factory.effective_model(provider_id, chat.model) if callable(
+            getattr(factory, "effective_model", None)
+        ) else chat.model
+        if effective:
+            chat.model = effective
         parts: list[str] = []
         stream = factory.stream_fn(provider_id)(
             chat, prompts.repair_prompt_text(profile, text, errors)

@@ -2,9 +2,9 @@
 
 - Référence : PRD-027
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — T01→T06 livrés, validation finale en attente
+- État : terminé (validé par l'utilisateur le 2026-12-31 après IRL Basalt v0.12 + run Code long)
 - Date d'ouverture : 2026-12-31
-- Validé par l'utilisateur le : 2026-12-31 (mode autonome)
+- Validé par l'utilisateur le : 2026-12-31 (mode autonome ; validation finale IRL confirmée)
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
 - Point de reprise global : `STATUS.md`
 

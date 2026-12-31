@@ -544,13 +544,24 @@ class BasaltLifecycleTests(unittest.TestCase):
             folder = Path(folder)
             _binary, _config, settings = _install(folder)
             catalog = load_providers_config(settings)
-            factory = ProviderFactory(catalog, env={}, probe_thinking_enabled=False)
+
+            def fetch(url, **kwargs):
+                if url.endswith("/health"):
+                    return {"service": "basalt", "model": "qwen4-stq4", "loaded": True}
+                if url.endswith("/models"):
+                    return {"data": [{"id": "qwen4-stq4", "status": {"value": "loaded"}}]}
+                return None
+
+            factory = ProviderFactory(
+                catalog, env={}, probe_thinking_enabled=False, fetch_json=fetch,
+            )
             with mock.patch.object(factory_module, "probe_ok", return_value=True), \
                     mock.patch.object(factory_module.subprocess, "Popen") as popen:
                 factory.ensure_ready(["basalt"], models_by_provider={"basalt": "qwen4-stq4"})
             popen.assert_not_called()
             runtime = factory.runtime("basalt")
             self.assertTrue(runtime.ensured)
+            self.assertEqual(runtime.loaded_model, "qwen4-stq4")
             runtime.stop()
             self.assertTrue(runtime.ensured is False or runtime._process is None)
 

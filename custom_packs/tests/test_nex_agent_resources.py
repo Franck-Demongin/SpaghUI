@@ -325,10 +325,14 @@ class UpstreamTests(unittest.TestCase):
         process.poll.return_value = None
         with mock.patch("custom_packs.nex.nex_agent.providers.factory.subprocess.Popen", return_value=process) as popen:
             runtime.start_managed(spec)
-            self.assertTrue(runtime.ensured)
+            # Process launched is not the same as verified readiness (PRD-028 T01).
+            self.assertEqual(runtime.state, "starting")
+            self.assertFalse(runtime.ensured)
             popen.assert_called_once()
             self.assertEqual(popen.call_args.kwargs["env"]["STRATA_EXECV"], "1")
             self.assertEqual(popen.call_args.kwargs["env"]["STRATA_EXIT_WITH_PARENT"], "1")
+            runtime.mark_ready(model="m")
+            self.assertTrue(runtime.ensured)
         runtime.stop()
         process.terminate.assert_called_once()
         self.assertFalse(runtime.ensured)

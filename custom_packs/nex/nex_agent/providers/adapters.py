@@ -71,6 +71,27 @@ def wait_until_ready(ctx: AdapterContext, probe_url: str, runtime: Any = None, *
         time.sleep(delay)
 
 
+def _runtime_state(runtime: Any) -> str:
+    state = getattr(runtime, "state", None)
+    if isinstance(state, str):
+        return state
+    return "ready" if getattr(runtime, "ensured", False) else "idle"
+
+
+def _mark_ready(runtime: Any, *, model: str | None = None,
+                identity: dict[str, Any] | None = None,
+                served_models: tuple[str, ...] | list[str] | None = None) -> None:
+    try:
+        runtime.mark_ready(model=model, identity=identity, served_models=served_models)
+    except TypeError:
+        runtime.mark_ready()
+
+
+def _runtime_exited(runtime: Any) -> bool:
+    checker = getattr(runtime, "exited", None)
+    return bool(checker()) if callable(checker) else False
+
+
 @dataclass(frozen=True)
 class InventoryError:
     kind: str
@@ -284,30 +305,34 @@ class OpenAIChatAdapter(ProviderAdapter):
         return {"provider_context": value} if value is not None else {}
 
     def ensure_ready(self, spec, runtime, *, desired_model, allow_model_switch, ctx):
-        if runtime.ensured:
-            return
         if spec.lifecycle == "remote":
             if spec.api_key_env is not None and ctx.token_for(spec) is None:
                 raise ProviderConfigError(
                     f"clé API absente : variable {spec.api_key_env} requise pour le provider {spec.provider_id!r}")
-            runtime.mark_ready()
+            _mark_ready(runtime, model=desired_model)
             return
+        if _runtime_exited(runtime):
+            runtime.invalidate("processus managé arrêté")
+            runtime.stop()
+        probe = spec.probe_url or derive_url(spec.base_url, "/health") or spec.models_url
         if spec.lifecycle == "external":
-            probe = spec.probe_url or derive_url(spec.base_url, "/health") or spec.models_url
             if not ctx.probe_ok(probe):
+                invalidate = getattr(runtime, "invalidate", None)
+                if callable(invalidate):
+                    invalidate(f"serveur injoignable ({probe})")
                 raise ProviderUnavailableError(
                     f"provider {spec.provider_id!r} indisponible (sonde {probe}) — démarrer le service manuellement")
-            runtime.mark_ready()
+            _mark_ready(runtime, model=desired_model)
             return
-        # managed: reuse an already running server, otherwise launch a owned one
-        probe = spec.probe_url or derive_url(spec.base_url, "/health") or spec.models_url
+        # managed: reuse a verified running server, otherwise launch an owned one
         if ctx.probe_ok(probe):
-            runtime.mark_ready()
+            _mark_ready(runtime, model=desired_model)
             return
         ctx.release_competing(spec.provider_id)
         runtime.start_managed(spec)
         try:
             wait_until_ready(ctx, probe, runtime)
+            _mark_ready(runtime, model=desired_model)
         except Exception:
             runtime.stop()
             raise
@@ -422,16 +447,19 @@ class OllamaNativeAdapter(OpenAIChatAdapter):
         }
 
     def ensure_ready(self, spec, runtime, *, desired_model, allow_model_switch, ctx):
-        if runtime.ensured:
-            return
         target = (desired_model or spec.default_model or "").strip()
         if target and resolve_local(spec, target):
-            ctx.release_competing(spec.provider_id)
-            from . import resources as provider_resources
-            provider_resources.release_ollama_models(spec.base_url, timeout=2.0, keep=target)
-        return super().ensure_ready(
+            if (_runtime_state(runtime) != "ready"
+                    or getattr(runtime, "loaded_model", None) != target):
+                ctx.release_competing(spec.provider_id)
+                from . import resources as provider_resources
+                provider_resources.release_ollama_models(spec.base_url, timeout=2.0, keep=target)
+        result = super().ensure_ready(
             spec, runtime, desired_model=desired_model,
             allow_model_switch=allow_model_switch, ctx=ctx)
+        if target:
+            _mark_ready(runtime, model=target)
+        return result
 
     def release_competing_resources(self, spec, ctx):
         ctx.release_local_models(spec)
@@ -671,45 +699,212 @@ class BasaltAdapter(OpenAIChatAdapter):
                 "empty", f"aucun modèle découvert pour le provider {spec.provider_id!r}"))
         return InventoryResult(models)
 
+    @staticmethod
+    def _health_identity(payload: Any) -> dict[str, Any] | None:
+        if not isinstance(payload, dict):
+            return None
+        service = payload.get("service")
+        if service is not None and str(service).strip().lower() != "basalt":
+            return None
+        if service is None and not any(
+            key in payload for key in ("loaded", "model", "status", "max_context")
+        ):
+            return None
+        identity: dict[str, Any] = {"service": "basalt"}
+        for key in ("version", "build_info"):
+            value = payload.get(key)
+            if isinstance(value, str) and value.strip():
+                identity["version"] = value.strip()
+                break
+        return identity
+
+    @staticmethod
+    def _entry_state(entry: dict[str, Any]) -> tuple[str, str | None]:
+        status = entry.get("status")
+        value = status.get("value") if isinstance(status, dict) else status
+        state = {
+            "loaded": "ready", "ready": "ready",
+            "loading": "loading", "starting": "loading",
+            "unloaded": "unloaded", "failed": "failed",
+        }.get(str(value or ""), "ready")
+        error = None
+        if isinstance(status, dict) and isinstance(status.get("error"), str):
+            error = status["error"]
+        return state, error
+
+    def _models_for_server(self, spec, ctx, token: str | None) -> list[dict[str, Any]]:
+        payload = ctx.request_json(spec.models_url, token=token, timeout=1.5)
+        return self._models_entries(payload)
+
+    @staticmethod
+    def _entry_ids(entries: list[dict[str, Any]]) -> tuple[str, ...]:
+        ids: list[str] = []
+        for entry in entries:
+            ident = entry.get("id") or entry.get("name")
+            if isinstance(ident, str) and ident.strip() and ident.strip() not in ids:
+                ids.append(ident.strip())
+        return tuple(ids)
+
+    def _match_server_entry(self, entries: list[dict[str, Any]], desired: str) -> dict[str, Any] | None:
+        wanted = str(desired or "").strip()
+        if not wanted:
+            return None
+        for entry in entries:
+            ident = entry.get("id") or entry.get("name")
+            if isinstance(ident, str) and ident.strip() == wanted:
+                return entry
+        for entry in entries:
+            if self._entry_for_model({"data": [entry]}, wanted) is not None:
+                return entry
+        return None
+
+    def _validate_running_server(self, spec, runtime, ctx, desired: str, health_payload: Any) -> None:
+        identity = self._health_identity(health_payload)
+        if identity is None:
+            raise ProviderUnavailableError(
+                f"provider {spec.provider_id!r} : le service qui répond sur "
+                f"{spec.probe_url or spec.base_url} n'est pas un serveur Basalt identifiable"
+            )
+        token = None
+        try:
+            token = ctx.token_for(spec)
+        except Exception:
+            token = None
+        entries = self._models_for_server(spec, ctx, token)
+        served = self._entry_ids(entries)
+        entry = self._match_server_entry(entries, desired) if desired else None
+        if desired and entries and entry is None:
+            if spec.lifecycle == "managed" and getattr(runtime, "owns_process", False):
+                return False  # caller may stop the owned process and relaunch its config
+            preview = ", ".join(served[:20]) + ("…" if len(served) > 20 else "")
+            raise ProviderConfigError(
+                f"serveur Basalt déjà lancé sur {spec.base_url} mais ne sert pas "
+                f"{desired!r} (modèles disponibles : [{preview}]) — arrêter/redémarrer "
+                "le serveur ou choisir un modèle servi"
+            )
+        if entry is not None:
+            state, error = self._entry_state(entry)
+            if state == "failed":
+                raise ProviderUnavailableError(
+                    f"modèle Basalt {desired!r} en échec"
+                    + (f" : {error}" if error else "")
+                )
+            actual = str(entry.get("id") or entry.get("name") or desired).strip()
+        else:
+            health_model = health_payload.get("model") if isinstance(health_payload, dict) else None
+            if isinstance(health_model, str) and health_model.strip():
+                if desired and health_model.strip() != desired:
+                    preview = ", ".join(served[:20]) + ("…" if len(served) > 20 else "")
+                    raise ProviderConfigError(
+                        f"serveur Basalt sur {spec.base_url} sert {health_model.strip()!r}, "
+                        f"modèle demandé {desired!r}"
+                        + (f" (disponibles : [{preview}])" if served else "")
+                    )
+                actual = health_model.strip()
+            else:
+                actual = desired
+        _mark_ready(runtime, model=actual, identity=identity, served_models=served)
+        if actual:
+            ctx.record_effective_model(spec.provider_id, desired or actual, actual)
+        return True
+
     def ensure_ready(self, spec, runtime, *, desired_model, allow_model_switch, ctx):
-        if runtime.ensured:
-            return
+        desired = (desired_model or spec.default_model or "").strip()
         if spec.lifecycle != "managed":
-            return super().ensure_ready(
+            super().ensure_ready(
                 spec, runtime, desired_model=desired_model,
-                allow_model_switch=allow_model_switch, ctx=ctx)
-        probe = spec.probe_url or derive_url(spec.base_url, "/health") or spec.models_url
-        if ctx.probe_ok(probe):
-            runtime.mark_ready()
+                allow_model_switch=allow_model_switch, ctx=ctx,
+            )
+            if spec.lifecycle == "external" and desired:
+                probe = spec.probe_url or derive_url(spec.base_url, "/health") or spec.models_url
+                try:
+                    token = ctx.token_for(spec)
+                except Exception:
+                    token = None
+                health = ctx.request_json(probe, token=token, timeout=1.5)
+                self._validate_running_server(spec, runtime, ctx, desired, health)
             return
+        if _runtime_exited(runtime):
+            runtime.invalidate("processus managé arrêté")
+            runtime.stop()
+        probe = spec.probe_url or derive_url(spec.base_url, "/health") or spec.models_url
+        try:
+            token = ctx.token_for(spec)
+        except Exception:
+            token = None
+        if ctx.probe_ok(probe):
+            health = ctx.request_json(probe, token=token, timeout=1.5)
+            if self._validate_running_server(spec, runtime, ctx, desired, health) is not False:
+                return
+            # Owned process serves another model/config: restart it with the resolved config.
+            runtime.stop()
         from .resources import launch_basalt
         ctx.release_competing(spec.provider_id)
-        launch_basalt(spec, runtime, desired_model)
+        launch_basalt(spec, runtime, desired)
         try:
             wait_until_ready(ctx, probe, runtime)
-            self._wait_loaded(spec, runtime, ctx)
+            self._wait_loaded(spec, runtime, ctx, desired)
         except Exception:
             runtime.stop()
             raise
 
-    def _wait_loaded(self, spec, runtime, ctx):
-        """Wait until the managed Basalt server reports its model loaded."""
+    def _wait_loaded(self, spec, runtime, ctx, desired: str | None = None):
+        """Wait until the managed Basalt server reports the target model ready."""
         health = spec.probe_url or derive_url(spec.base_url, "/health") or spec.models_url
         try:
             token = ctx.token_for(spec)
         except Exception:
             token = None
+        target = str(desired or "").strip()
         deadline = time.monotonic() + READY_TIMEOUT_S
         while True:
-            if hasattr(runtime, "exited") and runtime.exited():
+            if _runtime_exited(runtime):
                 raise ProviderUnavailableError(
                     "Le serveur Basalt s'est arrêté pendant le chargement du modèle.")
             payload = ctx.request_json(health, token=token, timeout=2.5)
-            if isinstance(payload, dict) and payload.get("loaded") is True:
+            identity = self._health_identity(payload)
+            if identity is None:
+                if time.monotonic() >= deadline:
+                    raise ProviderUnavailableError(
+                        f"Le serveur Basalt n'est pas identifiable après {READY_TIMEOUT_S:.0f} s "
+                        f"(sonde {health}).")
+                time.sleep(POLL_INTERVAL_S)
+                continue
+            loaded = isinstance(payload, dict) and payload.get("loaded") is True
+            health_model = payload.get("model") if isinstance(payload, dict) else None
+            entries = self._models_for_server(spec, ctx, token)
+            served = self._entry_ids(entries)
+            entry = self._match_server_entry(entries, target) if target else None
+            if entry is not None:
+                state, error = self._entry_state(entry)
+                if state == "failed":
+                    raise ProviderUnavailableError(
+                        f"modèle Basalt {target!r} en échec" + (f" : {error}" if error else ""))
+                if loaded and state in {"ready", "unloaded"}:
+                    actual = str(entry.get("id") or entry.get("name") or target).strip()
+                    _mark_ready(runtime, model=actual, identity=identity, served_models=served)
+                    ctx.record_effective_model(spec.provider_id, target or actual, actual)
+                    return
+                if loaded and state == "loading":
+                    pass
+                elif loaded and not entries:
+                    pass
+            elif loaded and not entries and not (isinstance(health_model, str) and health_model.strip()):
+                # Legacy v0.11/mocked health: no model list nor model name to contradict target.
+                _mark_ready(runtime, model=target or None, identity=identity, served_models=served)
+                if target:
+                    ctx.record_effective_model(spec.provider_id, target, target)
                 return
+            elif loaded and isinstance(health_model, str) and health_model.strip():
+                actual = health_model.strip()
+                if not target or actual == target:
+                    _mark_ready(runtime, model=actual, identity=identity, served_models=served)
+                    ctx.record_effective_model(spec.provider_id, target or actual, actual)
+                    return
             if time.monotonic() >= deadline:
                 raise ProviderUnavailableError(
-                    f"Le modèle Basalt n'est pas chargé après {READY_TIMEOUT_S:.0f} s (sonde {health}).")
+                    f"Le modèle Basalt {target or 'demandé'} n'est pas chargé/disponible après "
+                    f"{READY_TIMEOUT_S:.0f} s (sonde {health}).")
             time.sleep(POLL_INTERVAL_S)
 
     def probe_vision(self, spec, model, ctx):
@@ -927,8 +1122,9 @@ class PolystrataAdapter(OpenAIChatAdapter):
             allow_model_switch=allow_model_switch, ctx=ctx)
 
     def _ensure_upstream(self, spec, runtime, desired, *, allow_model_switch, ctx):
-        if runtime.ensured:
-            return
+        if _runtime_exited(runtime):
+            runtime.invalidate("processus managé arrêté")
+            runtime.stop()
         from .resources import select_upstream_model, launch_upstream
         token = ctx.token_for(spec)
         probe = spec.probe_url or derive_url(spec.base_url, "/health") or ""
@@ -942,9 +1138,16 @@ class PolystrataAdapter(OpenAIChatAdapter):
                     if switched is not None and switched != desired:
                         raise ProviderConfigError(
                             f"polystrata : bascule demandée vers {desired!r} mais le serveur sert {switched!r}")
+                    loaded = desired
                 else:
-                    ctx.record_effective_model(spec.provider_id, desired, loaded)
-            runtime.mark_ready()
+                    raise ProviderConfigError(
+                        f"polystrata : le serveur sert {loaded!r}, modèle demandé {desired!r} — "
+                        "bascule non autorisée pour cette opération"
+                    )
+            actual = str(desired or loaded or "").strip() or None
+            _mark_ready(runtime, model=actual)
+            if actual:
+                ctx.record_effective_model(spec.provider_id, desired or actual, actual)
             return
         target = (desired or spec.default_model or "").strip()
         if not target:
@@ -962,6 +1165,8 @@ class PolystrataAdapter(OpenAIChatAdapter):
             runtime.stop()
             raise ProviderConfigError(
                 f"polystrata : le serveur lancé sert {loaded!r}, attendu {target!r}")
+        _mark_ready(runtime, model=target)
+        ctx.record_effective_model(spec.provider_id, target, target)
 
     def _wait_loaded(self, spec, runtime, ctx, token, target):
         """Wait until the managed server reports the requested model loaded."""

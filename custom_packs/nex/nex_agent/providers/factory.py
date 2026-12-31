@@ -58,15 +58,19 @@ class Degradation:
 
 
 class ProviderRuntime:
-    """Runtime of one provider: normalized streaming and availability."""
+    """Runtime of one provider: normalized streaming and verifiable lifecycle state."""
 
     STOP_TIMEOUT_S = 20.0
 
     def __init__(self, spec: ProviderSpec) -> None:
         self.spec = spec
-        self._ensured = False
+        self._state = "idle"
         self._process: subprocess.Popen | None = None
         self._atexit_registered = False
+        self._loaded_model: str | None = None
+        self._identity: dict[str, Any] | None = None
+        self._served_models: tuple[str, ...] = ()
+        self._last_error: str | None = None
 
     def stream(self, session: Any, user_text: str | None, *, images: list[Any] | None = None) -> Iterator[Any]:
         adapter = get_adapter(self.spec)
@@ -77,16 +81,70 @@ class ProviderRuntime:
             pass
 
     @property
-    def ensured(self) -> bool:
-        return self._ensured
+    def state(self) -> str:
+        return self._state
 
-    def mark_ready(self) -> None:
-        self._ensured = True
+    @property
+    def ensured(self) -> bool:
+        """Backward-compatible readiness flag (derived from verified state)."""
+        return self._state == "ready" and not self.exited()
+
+    @property
+    def loaded_model(self) -> str | None:
+        return self._loaded_model
+
+    @property
+    def identity(self) -> dict[str, Any] | None:
+        return dict(self._identity) if self._identity is not None else None
+
+    @property
+    def served_models(self) -> tuple[str, ...]:
+        return self._served_models
+
+    @property
+    def last_error(self) -> str | None:
+        return self._last_error
+
+    @property
+    def owns_process(self) -> bool:
+        return self._process is not None and self._process.poll() is None
+
+    def mark_starting(self, *, identity: dict[str, Any] | None = None) -> None:
+        self._state = "starting"
+        self._last_error = None
+        self._loaded_model = None
+        self._served_models = ()
+        if identity is not None:
+            self._identity = dict(identity)
+
+    def mark_ready(self, *, model: str | None = None, identity: dict[str, Any] | None = None,
+                   served_models: Iterable[str] | None = None) -> None:
+        self._state = "ready"
+        self._last_error = None
+        self._loaded_model = str(model).strip() if model and str(model).strip() else None
+        if identity is not None:
+            self._identity = dict(identity)
+        if served_models is not None:
+            self._served_models = tuple(str(item) for item in served_models if str(item).strip())
+
+    def mark_failed(self, error: str | None = None) -> None:
+        self._state = "failed"
+        self._last_error = str(error)[:300] if error else None
+        self._loaded_model = None
+        self._served_models = ()
+
+    def invalidate(self, error: str | None = None) -> None:
+        if self.exited():
+            self.stop()
+        self._state = "idle"
+        self._loaded_model = None
+        self._served_models = ()
+        self._last_error = str(error)[:300] if error else None
 
     def start_managed(self, spec: ProviderSpec) -> None:
         """Launch a local server for a managed provider (owned process)."""
         if self._process is not None and self._process.poll() is None:
-            self._ensured = True
+            self._state = "starting"
             return
         if not spec.command:
             raise ProviderUnavailableError(
@@ -119,7 +177,7 @@ class ProviderRuntime:
         finally:
             if log_handle is not None:
                 log_handle.close()
-        self._ensured = True
+        self.mark_starting()
         if not self._atexit_registered:
             atexit.register(self.stop)
             self._atexit_registered = True
@@ -131,7 +189,10 @@ class ProviderRuntime:
     def stop(self) -> None:
         process = self._process
         self._process = None
-        self._ensured = False
+        self._state = "stopped"
+        self._loaded_model = None
+        self._served_models = ()
+        self._last_error = None
         if process is not None and process.poll() is None:
             process.terminate()
             try:
