@@ -6,6 +6,8 @@ limited to provider inventory, local release and prompt validation.
 """
 from __future__ import annotations
 
+import asyncio
+
 from node_extensions import Routes, web
 
 from . import prompts
@@ -44,7 +46,15 @@ def _request_atelier(value: object = None) -> str:
 @ROUTES.get("/api/nex_agent/providers")
 async def agent_providers(request):
     try:
-        return web.json_response(get_runtime().providers_payload())
+        query = getattr(request, "query", None) or {}
+        raw_refresh = query.get("refresh")
+        refresh = str(raw_refresh or "").strip().lower() in {"1", "true", "yes", "on"}
+        provider = query.get("provider") or None
+        runtime = get_runtime()
+        payload = await asyncio.to_thread(
+            runtime.providers_payload, provider=provider, refresh=refresh,
+        )
+        return web.json_response(payload)
     except _ERRORS as exc:
         return _error(str(exc))
 

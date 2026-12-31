@@ -1,7 +1,7 @@
 # TICKET-04 — Inventaire non bloquant, cache et timeouts
 
 - PRD : `PRD-028-nex-agent-provider-lifecycle`
-- Statut : à faire
+- Statut : validé
 - Dépend de : PRD-027 (livré)
 - Dernière maj : 2026-12-31
 
@@ -49,20 +49,34 @@ LLM eux-mêmes.
 
 ## Critères d'acceptation
 
-- [ ] PRD-028 validé par l'utilisateur (date) avant exécution.
-- [ ] `/api/nex_agent/providers` ne bloque plus la boucle événementielle et
+- [x] PRD-028 validé par l'utilisateur le 2026-12-31 avant exécution.
+- [x] `/api/nex_agent/providers` ne bloque plus la boucle événementielle et
       respecte un budget borné par provider ; un provider mort n'empêche pas
       les autres.
-- [ ] Cache TTL/invalidation effectif et documenté ; un refresh permet de voir
+- [x] Cache TTL/invalidation effectif et documenté ; un refresh permet de voir
       un changement sans redémarrer SpaghUI.
-- [ ] Forme du payload conservée (champs existants) ; ajouts PRD-027 inclus.
-- [ ] Coûts N×2/PolyStrata réduits ou bornés ; aucun chargement de modèle par
+- [x] Forme du payload conservée (champs existants) ; ajouts PRD-027 inclus.
+- [x] Coûts N×2/PolyStrata réduits ou bornés ; aucun chargement de modèle par
       l'inventaire.
-- [ ] Tests ajoutés/mis à jour ; gates projet au vert ; commit atomique
+- [x] Tests ajoutés/mis à jour ; gates projet au vert ; commit atomique
       `[PRD-028/TICKET-04]`.
 
 ## Notes / décisions
 
-- Valeurs TTL/timeout et emplacement du cache à figer dans ce ticket et
-  documenter (README/PRD).
-- Ne pas introduire de dépendance externe ; rester stdlib/serveur existant.
+- Cache d'inventaire par provider dans `ProviderFactory` : TTL par défaut
+  **30 s** (`INVENTORY_CACHE_TTL_S`, surchargeable `inventory_ttl` pour les
+  tests) ; `invalidate_inventory(provider_id|None)` ; `validate_model` utilise
+  l'inventaire caché (moins de probes). Une config modifiée recrée la factory
+  (T02) et vide donc le cache ; un refresh explicite invalide la cible.
+- Route `GET /api/nex_agent/providers` : exécution hors boucle événementielle
+  via `asyncio.to_thread`, paramètres additifs `refresh=1` et `provider=<id>`
+  (invalidation ciblée ; payload identique). `providers_payload(provider=...,
+  refresh=...)` conserve tous les champs existants.
+- Coûts réduits : sous-processus PolyStrata `models list` timeout 20 s → **5 s**
+  (erreur explicite inchangée) ; sonde vision PolyStrata mutualisée une fois
+  par inventaire au lieu de deux requêtes par modèle.
+- Aucun chargement de modèle déclenché par l'inventaire ; aucune dépendance
+  ajoutée.
+- Tests : `custom_packs/tests/test_nex_agent_inventory_cache.py` (4 tests :
+  cache/invalidation, TTL, refresh ciblé payload, route non bloquante +
+  query) ; `custom_packs/tests` 379/379 OK, `spaghui_app/tests` 179/179 OK.

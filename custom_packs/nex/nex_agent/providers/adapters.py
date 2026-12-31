@@ -1121,6 +1121,8 @@ class PolystrataAdapter(OpenAIChatAdapter):
                 return InventoryResult([], InventoryError("unavailable", str(exc)))
             models: list[ModelDescriptor] = []
             seen: set[str] = set()
+            probed_vision: bool | None = None
+            probed_once = False
             for entry in entries:
                 if not isinstance(entry, dict) or entry.get("component_status") != "present":
                     continue
@@ -1133,9 +1135,11 @@ class PolystrataAdapter(OpenAIChatAdapter):
                 seen.add(ident)
                 caps = resolve_capabilities(spec, ident)
                 vision = self._profile_vision(entry) or bool(caps.vision)
-                probed = self._probe_vision(spec, ident, ctx)
-                if probed is not None:
-                    vision = probed
+                if not probed_once:
+                    probed_vision = self._probe_vision(spec, "", ctx)
+                    probed_once = True
+                if probed_vision is not None:
+                    vision = probed_vision
                 if vision != caps.vision:
                     caps = replace(caps, vision=vision)
                 models.append(ModelDescriptor(

@@ -225,10 +225,15 @@ class AgentRuntime:
             self._reload_pending = False
             return factory
 
-    def providers_payload(self) -> dict[str, Any]:
+    def providers_payload(self, *, provider: str | None = None,
+                          refresh: bool = False) -> dict[str, Any]:
         path = self.settings_path()
         factory = self.factory()
         catalog = factory.catalog
+        if refresh:
+            invalidator = getattr(factory, "invalidate_inventory", None)
+            if callable(invalidator):
+                invalidator(provider)
         items: list[dict[str, Any]] = []
         for provider_id in sorted(catalog.providers):
             spec = catalog.get(provider_id)

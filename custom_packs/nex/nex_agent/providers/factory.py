@@ -253,6 +253,7 @@ def probe_loaded_model(models_url: str, token: str | None = None, timeout: float
 
 
 CONTEXT_CAPACITY_TTL_S = 60.0
+INVENTORY_CACHE_TTL_S = 30.0
 
 
 class ProviderFactory:
@@ -275,6 +276,7 @@ class ProviderFactory:
         fetch_json: Callable[..., dict[str, Any] | None] | None = None,
         upstream_list: Callable[[str], list[dict[str, Any]]] | None = None,
         release_models: Callable[[ProviderSpec], object] | None = None,
+        inventory_ttl: float = INVENTORY_CACHE_TTL_S,
     ) -> None:
         self.catalog = catalog
         self.default_model = default_model
@@ -300,6 +302,8 @@ class ProviderFactory:
         self._tokens: dict[str, str | None] = {}
         self._thinking: dict[tuple[str, str], ThinkingSpec] = {}
         self._context_capacity: dict[tuple[str, str], tuple[float, dict[str, Any]]] = {}
+        self._inventory_ttl = max(0.0, float(inventory_ttl))
+        self._inventory_cache: dict[str, tuple[float, InventoryResult]] = {}
         self._degradations: dict[tuple[str, str, str], list[str]] = {}
         self._adapter_ctx = AdapterContext(
             token_for=self._token_for,
@@ -367,7 +371,19 @@ class ProviderFactory:
     def inventory_models(self, provider_id: str) -> InventoryResult:
         spec = self.catalog.get(provider_id)
         self._token_for(spec)
-        return get_adapter(spec).list_models(spec, self._adapter_ctx)
+        now = time.monotonic()
+        cached = self._inventory_cache.get(provider_id)
+        if cached is not None and now - cached[0] < self._inventory_ttl:
+            return cached[1]
+        result = get_adapter(spec).list_models(spec, self._adapter_ctx)
+        self._inventory_cache[provider_id] = (now, result)
+        return result
+
+    def invalidate_inventory(self, provider_id: str | None = None) -> None:
+        if provider_id is None:
+            self._inventory_cache.clear()
+            return
+        self._inventory_cache.pop(provider_id, None)
 
     def list_models(self, provider_id: str) -> list[ModelDescriptor]:
         result = self.inventory_models(provider_id)
@@ -386,7 +402,7 @@ class ProviderFactory:
         """
         spec = self.catalog.get(provider_id)
         self._token_for(spec)
-        result = get_adapter(spec).list_models(spec, self._adapter_ctx)
+        result = self.inventory_models(provider_id)
         if result.error is not None:
             return None
         descriptors = list(result.models)
