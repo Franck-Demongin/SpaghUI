@@ -114,6 +114,13 @@ function ensureStyle() {
       color:#7f90a3; opacity:.8; }
     .nxa-badge.ok { border-color:#2c4c45; color:#7cc9ba; }
     .nxa-badge.off { opacity:.38; }
+    .nxa-badge.warn { border-color:#7a5a2e; color:#f2c879; opacity:1; }
+    .nxa-provider-row { display:flex; gap:4px; align-items:center; }
+    .nxa-provider-row select { flex:1 1 auto; min-width:0; }
+    .nxa-provider-row .nxa-btn { padding:4px 6px; font-size:11px; }
+    .nxa-model-warning { margin:0; padding:6px 12px; background:#332516; border-top:1px solid #7a5a2e;
+      border-bottom:1px solid #7a5a2e; color:#f2c879; font-size:11px; line-height:1.35; }
+    .nxa-model-warning[hidden] { display:none; }
     .nxa-msgs-wrap { flex:1; min-height:0; position:relative; display:flex; flex-direction:column; }
     .nxa-msgs { flex:1; min-height:0; overflow:auto; padding:12px; display:grid; gap:8px; align-content:start; }
     .nxa-jump-bottom { position:absolute; right:18px; bottom:10px; z-index:2; display:inline-flex;
@@ -696,10 +703,21 @@ function syncControls(state) {
   // are sent as explicit placeholders instead of blocking the conversation.
   const blocked = !vision && hasNewImages;
   state.visionBlocked = blocked;
+  const modelBlock = modelBlockReason(state);
+  if (els.modelWarning) {
+    if (modelBlock) {
+      els.modelWarning.hidden = false;
+      els.modelWarning.textContent = modelBlock;
+    } else {
+      els.modelWarning.hidden = true;
+      els.modelWarning.textContent = "";
+    }
+  }
   els.action.dataset.state = turnBusy ? "stop" : "send";
-  els.action.disabled = Boolean(state.starting || state.validating || stopping || state.uploading || state.compacting || blocked);
-  els.action.title = blocked ? "Modèle sans vision : images non prises en charge"
-    : (turnBusy ? "Arrêter la génération" : "Envoyer (Ctrl+Entrée)");
+  els.action.disabled = Boolean(state.starting || state.validating || stopping || state.uploading || state.compacting || blocked || (modelBlock && !turnBusy));
+  els.action.title = modelBlock && !turnBusy ? modelBlock
+    : (blocked ? "Modèle sans vision : images non prises en charge"
+      : (turnBusy ? "Arrêter la génération" : "Envoyer (Ctrl+Entrée)"));
   els.action.setAttribute("aria-label", turnBusy ? "Arrêter" : "Envoyer");
   els.iconSend.toggleAttribute("hidden", turnBusy);
   els.iconStop.toggleAttribute("hidden", !turnBusy);
@@ -977,9 +995,90 @@ function renderBadges(state) {
     ["thinking", Boolean(model?.thinking?.supported)],
     ["key", provider.key_required ? Boolean(provider.key_present) : null],
   ].filter(([, value]) => value !== null);
+  const extra = [];
+  if (provider.inventory_state && provider.inventory_state !== "ok") {
+    extra.push(`<span class="nxa-badge ${provider.inventory_state === "degraded" ? "warn" : "off"}">inventaire: ${esc(inventoryStateLabel(provider.inventory_state))}</span>`);
+  }
+  if (provider.warning) {
+    extra.push(`<span class="nxa-badge warn" title="${esc(provider.warning)}">warning: ${esc(provider.warning)}</span>`);
+  }
+  if (model?.state && model.state !== "ready") {
+    extra.push(`<span class="nxa-badge ${model.state === "failed" ? "off" : "warn"}">état: ${esc(modelStateLabel(model.state))}</span>`);
+  }
+  if (model?.label && model.label !== model.id) {
+    extra.push(`<span class="nxa-badge" title="${esc(model.label)}">label: ${esc(model.label)}</span>`);
+  }
+  if (model?.provenance) {
+    const prov = String(model.provenance);
+    const short = prov.split("/").pop() || prov;
+    extra.push(`<span class="nxa-badge" title="${esc(prov)}">config: ${esc(short)}</span>`);
+  }
+  if (model?.error) {
+    extra.push(`<span class="nxa-badge off">${esc(model.error)}</span>`);
+  }
+  if (state.providers?.settings_reload_pending) {
+    extra.push(`<span class="nxa-badge warn">settings: rechargement différé</span>`);
+  }
   els.badges.innerHTML = items.map(([name, value]) =>
     `<span class="nxa-badge ${value ? "ok" : "off"}">${esc(name)}: ${value ? "yes" : "no"}</span>`).join("")
+    + extra.join("")
     + (provider.error ? `<span class="nxa-badge off">${esc(provider.error)}</span>` : "");
+}
+
+function modelStateLabel(value) {
+  switch (String(value || "")) {
+    case "ready": return "prêt";
+    case "loading": return "chargement";
+    case "unloaded": return "déchargé";
+    case "failed": return "échec";
+    case "unverified": return "non vérifié (config)";
+    case "unknown": return "état inconnu";
+    default: return String(value || "");
+  }
+}
+
+function inventoryStateLabel(value) {
+  switch (String(value || "")) {
+    case "ok": return "ok";
+    case "degraded": return "dégradé";
+    case "empty": return "vide";
+    case "error": return "erreur";
+    default: return String(value || "");
+  }
+}
+
+function formatModelOption(model) {
+  const ident = String(model?.id || "");
+  const label = String(model?.label || "");
+  const parts = [ident];
+  if (label && label !== ident) parts.push(label);
+  let text = parts.join(" — ");
+  const state = modelStateLabel(model?.state);
+  if (state && model?.state && model.state !== "ready") text += ` · ${state}`;
+  if (model?.source === "config") text += " · config";
+  else if (model?.source === "probe") text += " · probe";
+  return text;
+}
+
+function modelBlockReason(state) {
+  const els = modalEls(state);
+  const provider = providerEntry(state);
+  const model = modelEntry(state);
+  if (!state.providers) return "";
+  if (!provider) return "Provider indisponible.";
+  const selected = String(els?.model?.value || "");
+  if (!selected) return "Aucun modèle sélectionné pour ce provider.";
+  if (!model) {
+    if (!(provider.models || []).length && provider.error) return provider.error;
+    return `Modèle ${selected} indisponible pour ${provider.id}.`;
+  }
+  if (model.state === "failed" || model.error) {
+    return `Modèle ${model.id} en échec${model.error ? ` : ${model.error}` : ""}.`;
+  }
+  if (provider.inventory_state === "error" && !(provider.models || []).length) {
+    return provider.error || `Inventaire indisponible pour ${provider.id}.`;
+  }
+  return "";
 }
 
 function fillModels(state, desiredModel = "") {
@@ -991,7 +1090,7 @@ function fillModels(state, desiredModel = "") {
   if (desired && !models.some(model => model.id === desired)) {
     options.push([desired, `${desired} (indisponible)`]);
   }
-  for (const model of models) options.push([model.id, model.name || model.id]);
+  for (const model of models) options.push([model.id, formatModelOption(model)]);
   if (!options.length && provider?.default_model) {
     options.push([provider.default_model, provider.default_model]);
   }
@@ -1014,8 +1113,12 @@ function paintConfig(state, config) {
   const data = state.providers;
   const providers = providerList(state);
   const desiredProvider = String(config?.provider || "");
-  const providerOptions = providers.map(p =>
-    `<option value="${esc(p.id)}">${esc(p.id)}${p.is_default ? " (default)" : ""}${p.kind && p.kind !== p.id ? ` · ${esc(p.kind)}` : ""}</option>`);
+  const providerOptions = providers.map(p => {
+    const flags = [];
+    if (p.inventory_state && p.inventory_state !== "ok") flags.push(inventoryStateLabel(p.inventory_state));
+    if (p.error) flags.push("erreur");
+    return `<option value="${esc(p.id)}">${esc(p.id)}${p.is_default ? " (default)" : ""}${p.kind && p.kind !== p.id ? ` · ${esc(p.kind)}` : ""}${flags.length ? ` · ${esc(flags.join(", "))}` : ""}</option>`;
+  });
   if (desiredProvider && !providers.some(p => p.id === desiredProvider)) {
     providerOptions.push(`<option value="${esc(desiredProvider)}">${esc(desiredProvider)} (indisponible)</option>`);
   }
@@ -1422,11 +1525,19 @@ async function loadSession(state, id) {
   }
 }
 
-async function refreshModal(state) {
-  setModalStatus(state, "Loading providers…");
+async function refreshModal(state, options = {}) {
+  const refresh = Boolean(options?.refresh);
+  const provider = String(options?.provider || "");
+  setModalStatus(state, provider && refresh
+    ? `Refreshing provider ${provider}…`
+    : (refresh ? "Refreshing providers…" : "Loading providers…"));
   try {
+    const params = new URLSearchParams();
+    if (refresh) params.set("refresh", "1");
+    if (provider) params.set("provider", provider);
+    const suffix = params.toString() ? `?${params.toString()}` : "";
     const [providers, sessions] = await Promise.all([
-      fetchJSON("/api/nex_agent/providers"),
+      fetchJSON(`/api/nex_agent/providers${suffix}`),
       fetchJSON("/api/nex_agent/prompt/sessions"),
     ]);
     state.providers = providers;
@@ -1536,6 +1647,8 @@ async function ensurePromptSession(state) {
   const config = readConfigFromControls(state);
   if (!config.provider) throw new Error("Configure providers in data/nex_agent/settings.toml first.");
   if (!config.model) throw new Error("No eligible model selected for this provider.");
+  const modelBlock = modelBlockReason(state);
+  if (modelBlock) throw new Error(modelBlock);
   const record = await postJSON("/api/nex_agent/prompt/session/new", {
     provider: config.provider,
     model: config.model,
@@ -1564,6 +1677,8 @@ async function sendMessage(state) {
     if (!config.provider) { setModalStatus(state, "Configure providers in data/nex_agent/settings.toml first.", true); return; }
     if (!config.model) { setModalStatus(state, "No eligible model selected for this provider.", true); return; }
   }
+  const modelBlock = modelBlockReason(state);
+  if (modelBlock) { setModalStatus(state, modelBlock, true); return; }
   await resolveInputs(state);
   if (state.inputError) {
     setModalStatus(state, `Entrées liées non résolues : ${state.inputError}`, true);
@@ -1720,6 +1835,8 @@ async function newSession(state) {
   const config = readConfigFromControls(state);
   if (!config.provider) { setModalStatus(state, "Configure providers in data/nex_agent/settings.toml first.", true); return; }
   if (!config.model) { setModalStatus(state, "No eligible model selected for this provider.", true); return; }
+  const modelBlock = modelBlockReason(state);
+  if (modelBlock) { setModalStatus(state, modelBlock, true); return; }
   try {
     const record = await postJSON("/api/nex_agent/prompt/session/new", {
       provider: config.provider,
@@ -1885,7 +2002,7 @@ function createModal(state) {
         <button type="button" class="nxa-btn nxa-close">Close</button>
       </div>
       <div class="nxa-config">
-        <label class="nxa-field">Provider <select class="nxa-provider"></select></label>
+        <label class="nxa-field">Provider <span class="nxa-provider-row"><select class="nxa-provider"></select><button type="button" class="nxa-btn nxa-refresh-provider" title="Rafraîchir ce provider" aria-label="Rafraîchir ce provider">↻</button></span></label>
         <label class="nxa-field">Model <select class="nxa-model"></select></label>
         <label class="nxa-field">Thinking <select class="nxa-thinking"></select></label>
       </div>
@@ -1914,6 +2031,7 @@ function createModal(state) {
         </div>
       </details>
       <div class="nxa-badges nxa-badges"></div>
+      <div class="nxa-model-warning" hidden role="alert"></div>
       <div class="nxa-vision-warning" hidden role="alert"></div>
       <div class="nxa-msgs-wrap">
         <div class="nxa-msgs nxa-msgs"></div>
@@ -1968,6 +2086,7 @@ function createModal(state) {
     instructionsLinked: backdrop.querySelector(".nxa-instructions-linked"),
     inputsCount: backdrop.querySelector(".nxa-inputs-count"),
     badges: backdrop.querySelector(".nxa-badges"),
+    modelWarning: backdrop.querySelector(".nxa-model-warning"),
     visionWarning: backdrop.querySelector(".nxa-vision-warning"),
     compose: backdrop.querySelector(".nxa-compose"),
     attachmentList: backdrop.querySelector(".nxa-attachment-list"),
@@ -1991,6 +2110,7 @@ function createModal(state) {
     newBtn: backdrop.querySelector(".nxa-new"),
     deleteBtn: backdrop.querySelector(".nxa-delete-session"),
     refreshBtn: backdrop.querySelector(".nxa-refresh"),
+    refreshProviderBtn: backdrop.querySelector(".nxa-refresh-provider"),
     releaseBtn: backdrop.querySelector(".nxa-release"),
     closeBtn: backdrop.querySelector(".nxa-close"),
   };
@@ -2074,7 +2194,11 @@ function createModal(state) {
   });
   els.newBtn.addEventListener("click", () => newSession(state));
   els.deleteBtn.addEventListener("click", () => deleteSession(state));
-  els.refreshBtn.addEventListener("click", () => refreshModal(state));
+  els.refreshBtn.addEventListener("click", () => refreshModal(state, { refresh: true }));
+  els.refreshProviderBtn?.addEventListener("click", () => {
+    const provider = els.provider.value || "";
+    refreshModal(state, { refresh: true, provider });
+  });
   els.releaseBtn.addEventListener("click", () => releaseLocal(state));
   els.closeBtn.addEventListener("click", () => closeModal(state));
   backdrop.addEventListener("mousedown", event => { if (event.target === backdrop) closeModal(state); });

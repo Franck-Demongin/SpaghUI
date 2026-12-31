@@ -2,7 +2,7 @@
 
 - Référence : PRD-028
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — T01→T04 livrés, T05→T06 à faire
+- État : en cours — T01→T05 livrés, T06 à faire
 - Date d'ouverture : 2026-12-31
 - Validé par l'utilisateur le : 2026-12-31
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
@@ -222,7 +222,7 @@ documentée. **Non bloquants** : valeurs TTL/timeouts, format exact des badges U
 | T02 | [Rechargement de configuration sûr et invalidation](tickets/TICKET-02-reload-config-sur.md) | T01 | validé |
 | T03 | [Ressources locales et libération par modèle](tickets/TICKET-03-ressources-release-modele.md) | T01 | validé |
 | T04 | [Inventaire non bloquant, cache et timeouts](tickets/TICKET-04-inventaire-non-bloquant.md) | PRD-027 | validé |
-| T05 | [UI providers : provenance, alias, état, erreurs et rafraîchissement](tickets/TICKET-05-ui-provenance-etat.md) | T04, PRD-027 | à faire |
+| T05 | [UI providers : provenance, alias, état, erreurs et rafraîchissement](tickets/TICKET-05-ui-provenance-etat.md) | T04, PRD-027 | validé |
 | T06 | [Docs, tests d'intégration, non-régression et recette IRL](tickets/TICKET-06-docs-tests-irl.md) | T01, T02, T03, T04, T05 | à faire |
 
 ### Vérification finale du PRD

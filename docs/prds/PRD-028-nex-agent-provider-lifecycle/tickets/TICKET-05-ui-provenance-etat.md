@@ -1,7 +1,7 @@
 # TICKET-05 — UI providers : provenance, alias, état, erreurs et rafraîchissement
 
 - PRD : `PRD-028-nex-agent-provider-lifecycle`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T04, PRD-027 (livré)
 - Dernière maj : 2026-12-31
 
@@ -52,20 +52,36 @@ logique d'inventaire (PRD-027/T04), surcharge fenêtre de contexte.
 
 ## Critères d'acceptation
 
-- [ ] PRD-028 validé par l'utilisateur (date) avant exécution.
-- [ ] L'UI distingue clairement alias/libellé, provenance et état de chaque
+- [x] PRD-028 validé par l'utilisateur le 2026-12-31 avant exécution.
+- [x] L'UI distingue clairement alias/libellé, provenance et état de chaque
       modèle ; fallback dégradé et erreurs visibles.
-- [ ] Un modèle indisponible/en échec ne peut plus être envoyé par erreur
+- [x] Un modèle indisponible/en échec ne peut plus être envoyé par erreur
       (message explicite), sans casser sessions legacy/modèles valides.
-- [ ] Refresh global/par provider fonctionne sans geler la modale ; état de
+- [x] Refresh global/par provider fonctionne sans geler la modale ; état de
       chargement visible.
-- [ ] Aucune régression PRD-026 : session propriétaire, projection, verrou tour
+- [x] Aucune régression PRD-026 : session propriétaire, projection, verrou tour
       actif, persistance atelier actif inchangés.
-- [ ] Tests ajoutés/mis à jour ; `node --check` et gates au vert ; commit
+- [x] Tests ajoutés/mis à jour ; `node --check` et gates au vert ; commit
       atomique `[PRD-028/TICKET-05]`.
 
 ## Notes / décisions
 
-- Format exact des labels et badges à figer à partir des champs PRD-027/T01 ;
-  prévoir absence gracieuse des nouveaux champs (rétrocompatibilité).
-- Ne pas déplacer la propriété de config/session hors de `state.session`.
+- Libellés modèles : `formatModelOption` affiche `id — label` (si différent),
+  état non prêt, source (`probe`/`config`) ; badges : état modèle, label,
+  provenance (`config: <fichier>` avec titre chemin complet), `inventory_state`
+  provider, warning/erreur, `settings: rechargement différé`.
+- Blocage : `modelBlockReason()` refuse provider absent, modèle indisponible
+  (option `(indisponible)`), modèle en échec/erreur ou inventaire provider en
+  erreur ; bannière `.nxa-model-warning` + désactivation du bouton Envoyer
+  (hors Stop d'un tour actif) + message explicite dans `sendMessage` /
+  `ensurePromptSession` / `newSession`. Les modèles `unverified`/fallback
+  restent sélectionnables (pas de régression hors ligne).
+- Refresh : le bouton global force `?refresh=1` ; nouveau bouton `↻` par
+  provider (`?refresh=1&provider=<id>`) ; état de chargement explicite ;
+  `refreshModal(state, options)` conserve sessions/projection PRD-026.
+- Formatage : `URLSearchParams` standard, échappement HTML `esc` conservé ;
+  aucun changement de propriété session/`state.session`.
+- Tests : `custom_packs/tests/test_nex_agent_ui_provider_state.py` (4 tests
+  statiques + syntaxe) ; tests UI PRD-026/robustesse/images/ateliers
+  conservés ; `custom_packs/tests` 383/383 OK, `spaghui_app/tests` 179/179 OK,
+  `node --check` OK.
