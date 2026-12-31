@@ -7,6 +7,24 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Fixed
 
+- **`nexAgent` — socle providers : inventaire, découverte Basalt v0.12 et
+  capacités par modèle (PRD-027)** : l'inventaire Basalt lit désormais les
+  configs JSON découvertes sous `<directory>/configs/` (hors `*.totals.json`)
+  en plus de `/v1/models`, expose alias/libellé/provenance/état/erreur et un
+  mode dégradé marqué (`warning`, `degraded`, `inventory_state`) au lieu d'un
+  fallback silencieux ; le lancement managé résout la config du modèle demandé
+  (`spec.config` en fallback, `command` prioritaire) ; les capacités par modèle
+  v0.12 (`reasoning`, modalités, contexte, statut) et `/props?model=` sont
+  exploitées avec fallback v0.11/config ; la validation de session refuse un
+  modèle absent d'un inventaire en ligne autoritaire (permissive hors ligne) et
+  canonicalise alias/libellé ; `probe_ok` ne traite plus les 4xx/5xx comme
+  prêts ; contrats providers morts supprimés sans changement de comportement.
+  Tests : `test_nex_agent_inventory_contract.py`,
+  `test_nex_agent_provider_capabilities.py`, `test_nex_agent_model_validation.py`
+  + fixtures Basalt déterministes ; IRL Basalt v0.12 (mock engine Qwen + config
+  Muse découverte, hors ligne dégradé) consignée dans PRD-027/T06 ; runtime
+  recopié. Note de compatibilité PRD-012.
+
 - **`nexAgent` — langue des prompts générés (Prompt atelier)** : les
   instructions imposent explicitement l'anglais pour tout prompt généré,
   y compris les profils JSON (`ideogram46_json`, `fibo2_vgl`) et tous leurs

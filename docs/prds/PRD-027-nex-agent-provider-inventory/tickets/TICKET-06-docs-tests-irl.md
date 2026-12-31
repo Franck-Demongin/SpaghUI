@@ -1,7 +1,7 @@
 # TICKET-06 — Docs, tests, runtime et recette IRL Basalt v0.12
 
 - PRD : `PRD-027-nex-agent-provider-inventory`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T04, T05
 - Dernière maj : 2026-12-31
 
@@ -55,18 +55,32 @@ de modèles longs, tests de charge.
 
 ## Critères d'acceptation
 
-- [ ] PRD-027 validé par l'utilisateur (date) avant exécution.
-- [ ] Documentation mise à jour et modifications de comportement §3 listées et
+- [x] PRD-027 validé par l'utilisateur le 2026-12-31 avant exécution.
+- [x] Documentation mise à jour et modifications de comportement §3 listées et
       justifiées.
-- [ ] Tous les tests/gates au vert ; nouveaux tests couvrant T01–T04.
-- [ ] Recette IRL Basalt v0.12 (Qwen + Muse) et scénario hors ligne consignés.
-- [ ] Runtime recopié et vérifié ; configs/sessions de test restaurées.
-- [ ] `STATUS.md`/`CHANGELOG.md`/PRD mis à jour ; commit atomique
+- [x] Tous les tests/gates au vert ; nouveaux tests couvrant T01–T04.
+- [x] Recette IRL Basalt v0.12 (Qwen + Muse) et scénario hors ligne consignés.
+- [x] Runtime recopié et vérifié ; configs/sessions de test restaurées.
+- [x] `STATUS.md`/`CHANGELOG.md`/PRD mis à jour ; commit atomique
       `[PRD-027/TICKET-06]`.
 
 ## Notes / décisions
 
-- Toute différence de comportement constatée en IRL doit être documentée et
-  justifiée avant clôture ; si une régression est détectée, s'arrêter et
-  arbitrer plutôt que masquer le test.
-- Ne pas modifier `~/Dev/Basalt/` ; lecture seule des configs/modèles.
+- Livré : README `nex_agent` (découverte Basalt, alias/provenance, fallback
+  dégradé, capacités par modèle, validation, compat v0.11),
+  `docs/prds/PRD-012-nex-agent-basalt-managed/NOTE-COMPATIBILITE-V0.12.md`,
+  `CHANGELOG.md`, `STATUS.md`, `docs/prds/README.md`, PRD-027/tickets ; runtime
+  recopié `custom_packs/nex/` → `data/custom_nodes/nex/`.
+- Gates : `custom_packs/tests` 358/358, `spaghui_app/tests` 179/179,
+  `node --check` tous JS, `check_install.py --mode cuda --require-cuda` OK.
+- Recette IRL Basalt v0.12.0 avec `--mock-engine` (sans chargement GPU) :
+  inventaire en ligne `qwen4-stq4` probe + `muse-stq30` config découverte,
+  résolution de lancement Muse/Qwen, validation alias/refus inconnu, contexte
+  `/props?model=` ; serveur arrêté => inventaire dégradé marqué + deux modèles
+  config sélectionnables. Détail dans PRD-027 §7.
+- Points à confirmer IRL hors autonomie bornée : redémarrage serveur SpaghUI
+  pour charger le runtime recopié et contrôle visuel UI ; lancement d'un modèle
+  Basalt réel (non chargé pour éviter 28 GiB) et bascule/chaud relèvent de
+  PRD-028.
+- Aucun fichier de config/session utilisateur modifié ; serveur mock arrêté ;
+  aucun processus Basalt résiduel.

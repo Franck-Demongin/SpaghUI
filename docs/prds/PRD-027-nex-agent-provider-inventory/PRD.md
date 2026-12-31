@@ -2,9 +2,9 @@
 
 - Référence : PRD-027
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon
+- État : en cours — T01→T06 livrés, validation finale en attente
 - Date d'ouverture : 2026-12-31
-- Validé par l'utilisateur le : —
+- Validé par l'utilisateur le : 2026-12-31 (mode autonome)
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
 - Point de reprise global : `STATUS.md`
 
@@ -236,6 +236,7 @@ les choix de mise en œuvre restent à confirmer à la validation de ce PRD.
 | 6 | Validation modèle | proposition | Validation effective quand inventaire en ligne autoritaire ; permissive si hors ligne/dégradé ; sessions legacy lisibles. | 2026-12-31 |
 | 7 | Nettoyage contrats morts | ouvert | Liste exacte à arrêter en début de T05 ; brancher ou supprimer sans changer de comportement. | — |
 | 8 | Compatibilité v0.11 | proposition | Maintenue par fallback (tests dédiés) ; v0.12 est la cible de recette. | 2026-12-31 |
+| 9 | Validation et mode autonome | tranché (utilisateur) | PRD-027 validé le 2026-12-31 avec mode autonome pour T01→T06 ; PRD-028 validé le même jour mais exécuté seulement après validation explicite du PRD-027. | 2026-12-31 |
 
 **Points bloquants avant exécution** : aucun si les propositions 2 à 6 sont
 validées. **Points non bloquants** : nom exact des champs additifs du payload,
@@ -250,25 +251,73 @@ format du libellé alias/fichier, durée de cache d'inventaire (alignée PRD-028
 | T03 | [Capacités par modèle : Basalt v0.12, contexte, thinking, vision](tickets/TICKET-03-capacites-par-modele.md) | T01 | validé |
 | T04 | [Validation provider/modèle et cohérence des défauts](tickets/TICKET-04-validation-session-modele.md) | T02, T03 | validé |
 | T05 | [Nettoyage des contrats morts sans changement de comportement](tickets/TICKET-05-nettoyage-contrats-morts.md) | T01, T03 | validé |
-| T06 | [Docs, tests, runtime et recette IRL Basalt v0.12](tickets/TICKET-06-docs-tests-irl.md) | T04, T05 | à faire |
+| T06 | [Docs, tests, runtime et recette IRL Basalt v0.12](tickets/TICKET-06-docs-tests-irl.md) | T04, T05 | validé |
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
-- [ ] Tous les tickets validés (gate au vert, commit référencé).
-- [ ] Critères de réussite observés : `muse-stq30` visible dans le sélecteur
-      Basalt v0.12 sans édition de `settings.toml` ; alias/provenance compréhensibles ;
-      capacités/contexte/thinking/vision corrects par modèle ; modèle inconnu
-      refusé explicitement ; fallback hors ligne marqué dégradé ; v0.11 sans crash.
-- [ ] Non-régression prouvée : tests provider existants + nouveaux tests,
-      parcours Prompt/Code, sessions JSON v2, compaction/ressources, providers
-      ollama/opencode/polystrata/openai-chat.
-- [ ] Modifications de comportement listées en §3 reportées dans la documentation
-      (`README.md`, PRD-012, `CHANGELOG.md`, `STATUS.md`).
-- [ ] Documentation mise à jour ; runtime recopié ; recette IRL consignée.
-- [ ] Merge vers la branche stable **après accord explicite**.
+- [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2026-12-31).
+- [x] Tous les tickets validés (gate au vert, commit référencé : T01
+      `c1b46e0`, T02 `e483a75`, T03 `d1be234`, T04 `797b4d6`, T05 `9f73608`,
+      T06 commit de clôture).
+- [x] Critères de réussite observés : `muse-stq30` découvert dans l'inventaire
+      Basalt v0.12 sans édition de `settings.toml` (provenance config, capacité
+      contexte 131072, alias/libellé) ; lancement résolu vers
+      `configs/muse-stq30.json` ; capacité/contexte/thinking/vision par modèle
+      depuis `/v1/models` et `/props?model=` ; modèle inconnu refusé avec liste
+      des disponibles ; fallback hors ligne dégradé marqué + modèles
+      sélectionnables ; compatibilité v0.11 par fallback testé.
+- [x] Non-régression prouvée : `custom_packs/tests` **358/358** OK,
+      `spaghui_app/tests` **179/179** OK, tests providers/Basalt/routes/sessions/
+      compaction/ressources existants conservés, `node --check` OK,
+      `check_install.py --mode cuda --require-cuda` OK.
+- [x] Modifications de comportement §3 reportées dans `README.md`, note
+      PRD-012, `CHANGELOG.md`, `STATUS.md`.
+- [x] Documentation mise à jour ; runtime recopié
+      (`custom_packs/nex/` → `data/custom_nodes/nex/`) ; recette IRL consignée.
+- [x] Intégration locale sur `main` (aucune branche/PR, aucun push) après accord
+      explicite de validation des deux PRD et mode autonome PRD-027.
 
 ## 7. Validation et clôture
 
-À remplir après exécution : preuves de tests/gates, recette IRL Basalt v0.12
-(Qwen + Muse), non-régression, commit(s), réserves éventuelles.
+PRD-027 validé le 2026-12-31 par l'utilisateur, mode autonome autorisé pour
+T01→T06. **T01→T06 livrés** : contrat d'inventaire/erreurs/provenance,
+découverte configs Basalt + résolution modèle→config, capacités par modèle
+v0.12 + fallback v0.11, validation session/modèle, nettoyage contrats morts,
+docs/tests/runtime.
+
+### Gates (2026-12-31)
+
+- `custom_packs/tests` : **358/358** OK (dont nouveaux
+  `test_nex_agent_inventory_contract.py` 6,
+  `test_nex_agent_provider_capabilities.py` 7,
+  `test_nex_agent_model_validation.py` 7, fixtures Basalt déterministes 24).
+- `spaghui_app/tests` : **179/179** OK.
+- `node --check` : OK (tous les JS `nex_agent`/`shared`).
+- `scripts/check_install.py --mode cuda --require-cuda` : OK (CUDA 13.2,
+  kernel INT8 ConvRot OK, 370 types).
+- Runtime recopié `custom_packs/nex/` → `data/custom_nodes/nex/` (diff vide
+  hors `__pycache__`).
+
+### Recette IRL Basalt v0.12 (2026-12-31, `--mock-engine`, sans chargement GPU)
+
+- Basalt v0.12.0 `09a63c2896` lancé sur `127.0.0.1:8081` avec
+  `configs/qwen4-stq40.json --mock-engine` ; settings réels
+  `data/nex_agent/settings.toml` non modifié.
+- `inventory_models("basalt")` : `inventory_state=ok` ; `qwen4-stq4`
+  `source=probe state=ready` (contexte/thinking lus depuis le serveur v0.12) ;
+  `muse-stq30` `source=config state=unverified`, provenance
+  `/home/franck/Dev/Basalt/configs/muse-stq30.json`, label
+  `Muse-Glimmer-1.5-30B-STQ-3.00bpw-Attn3.50`, vision=True, contexte 131072.
+- `basalt_launch_command(spec, "muse-stq30")` →
+  `/home/franck/Dev/Basalt/configs/muse-stq30.json` ; `qwen4-stq4` → config
+  qwen.
+- Validation : `muse-stq30` accepté ; `modele-inconnu` refusé avec
+  `disponibles : [muse-stq30, qwen4-stq4]`.
+- Serveur arrêté : inventaire `state=degraded`, `warning` serveur injoignable,
+  `qwen4-stq4` et `muse-stq30` en `source=config state=unverified`
+  (contexte config 262144 / 131072 respectivement).
+- Points à confirmer en recette finale navigateur (hors autonomie bornée) :
+  redémarrage du serveur SpaghUI en cours pour charger le runtime recopié (et
+  contrôle visuel du sélecteur/alias/provenance) ; lancement réel d'un modèle
+  Basalt (non fait ici pour ne pas charger 28 GiB) reste couvert par le
+  lancement managé existant/PRD-028.

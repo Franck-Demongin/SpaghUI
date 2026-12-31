@@ -2,9 +2,9 @@
 
 - Référence : PRD-028
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon
+- État : validé — exécution en attente de la validation explicite de PRD-027
 - Date d'ouverture : 2026-12-31
-- Validé par l'utilisateur le : —
+- Validé par l'utilisateur le : 2026-12-31
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
 - Point de reprise global : `STATUS.md`
 
@@ -208,6 +208,7 @@ le détail d'implémentation reste à confirmer à la validation de ce PRD.
 | 6 | UI | proposition | Ajouts ciblés provenance/alias/état/erreur/warning + refresh ; sélecteurs toujours projections de `state.session` (PRD-026). | 2026-12-31 |
 | 7 | Compatibilité v0.11 | proposition | Comportement dégradé sans crash (identité/version absente) ; v0.12 recette principale. | 2026-12-31 |
 | 8 | Stratégie d'échec release | ouvert | Refus explicite du provider concurrent vs retry borné : trancher en T03 avec preuve `busy`/workflow. | — |
+| 9 | Validation et séquencement | tranché (utilisateur) | PRD-028 validé le 2026-12-31 ; exécution uniquement après validation explicite du PRD-027, en mode autonome, avec vérifs d'usage puis remise de main pour tests finaux IRL. | 2026-12-31 |
 
 **Points bloquants avant exécution** : aucun si les propositions 2 à 7 sont
 validées ; le point 8 peut être tranché en début de T03 avec proposition

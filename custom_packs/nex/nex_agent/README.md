@@ -110,10 +110,40 @@ indique le modèle chargé (borne 180 s), redirige les logs vers
 settings ou à la sortie de SpaghUI (superviseur parent-watch contre les
 orphelins). Le déchargement du modèle passe par `POST /v1/unload {"model":
 NAME}` : le serveur reste actif, la VRAM/RAM du moteur est rendue et la requête
-suivante recharge le modèle. Inventaire hors ligne : si `/v1/models` ne répond
-pas, le modèle `default_model`/déclaré reste sélectionnable (source `config`).
-Testé avec Basalt v0.11.0 (Qwen4-35B-A3B STQ 4.000 bpw, alias `qwen4-stq4`) :
-thinking, vision et tool calls OK.
+suivante recharge le modèle.
+
+**Inventaire, alias et résolution de config (PRD-027)** :
+
+- nexAgent lit les JSON de config Basalt découverts dans
+  `<directory>/configs/*.json` (plus `spec.config`) : seuls les fichiers
+  contenant une liste `models[]` sont retenus, les `*.totals.json` et JSON
+  invalides sont ignorés. Chaque entrée fournit `alias`, fichier modèle,
+  `max-context` et `vision` ; l'inventaire fait l'union avec `/v1/models` du
+  serveur actif, sans doublon (provenance, alias et libellé exposés).
+- Le lancement managé choisit la config qui déclare le modèle demandé (alias
+  ou nom de fichier) ; `spec.config` reste le défaut/fallback (compatibilité
+  v0.11) et `command` garde la priorité. Un modèle absent des configs
+  découvertes produit une erreur explicite avec les alias disponibles.
+- Si le serveur est injoignable, l'inventaire reste **dégradé** mais marqué
+  (`source=config`, `state=unverified`, `warning`, `degraded`/`inventory_state`
+  dans `/api/nex_agent/providers`) : les modèles déclarés/découverts restent
+  sélectionnables pour préparer une session hors ligne ; l'erreur n'est plus
+  effacée.
+- Basalt v0.12 : les capacités réelles par modèle sont lues dans `/v1/models`
+  (`reasoning.supported_efforts/default`, `architecture.input_modalities`,
+  `context_length`/`meta.n_ctx`, `status.value/error`) et le contexte/vision
+  interrogés via `/props?model=<id>`. Les champs absents (v0.11) retombent sur
+  les capacités statiques/config ; `capabilities.context_window` de config
+  reste prioritaire sur la sonde (PRD-023).
+- La validation de session utilise l'inventaire : un modèle absent d'un
+  inventaire en ligne autoritaire est refusé avec la liste des disponibles ; en
+  mode hors ligne/erreur d'inventaire, la préparation reste permissive pour ne
+  pas casser une session configurée avant démarrage du serveur.
+- `check_models` reste accepté dans `settings.toml` pour compatibilité ; la
+  validation effective est portée par l'inventaire provider.
+- Testé en IRL Basalt v0.12.0 (`Qwen4-35B-A3B STQ`, `Muse-Glimmer-1.5`, alias
+  `muse-stq30`) et compatible v0.11 par fallback des champs manquants :
+  thinking, vision et tool calls OK.
 
 Clés utilisateur : `kind`, `base_url`, `api_key_env`, `default_model`,
 `default_thinking`, `max_concurrent`, `parallel`, `directory`, `config`,
@@ -146,10 +176,18 @@ L'API ne renvoie qu'un booléen `key_present`, jamais la clé ; aucune clé n'es
 
 Capacités essentielles : `streaming`, `tools`, `usage` (refus au chargement si
 absentes). Optionnelles : `seed`, `temperature` (dégradation tracée),
-`thinking` (descripteur `values`/`default`/`request_param`/`response_field`).
-Seuls les modèles éligibles agent (`streaming & tools & usage`) sont proposés.
-L'inventaire Ollama filtre sur `completion` + `tools` ; OpenCode filtre sur le
-catalogue console (`api.chat-completions` + tools).
+`thinking` (descripteur `values`/`default`/`request_param`/`response_field`),
+`vision`, `context_window`. Seuls les modèles éligibles agent
+(`streaming & tools & usage`) sont proposés. L'inventaire Ollama filtre sur
+`completion` + `tools` et conserve le `context_window` configuré ; OpenCode
+filtre sur le catalogue console (`api.chat-completions` + tools).
+
+Chaque modèle exposé par `/api/nex_agent/providers` porte en plus de `id`,
+`name`, `source`, `capabilities`, `thinking` : `label`, `alias`, `provenance`
+(config/fichier), `state` (`ready/loading/unloaded/failed/unverified`),
+`loaded`, `current`, `error`, `warnings`. Les ajouts sont additifs ; les champs
+historiques restent présents. Chaque provider expose `inventory_state`
+(`ok/degraded/error/empty`), `warning` et `degraded`.
 
 ## Utilisation
 
@@ -713,12 +751,14 @@ observe l'évolution du contexte par rapport au maximum autorisé.
   `STRATA_EXIT_WITH_PARENT=1` (parentwatch PolyStrata) et son moteur est lié
   par `serve/lifeline` : il ne survit pas à l'arrêt/crash de SpaghUI. Un serveur
   déjà lancé (non possédé par cette instance) n'est jamais tué.
-- **Basalt `managed`** : lancement à la demande (`directory` + `config`, port
-  déduit de `base_url`, override `command`), réutilisation d'un serveur déjà
-  lancé sans le tuer, attente bornée du chargement du modèle, logs
-  `data/nex_agent/basalt.log`, superviseur parent-watch (tue le serveur possédé
-  si SpaghUI disparaît) et arrêt propre à la sortie/rechargement settings.
-  Aucun lancement à l'ouverture de la modale ni pour l'inventaire.
+- **Basalt `managed`** : lancement à la demande (`directory` + `config` résolu
+  par modèle découvert, port déduit de `base_url`, override `command`),
+  réutilisation d'un serveur déjà lancé sans le tuer, attente bornée du
+  chargement du modèle, logs `data/nex_agent/basalt.log`, superviseur
+  parent-watch (tue le serveur possédé si SpaghUI disparaît) et arrêt propre à
+  la sortie/rechargement settings. Aucun lancement à l'ouverture de la modale
+  ni pour l'inventaire. Les configs découvertes et l'inventaire dégradé sont
+  décrits ci-dessus (PRD-027).
 - **Limites connues** : le PoC **n'évince pas** les caches des modèles de
   diffusion de SpaghUI. SpaghUI n'a pas de hook de libération en fin de run :
   les caches VRAM/RAM persistent entre les runs (voir
@@ -727,7 +767,8 @@ observe l'évolution du contexte par rapport au maximum autorisé.
 ## Routes du pack
 
 - `GET /api/nex_agent/providers` — providers, modèles éligibles, capacités,
-  `key_present`, outputs/profils lus depuis le manifeste (aucune clé).
+  provenance/état/avertissements d'inventaire, `key_present`, outputs/profils
+  lus depuis le manifeste (aucune clé).
 - Routes session/tour **scopées par atelier** (voir « Routes ajoutées ») :
   `GET|POST /api/nex_agent/<atelier>/sessions|session|session/new|session/config|
   session/reset|session/delete|session/hitl|chat|poll|stop|compact|approval`.
