@@ -205,25 +205,39 @@ class AgentRuntime:
                 "models": [],
                 "error": None,
                 "error_kind": None,
+                "inventory_state": "ok",
+                "warning": None,
+                "degraded": False,
             }
             try:
                 result = factory.inventory_models(provider_id)
             except ProviderConfigError as exc:
                 entry["error"] = str(exc)
                 entry["error_kind"] = "key_missing" if "clé API absente" in str(exc) else "config"
+                entry["inventory_state"] = "error"
             except Exception as exc:  # inventory must not break the whole catalogue
                 entry["error"] = str(exc)
                 entry["error_kind"] = "unavailable"
+                entry["inventory_state"] = "error"
             else:
                 if result.error is not None:
                     entry["error"] = result.error.message
                     entry["error_kind"] = result.error.kind
+                    entry["inventory_state"] = "error"
                 else:
+                    entry["warning"] = result.warning
+                    entry["degraded"] = bool(result.degraded or result.warning)
                     entry["models"] = [
                         descriptor.as_dict()
                         for descriptor in result.models
                         if descriptor.eligible_agent
                     ]
+                    if result.degraded or result.warning:
+                        entry["inventory_state"] = "degraded"
+                    elif entry["models"]:
+                        entry["inventory_state"] = "ok"
+                    else:
+                        entry["inventory_state"] = "empty"
             items.append(entry)
         payload = {
             "settings_path": str(path),

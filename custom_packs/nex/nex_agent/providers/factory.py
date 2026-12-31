@@ -33,7 +33,7 @@ from .contracts import (
     ChatSession,
 )
 from .env import load_env
-from .http import probe_ok, request_json
+from .http import JsonFetchResult, fetch_json_result, probe_ok, request_json
 from .thinking import (
     ThinkingDecision,
     resolve_thinking_application,
@@ -231,6 +231,10 @@ class ProviderFactory:
         self._thinking_probe = thinking_probe
         self._probe_thinking_enabled = probe_thinking_enabled
         self._fetch_json = fetch_json or request_json
+        if fetch_json is not None:
+            self._fetch_json_result = self._wrap_fetch_result(fetch_json)
+        else:
+            self._fetch_json_result = fetch_json_result
         self._upstream_list = upstream_list or self._default_upstream_list
         self._release_models = release_models or self._default_release_models
         self._effective_models: dict[tuple[str, str], str] = {}
@@ -254,7 +258,18 @@ class ProviderFactory:
                 (provider_id, model_id), loaded
             ),
             model_override=self._model_override,
+            request_json_result=self._fetch_json_result,
         )
+
+    @staticmethod
+    def _wrap_fetch_result(fetch: Callable[..., dict[str, Any] | None]):
+        def wrapped(url: str, **kwargs: Any) -> JsonFetchResult:
+            payload = fetch(url, **kwargs)
+            if payload is None:
+                return JsonFetchResult(ok=False, error="unavailable",
+                                       detail="requête sans réponse exploitable")
+            return JsonFetchResult(ok=True, payload=payload, status=200)
+        return wrapped
 
     @staticmethod
     def _default_upstream_list(directory: str) -> list[dict[str, Any]]:

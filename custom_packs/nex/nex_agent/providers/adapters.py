@@ -31,7 +31,7 @@ from .context_window import (
     parse_ollama_show_context,
     parse_props_context,
 )
-from .http import derive_url, request_json
+from .http import JsonFetchResult, derive_url, request_json
 from .ollama_native import stream_ollama_native
 from .thinking import (
     _thinking_from_polystrata_props,
@@ -70,6 +70,7 @@ def wait_until_ready(ctx: AdapterContext, probe_url: str, runtime: Any = None, *
 class InventoryError:
     kind: str
     message: str
+    status: int | None = None
 
 
 @dataclass(frozen=True)
@@ -84,15 +85,28 @@ class ModelDescriptor:
     current: bool = False
     eligible_agent: bool = True
     error: str | None = None
+    label: str | None = None
+    alias: str | None = None
+    provenance: str | None = None
+    state: str = "unknown"
+    warnings: tuple[str, ...] = ()
 
     def as_dict(self) -> dict[str, Any]:
         from .config import thinking_to_dict
         return {
             "id": self.id,
             "name": self.name,
+            "label": self.label or self.name,
+            "alias": self.alias,
             "local": self.local,
             "eligible_agent": self.eligible_agent,
             "source": self.source,
+            "provenance": self.provenance,
+            "state": self.state,
+            "loaded": self.loaded,
+            "current": self.current,
+            "error": self.error,
+            "warnings": list(self.warnings),
             "thinking": thinking_to_dict(self.thinking),
             "capabilities": {
                 "streaming": self.capabilities.streaming,
@@ -110,6 +124,9 @@ class ModelDescriptor:
 class InventoryResult:
     models: list[ModelDescriptor] = field(default_factory=list)
     error: InventoryError | None = None
+    warning: str | None = None
+    degraded: bool = False
+    state: str = "ok"
 
 
 @dataclass
@@ -125,6 +142,7 @@ class AdapterContext:
     release_competing: Callable[[str], None]
     record_effective_model: Callable[[str, str, str], None]
     model_override: str | None = None
+    request_json_result: Callable[..., JsonFetchResult] | None = None
 
 
 def eligible_agent(caps: CapabilitiesSpec) -> bool:
@@ -137,7 +155,7 @@ def config_descriptor(adapter: "ProviderAdapter", spec: ProviderSpec, model: str
         id=model, name=model, capabilities=caps,
         thinking=adapter.describe_thinking(spec, model),
         local=resolve_local(spec, model), source="config",
-        eligible_agent=eligible_agent(caps),
+        eligible_agent=eligible_agent(caps), state="unverified",
     )
 
 

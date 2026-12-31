@@ -1,7 +1,7 @@
 # TICKET-01 — Contrat d'inventaire, erreurs structurées et provenance
 
 - PRD : `PRD-027-nex-agent-provider-inventory`
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2026-12-31
 
@@ -51,21 +51,29 @@ refonte UI (PRD-028), suppression des contrats morts (T05).
 
 ## Critères d'acceptation
 
-- [ ] PRD-027 validé par l'utilisateur (date) avant exécution.
-- [ ] `as_dict()` expose de façon additive provenance/état/erreur/avertissement.
-- [ ] `InventoryResult` ne masque plus une erreur fatale ; fallback dégradé
+- [x] PRD-027 validé par l'utilisateur le 2026-12-31 avant exécution.
+- [x] `as_dict()` expose de façon additive provenance/état/erreur/avertissement.
+- [x] `InventoryResult` ne masque plus une erreur fatale ; fallback dégradé
       explicitement marqué et modèles conservés.
-- [ ] `probe_ok` ne traite plus 4xx/5xx comme disponible (503 géré par
+- [x] `probe_ok` ne traite plus 4xx/5xx comme disponible (503 géré par
       l'attente) ; tests des codes HTTP.
-- [ ] Payload `/api/nex_agent/providers` rétrocompatible (champs existants
+- [x] Payload `/api/nex_agent/providers` rétrocompatible (champs existants
       inchangés) ; aucune régression UI/tests existants.
-- [ ] Tests ajoutés/mis à jour ; gates projet au vert.
-- [ ] Traces mises à jour : `STATUS.md`, PRD, `CHANGELOG.md` si notable.
-- [ ] Commit atomique référencé `[PRD-027/TICKET-01]`.
+- [x] Tests ajoutés/mis à jour ; gates projet au vert.
+- [x] Traces mises à jour : `STATUS.md`, PRD, `CHANGELOG.md` si notable.
+- [x] Commit atomique référencé `[PRD-027/TICKET-01]`.
 
 ## Notes / décisions
 
-- Schéma exact des champs additifs et règle `error` fatale vs `warning` dégradé
-  à arrêter dans ce ticket, en cohérence avec T02/T03 et PRD-028 T05.
-- Ne pas supprimer les champs existants ; toute évolution de type doit rester
-  compatible avec l'UI livrée.
+- Livré : `ModelDescriptor` additif (`label`, `alias`, `provenance`, `state`,
+  `warnings`) + sérialisation complète (`loaded/current/error/warnings`) ;
+  `InventoryResult` porte `warning`/`degraded`/`state` ; `InventoryError.status`.
+- `http.fetch_json_result()`/`JsonFetchResult` conserve statut/erreur/détail ;
+  `request_json()` garde son contrat `dict|None` ; `probe_ok()` ne considère
+  plus 4xx/5xx comme prêt.
+- `AdapterContext.request_json_result` est câblé par `ProviderFactory` (enveloppe
+  `fetch_json` injecté pour les tests) ; `providers_payload()` expose `warning`,
+  `degraded`, `inventory_state` de façon additive.
+- Tests ajoutés : `custom_packs/tests/test_nex_agent_inventory_contract.py`
+  (6 tests) ; tests providers/Basalt existants ciblés OK.
+- Fallback Basalt dégradé réel câblé en T02.

@@ -6,20 +6,50 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Any
 
 from .contracts import USER_AGENT
 
 
-def request_json(
+@dataclass(frozen=True)
+class JsonFetchResult:
+    """Structured result of a best-effort JSON probe (never raises)."""
+
+    ok: bool
+    payload: dict[str, Any] | None = None
+    status: int | None = None
+    error: str | None = None
+    detail: str | None = None
+
+
+def _error_detail(raw: bytes) -> str | None:
+    try:
+        parsed = json.loads(raw.decode("utf-8", "replace"))
+    except (ValueError, UnicodeError):
+        text = raw.decode("utf-8", "replace").strip()
+        return text[:300] or None
+    if isinstance(parsed, dict):
+        error = parsed.get("error")
+        if isinstance(error, dict) and isinstance(error.get("message"), str):
+            return error["message"]
+        if isinstance(error, str) and error:
+            return error
+        message = parsed.get("message")
+        if isinstance(message, str) and message:
+            return message
+    return None
+
+
+def fetch_json_result(
     url: str,
     *,
     data: Mapping[str, Any] | None = None,
     token: str | None = None,
     timeout: float = 2.0,
     headers: Mapping[str, str] | None = None,
-) -> dict[str, Any] | None:
-    """GET/POST JSON best-effort: dict or None, never raises network errors."""
+) -> JsonFetchResult:
+    """GET/POST JSON with structured status/error details (never raises)."""
     request_headers = {"User-Agent": USER_AGENT}
     if data is not None:
         request_headers["Content-Type"] = "application/json"
@@ -36,20 +66,58 @@ def request_json(
     )
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
-            payload = json.loads(response.read().decode("utf-8", "replace"))
-    except (OSError, ValueError, urllib.error.URLError):
-        return None
-    return payload if isinstance(payload, dict) else None
+            raw = response.read()
+            status = getattr(response, "status", None)
+            if not isinstance(status, int):
+                status = 200
+    except urllib.error.HTTPError as exc:
+        raw = b""
+        try:
+            raw = exc.read(8192)
+        except (OSError, ValueError):
+            pass
+        return JsonFetchResult(
+            ok=False, status=exc.code, error="http",
+            detail=_error_detail(raw) or (exc.reason if isinstance(exc.reason, str) else None),
+        )
+    except (OSError, ValueError, urllib.error.URLError) as exc:
+        return JsonFetchResult(ok=False, error="network", detail=str(exc)[:300])
+    try:
+        parsed = json.loads(raw.decode("utf-8", "replace"))
+    except (ValueError, UnicodeError):
+        return JsonFetchResult(ok=False, status=status, error="format", detail="JSON illisible")
+    if not isinstance(parsed, dict):
+        return JsonFetchResult(ok=False, status=status, error="format", detail="JSON objet attendu")
+    return JsonFetchResult(ok=True, payload=parsed, status=status)
+
+
+def request_json(
+    url: str,
+    *,
+    data: Mapping[str, Any] | None = None,
+    token: str | None = None,
+    timeout: float = 2.0,
+    headers: Mapping[str, str] | None = None,
+) -> dict[str, Any] | None:
+    """GET/POST JSON best-effort: dict or None, never raises network errors."""
+    result = fetch_json_result(
+        url, data=data, token=token, timeout=timeout, headers=headers,
+    )
+    return result.payload if result.ok else None
 
 
 def probe_ok(url: str, timeout: float = 2.0) -> bool:
-    """True when the server answers HTTP (even an error status)."""
+    """True only when the server answers a successful HTTP response.
+
+    HTTP error statuses are not readiness (503 starting is handled by the
+    bounded readiness loops in the adapters, not as a definitive success).
+    """
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
         with urllib.request.urlopen(request, timeout=timeout):
             return True
     except urllib.error.HTTPError:
-        return True
+        return False
     except (OSError, ValueError, urllib.error.URLError):
         return False
 
