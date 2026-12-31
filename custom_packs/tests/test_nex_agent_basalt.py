@@ -180,30 +180,157 @@ class BasaltConfigTests(unittest.TestCase):
             self.assertIn(needle, str(ctx.exception), text)
 
     def test_offline_inventory_falls_back_to_config_model(self):
-        catalog = _catalog()
-        factory = ProviderFactory(
-            catalog, env={}, probe_thinking_enabled=False,
-            fetch_json=lambda url, **kw: None,
-        )
-        result = factory.inventory_models("basalt")
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            configs = base / "configs"
+            configs.mkdir()
+            (configs / "qwen4-stq40.json").write_text(json.dumps({
+                "version": 2,
+                "models": [{
+                    "model": "../models/Qwen4-35B-A3B-STQ-4.000bpw-24GB.basalt",
+                    "alias": "qwen4-stq4", "vision": "dynamic",
+                }],
+            }), encoding="utf-8")
+            text = BASALT_TOML.replace('directory = "~/Dev/Basalt"', f'directory = "{base}"')
+            catalog = _catalog(text)
+            factory = ProviderFactory(
+                catalog, env={}, probe_thinking_enabled=False,
+                fetch_json=lambda url, **kw: None,
+            )
+            result = factory.inventory_models("basalt")
         self.assertIsNone(result.error)
+        self.assertTrue(result.degraded)
+        self.assertIn("injoignable", result.warning or "")
         self.assertEqual([m.id for m in result.models], ["qwen4-stq4"])
         model = result.models[0]
         self.assertEqual(model.source, "config")
+        self.assertEqual(model.state, "unverified")
+        self.assertIn("qwen4-stq40.json", model.provenance or "")
         self.assertTrue(model.local)
         self.assertTrue(model.capabilities.vision)
         self.assertTrue(model.eligible_agent)
 
-    def test_online_inventory_overrides_config_fallback(self):
-        catalog = _catalog()
-        factory = ProviderFactory(
-            catalog, env={}, probe_thinking_enabled=False,
-            fetch_json=lambda url, **kw: {"data": [{"id": "qwen4-stq4"}]} if url.endswith("/models") else None,
-        )
-        result = factory.inventory_models("basalt")
+    def test_online_inventory_merges_discovered_config_models(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            configs = base / "configs"
+            configs.mkdir()
+            (configs / "qwen4-stq40.json").write_text(json.dumps({
+                "version": 2,
+                "models": [{
+                    "model": "../models/Qwen4-35B-A3B-STQ-4.000bpw-24GB.basalt",
+                    "alias": "qwen4-stq4",
+                }],
+            }), encoding="utf-8")
+            (configs / "muse-stq30.json").write_text(json.dumps({
+                "version": 2,
+                "models": [{
+                    "model": "../models/Muse-Glimmer-1.5-30B-STQ-3.00bpw-Attn3.50.basalt",
+                    "alias": "muse-stq30", "max-context": 131072, "vision": "dynamic",
+                }],
+            }), encoding="utf-8")
+            (configs / "muse-stq30.totals.json").write_text(json.dumps({"requests": 23}), encoding="utf-8")
+            text = BASALT_TOML.replace('directory = "~/Dev/Basalt"', f'directory = "{base}"')
+            catalog = _catalog(text)
+            factory = ProviderFactory(
+                catalog, env={}, probe_thinking_enabled=False,
+                fetch_json=lambda url, **kw: {"data": [{"id": "qwen4-stq4"}]} if url.endswith("/models") else None,
+            )
+            result = factory.inventory_models("basalt")
         self.assertIsNone(result.error)
-        self.assertEqual([m.id for m in result.models], ["qwen4-stq4"])
-        self.assertEqual(result.models[0].source, "probe")
+        self.assertFalse(result.degraded)
+        models = {m.id: m for m in result.models}
+        self.assertEqual(sorted(models), ["muse-stq30", "qwen4-stq4"])
+        self.assertEqual(models["qwen4-stq4"].source, "probe")
+        self.assertEqual(models["qwen4-stq4"].state, "ready")
+        self.assertIn("qwen4-stq40.json", models["qwen4-stq4"].provenance or "")
+        self.assertEqual(models["muse-stq30"].source, "config")
+        self.assertEqual(models["muse-stq30"].state, "unverified")
+        self.assertEqual(models["muse-stq30"].capabilities.context_window, 131072)
+        self.assertIn("Muse-Glimmer-1.5", models["muse-stq30"].label or "")
+
+
+class BasaltDiscoveryTests(unittest.TestCase):
+    def _fixture(self, folder: Path):
+        binary = folder / "engine" / "bin" / "basalt"
+        binary.parent.mkdir(parents=True)
+        binary.write_text("#!/bin/sh\n", encoding="utf-8")
+        binary.chmod(0o755)
+        configs = folder / "configs"
+        configs.mkdir()
+        (configs / "qwen4-stq40.json").write_text(json.dumps({
+            "version": 2,
+            "models": [{
+                "model": "../models/Qwen4-35B-A3B-STQ-4.000bpw-24GB.basalt",
+                "alias": "qwen4-stq4", "max-context": 262144,
+            }],
+        }), encoding="utf-8")
+        (configs / "muse-stq30.json").write_text(json.dumps({
+            "version": 2,
+            "models": [{
+                "model": "../models/Muse-Glimmer-1.5-30B-STQ-3.00bpw-Attn3.50.basalt",
+                "alias": "muse-stq30", "max-context": 131072, "vision": "dynamic",
+            }],
+        }), encoding="utf-8")
+        (configs / "multi.json").write_text(json.dumps({
+            "version": 2,
+            "models": [
+                {"model": "../models/a.basalt", "alias": "alpha"},
+                {"model": "../models/b.basalt", "alias": "beta"},
+            ],
+        }), encoding="utf-8")
+        (configs / "muse-stq30.totals.json").write_text(json.dumps({"requests": 2}), encoding="utf-8")
+        (configs / "broken.json").write_text("{not json", encoding="utf-8")
+        text = BASALT_TOML.replace('directory = "~/Dev/Basalt"', f'directory = "{folder}"')
+        path = folder / "settings.toml"
+        path.write_text(text, encoding="utf-8")
+        return load_providers_config(path), binary, configs
+
+    def test_config_discovery_reads_valid_configs_and_ignores_noise(self):
+        from custom_packs.nex.nex_agent.providers import resources as R2
+        with tempfile.TemporaryDirectory() as folder:
+            catalog, _binary, configs = self._fixture(Path(folder))
+            spec = catalog.get("basalt")
+            entries = R2.basalt_config_models(spec)
+            paths = {entry.config_path.name for entry in entries}
+            self.assertEqual(paths, {"qwen4-stq40.json", "muse-stq30.json", "multi.json"})
+            aliases = sorted(entry.alias for entry in entries)
+            self.assertEqual(aliases, ["alpha", "beta", "muse-stq30", "qwen4-stq4"])
+            muse = next(entry for entry in entries if entry.alias == "muse-stq30")
+            self.assertEqual(muse.max_context, 131072)
+            self.assertTrue(muse.vision)
+            self.assertEqual(muse.config_path, configs / "muse-stq30.json")
+            self.assertTrue(muse.matches("Muse-Glimmer-1.5-30B-STQ-3.00bpw-Attn3.50"))
+            self.assertIsNone(next(entry for entry in entries if entry.alias == "alpha").vision)
+
+    def test_launch_resolves_config_by_model_alias_or_file(self):
+        from custom_packs.nex.nex_agent.providers import resources as R2
+        with tempfile.TemporaryDirectory() as folder:
+            catalog, binary, configs = self._fixture(Path(folder))
+            spec = catalog.get("basalt")
+            cwd, command = R2.basalt_launch_command(spec, "muse-stq30")
+            self.assertEqual(cwd, Path(folder) / "engine")
+            self.assertEqual(command, [
+                str(binary), "serve", "--config", str(configs / "muse-stq30.json"), "--port", "8081",
+            ])
+            _cwd, file_command = R2.basalt_launch_command(spec, "muse-stq30")
+            self.assertEqual(file_command, command)
+            _cwd, qwen_command = R2.basalt_launch_command(spec, "qwen4-stq4")
+            self.assertIn(str(configs / "qwen4-stq40.json"), qwen_command)
+            with self.assertRaises(ProviderConfigError) as ctx:
+                R2.basalt_launch_command(spec, "absent")
+            self.assertIn("absent", str(ctx.exception))
+            self.assertIn("muse-stq30", str(ctx.exception))
+
+    def test_launch_command_override_still_wins(self):
+        from custom_packs.nex.nex_agent.providers import resources as R2
+        with tempfile.TemporaryDirectory() as folder:
+            catalog, _binary, _configs = self._fixture(Path(folder))
+            spec = replace(catalog.get("basalt"), command=("/bin/true", "serve"))
+            self.assertIsNone(R2.basalt_config_for_launch(spec, "muse-stq30"))
+            cwd, command = R2.basalt_launch_command(spec, "muse-stq30")
+            self.assertEqual(cwd, Path(folder))
+            self.assertEqual(command, ["/bin/true", "serve"])
 
 
 class BasaltUnloadTests(unittest.TestCase):

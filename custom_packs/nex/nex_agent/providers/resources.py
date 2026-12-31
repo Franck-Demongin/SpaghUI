@@ -10,7 +10,7 @@ import subprocess
 import sys
 import urllib.error
 import urllib.parse
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -246,7 +246,150 @@ def unload_polystrata_model(chat_url: str, token: str | None = None, timeout: fl
     return str(status or "unloaded")
 
 
-def basalt_launch_command(spec: ProviderSpec) -> tuple[Path | None, list[str]]:
+@dataclass(frozen=True)
+class BasaltConfigModel:
+    """One model declared in a Basalt JSON config file."""
+
+    config_path: Path
+    alias: str
+    model_file: str | None = None
+    label: str | None = None
+    max_context: int | None = None
+    vision: bool | None = None
+
+    def matches(self, model: str) -> bool:
+        name = str(model or "").strip()
+        if not name:
+            return False
+        if name == self.alias:
+            return True
+        if self.model_file and name == self.model_file:
+            return True
+        return bool(self.model_file and name == Path(self.model_file).stem)
+
+
+def _basalt_vision_flag(value: Any) -> bool | None:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        key = value.strip().lower()
+        if not key:
+            return None
+        if key in {"off", "none", "false", "disabled", "text", "no"}:
+            return False
+        return True
+    return None
+
+
+def _basalt_config_models(path: Path) -> list[BasaltConfigModel]:
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    if not isinstance(payload, dict):
+        return []
+    raw_models = payload.get("models")
+    if not isinstance(raw_models, list):
+        return []
+    models: list[BasaltConfigModel] = []
+    for entry in raw_models:
+        if not isinstance(entry, dict):
+            continue
+        raw_file = entry.get("model")
+        model_file = None
+        if isinstance(raw_file, str) and raw_file.strip():
+            model_file = Path(raw_file.replace("\\", "/")).name
+        raw_alias = entry.get("alias")
+        alias = raw_alias.strip() if isinstance(raw_alias, str) and raw_alias.strip() else None
+        if alias is None:
+            alias = Path(model_file).stem if model_file else None
+        if not alias:
+            continue
+        raw_ctx = entry.get("max-context", entry.get("max_context"))
+        max_context = (
+            raw_ctx if type(raw_ctx) is int and raw_ctx > 0 else None
+        )
+        label = Path(model_file).stem if model_file else alias
+        models.append(BasaltConfigModel(
+            config_path=path,
+            alias=alias,
+            model_file=model_file,
+            label=label,
+            max_context=max_context,
+            vision=_basalt_vision_flag(entry.get("vision")),
+        ))
+    return models
+
+
+def basalt_config_paths(spec: ProviderSpec) -> list[Path]:
+    """Config files known for a Basalt provider (explicit config + configs dir)."""
+    base = Path(spec.directory).expanduser() if spec.directory else None
+    paths: list[Path] = []
+    seen: set[str] = set()
+
+    def add(candidate: Path) -> None:
+        try:
+            key = str(candidate.resolve())
+        except OSError:
+            key = str(candidate)
+        if key in seen or not candidate.is_file():
+            return
+        seen.add(key)
+        paths.append(candidate)
+
+    if spec.config:
+        explicit = Path(spec.config).expanduser()
+        if not explicit.is_absolute() and base is not None:
+            explicit = base / explicit
+        add(explicit)
+    if base is not None:
+        configs_dir = base / "configs"
+        if configs_dir.is_dir():
+            for candidate in sorted(configs_dir.glob("*.json")):
+                if candidate.name.endswith(".totals.json"):
+                    continue
+                add(candidate)
+    return paths
+
+
+def basalt_config_models(spec: ProviderSpec) -> list[BasaltConfigModel]:
+    """All models declared by discovered Basalt config files."""
+    models: list[BasaltConfigModel] = []
+    for path in basalt_config_paths(spec):
+        models.extend(_basalt_config_models(path))
+    return models
+
+
+def basalt_config_for_model(spec: ProviderSpec, model: str) -> Path | None:
+    """Return the config file declaring ``model`` (alias or model file)."""
+    for entry in basalt_config_models(spec):
+        if entry.matches(model):
+            return entry.config_path
+    return None
+
+
+def basalt_config_for_launch(spec: ProviderSpec, model: str | None) -> Path | None:
+    """Resolve the config to launch for ``model``; preserve legacy fallback."""
+    if spec.command:
+        return None
+    name = str(model or "").strip()
+    if not name:
+        return None
+    matched = basalt_config_for_model(spec, name)
+    if matched is not None:
+        return matched
+    discovered = basalt_config_models(spec)
+    if not discovered:
+        # No parsable config with declared models: keep historical spec.config fallback.
+        return None
+    available = sorted({entry.alias for entry in discovered})
+    raise ProviderConfigError(
+        f"modèle Basalt {name!r} absent des configs découvertes "
+        f"(disponibles : {', '.join(available) or 'aucun'})"
+    )
+
+
+def basalt_launch_command(spec: ProviderSpec, model: str | None = None) -> tuple[Path | None, list[str]]:
     """Build the managed Basalt server command from directory/config or command."""
     base = Path(spec.directory).expanduser() if spec.directory else None
     if spec.command:
@@ -263,12 +406,16 @@ def basalt_launch_command(spec: ProviderSpec) -> tuple[Path | None, list[str]]:
         else:
             raise ProviderUnavailableError(
                 f"installation Basalt introuvable sous {base} (bin/basalt absent)")
-    if not spec.config:
-        raise ProviderConfigError(
-            "basalt : définir `config` (ex. configs/qwen4-stq40.json) pour le lancement managé")
-    config_path = Path(spec.config).expanduser()
-    if not config_path.is_absolute():
-        config_path = base / config_path
+    selected = basalt_config_for_launch(spec, model)
+    if selected is None:
+        if not spec.config:
+            raise ProviderConfigError(
+                "basalt : définir `config` (ex. configs/qwen4-stq40.json) pour le lancement managé")
+        config_path = Path(spec.config).expanduser()
+        if not config_path.is_absolute():
+            config_path = base / config_path
+    else:
+        config_path = selected
     if not config_path.is_file():
         raise ProviderConfigError(f"config Basalt introuvable : {config_path}")
     command = [str(binary), "serve", "--config", str(config_path)]
@@ -285,9 +432,9 @@ def supervisor_command(command: list[str], parent_pid: int | None = None) -> lis
     return [sys.executable, str(supervisor), str(parent), *command]
 
 
-def launch_basalt(spec: ProviderSpec, runtime: Any) -> None:
+def launch_basalt(spec: ProviderSpec, runtime: Any, model: str | None = None) -> None:
     """Launch a managed Basalt server behind the anti-orphan supervisor."""
-    cwd, command = basalt_launch_command(spec)
+    cwd, command = basalt_launch_command(spec, model)
     wrapped = supervisor_command(command)
     runtime.start_managed(
         replace(spec, command=tuple(wrapped), directory=str(cwd) if cwd else spec.directory)

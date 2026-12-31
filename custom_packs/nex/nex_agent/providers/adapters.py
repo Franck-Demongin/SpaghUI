@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import time
 import urllib.parse
+from pathlib import Path
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
@@ -479,13 +480,137 @@ class BasaltAdapter(OpenAIChatAdapter):
     )
 
     def list_models(self, spec, ctx):
-        result = super().list_models(spec, ctx)
-        if result.error is None and result.models:
-            return result
-        fallback = self._offline_models(spec)
-        if fallback:
-            return InventoryResult(fallback)
-        return result
+        from .resources import basalt_config_models
+        config_entries = basalt_config_models(spec)
+        token = ctx.token_for(spec)
+        fetch: JsonFetchResult | None = None
+        result_fn = getattr(ctx, "request_json_result", None)
+        if callable(result_fn):
+            fetch = result_fn(spec.models_url, token=token, timeout=2.5)
+        else:
+            payload = ctx.request_json(spec.models_url, token=token, timeout=2.5)
+            fetch = JsonFetchResult(ok=payload is not None, payload=payload, status=200 if payload is not None else None)
+
+        online_models: list[ModelDescriptor] = []
+        online_error: InventoryError | None = None
+        if fetch.ok and isinstance(fetch.payload, dict):
+            entries = fetch.payload.get("data")
+            if not isinstance(entries, list):
+                entries = fetch.payload.get("models")
+            if not isinstance(entries, list):
+                online_error = InventoryError(
+                    "format", f"inventaire illisible pour {spec.provider_id!r}", fetch.status)
+            else:
+                seen: set[str] = set()
+                for entry in entries:
+                    if not isinstance(entry, dict):
+                        continue
+                    ident = entry.get("id") or entry.get("name")
+                    if not isinstance(ident, str) or not ident.strip():
+                        continue
+                    ident = ident.strip()
+                    if ident in seen:
+                        continue
+                    seen.add(ident)
+                    caps = resolve_capabilities(spec, ident)
+                    status = entry.get("status")
+                    status_value = status.get("value") if isinstance(status, dict) else status
+                    state = {
+                        "loaded": "ready", "ready": "ready",
+                        "loading": "loading", "unloaded": "unloaded",
+                        "failed": "failed",
+                    }.get(str(status_value or ""), "ready")
+                    error = None
+                    if state == "failed" and isinstance(status, dict) and isinstance(status.get("error"), str):
+                        error = status["error"]
+                    online_models.append(ModelDescriptor(
+                        id=ident, name=ident, capabilities=caps,
+                        thinking=self.describe_thinking(spec, ident),
+                        local=resolve_local(spec, ident), source="probe",
+                        eligible_agent=eligible_agent(caps),
+                        state=state, error=error,
+                        loaded=(status_value == "loaded" or state == "ready"),
+                    ))
+        else:
+            detail = fetch.detail or fetch.error
+            if fetch.status is not None:
+                kind = "auth" if fetch.status in (401, 403) else "unavailable"
+                message = f"inventaire Basalt indisponible (HTTP {fetch.status})"
+                if detail:
+                    message += f" : {detail}"
+            else:
+                kind = "unavailable"
+                message = f"provider {spec.provider_id!r} injoignable ou inventaire illisible"
+            online_error = InventoryError(kind, message, fetch.status)
+
+        # Merge online rows with discovered config models by id/alias/file name.
+        by_id: dict[str, ModelDescriptor] = {model.id: model for model in online_models}
+        for entry in config_entries:
+            matched = None
+            for key in [entry.alias, entry.model_file, Path(entry.model_file).stem if entry.model_file else None]:
+                if key and key in by_id:
+                    matched = by_id[key]
+                    break
+            caps = resolve_capabilities(spec, matched.id if matched else entry.alias)
+            if caps.context_window is None and entry.max_context:
+                caps = replace(caps, context_window=entry.max_context)
+            if matched is not None:
+                by_id[matched.id] = replace(
+                    matched,
+                    alias=entry.alias,
+                    label=entry.label or matched.label,
+                    provenance=str(entry.config_path),
+                    capabilities=caps,
+                )
+            else:
+                by_id[entry.alias] = ModelDescriptor(
+                    id=entry.alias,
+                    name=entry.alias,
+                    label=entry.label or entry.alias,
+                    alias=entry.alias,
+                    provenance=str(entry.config_path),
+                    capabilities=caps,
+                    thinking=self.describe_thinking(spec, entry.alias),
+                    local=resolve_local(spec, entry.alias),
+                    source="config",
+                    eligible_agent=eligible_agent(caps),
+                    state="unverified",
+                )
+
+        # Declared settings.models/default_model remain available even without config discovery.
+        declared_names: list[str] = []
+        if (spec.default_model or "").strip():
+            declared_names.append(spec.default_model.strip())
+        for name in spec.models:
+            if name not in declared_names:
+                declared_names.append(name)
+        for ident in declared_names:
+            if ident in by_id:
+                continue
+            caps = resolve_capabilities(spec, ident)
+            by_id[ident] = ModelDescriptor(
+                id=ident, name=ident, capabilities=caps,
+                thinking=self.describe_thinking(spec, ident),
+                local=resolve_local(spec, ident), source="config",
+                eligible_agent=eligible_agent(caps), state="unverified",
+                provenance="settings.toml",
+            )
+
+        models = list(by_id.values())
+        if online_error is not None:
+            if models:
+                return InventoryResult(
+                    models,
+                    error=None,
+                    warning=online_error.message,
+                    degraded=True,
+                    state="degraded",
+                )
+            return InventoryResult([], online_error)
+        if not models:
+            return InventoryResult([], InventoryError(
+                "empty", f"aucun modèle découvert pour le provider {spec.provider_id!r}"))
+        return InventoryResult(models)
 
     def ensure_ready(self, spec, runtime, *, desired_model, allow_model_switch, ctx):
         if runtime.ensured:
@@ -500,7 +625,7 @@ class BasaltAdapter(OpenAIChatAdapter):
             return
         from .resources import launch_basalt
         ctx.release_competing(spec.provider_id)
-        launch_basalt(spec, runtime)
+        launch_basalt(spec, runtime, desired_model)
         try:
             wait_until_ready(ctx, probe, runtime)
             self._wait_loaded(spec, runtime, ctx)
@@ -556,25 +681,6 @@ class BasaltAdapter(OpenAIChatAdapter):
             provider = parse_models_entry_context(models, model)
         return {"provider_context": provider}
 
-    def _offline_models(self, spec):
-        """Synthetic inventory from config so the selector works while the server is off."""
-        names: list[str] = []
-        declared = (spec.default_model or "").strip()
-        if declared:
-            names.append(declared)
-        for name in spec.models:
-            if name not in names:
-                names.append(name)
-        models: list[ModelDescriptor] = []
-        for ident in names:
-            caps = resolve_capabilities(spec, ident)
-            models.append(ModelDescriptor(
-                id=ident, name=ident, capabilities=caps,
-                thinking=self.describe_thinking(spec, ident),
-                local=resolve_local(spec, ident), source="config",
-                eligible_agent=eligible_agent(caps),
-            ))
-        return models
 
 
 class PolystrataAdapter(OpenAIChatAdapter):

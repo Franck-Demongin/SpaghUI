@@ -1,7 +1,7 @@
 # TICKET-02 — Découverte Basalt et résolution modèle → config
 
 - PRD : `PRD-027-nex-agent-provider-inventory`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01
 - Dernière maj : 2026-12-31
 
@@ -55,23 +55,32 @@ chaud (PRD-028), UI provenance (PRD-028).
 
 ## Critères d'acceptation
 
-- [ ] PRD-027 validé par l'utilisateur (date) avant exécution.
-- [ ] `muse-stq30` (et les modèles des configs découvertes) apparaît dans
+- [x] PRD-027 validé par l'utilisateur le 2026-12-31 avant exécution.
+- [x] `muse-stq30` (et les modèles des configs découvertes) apparaît dans
       l'inventaire Basalt sans éditer `settings.toml`.
-- [ ] Les fichiers `*.totals.json`/non-config sont ignorés proprement.
-- [ ] Le lancement managé choisit la config correspondant au modèle ; `config`
+- [x] Les fichiers `*.totals.json`/non-config sont ignorés proprement.
+- [x] Le lancement managé choisit la config correspondant au modèle ; `config`
       reste le fallback et `command` prioritaire ; erreur explicite si aucun
       modèle ne correspond.
-- [ ] Inventaire dégradé hors ligne marqué (source/état/warning) ; aucun
+- [x] Inventaire dégradé hors ligne marqué (source/état/warning) ; aucun
       fallback silencieux ; comportement v0.11 sans config parsable préservé.
-- [ ] Tests ajoutés/mis à jour ; gates projet au vert.
-- [ ] Documentation mise à jour ; traces `STATUS.md`/PRD/`CHANGELOG.md`.
-- [ ] Commit atomique référencé `[PRD-027/TICKET-02]`.
+- [x] Tests ajoutés/mis à jour ; gates projet au vert.
+- [x] Documentation mise à jour ; traces `STATUS.md`/PRD/`CHANGELOG.md`.
+- [x] Commit atomique référencé `[PRD-027/TICKET-02]`.
 
 ## Notes / décisions
 
-- Format/config exacts à supporter (version 2 Basalt, multi-modèles) à figer
-  dans les fixtures de test à partir des JSON locaux observés.
-- Conserver la sélection hors ligne (pas de régression) mais avec marquage
-  dégradé ; ne pas promettre qu'un modèle d'une autre config est servi par un
-  serveur déjà lancé (traité en PRD-028).
+- Livré : `BasaltConfigModel`, `basalt_config_paths/models/for_model/for_launch`
+  dans `resources.py` (JSON valides avec `models[]`, `*.totals.json`/JSON
+  invalides ignorés, config explicite prioritaire + `<directory>/configs/*.json`).
+- `BasaltAdapter.list_models()` fusionne `/v1/models` + configs + modèles
+  déclarés ; provenance/alias/libellé/état ; serveur injoignable = résultat
+  dégradé marqué (`warning`/`degraded`) sans effacer les modèles.
+- `basalt_launch_command(spec, model)`/`launch_basalt(..., model)` résolvent la
+  config par alias/fichier ; `spec.config` reste le fallback v0.11/`command`
+  prioritaire ; modèle absent des configs découvertes = erreur explicite.
+- Tests : `test_nex_agent_basalt.py` mis à jour fixtures déterministes +
+  `BasaltDiscoveryTests` (découverte, multi-modèles, totals/broken ignorés,
+  lancement résolu, command prioritaire) — 24 tests OK.
+- Non-régression : `test_nex_agent_providers.py` 30 tests OK
+  `test_nex_agent_routes.py` 17 tests OK.
