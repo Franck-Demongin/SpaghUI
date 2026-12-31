@@ -48,9 +48,19 @@ class SessionConfigTests(unittest.TestCase):
     def _runtime(self, folder: Path) -> AgentRuntime:
         settings = folder / "settings.toml"
         settings.write_text(SETTINGS, encoding="utf-8")
+
+        def fetch(url, **kwargs):
+            if url.endswith("/api/tags"):
+                return {"models": [{
+                    "name": "qwen3:8b",
+                    "capabilities": ["completion", "tools", "thinking"],
+                }]}
+            return None
+
         return AgentRuntime(
             SessionStore(folder / "sessions"), env={},
             settings_path_fn=lambda: settings,
+            factory_kwargs={"fetch_json": fetch},
         )
 
     def test_update_persists_immediately_and_returns_decorated_record(self):

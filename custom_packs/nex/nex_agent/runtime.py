@@ -297,6 +297,11 @@ class AgentRuntime:
         provider_id, model_id = factory.resolve(
             provider=provider_value or None, model=model_value or None,
         )
+        validator = getattr(factory, "validate_model", None)
+        if callable(validator):
+            descriptor = validator(provider_id, model_id)
+            if descriptor is not None:
+                model_id = descriptor.id
         thinking_value = (record.get("thinking") or "") if thinking is None else str(thinking).strip()
         if thinking_value:
             decision_for = getattr(factory, "thinking_decision_for", None)
@@ -680,6 +685,9 @@ class AgentRuntime:
         provider_id, model_id = factory.resolve(
             provider=record.get("provider") or None, model=record.get("model") or None,
         )
+        validator = getattr(factory, "validate_model", None)
+        if callable(validator):
+            validator(provider_id, model_id)
         capable = getattr(factory, "vision_capable", None)
         vision_capable_flag = bool(capable(provider_id, model_id)) if callable(capable) else True
         if attachment_specs and not vision_capable_flag:

@@ -1,7 +1,7 @@
 # TICKET-04 — Validation provider/modèle et cohérence des défauts
 
 - PRD : `PRD-027-nex-agent-provider-inventory`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T02, T03
 - Dernière maj : 2026-12-31
 
@@ -52,22 +52,37 @@ provenance/erreurs (PRD-028), modification des pensées/compétences métier.
 
 ## Critères d'acceptation
 
-- [ ] PRD-027 validé par l'utilisateur (date) avant exécution.
-- [ ] Un modèle absent d'un inventaire en ligne autoritaire est refusé avec un
+- [x] PRD-027 validé par l'utilisateur le 2026-12-31 avant exécution.
+- [x] Un modèle absent d'un inventaire en ligne autoritaire est refusé avec un
       message explicite à la création/modification de session et au tour.
-- [ ] Hors ligne/dégradé : les modèles déclarés/configs restent acceptés (pas
+- [x] Hors ligne/dégradé : les modèles déclarés/configs restent acceptés (pas
       de régression de préparation hors ligne).
-- [ ] Sessions legacy lisibles ; aucune migration destructive.
-- [ ] `resolve()`/`default_model_for()`/UI appliquent la même règle de défaut ;
+- [x] Sessions legacy lisibles ; aucune migration destructive.
+- [x] `resolve()`/`default_model_for()`/UI appliquent la même règle de défaut ;
       alias/nom de fichier gérés explicitement.
-- [ ] Tests ajoutés/mis à jour ; gates projet au vert.
-- [ ] Documentation/traces mises à jour ; commit atomique
+- [x] Tests ajoutés/mis à jour ; gates projet au vert.
+- [x] Documentation/traces mises à jour ; commit atomique
       `[PRD-027/TICKET-04]`.
 
 ## Notes / décisions
 
-- Politique exacte de validation hors ligne à consigner dans les notes du
-  ticket et le README (pas de refus d'une session configurable serveur éteint).
-- Vérifier l'impact sur les tests existants `test_nex_agent_providers.py`,
-  `test_nex_agent_basalt.py`, `test_nex_agent_routes.py`,
-  `test_nex_agent_session_config.py`.
+- Livré : `ProviderFactory.validate_model(provider_id, model_id)` (inventaire
+  en ligne autoritaire -> accepte/canonicalise id/alias/label ou refuse avec
+  liste des disponibles ; erreur d'inventaire -> permissif hors ligne ;
+  non-éligible agent refusé ; dégradé Basalt avec modèles découverts reste
+  contrôlé). `default_model_for()` aligné sur `resolve()` (override puis
+  `spec.default_model` puis défaut global). Runtime : validation à
+  `new_session`, `update_session_config` et `start_turn` (échec explicite avant
+  envoi) ; sessions legacy inchangées/lisibles.
+- Politique hors ligne : si l'inventaire est en erreur (`unavailable`,
+  `auth`, etc.), aucune nouvelle contrainte n'est ajoutée (préparation de
+  session possible serveur éteint) ; si l'inventaire est en ligne ou dégradé
+  avec modèles découverts, un modèle inconnu est refusé.
+- UI : `defaultsForProvider` choisissait déjà le premier modèle disponible si
+  `default_model` est absent de l'inventaire ; aucun changement JS nécessaire,
+  le backend refuse désormais explicitement un défaut obsolète omis.
+- Tests ajoutés : `custom_packs/tests/test_nex_agent_model_validation.py`
+  (7 tests : en ligne, hors ligne, dégradé Basalt, alias/label -> alias,
+  précédence override, update, stale start_turn). Isolation du test
+  `test_nex_agent_session_config.py` vis-à-vis d'un Ollama local réel
+  (fetch_json mocké) — `custom_packs/tests` complet 358/358 OK.

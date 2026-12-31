@@ -318,6 +318,41 @@ class ProviderFactory:
             raise ProviderUnavailableError(result.error.message)
         return list(result.models)
 
+    def validate_model(self, provider_id: str, model_id: str) -> ModelDescriptor | None:
+        """Validate a model against a live/authoritative inventory.
+
+        Returns the matching descriptor (possibly canonicalising a label/file
+        request to the served id), or None when the provider inventory is
+        unavailable (offline permissive mode to preserve session preparation).
+        Raises ProviderConfigError when an authoritative inventory does not
+        contain the requested model.
+        """
+        spec = self.catalog.get(provider_id)
+        self._token_for(spec)
+        result = get_adapter(spec).list_models(spec, self._adapter_ctx)
+        if result.error is not None:
+            return None
+        descriptors = list(result.models)
+        if not descriptors:
+            return None
+        wanted = str(model_id or "").strip()
+        for descriptor in descriptors:
+            if wanted in {
+                descriptor.id, descriptor.alias, descriptor.label, descriptor.name,
+            }:
+                if not descriptor.eligible_agent:
+                    raise ProviderConfigError(
+                        f"modèle {wanted!r} non éligible agent pour le provider "
+                        f"{provider_id!r} (streaming/tools/usage requis)"
+                    )
+                return descriptor
+        available = sorted({descriptor.id for descriptor in descriptors})
+        preview = ", ".join(available[:20]) + ("…" if len(available) > 20 else "")
+        raise ProviderConfigError(
+            f"modèle {wanted!r} absent du provider {provider_id!r} — "
+            f"disponibles : [{preview}]"
+        )
+
     def describe_model(self, provider_id: str, model_id: str) -> ModelDescriptor:
         spec = self.catalog.get(provider_id)
         self._token_for(spec)
@@ -493,12 +528,12 @@ class ProviderFactory:
 
     def default_model_for(self, provider_id: str) -> str:
         spec = self.catalog.get(provider_id)
-        declared = (spec.default_model or "").strip()
-        if declared:
-            return declared
         override = (self._model_override or "").strip()
         if override:
             return override
+        declared = (spec.default_model or "").strip()
+        if declared:
+            return declared
         return self.default_model.strip()
 
     def thinking_decision_for(self, provider_id: str, model_id: str, *, thinking: bool | str | None = None) -> ThinkingDecision:
