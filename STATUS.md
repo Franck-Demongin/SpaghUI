@@ -2,7 +2,7 @@
 
 > **Point de reprise unique du projet** (C-005) : état courant + prochaine action.
 > Protocole : `AGENTS.md`, `docs/PROCESS.md`. Conventions : `CONVENTIONS.md`.
-> Vivier d'idées : `BACKLOG.md`. Dernière mise à jour : 2026-12-30.
+> Vivier d'idées : `BACKLOG.md`. Dernière mise à jour : 2026-12-31.
 >
 > **Règle de minceur** : ≤ ~150 lignes, pas d'historique (→ `git log`,
 > `CHANGELOG.md`, dossiers PRD/études, `brain/`).
@@ -25,14 +25,16 @@
   drop-in + Krea 2 FP8 scaled + matmul FP8 natif) ; source `custom_packs/nex/` (un sous-dossier
   par nœud), doc `custom_packs/README.md` + READMEs, runtime
   `data/custom_nodes/nex/` activé dans `data/custom_nodes_manager.json`.
-- **Moteur externe Basalt** : `~/Dev/Basalt/` (v0.11.0, pack
-  Qwen4-35B-A3B STQ 4.000 bpw, `configs/qwen4-stq40.json`, port 8081) ; provider
+- **Moteur externe Basalt** : `~/Dev/Basalt/` (v0.12.0, packs
+  Qwen4-35B-A3B STQ 4.000 bpw `configs/qwen4-stq40.json` et Muse-Glimmer-1.5
+  `configs/muse-stq30.json` alias `muse-stq30`, port 8081) ; provider
   `basalt` (`kind = "basalt"` managed, `directory`/`config`,
   `data/nex_agent/settings.toml`) : déchargement `/v1/unload` + contrat
   `busy`, lancement à la demande, superviseur anti-orphelin, logs
   `data/nex_agent/basalt.log` (PRD-012 terminé, validé IRL le 2026-12-28 :
   démarrage à la demande, unload avant image, rechargement auto, arrêt propre à
-  la sortie sans orphelin).
+  la sortie sans orphelin). Incident v0.12 : `muse-stq30` invisible dans le
+  sélecteur → audit providers et **ETUDE-005** ouverte (`brouillon`).
 - **Gates** : `unittest` cœur 179/179 ; `custom_packs/tests` 334/334 ;
   `check_install.py --mode cuda --require-cuda` OK (CUDA 13.2, RTX 5080
   Laptop, kernel INT8 ConvRot OK, 370 types hors pack custom) ; lint brain
@@ -46,6 +48,7 @@
 
 ## Prochaine action
 
+1. **ETUDE-005 — `nexAgent` : architecture providers, inventaire et cycle de vie des modèles** : étude préliminaire `brouillon` issue de l'audit de l'incident Basalt v0.12 (`muse-stq30` invisible) ; §1–§4 rédigés (14 faiblesses documentées, options A/B/C, cible proposée en 2 lots), §5 en attente de validation utilisateur sur les points bloquants avant tout PRD/code (`docs/etudes/ETUDE-005-nex-agent-provider-architecture/`).
 1. **PRD-026 — `nexAgent` : propriété des sessions par atelier et configuration unique** : validé le 2026-12-30, mode autonome autorisé (`docs/prds/PRD-026-nex-agent-session-ownership/`) ; **T01→T05 livrés** (backend config session/atelier `c2eec64`, nœud/UI propriétaire unique `cd8727a`, runtime/API config unique `10684c3`, docs/runtime/IRL `b61c11b`, persistance atelier actif T05 dans le nœud `active_atelier`) ; gates 334/334 + 179/179, `node --check`, `check_install --require-cuda` OK ; runtime recopié, serveur redémarré ; recette IRL navigateur Prompt+Code OK (changement immédiat, réouverture, onglets isolés, atelier actif restauré après Close/Open et reload, nœud sans champs config/session) ; **validation finale utilisateur en attente** avant clôture. Objet : une session appartient à un seul atelier et possède sa config (`provider/model/thinking/prompt_profile`), le nœud ne porte que `source_prompt`/`instructions`/`prompt`, les sélecteurs projettent `state.session` et mettent à jour la session immédiatement.
 1. **Aucun ticket actif — PRD-024 et PRD-025 terminés et validés le
    2026-12-30** (inspection des résultats/sessions par l'utilisateur ;
@@ -182,6 +185,7 @@
 | ETUDE-002 | Sélecteur visuel des images du workflow (galerie vignettes entrées + previews) | validé — PRD-015 terminé | `docs/etudes/ETUDE-002-workflow-image-gallery/` |
 | ETUDE-003 | Diffusion des custom nodes (SpaghUI-Registry, dépôt public, release) | brouillon — attend validation §4-§5 | `docs/etudes/ETUDE-003-custom-nodes-distribution/` |
 | ETUDE-004 | `nexAgent` : gestion du contexte (fenêtre, troncature, mémoire) | validé (2026-12-30) — PRD-023 étape 0 à cadrer | `docs/etudes/ETUDE-004-nex-agent-context/` |
+| ETUDE-005 | `nexAgent` : architecture providers, inventaire et cycle de vie des modèles | brouillon — attend validation §4-§5 | `docs/etudes/ETUDE-005-nex-agent-provider-architecture/` |
 | PRD-007 | `nexAgent` minimal : PoC système agentique custom node | terminé, validé IRL (2026-12-27) | `docs/prds/PRD-007-nex-agent-poc/` |
 | PRD-008 | `nexAgent` : entrées, polish UI et stats | terminé, validé IRL (2026-12-27) | `docs/prds/PRD-008-nex-agent-ui-polish/` |
 | PRD-009 | `nexAgent` : prompts externalisés, hiérarchie, finalisation | terminé (validé IRL 2026-12-27) | `docs/prds/PRD-009-nex-agent-prompts-cleanup/` |
