@@ -21,8 +21,10 @@ from .config import (
     ProviderSpec,
     ProviderUnavailableError,
     ThinkingSpec,
+    normalize_thinking_value,
     resolve_capabilities,
     resolve_local,
+    sort_thinking_values,
 )
 from .contracts import ChatSession
 from .context_window import (
@@ -36,6 +38,8 @@ from .http import JsonFetchResult, derive_url, request_json
 from .ollama_native import stream_ollama_native
 from .thinking import (
     _thinking_from_polystrata_props,
+    thinking_from_basalt_entry,
+    thinking_from_basalt_payload,
     thinking_from_opencode_entry,
     thinking_from_ollama_show,
 )
@@ -407,6 +411,7 @@ class OllamaNativeAdapter(OpenAIChatAdapter):
                 streaming=base.streaming, tools=True, usage=base.usage,
                 seed=base.seed, temperature=base.temperature,
                 vision=base.vision or ("vision" in caps_list), thinking=thinking,
+                context_window=base.context_window,
             )
             if ident in seen:
                 continue
@@ -479,6 +484,70 @@ class BasaltAdapter(OpenAIChatAdapter):
         capabilities=CapabilitiesSpec(seed=True, temperature=True),
     )
 
+    @staticmethod
+    def _entry_vision(entry: dict[str, Any]) -> bool | None:
+        architecture = entry.get("architecture")
+        if not isinstance(architecture, dict):
+            return None
+        modalities = architecture.get("input_modalities")
+        if not isinstance(modalities, list):
+            return None
+        for item in modalities:
+            if isinstance(item, str) and (
+                item.lower() == "image" or item.lower().startswith("image/")
+            ):
+                return True
+        return False
+
+    @staticmethod
+    def _models_entries(payload: dict[str, Any] | None) -> list[dict[str, Any]]:
+        if not isinstance(payload, dict):
+            return []
+        entries = payload.get("data")
+        if not isinstance(entries, list):
+            entries = payload.get("models")
+        if not isinstance(entries, list):
+            return []
+        return [entry for entry in entries if isinstance(entry, dict)]
+
+    @classmethod
+    def _entry_for_model(cls, payload: dict[str, Any] | None, model: str) -> dict[str, Any] | None:
+        for entry in cls._models_entries(payload):
+            ident = entry.get("id") or entry.get("name")
+            if isinstance(ident, str) and ident.strip() == str(model).strip():
+                return entry
+        return None
+
+    def probe_thinking(self, spec, model, token=None, *, fetch=None, timeout=2.0):
+        fetch_fn = fetch or (lambda url, **kw: request_json(url, **kw))
+        payload = fetch_fn(spec.models_url, token=token, timeout=timeout)
+        parsed = thinking_from_basalt_payload(payload, model)
+        if parsed is not None:
+            return parsed
+        props_url = spec.capacity_url or derive_url(spec.base_url, "/props") or ""
+        if props_url:
+            query = urllib.parse.urlencode({"model": model})
+            joiner = "&" if "?" in props_url else "?"
+            props = fetch_fn(f"{props_url}{joiner}{query}", token=token, timeout=timeout)
+            if isinstance(props, dict):
+                caps = props.get("chat_template_caps")
+                if isinstance(caps, dict):
+                    levels = caps.get("reasoning_effort_levels")
+                    if isinstance(levels, list):
+                        values = [
+                            normalize for item in levels
+                            if (normalize := normalize_thinking_value(item)) is not None
+                        ]
+                        if values:
+                            ordered = sort_thinking_values(values)
+                            return ThinkingSpec(
+                                supported=True, values=ordered,
+                                default="high" if "high" in ordered else ordered[0],
+                                request_param="reasoning_effort",
+                                response_field="reasoning_content", source="probe",
+                            )
+        return None
+
     def list_models(self, spec, ctx):
         from .resources import basalt_config_models
         config_entries = basalt_config_models(spec)
@@ -513,6 +582,18 @@ class BasaltAdapter(OpenAIChatAdapter):
                         continue
                     seen.add(ident)
                     caps = resolve_capabilities(spec, ident)
+                    probed_thinking = thinking_from_basalt_entry(entry)
+                    thinking = probed_thinking if probed_thinking is not None else (
+                        caps.thinking or self.describe_thinking(spec, ident)
+                    )
+                    probed_vision = self._entry_vision(entry)
+                    vision = probed_vision if probed_vision is not None else caps.vision
+                    probed_context = parse_models_entry_context({"data": [entry]}, ident)
+                    context_window = caps.context_window if caps.context_window is not None else probed_context
+                    caps = replace(
+                        caps, vision=vision, thinking=thinking,
+                        context_window=context_window,
+                    )
                     status = entry.get("status")
                     status_value = status.get("value") if isinstance(status, dict) else status
                     state = {
@@ -525,11 +606,12 @@ class BasaltAdapter(OpenAIChatAdapter):
                         error = status["error"]
                     online_models.append(ModelDescriptor(
                         id=ident, name=ident, capabilities=caps,
-                        thinking=self.describe_thinking(spec, ident),
+                        thinking=thinking,
                         local=resolve_local(spec, ident), source="probe",
                         eligible_agent=eligible_agent(caps),
                         state=state, error=error,
                         loaded=(status_value == "loaded" or state == "ready"),
+                        alias=ident,
                     ))
         else:
             detail = fetch.detail or fetch.error
@@ -551,18 +633,27 @@ class BasaltAdapter(OpenAIChatAdapter):
                 if key and key in by_id:
                     matched = by_id[key]
                     break
-            caps = resolve_capabilities(spec, matched.id if matched else entry.alias)
-            if caps.context_window is None and entry.max_context:
-                caps = replace(caps, context_window=entry.max_context)
             if matched is not None:
+                caps = matched.capabilities
+                if caps.context_window is None and entry.max_context:
+                    caps = replace(caps, context_window=entry.max_context)
+                thinking = matched.thinking
                 by_id[matched.id] = replace(
                     matched,
                     alias=entry.alias,
                     label=entry.label or matched.label,
                     provenance=str(entry.config_path),
                     capabilities=caps,
+                    thinking=thinking,
                 )
             else:
+                caps = resolve_capabilities(spec, entry.alias)
+                if caps.context_window is None and entry.max_context:
+                    caps = replace(caps, context_window=entry.max_context)
+                if entry.vision is not None:
+                    caps = replace(caps, vision=entry.vision)
+                thinking = caps.thinking or self.describe_thinking(spec, entry.alias)
+                caps = replace(caps, thinking=thinking)
                 by_id[entry.alias] = ModelDescriptor(
                     id=entry.alias,
                     name=entry.alias,
@@ -570,7 +661,7 @@ class BasaltAdapter(OpenAIChatAdapter):
                     alias=entry.alias,
                     provenance=str(entry.config_path),
                     capabilities=caps,
-                    thinking=self.describe_thinking(spec, entry.alias),
+                    thinking=thinking,
                     local=resolve_local(spec, entry.alias),
                     source="config",
                     eligible_agent=eligible_agent(caps),
@@ -653,6 +744,31 @@ class BasaltAdapter(OpenAIChatAdapter):
                     f"Le modèle Basalt n'est pas chargé après {READY_TIMEOUT_S:.0f} s (sonde {health}).")
             time.sleep(POLL_INTERVAL_S)
 
+    def probe_vision(self, spec, model, ctx):
+        payload = ctx.request_json(spec.models_url, token=ctx.token_for(spec), timeout=1.5)
+        entry = self._entry_for_model(payload, model)
+        if entry is not None:
+            probed = self._entry_vision(entry)
+            if probed is not None:
+                return probed
+        props_url = spec.capacity_url or derive_url(spec.base_url, "/props") or ""
+        if props_url:
+            query = urllib.parse.urlencode({"model": model})
+            joiner = "&" if "?" in props_url else "?"
+            props = ctx.request_json(f"{props_url}{joiner}{query}", token=ctx.token_for(spec), timeout=1.0)
+            if isinstance(props, dict):
+                modalities = props.get("modalities")
+                if isinstance(modalities, dict) and isinstance(modalities.get("vision"), bool):
+                    return modalities["vision"]
+        return None
+
+    def describe_vision(self, spec, model, ctx):
+        probed = self.probe_vision(spec, model, ctx)
+        if probed is not None:
+            return probed
+        caps = resolve_capabilities(spec, model)
+        return bool(caps.vision)
+
     def release_competing_resources(self, spec, ctx):
         from . import resources as provider_resources
         try:
@@ -670,15 +786,19 @@ class BasaltAdapter(OpenAIChatAdapter):
         except Exception:
             token = None
         props_url = spec.capacity_url or derive_url(spec.base_url, "/props") or ""
-        props = ctx.request_json(props_url, token=token, timeout=1.0)
-        provider = parse_props_context(props)
+        provider = None
+        if props_url:
+            query = urllib.parse.urlencode({"model": model})
+            joiner = "&" if "?" in props_url else "?"
+            props = ctx.request_json(f"{props_url}{joiner}{query}", token=token, timeout=1.0)
+            provider = parse_props_context(props)
+        if provider is None:
+            models = ctx.request_json(spec.models_url, token=token, timeout=1.5)
+            provider = parse_models_entry_context(models, model)
         if provider is None:
             health_url = spec.probe_url or derive_url(spec.base_url, "/health") or ""
             health = ctx.request_json(health_url, token=token, timeout=1.0)
             provider = parse_health_context(health)
-        if provider is None:
-            models = ctx.request_json(spec.models_url, token=token, timeout=1.5)
-            provider = parse_models_entry_context(models, model)
         return {"provider_context": provider}
 
 

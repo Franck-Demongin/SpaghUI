@@ -247,7 +247,7 @@ format du libellé alias/fichier, durée de cache d'inventaire (alignée PRD-028
 |---|---|---|---|
 | T01 | [Contrat d'inventaire, erreurs structurées et provenance](tickets/TICKET-01-contrat-inventaire-erreurs.md) | — | validé |
 | T02 | [Découverte Basalt et résolution modèle → config](tickets/TICKET-02-decouverte-basalt-config.md) | T01 | validé |
-| T03 | [Capacités par modèle : Basalt v0.12, contexte, thinking, vision](tickets/TICKET-03-capacites-par-modele.md) | T01 | à faire |
+| T03 | [Capacités par modèle : Basalt v0.12, contexte, thinking, vision](tickets/TICKET-03-capacites-par-modele.md) | T01 | validé |
 | T04 | [Validation provider/modèle et cohérence des défauts](tickets/TICKET-04-validation-session-modele.md) | T02, T03 | à faire |
 | T05 | [Nettoyage des contrats morts sans changement de comportement](tickets/TICKET-05-nettoyage-contrats-morts.md) | T01, T03 | à faire |
 | T06 | [Docs, tests, runtime et recette IRL Basalt v0.12](tickets/TICKET-06-docs-tests-irl.md) | T04, T05 | à faire |

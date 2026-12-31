@@ -152,6 +152,54 @@ def _thinking_from_polystrata_props(payload: dict[str, Any]) -> ThinkingSpec | N
     )
 
 
+def thinking_from_basalt_entry(entry: dict[str, Any]) -> ThinkingSpec | None:
+    """Parse a Basalt v0.12 /v1/models row ``reasoning`` object."""
+    if not isinstance(entry, dict) or "reasoning" not in entry:
+        return None
+    raw = entry.get("reasoning")
+    if not isinstance(raw, dict):
+        return None
+    supported = raw.get("supported_efforts")
+    values: list[str] = []
+    if isinstance(supported, list):
+        for item in supported:
+            normalized = normalize_thinking_value(item)
+            if normalized is not None and normalized not in values:
+                values.append(normalized)
+    if not values:
+        return ThinkingSpec(
+            supported=False, values=(), request_param="reasoning_effort",
+            response_field="reasoning_content", source="probe",
+        )
+    ordered = sort_thinking_values(values)
+    default = normalize_thinking_value(raw.get("default_effort"))
+    if default is not None and default not in ordered:
+        default = None
+    return ThinkingSpec(
+        supported=True, values=ordered, default=default,
+        request_param="reasoning_effort", response_field="reasoning_content",
+        source="probe",
+    )
+
+
+def thinking_from_basalt_payload(payload: dict[str, Any], model: str) -> ThinkingSpec | None:
+    """Find ``model`` in a Basalt/OpenAI /v1/models payload and parse reasoning."""
+    if not isinstance(payload, dict):
+        return None
+    entries = payload.get("data")
+    if not isinstance(entries, list):
+        entries = payload.get("models")
+    if not isinstance(entries, list):
+        return None
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        ident = entry.get("id") or entry.get("name")
+        if isinstance(ident, str) and ident.strip() == str(model).strip():
+            return thinking_from_basalt_entry(entry)
+    return None
+
+
 def thinking_from_opencode_entry(entry: dict[str, Any]) -> ThinkingSpec:
     api = entry.get("api")
     chat_api = api.get("chat-completions") if isinstance(api, dict) else None

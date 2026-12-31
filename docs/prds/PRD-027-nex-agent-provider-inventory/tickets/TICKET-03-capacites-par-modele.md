@@ -1,7 +1,7 @@
 # TICKET-03 — Capacités par modèle : Basalt v0.12, contexte, thinking, vision
 
 - PRD : `PRD-027-nex-agent-provider-inventory`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01
 - Dernière maj : 2026-12-31
 
@@ -54,21 +54,30 @@ découverte config (T02).
 
 ## Critères d'acceptation
 
-- [ ] PRD-027 validé par l'utilisateur (date) avant exécution.
-- [ ] Les capacités/thinking/vision/contexte Basalt sont résolus par modèle
+- [x] PRD-027 validé par l'utilisateur le 2026-12-31 avant exécution.
+- [x] Les capacités/thinking/vision/contexte Basalt sont résolus par modèle
       (v0.12) et retombent proprement sur config/statique si absents.
-- [ ] `/props?model=` utilisé pour le contexte modèle ; cache borné ; priorité
+- [x] `/props?model=` utilisé pour le contexte modèle ; cache borné ; priorité
       `context_window` config documentée et testée.
-- [ ] `status.value = "failed"` (et erreur associée) est porté au descriptor
+- [x] `status.value = "failed"` (et erreur associée) est porté au descriptor
       sans faire planter l'inventaire.
-- [ ] `context_window` Ollama préservé dans l'inventaire.
-- [ ] Aucune régression OpenCode/Polystrata/OpenAI/Ollama ; tests + gates.
-- [ ] Documentation/traces mises à jour ; commit atomique
+- [x] `context_window` Ollama préservé dans l'inventaire.
+- [x] Aucune régression OpenCode/Polystrata/OpenAI/Ollama ; tests + gates.
+- [x] Documentation/traces mises à jour ; commit atomique
       `[PRD-027/TICKET-03]`.
 
 ## Notes / décisions
 
-- Décider dans ce ticket la précédence exacte config explicite vs probe pour
-  vision/thinking (proposition PRD-027 §5 n°4 : probe prioritaire si présent,
-  config fallback ; contexte config prioritaire).
-- Ne pas déclencher de chargement de modèle pendant les sondes d'inventaire.
+- Livré : `thinking_from_basalt_entry/payload` (reasoning v0.12), parsing
+  `architecture.input_modalities`, `context_length`/`meta.n_ctx`, `status/error`
+  dans `BasaltAdapter.list_models` ; `probe_thinking` Basalt (modèles puis
+  `chat_template_caps` via `/props?model=`) ; `probe_vision`/`describe_vision`
+  (probe prioritaire, fallback config) ; `probe_context` Basalt
+  `/props?model=` -> `/v1/models` -> `/health` ; `context_window` Ollama
+  préservé dans l'inventaire.
+- Précédence retenue : probe v0.12 prioritaire pour vision/thinking quand
+  présent, config en fallback ; `capabilities.context_window` config reste
+  prioritaire sur la sonde (PRD-023).
+- Tests : `custom_packs/tests/test_nex_agent_provider_capabilities.py` (7 tests) ;
+  test contexte Basalt mis à jour pour vérifier `?model=qwen4-stq4` ; Basalt 24,
+  providers 30, context_capacity 14, inventaire 6 OK.

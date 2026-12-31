@@ -224,7 +224,8 @@ class ContextCapacityResolutionTests(unittest.TestCase):
             (None, {"max_context": 131072}, 131072),
         ]:
             def fetch(url, **kwargs):
-                if url.endswith("/props"):
+                if "/props" in url:
+                    self.assertIn("model=qwen4-stq4", url)
                     return props
                 if url.endswith("/health"):
                     return health
