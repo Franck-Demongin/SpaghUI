@@ -1,7 +1,7 @@
 # TICKET-02 — Rechargement de configuration sûr et invalidation
 
 - PRD : `PRD-028-nex-agent-provider-lifecycle`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01
 - Dernière maj : 2026-12-31
 
@@ -51,21 +51,35 @@ release (T03).
 
 ## Critères d'acceptation
 
-- [ ] PRD-028 validé par l'utilisateur (date) avant exécution.
-- [ ] Un reload de `settings.toml` ou changement de config Basalt ne tue pas un
+- [x] PRD-028 validé par l'utilisateur le 2026-12-31 avant exécution.
+- [x] Un reload de `settings.toml` ou changement de config Basalt ne tue pas un
       serveur managé pendant un tour actif ; l'ancienne config reste utilisable
       jusqu'à la fin du tour.
-- [ ] Reload au repos immédiat et arrêt propre conservé ; config invalide ne
+- [x] Reload au repos immédiat et arrêt propre conservé ; config invalide ne
       remplace pas l'état valide en cours.
-- [ ] Caches invalidés sur config modifiée ; sessions orphelines lisibles et
+- [x] Caches invalidés sur config modifiée ; sessions orphelines lisibles et
       signalées explicitement, sans suppression.
-- [ ] Politique de reload (différé/erreur) documentée dans README/PRD/CHANGELOG.
-- [ ] Tests ajoutés/mis à jour ; gates projet au vert ; commit atomique
+- [x] Politique de reload (différé/erreur) documentée dans README/PRD/CHANGELOG.
+- [x] Tests ajoutés/mis à jour ; gates projet au vert ; commit atomique
       `[PRD-028/TICKET-02]`.
 
 ## Notes / décisions
 
-- Trancher en début de ticket : reload différé au prochain appel hors tour
-  (préféré pour ne pas casser l'UI) vs refus explicite ; consigner la décision.
-- Préserver le comportement existant « reload settings arrête les serveurs
-  possédés » au repos (pas de régression fonctionnelle).
+- Politique retenue : **reload différé au prochain appel hors tour**. La
+  nouvelle config est validée immédiatement (une config invalide lève l'erreur
+  et laisse l'ancienne factory intacte), mais l'application (nouvelle factory,
+  `old.stop()` des serveurs managés) n'a lieu que lorsqu'aucun tour n'est actif
+  (`running/stopping/awaiting_confirmation`). `settings_reload_pending` est
+  exposé dans le payload providers (additif) pour l'UI.
+- Signature étendue : settings + fichiers de config Basalt découverts
+  (`basalt_config_paths`, `*.totals.json` exclus) avec mtime/taille ; la
+  découverte d'une nouvelle config invalide la factory, mais les écritures
+  `totals` ne déclenchent pas de reload en boucle.
+- Au repos : reload immédiat et arrêt propre conservés (aucune régression).
+- Sessions orphelines : toujours lisibles, aucune suppression automatique ;
+  provider supprimé ou modèle invalide produit une erreur explicite à la
+  modification/au tour (validation PRD-027).
+- Tests : `custom_packs/tests/test_nex_agent_reload_config.py` (5 tests :
+  reload repos, différé tour actif + payload pending, config invalide, config
+  Basalt ajoutée/totals ignorés, session orpheline) ; `custom_packs/tests`
+  369/369 OK, `spaghui_app/tests` 179/179 OK.

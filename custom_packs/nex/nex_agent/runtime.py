@@ -141,6 +141,7 @@ class AgentRuntime:
         self._lock = threading.RLock()
         self._factory: ProviderFactory | None = None
         self._signature: tuple[Any, ...] | None = None
+        self._reload_pending = False
         self._turns: dict[str, dict[str, Any]] = {}
         self._turn_records: dict[str, dict[str, Any]] = {}
         self._cancel: dict[str, threading.Event] = {}
@@ -155,21 +156,59 @@ class AgentRuntime:
     def settings_path(self) -> Path:
         return Path(self._settings_path_fn())
 
-    def _signature_for(self, path: Path) -> tuple[Any, ...]:
+    @property
+    def settings_reload_pending(self) -> bool:
+        return self._reload_pending
+
+    @staticmethod
+    def _signature_for(path: Path, catalog: ProviderCatalog | None = None) -> tuple[Any, ...]:
         try:
             stat = path.stat()
+            base: tuple[Any, ...] = (str(path), stat.st_mtime_ns, stat.st_size)
         except OSError:
-            return (str(path), None, None)
-        return (str(path), stat.st_mtime_ns, stat.st_size)
+            base = (str(path), None, None)
+        if catalog is None:
+            return base
+        parts: list[Any] = [base]
+        try:
+            from .providers.resources import basalt_config_paths
+        except Exception:
+            return base
+        for provider_id, spec in sorted(catalog.providers.items()):
+            if spec.kind != "basalt":
+                continue
+            entries: list[tuple[str, int | None, int | None]] = []
+            for config_path in basalt_config_paths(spec):
+                try:
+                    config_stat = config_path.stat()
+                    entries.append((str(config_path), config_stat.st_mtime_ns, config_stat.st_size))
+                except OSError:
+                    entries.append((str(config_path), None, None))
+            parts.append((provider_id, tuple(entries)))
+        return tuple(parts)
+
+    def _has_active_turns(self) -> bool:
+        return any(
+            isinstance(turn, dict)
+            and turn.get("status") in {"running", "stopping", "awaiting_confirmation"}
+            for turn in self._turns.values()
+        )
 
     def factory(self) -> ProviderFactory:
         path = self.settings_path()
-        signature = self._signature_for(path)
         with self._lock:
+            current_catalog = self._factory.catalog if self._factory is not None else None
+            signature = self._signature_for(path, current_catalog)
             if self._factory is not None and self._signature == signature:
                 return self._factory
-            old = self._factory
+            # Validate/load before touching the live factory or its server processes.
             catalog = load_providers_config(path)
+            new_signature = self._signature_for(path, catalog)
+            if self._factory is not None and self._has_active_turns():
+                # Never kill a managed server while a turn still uses the old factory.
+                self._reload_pending = True
+                return self._factory
+            old = self._factory
             kwargs: dict[str, Any] = {
                 "default_model": "",
                 "require_api_keys": True,
@@ -181,7 +220,8 @@ class AgentRuntime:
             if old is not None:
                 old.stop()
             self._factory = factory
-            self._signature = signature
+            self._signature = new_signature
+            self._reload_pending = False
             return factory
 
     def providers_payload(self) -> dict[str, Any]:
@@ -241,6 +281,7 @@ class AgentRuntime:
             items.append(entry)
         payload = {
             "settings_path": str(path),
+            "settings_reload_pending": bool(self._reload_pending),
             "default_provider": catalog.default,
             "providers": items,
             "prompt_profiles": [],
