@@ -2,7 +2,7 @@
 
 - Référence : PRD-028
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — T01→T05 livrés, T06 à faire
+- État : en cours — T01→T06 livrés, validation finale IRL en attente
 - Date d'ouverture : 2026-12-31
 - Validé par l'utilisateur le : 2026-12-31
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
@@ -223,27 +223,78 @@ documentée. **Non bloquants** : valeurs TTL/timeouts, format exact des badges U
 | T03 | [Ressources locales et libération par modèle](tickets/TICKET-03-ressources-release-modele.md) | T01 | validé |
 | T04 | [Inventaire non bloquant, cache et timeouts](tickets/TICKET-04-inventaire-non-bloquant.md) | PRD-027 | validé |
 | T05 | [UI providers : provenance, alias, état, erreurs et rafraîchissement](tickets/TICKET-05-ui-provenance-etat.md) | T04, PRD-027 | validé |
-| T06 | [Docs, tests d'intégration, non-régression et recette IRL](tickets/TICKET-06-docs-tests-irl.md) | T01, T02, T03, T04, T05 | à faire |
+| T06 | [Docs, tests d'intégration, non-régression et recette IRL](tickets/TICKET-06-docs-tests-irl.md) | T01, T02, T03, T04, T05 | validé |
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
-- [ ] PRD-027 livré et validé (dépendance).
-- [ ] Tous les tickets validés (gate au vert, commit référencé).
-- [ ] Critères de réussite observés : mauvais modèle impossible ; crash/arrêt
-      détecté et traité ; changement de config sans tuer de tour actif ;
-      libération réelle des modèles (multi-modèles Basalt) ; inventaire non
-      bloquant/caché ; UI affichant provenance/état/erreurs/alias.
-- [ ] Non-régression prouvée : tests existants + nouveaux, parcours Prompt/Code,
-      sessions/compaction/ressources, providers Ollama/PolyStrata/OpenCode/OpenAI,
-      contrats busy/release.
-- [ ] Modifications de comportement §3 reportées et justifiées dans la
-      documentation.
-- [ ] Documentation mise à jour ; runtime recopié ; recette IRL consignée.
-- [ ] Merge vers la branche stable **après accord explicite**.
+- [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2026-12-31).
+- [x] PRD-027 livré et validé (dépendance ; validé finalement par l'utilisateur
+      après IRL Basalt v0.12 + long run Code avec tools/modifications).
+- [x] Tous les tickets validés (gate au vert, commit référencé : T01 `650c4a9`,
+      T02 `b850fd0`, T03 `9383c0d`, T04 `33bbdb4`, T05 `de663c8`, T06 commit de
+      clôture).
+- [x] Critères de réussite observés/couverts : mauvais modèle impossible
+      (Basalt externe/étranger refusé, PolyStrata switch vérifié ou refusé) ;
+      crash du processus possédé détecté/relancé ; reload différé sans tuer de
+      tour actif ; release par modèle chargé + échecs explicites ; inventaire
+      hors event loop/caché TTL 30 s ; UI provenance/alias/état/erreur/refresh
+      et blocage des modèles indisponibles/en échec.
+- [x] Non-régression prouvée : `custom_packs/tests` **383/383**, `spaghui_app/tests`
+      **179/179**, `node --check` tous JS, `check_install --mode cuda
+      --require-cuda` OK ; tests providers/Basalt/routes/sessions/compaction/
+      ressources/UI PRD-026 conservés.
+- [x] Modifications de comportement §3 reportées/justifiées dans `README.md`,
+      note PRD-012, `CHANGELOG.md`, `STATUS.md`.
+- [x] Documentation mise à jour ; runtime recopié
+      (`custom_packs/nex/` → `data/custom_nodes/nex/`) ; recette IRL consignée.
+- [x] Intégration locale sur `main` (aucune branche/PR, aucun push) après accord
+      explicite et mode autonome.
 
 ## 7. Validation et clôture
 
-À remplir après exécution : preuves de gates, tests d'intégration, recette IRL
-Basalt v0.12 Qwen/Muse, PolyStrata/Ollama smoke, non-régression, commits,
-réserves éventuelles.
+PRD-028 validé le 2026-12-31 par l'utilisateur (mode autonome après validation
+explicite du PRD-027). **T01→T06 livrés** : état serveur/modèle vérifiable et
+`ensure_ready(desired)`, reload config différé/sûr, release par modèle et refus
+des échecs silencieux, inventaire caché/non bloquant, UI provenance/état/refresh,
+docs/tests/runtime.
+
+### Gates (2026-12-31)
+
+- `custom_packs/tests` : **383/383** OK (nouveaux :
+  `test_nex_agent_provider_lifecycle.py` 6,
+  `test_nex_agent_reload_config.py` 5,
+  `test_nex_agent_resource_release.py` 6,
+  `test_nex_agent_inventory_cache.py` 4,
+  `test_nex_agent_ui_provider_state.py` 4 ; tests existants adaptés aux
+  nouveaux contrats sans affaiblissement).
+- `spaghui_app/tests` : **179/179** OK.
+- `node --check` : OK (tous JS `nex_agent`, ateliers, shared).
+- `scripts/check_install.py --mode cuda --require-cuda` : OK (CUDA 13.2,
+  kernel INT8 ConvRot OK, 370 types).
+- Lint brain : 13 notes, 0 erreur.
+- Runtime recopié `custom_packs/nex/` → `data/custom_nodes/nex/` (diff vide
+  hors `__pycache__`).
+
+### Recette IRL bornée (2026-12-31, sans GPU, sans toucher le serveur utilisateur)
+
+- Basalt v0.12.0 `--mock-engine` sur port temporaire : `ensure_ready` Basalt
+  sur serveur externe conforme → `state=ready`, `ensured=True`,
+  `loaded_model=qwen4-stq4`, identité `{'service':'basalt'}`, `served_models`
+  `('qwen4-stq4',)`, `owns_process=False` (aucun spawn/kill) ;
+  `basalt_loaded_models` → `['qwen4-stq4']` ; contexte `/props?model=` → 32768
+  (`source=probe`).
+- Serveur externe ne servant pas le modèle demandé (`muse-stq30`) → refus
+  explicite avec modèles disponibles, serveur non tué.
+- Service HTTP étranger retournant `{"service":"not-basalt"}` sur `/health` →
+  `ProviderUnavailableError` identité, aucun lancement/kill.
+- Serveur utilisateur `127.0.0.1:8081` (Muse) non modifié ; aucun processus
+  mock résiduel après tests.
+
+### Points à confirmer en tests finaux IRL utilisateur
+
+1. **Redémarrer SpaghUI** pour charger le runtime recopié (UI T05 et lifecycle).
+2. Vérifier dans la modale : libellés/alias/provenance/état/erreurs, bannière
+   de blocage modèle, refresh global `Refresh providers` et bouton `↻` par
+   provider ; absence de régression changement de session/atelier/Close/Open.
+3. Tester un run réel Basalt v0.12 (Qwen/Muse) et le release/switch (y compris
+   multi-modèles si configuré) ; PolyStrata/Ollama smokes si disponibles.

@@ -44,8 +44,8 @@ de nature `process` (méthode, outillage, harness, skills, brain) vivent dans
 | PRD-024 | `nexAgent` : compaction du contexte façon PI | feat | terminé (validé IRL 2026-12-30) | 2026-12-30 |
 | PRD-025 | `nexAgent` : récupération des ressources référencées après compaction | feat | terminé (validé IRL 2026-12-30, révision pilotage modèle) | 2026-12-30 |
 | PRD-026 | `nexAgent` : propriété des sessions par atelier et configuration unique | feat | en cours — T04 livré, validation finale en attente | 2026-12-30 |
-| PRD-027 | `nexAgent` : socle providers, inventaire et capacités par modèle | feat | en cours — T01→T06 livrés, validation finale en attente | 2026-12-31 |
-| PRD-028 | `nexAgent` : cycle de vie serveur, ressources et UI providers | feat | validé — exécution après validation explicite PRD-027 | 2026-12-31 |
+| PRD-027 | `nexAgent` : socle providers, inventaire et capacités par modèle | feat | terminé (validé IRL 2026-12-31) | 2026-12-31 |
+| PRD-028 | `nexAgent` : cycle de vie serveur, ressources et UI providers | feat | en cours — T01→T06 livrés, validation finale IRL en attente | 2026-12-31 |
 
 <!-- Une ligne par PRD au lancement, état tenu à jour (brouillon / validé /
      en cours / terminé / mergé). Le détail des tickets reste dans le dossier. -->

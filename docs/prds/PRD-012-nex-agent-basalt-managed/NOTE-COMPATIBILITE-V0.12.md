@@ -43,3 +43,25 @@ Machine d'état serveur complète, bascule/chargement à chaud, rechargement con
 sûr, libération multi-modèles, inventaire non bloquant/cache et UI
 provenance/état/refresh sont traités par **PRD-028** (brouillon/validé selon
 avancement, dépend de PRD-027).
+
+
+## Complément PRD-028 (cycle de vie, ressources, UI)
+
+- `ProviderRuntime` expose un état vérifiable (`idle/starting/ready/failed/stopped`,
+  `loaded_model`, `identity`, `served_models`, `last_error`) ; `start_managed`
+  ne marque plus prêt avant vérification ; un crash du processus possédé est
+  détecté et relancé à l'usage suivant.
+- `ensure_ready(desired)` vérifie identité (`service=basalt`), `/v1/models`, le
+  modèle cible et son état ; serveur externe ne servant pas le modèle demandé =
+  erreur explicite sans le tuer ; processus possédé servant un autre modèle =
+  arrêt/relance avec la config résolue ; PolyStrata bascule réellement si
+  autorisée et refuse sinon (plus de modèle silencieusement différent).
+- Reload settings/configs Basalt différé hors tour actif (`settings_reload_pending`),
+  config invalide sans effet ; caches invalidés via nouvelle factory.
+- Release Basalt par modèle chargé (`basalt_loaded_models` -> `/v1/unload` par
+  nom), échecs `busy`/5xx/404 explicites (`errors` optionnel) sans retry busy
+  infini ; `release_competing_resources` refuse le lancement concurrent si la
+  libération échoue.
+- Inventaire cache TTL 30 s par provider + refresh `?refresh=1[&provider=id]`,
+  route hors boucle événementielle ; UI provenance/alias/état/erreurs/refresh
+  et blocage explicite des modèles indisponibles/en échec.

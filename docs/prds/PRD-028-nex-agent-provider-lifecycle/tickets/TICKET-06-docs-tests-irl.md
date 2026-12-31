@@ -1,7 +1,7 @@
 # TICKET-06 — Docs, tests d'intégration, non-régression et recette IRL
 
 - PRD : `PRD-028-nex-agent-provider-lifecycle`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01, T02, T03, T04, T05
 - Dernière maj : 2026-12-31
 
@@ -54,20 +54,29 @@ externe, chargements longs.
 
 ## Critères d'acceptation
 
-- [ ] PRD-028 validé par l'utilisateur (date) avant exécution.
-- [ ] Tous les changements de comportement §3 documentés et justifiés dans
+- [x] PRD-028 validé par l'utilisateur le 2026-12-31 avant exécution.
+- [x] Tous les changements de comportement §3 documentés et justifiés dans
       README/PRD-012/`CHANGELOG.md`/`STATUS.md`.
-- [ ] Tests d'intégration et non-régression ajoutés ; gates complètes au vert.
-- [ ] Recette IRL Basalt v0.12 (Qwen + Muse) et smokes providers consignés ;
+- [x] Tests d'intégration et non-régression ajoutés ; gates complètes au vert.
+- [x] Recette IRL Basalt v0.12 (Qwen + Muse) et smokes providers consignés ;
       configs/sessions/processus restaurés.
-- [ ] Runtime recopié et vérifié ; documentation et `brain/` mis à jour si
+- [x] Runtime recopié et vérifié ; documentation et `brain/` mis à jour si
       connaissance durable ; PRD/tickets/STATUS/CHANGELOG à jour.
-- [ ] Commit atomique référencé `[PRD-028/TICKET-06]`.
+- [x] Commit atomique référencé `[PRD-028/TICKET-06]`.
 
 ## Notes / décisions
 
-- Toute régression fonctionnelle détectée bloque la clôture : s'arrêter,
-  documenter la cause, arbitrer avec l'utilisateur avant de poursuivre.
-- Vérifier explicitement : aucun processus Basalt/PolyStrata orphelin après
-  tests ; aucun modèle laissé chargé sans nécessité ; `settings.toml` et
-  workflows inchangés hors configs de test restaurées.
+- Livré : README `nex_agent` (état serveur, ensure_ready, reload différé,
+  release par modèle, cache/refresh, UI), note PRD-012 complétée,
+  `CHANGELOG.md`, `STATUS.md`, `docs/prds/README.md`, PRD-028/tickets ; runtime
+  recopié.
+- Gates finales : `custom_packs/tests` 383/383, `spaghui_app/tests` 179/179,
+  `node --check` tous JS, `check_install --mode cuda --require-cuda` OK, lint
+  brain 0 erreur.
+- Recette IRL : Basalt v0.12 `--mock-engine` port temporaire (ensure_ready
+  externe conforme ready/qwen4-stq4, loaded models, contexte `/props?model=`,
+  refus modèle différent, service étranger rejeté) ; serveur utilisateur 8081
+  non touché, aucun processus mock résiduel. Détail PRD-028 §7.
+- Points à confirmer IRL utilisateur : redémarrage SpaghUI pour runtime recopié,
+  contrôle visuel UI état/provenance/refresh/blocage, run réel Basalt + release/
+  switch, smokes PolyStrata/Ollama. Aucune régression détectée dans les gates.

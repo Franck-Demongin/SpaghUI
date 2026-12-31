@@ -7,6 +7,26 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Fixed
 
+- **`nexAgent` — cycle de vie serveur, ressources et UI providers (PRD-028)** :
+  état serveur vérifiable (`ProviderRuntime.state`, modèle chargé, identité,
+  modèles servis) remplaçant le booléen `ensured` ; `ensure_ready(desired)`
+  re-probe, rejette un service étranger/un serveur ne servant pas le modèle
+  demandé, relance un processus possédé en crash, attend le modèle cible et
+  active réellement la bascule PolyStrata (refus explicite sinon) ; reload
+  `settings.toml`/configs Basalt validé puis différé hors tour actif
+  (`settings_reload_pending`, jamais de serveur tué mid-tour) ; release Basalt
+  par modèle chargé (`/v1/models` -> `/v1/unload` par nom), échecs
+  busy/5xx/404 explicites sans busy infini, refus de lancer un provider
+  concurrent si la libération échoue ; inventaire mise en cache TTL 30 s par
+  provider + route hors boucle événementielle avec `?refresh=1[&provider=id]` ;
+  UI libellés/alias/provenance/état/erreurs/warning, blocage explicite des
+  modèles indisponibles ou en échec, refresh global et par provider. Tests :
+  `test_nex_agent_provider_lifecycle.py`, `test_nex_agent_reload_config.py`,
+  `test_nex_agent_resource_release.py`, `test_nex_agent_inventory_cache.py`,
+  `test_nex_agent_ui_provider_state.py` ; IRL Basalt v0.12 (mock engine,
+  serveur externe/étranger) et non-régression complète (383 + 179 tests) ;
+  runtime recopié ; note compatibilité PRD-012 complétée.
+
 - **`nexAgent` — socle providers : inventaire, découverte Basalt v0.12 et
   capacités par modèle (PRD-027)** : l'inventaire Basalt lit désormais les
   configs JSON découvertes sous `<directory>/configs/` (hors `*.totals.json`)

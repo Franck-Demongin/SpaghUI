@@ -101,16 +101,21 @@ request_param = "reasoning_effort"
 response_field = "reasoning_content"
 ```
 
-Avec `kind = "basalt"` (managed par défaut) : si un serveur répond déjà sur
-`/health` il est réutilisé (jamais tué par nexAgent) ; sinon nexAgent le lance
-à la demande avec `engine/bin/basalt serve --config <directory>/<config>
---port <port base_url>` (override `command` possible), attend que `/health`
-indique le modèle chargé (borne 180 s), redirige les logs vers
+Avec `kind = "basalt"` (managed par défaut) : si un serveur **identifié**
+(réponse `/health` avec `service=basalt`) répond déjà sur `/health`, il est
+réutilisé (jamais tué par nexAgent) ; sinon nexAgent le lance à la demande avec
+`engine/bin/basalt serve --config <directory>/<config> --port <port base_url>`
+(config résolue par modèle, override `command` possible), attend que le
+**modèle cible** soit chargé/servi (borne 180 s), redirige les logs vers
 `data/nex_agent/basalt.log` et arrête le serveur possédé au rechargement des
-settings ou à la sortie de SpaghUI (superviseur parent-watch contre les
-orphelins). Le déchargement du modèle passe par `POST /v1/unload {"model":
-NAME}` : le serveur reste actif, la VRAM/RAM du moteur est rendue et la requête
-suivante recharge le modèle.
+settings (hors tour actif) ou à la sortie de SpaghUI (superviseur parent-watch
+contre les orphelins). Un serveur externe ne servant pas le modèle demandé est
+refusé explicitement (jamais tué) ; un processus possédé servant un autre modèle
+est arrêté/relancé avec la config résolue. Le déchargement passe par
+`POST /v1/unload {"model": NAME}` par modèle chargé (le serveur reste actif, la
+VRAM/RAM du moteur est rendue, la requête suivante recharge) ; un échec de
+libération (`busy`, 5xx, 404) n'est plus silencieux et empêche le lancement
+d'un provider local concurrent tant que la mémoire n'est pas libérée.
 
 **Inventaire, alias et résolution de config (PRD-027)** :
 
@@ -187,7 +192,17 @@ Chaque modèle exposé par `/api/nex_agent/providers` porte en plus de `id`,
 (config/fichier), `state` (`ready/loading/unloaded/failed/unverified`),
 `loaded`, `current`, `error`, `warnings`. Les ajouts sont additifs ; les champs
 historiques restent présents. Chaque provider expose `inventory_state`
-(`ok/degraded/error/empty`), `warning` et `degraded`.
+(`ok/degraded/error/empty`), `warning`, `degraded` et le payload global
+`settings_reload_pending`.
+
+**Inventaire non bloquant et UI (PRD-028)** : l'inventaire est exécuté hors
+boucle événementielle et mis en cache par provider (**TTL 30 s**,
+`ProviderFactory.invalidate_inventory`) ; `GET /api/nex_agent/providers?refresh=1`
+force un refresh global et `?refresh=1&provider=<id>` un refresh ciblé. La
+modale affiche libellé/alias, provenance (`config: fichier`), état, avertissement
+et erreur ; un modèle indisponible/en échec est bloqué avec message explicite
+(sans bloquer les modèles `unverified`/fallback hors ligne), et un bouton `↻`
+par provider permet le refresh ciblé. Propriété de session PRD-026 inchangée.
 
 ## Utilisation
 
@@ -725,6 +740,12 @@ observe l'évolution du contexte par rapport au maximum autorisé.
 
 - **Un seul couple local distinct actif à la fois** entre tours de chat ; deux
   providers locaux différents en parallèle ⇒ erreur explicite.
+- **Rechargement settings** : une modification de `settings.toml` ou d'une
+  config Basalt découverte est validée immédiatement mais **différée** tant
+  qu'un tour actif utilise l'ancienne factory (jamais de serveur managé tué
+  mid-tour ; `settings_reload_pending` exposé) ; au repos le reload est
+  immédiat et arrête proprement les processus possédés. Une config invalide
+  laisse l'ancienne factory intacte.
 - **Libération automatique** (paires locales réellement utilisées par nexAgent) :
   - à la **fermeture de l'éditeur** (Close, clic hors modale, ou après
     **Valider**) : déchargement du modèle Ollama utilisé
@@ -741,24 +762,30 @@ observe l'évolution du contexte par rapport au maximum autorisé.
     explicitement (`NEX_AGENT_RELEASE_BUSY`) avant la diffusion ;
   - best-effort sur `pagehide` si l'onglet est fermé avec l'éditeur ouvert.
 - **Ollama** : seul le modèle utilisé par nexAgent est déchargé automatiquement
-  (pas les modèles d'autres usages) ; le bouton **Release local models**
-  décharge tous les modèles Ollama chargés et tous les modèles des serveurs
-  managés (`all: true`).
+  (pas les modèles d'autres usages) ; au changement de modèle, l'ancien modèle
+  est libéré (`keep=target`) même si le provider était déjà prêt ; le bouton
+  **Release local models** décharge tous les modèles Ollama chargés et tous les
+  modèles des serveurs managés (`all: true`).
 - **PolyStrata `managed`** : lancement local via `strata.py serve --profile ...
   --port ... --parallel ...`, sondes `/health` et `/props`. La fermeture de
   l'éditeur ne tue plus le serveur (sauf fallback si `/api/models/unload` est
   indisponible) : le déchargement du modèle suffit. Le processus managé porte
   `STRATA_EXIT_WITH_PARENT=1` (parentwatch PolyStrata) et son moteur est lié
   par `serve/lifeline` : il ne survit pas à l'arrêt/crash de SpaghUI. Un serveur
-  déjà lancé (non possédé par cette instance) n'est jamais tué.
+  déjà lancé (non possédé par cette instance) n'est jamais tué. Une demande de
+  modèle différent est refusée explicitement si la bascule n'est pas autorisée
+  (le runtime l'autorise pour les tours/compaction/repair et vérifie le modèle
+  effectif) ; un échec `busy` de libération bloque le lancement concurrent.
 - **Basalt `managed`** : lancement à la demande (`directory` + `config` résolu
   par modèle découvert, port déduit de `base_url`, override `command`),
-  réutilisation d'un serveur déjà lancé sans le tuer, attente bornée du
-  chargement du modèle, logs `data/nex_agent/basalt.log`, superviseur
-  parent-watch (tue le serveur possédé si SpaghUI disparaît) et arrêt propre à
-  la sortie/rechargement settings. Aucun lancement à l'ouverture de la modale
-  ni pour l'inventaire. Les configs découvertes et l'inventaire dégradé sont
-  décrits ci-dessus (PRD-027).
+  réutilisation d'un serveur identifié déjà lancé sans le tuer, attente bornée
+  du **modèle cible** chargé/servi, logs `data/nex_agent/basalt.log`,
+  superviseur parent-watch (tue le serveur possédé si SpaghUI disparaît) et
+  arrêt propre à la sortie/rechargement settings différé hors tour actif.
+  Aucun lancement à l'ouverture de la modale ni pour l'inventaire. Les configs
+  découvertes et l'inventaire dégradé sont décrits ci-dessus (PRD-027). Le
+  release cible chaque modèle chargé (`/v1/models` -> `/v1/unload`), et un crash
+  du processus possédé est détecté et relancé à l'usage suivant.
 - **Limites connues** : le PoC **n'évince pas** les caches des modèles de
   diffusion de SpaghUI. SpaghUI n'a pas de hook de libération en fin de run :
   les caches VRAM/RAM persistent entre les runs (voir
@@ -767,8 +794,10 @@ observe l'évolution du contexte par rapport au maximum autorisé.
 ## Routes du pack
 
 - `GET /api/nex_agent/providers` — providers, modèles éligibles, capacités,
-  provenance/état/avertissements d'inventaire, `key_present`, outputs/profils
-  lus depuis le manifeste (aucune clé).
+  provenance/état/avertissements d'inventaire, `key_present`,
+  `settings_reload_pending`, outputs/profils lus depuis le manifeste (aucune
+  clé). Paramètres optionnels `refresh=1` et `provider=<id>` pour invalider le
+  cache d'inventaire (le payload garde la même forme).
 - Routes session/tour **scopées par atelier** (voir « Routes ajoutées ») :
   `GET|POST /api/nex_agent/<atelier>/sessions|session|session/new|session/config|
   session/reset|session/delete|session/hitl|chat|poll|stop|compact|approval`.
