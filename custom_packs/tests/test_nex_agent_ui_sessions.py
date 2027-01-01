@@ -68,6 +68,8 @@ class ChatSessionsUiTests(unittest.TestCase):
             ".nxa-session-row {",
             ".nxa-session-row + .nxa-session-row::before {",
             ".nxa-session-row:hover { background:rgba(255,255,255,.045); border-color:#2a3a4c; }",
+            ".nxa-sidebar-section-header:hover { background:rgba(255,255,255,.045); }",
+            ".nxa-sidebar-section-head:hover { background:transparent; }",
             ".nxa-session-row:hover .nxa-session-open,",
             ".nxa-session-row .nxa-session-open:hover { background:transparent; }",
             ".nxa-sidebar-section-chevron {",

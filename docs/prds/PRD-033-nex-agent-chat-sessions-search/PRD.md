@@ -200,8 +200,10 @@ PRD validé le 2027-01-01 (propositions validées, mode autonome accordé).
 
 Validation IRL utilisateur **OK** (« Validé ») : recherche, clear/Échap,
 pagination/chargement incrémental sur 50 sessions fictives locales, compteur
-et brouillon après suppression conformes. Correction indépendante appliquée :
+et brouillon après suppression conformes. Corrections indépendantes appliquées :
 le hover d'une ligne de session couvre toute la ligne (fond/bordure sur
-`.nxa-session-row:hover`, `button:hover` global du cœur neutralisé sur
-`.nxa-session-open`), test headless avec règle `button:hover` simulée + runtime
-recopié. Push `origin` volontairement différé (accord explicite requis).
+`.nxa-session-row:hover`) et le hover d'un en-tête de section couvre tout
+l'en-tête (`.nxa-sidebar-section-header:hover`, `+` et chevron inclus) ; le
+`button:hover` global du cœur est neutralisé sur `.nxa-session-open` et
+`.nxa-sidebar-section-head`, tests headless avec règle `button:hover` simulée
++ runtime recopié. Push `origin` volontairement différé (accord explicite requis).

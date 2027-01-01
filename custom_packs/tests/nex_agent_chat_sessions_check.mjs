@@ -166,6 +166,7 @@ try {
   if (!first.active) failures.push("active session row not marked");
   if (JSON.stringify(first.menuItems) !== JSON.stringify(["Rename", "Delete"])) failures.push(`menu items wrong: ${JSON.stringify(first.menuItems)}`);
   await page.locator('#mount .nxa-session-row[data-session-id="s1"] .nxa-session-title').hover();
+  await page.waitForTimeout(160);
   const hover = await page.evaluate(() => {
     const row = document.querySelector('#mount .nxa-session-row[data-session-id="s1"]');
     const open = row.querySelector(".nxa-session-open");
@@ -178,6 +179,30 @@ try {
   });
   if (hover.rowBg === "rgba(0, 0, 0, 0)" || hover.openBg !== "rgba(0, 0, 0, 0)") {
     failures.push(`hover background does not cover whole row transparently: ${JSON.stringify(hover)}`);
+  }
+  await page.locator('#mount .nxa-sidebar-section[data-section="sessions"] .nxa-sidebar-section-head').hover();
+  await page.waitForTimeout(160);
+  const sectionHover = await page.evaluate(() => {
+    const section = document.querySelector('#mount .nxa-sidebar-section[data-section="sessions"]');
+    const header = section.querySelector(".nxa-sidebar-section-header");
+    const head = section.querySelector(".nxa-sidebar-section-head");
+    const action = section.querySelector(".nxa-sidebar-section-action");
+    const chevron = section.querySelector(".nxa-sidebar-section-chevron");
+    const rect = el => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right }; };
+    return {
+      headerBg: getComputedStyle(header).backgroundColor,
+      headBg: getComputedStyle(head).backgroundColor,
+      header: rect(header),
+      head: rect(head),
+      action: action ? rect(action) : null,
+      chevron: rect(chevron),
+    };
+  });
+  if (sectionHover.headerBg === "rgba(0, 0, 0, 0)" || sectionHover.headBg !== "rgba(0, 0, 0, 0)") {
+    failures.push(`section header hover background not transparently applied to whole header: ${JSON.stringify(sectionHover)}`);
+  }
+  if (sectionHover.action && (sectionHover.action.left < sectionHover.header.left - 1 || sectionHover.action.right > sectionHover.header.right + 1)) {
+    failures.push(`section action outside header hover area: ${JSON.stringify(sectionHover)}`);
   }
   const menuOpen = await page.evaluate(() => window.__clickMenu("s2"));
   if (menuOpen.menuHidden !== false || menuOpen.menuButton !== "true") failures.push(`menu did not open: ${JSON.stringify(menuOpen)}`);

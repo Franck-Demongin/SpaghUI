@@ -122,11 +122,13 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-sidebar-section { display:flex; flex-direction:column; min-height:0; flex:0 0 auto; }
 .nxa-sidebar-section.expanded { flex:1 1 0; }
 .nxa-sidebar-section-header { display:flex; align-items:center; min-width:0; padding-right:6px;
-  border-bottom:1px solid #2a3849; }
+  border-bottom:1px solid #2a3849; transition:background 120ms ease;
+  border-top-left-radius:4px; border-top-right-radius:4px; }
+.nxa-sidebar-section-header:hover { background:rgba(255,255,255,.045); }
 .nxa-sidebar-section-head { box-sizing:border-box; flex:1 1 auto; min-width:0; display:flex; align-items:center;
   gap:7px; padding:8px 4px 8px 10px; border:0; background:transparent;
   color:#dce6f2; cursor:pointer; font:inherit; font-size:11px; font-weight:600; text-align:left; }
-.nxa-sidebar-section-head:hover { background:rgba(255,255,255,.04); }
+.nxa-sidebar-section-head:hover { background:transparent; }
 .nxa-sidebar-section-head:focus-visible { outline:2px solid var(--accent,#84efd5); outline-offset:-2px; }
 .nxa-sidebar-section-actions { display:flex; align-items:center; gap:2px; padding-right:2px; flex:0 0 auto; }
 .nxa-sidebar-section-actions:empty { display:none; }
