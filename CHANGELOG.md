@@ -26,7 +26,8 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   simplifié `search: <provider> · fetch: <provider>`, sidebar animée, bouton
   toggle carré 24×24 et footer ancré en bas sans déplacement de l’icône au
   repli, sections de sidebar génériques avec accordéon « Sessions » et icône
-  historique (icône sous le toggle quand la barre est fermée), toasts non
+  historique (icône sous le toggle quand la barre est fermée), icônes
+  placeholder inactives provider/model et settings dans le footer, toasts non
   bloquants, ligne `tool_call:` existante. Tests
   offline (mocks HTTP, serveur local) : `custom_packs/tests` **444/444**,
   `spaghui_app/tests` **183/183**, `node --check` OK,

@@ -233,6 +233,55 @@ export function mountChatAtelier(container, {
     icon.appendChild(svg);
     host.appendChild(icon);
     state.webToolsEl = icon;
+
+    const buildFooterIcon = (className, label, draw) => {
+      const footerIcon = document.createElement("span");
+      footerIcon.className = className;
+      footerIcon.setAttribute("role", "img");
+      footerIcon.setAttribute("aria-label", label);
+      footerIcon.setAttribute("aria-disabled", "true");
+      footerIcon.title = label;
+      const svg = document.createElementNS(svgNs, "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("fill", "none");
+      svg.setAttribute("stroke", "currentColor");
+      svg.setAttribute("stroke-width", "1.8");
+      svg.setAttribute("stroke-linecap", "round");
+      svg.setAttribute("stroke-linejoin", "round");
+      svg.setAttribute("aria-hidden", "true");
+      draw(svg);
+      footerIcon.appendChild(svg);
+      host.appendChild(footerIcon);
+      return footerIcon;
+    };
+    state.providerFooterIcon = buildFooterIcon(
+      "nxa-footer-icon inactive",
+      "Provider / model (coming soon)",
+      svg => {
+        const chip = document.createElementNS(svgNs, "rect");
+        chip.setAttribute("x", "7"); chip.setAttribute("y", "7");
+        chip.setAttribute("width", "10"); chip.setAttribute("height", "10");
+        chip.setAttribute("rx", "1.5");
+        svg.appendChild(chip);
+        for (const d of ["M9 3v3", "M12 3v3", "M15 3v3", "M9 18v3", "M12 18v3", "M15 18v3",
+                         "M3 9h3", "M3 12h3", "M3 15h3", "M18 9h3", "M18 12h3", "M18 15h3"]) {
+          const pin = document.createElementNS(svgNs, "path");
+          pin.setAttribute("d", d);
+          svg.appendChild(pin);
+        }
+      },
+    );
+    state.settingsFooterIcon = buildFooterIcon(
+      "nxa-footer-icon inactive",
+      "Settings (coming soon)",
+      svg => {
+        const cog = document.createElementNS(svgNs, "path");
+        cog.setAttribute("d", "M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z");
+        const center = document.createElementNS(svgNs, "circle");
+        center.setAttribute("cx", "12"); center.setAttribute("cy", "12"); center.setAttribute("r", "3");
+        svg.append(cog, center);
+      },
+    );
   });
   template.mountSlots(() => ({
     nodeId,

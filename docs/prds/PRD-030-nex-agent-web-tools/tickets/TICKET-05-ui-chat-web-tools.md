@@ -65,7 +65,11 @@ Prompt/Code, cœur SpaghUI.
   (padding 0, centrage flex), padding gauche du footer identique ouvert/replié
   (10 px) pour que l’icône web ne se déplace pas ; test de géométrie headless
   étendu (footer en bas ouvert/replié, icône x stable à ±1 px, toggle carré,
-  zone messages conservée).
+  zone messages conservée). Ajout de deux icônes placeholder inactives dans
+  le footer (`Provider / model (coming soon)` et `Settings (coming soon)`) :
+  alignées de gauche à droite barre ouverte, empilées verticalement barre
+  fermée, mêmes couleurs/état inactif que l’icône web tools ; aucune action
+  branchée pour l’instant.
 
 - Implémenté : slot `sidebar-extra` de Chat avec `.nxa-web-tools-status`
   (`role=status`, `aria-live=polite`), résumé `ready/not configured/missing API

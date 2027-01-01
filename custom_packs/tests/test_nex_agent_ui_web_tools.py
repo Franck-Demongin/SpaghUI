@@ -42,6 +42,13 @@ class ChatWebToolsUiTests(unittest.TestCase):
             'notify("info"',
             "turn.web_tool_warning",
             "refreshWebTools,",
+            'state.providerFooterIcon = buildFooterIcon(',
+            '"nxa-footer-icon inactive"',
+            '"Provider / model (coming soon)"',
+            'state.settingsFooterIcon = buildFooterIcon(',
+            '"Settings (coming soon)"',
+            'footerIcon.setAttribute("aria-disabled", "true")',
+            "const buildFooterIcon = (className, label, draw) => {",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, source)
@@ -61,9 +68,9 @@ class ChatWebToolsUiTests(unittest.TestCase):
             "margin-top:auto; flex-shrink:0;",
             ".nxa-atelier-sidebar.collapsed .nxa-atelier-sidebar-footer { flex-direction:column; align-items:center;",
             ".nxa-sidebar-toggle { box-sizing:border-box; width:24px; height:24px; min-width:24px; min-height:24px;",
-            ".nxa-web-tools-icon { display:inline-flex; align-items:center; justify-content:center;",
-            ".nxa-web-tools-icon.active { color:#7cc9ba; }",
-            ".nxa-web-tools-icon.inactive { color:#5c6c7f; }",
+            ".nxa-web-tools-icon, .nxa-footer-icon { display:inline-flex; align-items:center; justify-content:center;",
+            ".nxa-web-tools-icon.active, .nxa-footer-icon.active { color:#7cc9ba; }",
+            ".nxa-web-tools-icon.inactive, .nxa-footer-icon.inactive { color:#5c6c7f; }",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, template)

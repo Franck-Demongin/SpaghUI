@@ -65,6 +65,12 @@ const footerIcon = document.createElement("span");
 footerIcon.className = "nxa-web-tools-icon active";
 footerIcon.textContent = "●";
 footerSlot.appendChild(footerIcon);
+for (const symbol of ["◆", "⚙"]) {
+  const extra = document.createElement("span");
+  extra.className = "nxa-footer-icon inactive";
+  extra.textContent = symbol;
+  footerSlot.appendChild(extra);
+}
 window.__toggleSection = () => {
   sessionsSection.toggle();
   const out = {
@@ -93,6 +99,10 @@ window.__measure = async collapsed => {
     sidebar: rect(".nxa-pane-chat .nxa-atelier-sidebar"),
     footer: rect(".nxa-pane-chat .nxa-atelier-sidebar-footer"),
     footerIcon: rect(".nxa-pane-chat .nxa-web-tools-icon"),
+    footerIcons: [...document.querySelectorAll(".nxa-pane-chat .nxa-atelier-sidebar-footer .nxa-web-tools-icon, .nxa-pane-chat .nxa-atelier-sidebar-footer .nxa-footer-icon")].map(el => {
+      const r = el.getBoundingClientRect();
+      return { left: r.left, top: r.top, width: r.width, height: r.height };
+    }),
     toggle: rect(".nxa-pane-chat .nxa-sidebar-toggle"),
     sectionHead: rect(".nxa-pane-chat .nxa-sidebar-section-head"),
     sectionIcon: rect(".nxa-pane-chat .nxa-sidebar-section-icon"),
@@ -211,6 +221,21 @@ try {
           if (!close(collapsedIconCenter, collapsed.footerIcon.left + collapsed.footerIcon.width / 2, 2)) {
             failures.push("collapsed section icon not aligned with footer icon");
           }
+        }
+      }
+      const openIcons = m.footerIcons || [];
+      const closedIcons = collapsed.footerIcons || [];
+      if (openIcons.length !== 3) failures.push(`expected 3 footer icons open, got ${openIcons.length}`);
+      else if (!(openIcons[0].left < openIcons[1].left && openIcons[1].left < openIcons[2].left)) {
+        failures.push(`footer icons not left-to-right open: ${JSON.stringify(openIcons)}`);
+      }
+      if (closedIcons.length !== 3) failures.push(`expected 3 footer icons collapsed, got ${closedIcons.length}`);
+      else {
+        if (!(closedIcons[0].top < closedIcons[1].top && closedIcons[1].top < closedIcons[2].top)) {
+          failures.push(`footer icons not stacked vertically collapsed: ${JSON.stringify(closedIcons)}`);
+        }
+        if (!closedIcons.every(item => Math.abs(item.left - closedIcons[0].left) <= 1)) {
+          failures.push("collapsed footer icons not aligned on one column");
         }
       }
     }

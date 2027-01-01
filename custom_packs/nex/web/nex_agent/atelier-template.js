@@ -156,11 +156,11 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-slot-actions:empty { display:none; }
 .nxa-attachments .nxa-slot, .nxa-attachments .nxa-slot-entry { display:contents; }
 .nxa-pane-chat .nxa-compose { align-items:flex-start; }
-.nxa-web-tools-icon { display:inline-flex; align-items:center; justify-content:center;
+.nxa-web-tools-icon, .nxa-footer-icon { display:inline-flex; align-items:center; justify-content:center;
   width:18px; height:18px; flex:0 0 auto; color:#5c6c7f; }
-.nxa-web-tools-icon svg { width:16px; height:16px; display:block; }
-.nxa-web-tools-icon.active { color:#7cc9ba; }
-.nxa-web-tools-icon.inactive { color:#5c6c7f; }
+.nxa-web-tools-icon svg, .nxa-footer-icon svg { width:16px; height:16px; display:block; }
+.nxa-web-tools-icon.active, .nxa-footer-icon.active { color:#7cc9ba; }
+.nxa-web-tools-icon.inactive, .nxa-footer-icon.inactive { color:#5c6c7f; }
 `;
   documentRef.head.appendChild(style);
 }
