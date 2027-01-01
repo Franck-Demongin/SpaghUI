@@ -16,7 +16,7 @@ const html = `<!doctype html><html><body style="margin:0;background:#141c27">
 <div id="mount" style="height:640px;display:flex"></div>
 <script type="module">
 import { mountChatAtelier } from "/nex_agent/ateliers/chat.js";
-let phase = "loading";
+let phase = "starting";
 let record = { id: "s1", atelier: "chat", title: "Session", provider: "ollama", model: "m", thinking: "", prompt_profile: "text", entries: [], messages: [], compactions: [], resources: [] };
 const sessions = [{ id: "s1", atelier: "chat", title: "Session", provider: "ollama", model: "m", updated_at: Date.now() / 1000, message_count: 0, preview: "" }];
 const json = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: { "Content-Type": "application/json" } });
@@ -28,7 +28,8 @@ window.fetch = async (url, options = {}) => {
   if (u.endsWith("/api/nex_agent/chat/session/config")) return json(record);
   if (u.endsWith("/api/nex_agent/chat/chat")) return json({ turn_id: "t1", session_id: "s1", atelier: "chat", status: "running" });
   if (u.includes("/api/nex_agent/chat/poll")) {
-    if (phase === "loading") return json({ turn_id: "t1", session_id: "s1", atelier: "chat", status: "running", phase: "loading", content: "", reasoning: "", segments: [], tool_events: [] });
+    if (phase === "starting") return json({ turn_id: "t1", session_id: "s1", atelier: "chat", status: "running", phase: "loading", load_stage: "starting_server", content: "", reasoning: "", segments: [], tool_events: [] });
+    if (phase === "loading") return json({ turn_id: "t1", session_id: "s1", atelier: "chat", status: "running", phase: "loading", load_stage: "loading_model", content: "", reasoning: "", segments: [], tool_events: [] });
     if (phase === "generating") return json({ turn_id: "t1", session_id: "s1", atelier: "chat", status: "running", phase: "generating", content: "Réponse", reasoning: "", segments: [{ type: "content", text: "Réponse" }], tool_events: [] });
     record = { ...record, messages: [{ role: "user", content: "Bonjour", attachments: [] }, { role: "assistant", content: "Réponse", attachments: [] }] };
     sessions[0].message_count = 2;
@@ -83,6 +84,13 @@ try {
   await page.evaluate(() => window.__send());
   await page.waitForFunction(() => {
     const status = window.__status();
+    return status.text === "Starting server…" && status.busy;
+  }, null, { timeout: 2500 });
+  const starting = await page.evaluate(() => window.__status());
+  if (starting.text !== "Starting server…" || !starting.busy) failures.push(`server start spinner missing: ${JSON.stringify(starting)}`);
+  await page.evaluate(() => window.__setPhase("loading"));
+  await page.waitForFunction(() => {
+    const status = window.__status();
     return status.text === "Loading model…" && status.busy;
   }, null, { timeout: 2500 });
   const loading = await page.evaluate(() => window.__status());
@@ -102,7 +110,7 @@ try {
   const done = await page.evaluate(() => window.__status());
   if (done.text !== "Done." || done.busy) failures.push(`spinner should stay hidden when done: ${JSON.stringify(done)}`);
   if (failures.length) { console.error("CHAT LOADING SPINNER FAILURES:\n- " + failures.join("\n- ")); process.exitCode = 1; }
-  else console.log("Chat loading spinner check OK", JSON.stringify({ loading, generating, done }));
+  else console.log("Chat loading spinner check OK", JSON.stringify({ starting, loading, generating, done }));
 } catch (error) {
   if (String(error).includes("Executable doesn't exist") || String(error).includes("No such file")) console.log("SKIP: Playwright browser not installed");
   else { console.error(error); process.exitCode = 2; }

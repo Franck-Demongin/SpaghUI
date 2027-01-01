@@ -92,6 +92,14 @@ def _runtime_exited(runtime: Any) -> bool:
     return bool(checker()) if callable(checker) else False
 
 
+def _stage(on_stage: Any, stage: str) -> None:
+    if callable(on_stage):
+        try:
+            on_stage(stage)
+        except Exception:
+            pass
+
+
 @dataclass(frozen=True)
 class InventoryError:
     kind: str
@@ -216,7 +224,7 @@ class ProviderAdapter(ABC):
         ...
 
     @abstractmethod
-    def ensure_ready(self, spec: ProviderSpec, runtime: Any, *, desired_model: str | None, allow_model_switch: bool, ctx: AdapterContext) -> None:
+    def ensure_ready(self, spec: ProviderSpec, runtime: Any, *, desired_model: str | None, allow_model_switch: bool, ctx: AdapterContext, on_stage: Any = None) -> None:
         ...
 
     def probe_vision(self, spec: ProviderSpec, model: str, ctx: AdapterContext) -> bool | None:
@@ -304,7 +312,7 @@ class OpenAIChatAdapter(ProviderAdapter):
         value = parse_models_entry_context(payload, model)
         return {"provider_context": value} if value is not None else {}
 
-    def ensure_ready(self, spec, runtime, *, desired_model, allow_model_switch, ctx):
+    def ensure_ready(self, spec, runtime, *, desired_model, allow_model_switch, ctx, on_stage=None):
         if spec.lifecycle == "remote":
             if spec.api_key_env is not None and ctx.token_for(spec) is None:
                 raise ProviderConfigError(
@@ -322,6 +330,8 @@ class OpenAIChatAdapter(ProviderAdapter):
                     invalidate(f"serveur injoignable ({probe})")
                 raise ProviderUnavailableError(
                     f"provider {spec.provider_id!r} indisponible (sonde {probe}) — démarrer le service manuellement")
+            if desired_model and resolve_local(spec, desired_model):
+                _stage(on_stage, "loading_model")
             _mark_ready(runtime, model=desired_model)
             return
         # managed: reuse a verified running server, otherwise launch an owned one
@@ -329,9 +339,11 @@ class OpenAIChatAdapter(ProviderAdapter):
             _mark_ready(runtime, model=desired_model)
             return
         ctx.release_competing(spec.provider_id)
+        _stage(on_stage, "starting_server")
         runtime.start_managed(spec)
         try:
             wait_until_ready(ctx, probe, runtime)
+            _stage(on_stage, "loading_model")
             _mark_ready(runtime, model=desired_model)
         except Exception:
             runtime.stop()
@@ -446,7 +458,7 @@ class OllamaNativeAdapter(OpenAIChatAdapter):
             "provider_context": ps_context or parsed.get("provider_context"),
         }
 
-    def ensure_ready(self, spec, runtime, *, desired_model, allow_model_switch, ctx):
+    def ensure_ready(self, spec, runtime, *, desired_model, allow_model_switch, ctx, on_stage=None):
         target = (desired_model or spec.default_model or "").strip()
         if target and resolve_local(spec, target):
             if (_runtime_state(runtime) != "ready"
@@ -456,7 +468,7 @@ class OllamaNativeAdapter(OpenAIChatAdapter):
                 provider_resources.release_ollama_models(spec.base_url, timeout=2.0, keep=target)
         result = super().ensure_ready(
             spec, runtime, desired_model=desired_model,
-            allow_model_switch=allow_model_switch, ctx=ctx)
+            allow_model_switch=allow_model_switch, ctx=ctx, on_stage=on_stage)
         if target:
             _mark_ready(runtime, model=target)
         return result
@@ -808,12 +820,12 @@ class BasaltAdapter(OpenAIChatAdapter):
             ctx.record_effective_model(spec.provider_id, desired or actual, actual)
         return True
 
-    def ensure_ready(self, spec, runtime, *, desired_model, allow_model_switch, ctx):
+    def ensure_ready(self, spec, runtime, *, desired_model, allow_model_switch, ctx, on_stage=None):
         desired = (desired_model or spec.default_model or "").strip()
         if spec.lifecycle != "managed":
             super().ensure_ready(
                 spec, runtime, desired_model=desired_model,
-                allow_model_switch=allow_model_switch, ctx=ctx,
+                allow_model_switch=allow_model_switch, ctx=ctx, on_stage=on_stage,
             )
             if spec.lifecycle == "external" and desired:
                 probe = spec.probe_url or derive_url(spec.base_url, "/health") or spec.models_url
@@ -837,12 +849,15 @@ class BasaltAdapter(OpenAIChatAdapter):
             if self._validate_running_server(spec, runtime, ctx, desired, health) is not False:
                 return
             # Owned process serves another model/config: restart it with the resolved config.
+            _stage(on_stage, "starting_server")
             runtime.stop()
         from .resources import launch_basalt
         ctx.release_competing(spec.provider_id)
+        _stage(on_stage, "starting_server")
         launch_basalt(spec, runtime, desired)
         try:
             wait_until_ready(ctx, probe, runtime)
+            _stage(on_stage, "loading_model")
             self._wait_loaded(spec, runtime, ctx, desired)
         except Exception:
             runtime.stop()
@@ -1154,15 +1169,18 @@ class PolystrataAdapter(OpenAIChatAdapter):
             return InventoryResult(models)
         return super().list_models(spec, ctx)
 
-    def ensure_ready(self, spec, runtime, *, desired_model, allow_model_switch, ctx):
+    def ensure_ready(self, spec, runtime, *, desired_model, allow_model_switch, ctx, on_stage=None):
         if spec.lifecycle == "managed" and spec.command is None and spec.directory is not None:
-            self._ensure_upstream(spec, runtime, desired_model, allow_model_switch=allow_model_switch, ctx=ctx)
+            self._ensure_upstream(
+                spec, runtime, desired_model, allow_model_switch=allow_model_switch, ctx=ctx,
+                on_stage=on_stage,
+            )
             return
         super().ensure_ready(
             spec, runtime, desired_model=desired_model,
-            allow_model_switch=allow_model_switch, ctx=ctx)
+            allow_model_switch=allow_model_switch, ctx=ctx, on_stage=on_stage)
 
-    def _ensure_upstream(self, spec, runtime, desired, *, allow_model_switch, ctx):
+    def _ensure_upstream(self, spec, runtime, desired, *, allow_model_switch, ctx, on_stage=None):
         if _runtime_exited(runtime):
             runtime.invalidate("processus managé arrêté")
             runtime.stop()
@@ -1173,6 +1191,7 @@ class PolystrataAdapter(OpenAIChatAdapter):
             loaded = ctx.loaded_model_probe(spec.models_url, token)
             if loaded and desired and desired != loaded:
                 if allow_model_switch:
+                    _stage(on_stage, "loading_model")
                     from .resources import switch_polystrata_model
                     switch_polystrata_model(spec.chat_url, desired, token)
                     switched = ctx.loaded_model_probe(spec.models_url, token)
@@ -1195,9 +1214,11 @@ class PolystrataAdapter(OpenAIChatAdapter):
             raise ProviderConfigError(
                 "polystrata : définir `default_model` dans [providers.polystrata] (ou un `model` d'agent)")
         ctx.release_competing(spec.provider_id)
+        _stage(on_stage, "starting_server")
         launch_upstream(spec, runtime, target)
         try:
             wait_until_ready(ctx, probe, runtime)
+            _stage(on_stage, "loading_model")
             loaded = self._wait_loaded(spec, runtime, ctx, token, target)
         except Exception:
             runtime.stop()

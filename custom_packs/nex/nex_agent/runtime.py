@@ -4,6 +4,7 @@ No workflow execution: conversations live outside the graph engine.
 """
 from __future__ import annotations
 
+import inspect
 import json
 import math
 import re
@@ -889,6 +890,7 @@ class AgentRuntime:
             "atelier": atelier_id,
             "status": "running",
             "phase": "loading",
+            "load_stage": "",
             "content": "",
             "reasoning": "",
             "segments": [],
@@ -1511,6 +1513,32 @@ class AgentRuntime:
             "reason": result.get("reason"),
         }
 
+    def _set_turn_stage(self, turn: dict[str, Any], stage: str) -> None:
+        with self._lock:
+            if isinstance(turn, dict):
+                turn["load_stage"] = str(stage or "")
+                turn["updated_at"] = time.time()
+
+    @staticmethod
+    def _ensure_ready_staged(factory: Any, provider_ids: Any, *,
+                             models_by_provider: Mapping[str, str],
+                             allow_model_switch: bool = True,
+                             on_stage: Callable[[str], None] | None = None) -> Any:
+        kwargs: dict[str, Any] = {
+            "models_by_provider": models_by_provider,
+            "allow_model_switch": allow_model_switch,
+        }
+        if on_stage is not None:
+            try:
+                params = inspect.signature(factory.ensure_ready).parameters
+            except (TypeError, ValueError):
+                params = {}
+            if "on_stage" in params or any(
+                param.kind == inspect.Parameter.VAR_KEYWORD for param in params.values()
+            ):
+                kwargs["on_stage"] = on_stage
+        return factory.ensure_ready(provider_ids, **kwargs)
+
     def _run_turn(self, turn, factory, provider_id, chat, record, message, cancel,
                   registry: ToolRegistry | None = None, filesystem: Any = None,
                   atelier_spec: Any = None) -> None:
@@ -1527,9 +1555,10 @@ class AgentRuntime:
         overflow_retried = False
         user_pending = True
         try:
-            factory.ensure_ready(
-                [provider_id], models_by_provider={provider_id: chat.model},
+            self._ensure_ready_staged(
+                factory, [provider_id], models_by_provider={provider_id: chat.model},
                 allow_model_switch=True,
+                on_stage=lambda stage: self._set_turn_stage(turn, stage),
             )
             effective = factory.effective_model(provider_id, chat.model) if callable(
                 getattr(factory, "effective_model", None)

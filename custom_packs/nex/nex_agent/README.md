@@ -687,7 +687,9 @@ l'annulation sont respectés.
     fermer ; sélection couple provider/modèle → menu fermé immédiatement,
     sélection optimiste + spinner pendant la mise à jour/chargement, config
     appliquée à la session active (PRD-026, verrou tour actif, restauration en
-    cas d'erreur) ; nouvelle discussion Chat conserve la sélection
+    cas d'erreur) ; spinner footer Chat visible pendant le chargement avec
+    étapes `load_stage` (`starting_server` → « Starting server… »,
+    `loading_model` → « Loading model… ») puis masqué dès la génération ; nouvelle discussion Chat conserve la sélection
     (`chatDraftConfig`), chargement d'une session restaure ses réglages ;
     fermeture sur sélection, `Échap` ou clic dehors ; focus restitué au badge ;
     clavier (flèches/Home/End/Entrée/Échap), `role=menu`/`menuitemradio`,

@@ -14,6 +14,9 @@ class ChatLoadingSpinnerTests(unittest.TestCase):
         self.assertIn('const loadingModel = turn.phase === "loading"', source)
         self.assertIn('|| turn.compaction?.status === "running" || turn.status === "stopping";', source)
         self.assertIn('setStatus(turnStatusText(turn, getConfig?.().local), false, loadingModel);', source)
+        self.assertIn('if (stage === "starting_server") return "Starting server…";', source)
+        self.assertIn('if (stage === "loading_model") return "Loading model…";', source)
+        self.assertIn('const stage = String(turn.load_stage || "");', source)
 
     def test_headless_spinner_when_playwright_is_available(self):
         node, npm = shutil.which("node"), shutil.which("npm")

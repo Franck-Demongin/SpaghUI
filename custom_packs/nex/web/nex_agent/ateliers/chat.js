@@ -119,7 +119,12 @@ function turnStatusText(turn, localModel = false) {
   if (phase === "thinking") return "Thinking…";
   if (phase === "tool") return turn.current_tool ? `Tool: ${turn.current_tool}…` : "Running tool…";
   if (phase === "generating") return "Generating…";
-  if (phase === "loading") return localModel ? "Loading model…" : "Waiting for response…";
+  if (phase === "loading") {
+    const stage = String(turn.load_stage || "");
+    if (stage === "starting_server") return "Starting server…";
+    if (stage === "loading_model") return "Loading model…";
+    return localModel ? "Loading model…" : "Waiting for response…";
+  }
   return "Waiting for response…";
 }
 

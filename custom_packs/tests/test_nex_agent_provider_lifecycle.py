@@ -135,6 +135,33 @@ class BasaltLifecycleStateTests(unittest.TestCase):
                 runtime.stop()
                 second.terminate.assert_called_once()
 
+    def test_ensure_ready_reports_server_start_then_model_load_stages(self):
+        with tempfile.TemporaryDirectory() as folder:
+            settings, _binary, _config = _install(Path(folder))
+            folder = Path(folder)
+
+            def fetch(url, **kwargs):
+                if url.endswith("/health"):
+                    return {"service": "basalt", "model": "qwen4-stq4", "loaded": True}
+                if url.endswith("/models"):
+                    return {"data": [{"id": "qwen4-stq4", "status": {"value": "loaded"}}]}
+                return None
+
+            factory = _factory(settings, fetch)
+            stages = []
+            process = mock.Mock()
+            process.poll.return_value = None
+            with mock.patch.object(factory_module, "PROJECT_ROOT", folder), \
+                    mock.patch.object(factory_module, "probe_ok", side_effect=[False, True]), \
+                    mock.patch.object(factory_module.subprocess, "Popen", return_value=process), \
+                    mock.patch.object(factory_module.atexit, "register"):
+                factory.ensure_ready(
+                    ["basalt"], models_by_provider={"basalt": "qwen4-stq4"},
+                    on_stage=stages.append,
+                )
+                factory.runtime("basalt").stop()
+            self.assertEqual(stages, ["starting_server", "loading_model"])
+
     def test_wait_loaded_requires_target_model_when_server_reports_other(self):
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)

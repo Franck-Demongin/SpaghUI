@@ -655,6 +655,7 @@ class ProviderFactory:
         *,
         models_by_provider: Mapping[str, str] | None = None,
         allow_model_switch: bool = False,
+        on_stage: Callable[[str], None] | None = None,
     ) -> None:
         desired_models = models_by_provider or {}
         for provider_id in dict.fromkeys(provider_ids):
@@ -662,12 +663,24 @@ class ProviderFactory:
             if spec.api_key_env is not None and self.require_api_keys:
                 self._token_for(spec)
             runtime = self.runtime(provider_id)
-            get_adapter(spec).ensure_ready(
-                spec, runtime,
-                desired_model=desired_models.get(provider_id),
-                allow_model_switch=allow_model_switch,
-                ctx=self._adapter_ctx,
-            )
+            adapter = get_adapter(spec)
+            try:
+                adapter.ensure_ready(
+                    spec, runtime,
+                    desired_model=desired_models.get(provider_id),
+                    allow_model_switch=allow_model_switch,
+                    ctx=self._adapter_ctx,
+                    on_stage=on_stage,
+                )
+            except TypeError as exc:
+                if "on_stage" not in str(exc):
+                    raise
+                adapter.ensure_ready(
+                    spec, runtime,
+                    desired_model=desired_models.get(provider_id),
+                    allow_model_switch=allow_model_switch,
+                    ctx=self._adapter_ctx,
+                )
 
     def stop(self) -> None:
         for runtime in self._runtimes.values():
