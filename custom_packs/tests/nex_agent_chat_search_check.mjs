@@ -16,7 +16,7 @@ try {
   process.exit(0);
 }
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "nex", "web");
-const html = `<!doctype html><html><body style="margin:0;background:#141c27">
+const html = `<!doctype html><html><head><style>/* simulate core input/button rules */ input[type=text] { color:inherit; background:#293344; border:1px solid #485970; border-radius:5px; min-height:32px; padding:4px 9px; } button:hover { background:#364458; }</style></head><body style="margin:0;background:#141c27">
 <div id="mount" style="height:640px;display:flex"></div>
 <script type="module">
 import { mountChatAtelier } from "/nex_agent/ateliers/chat.js";
@@ -89,7 +89,7 @@ window.__inspect = () => {
     clearHidden: Boolean(clear?.hidden),
     searchDisplay: search ? getComputedStyle(search).display : "",
     icon: (() => { const el = mount.querySelector(".nxa-session-search-icon"); const r = el?.getBoundingClientRect(); return r ? { left: r.left, right: r.right } : null; })(),
-    inputBox: (() => { const r = input?.getBoundingClientRect(); return r ? { left: r.left, right: r.right, width: r.width, paddingLeft: getComputedStyle(input).paddingLeft, paddingRight: getComputedStyle(input).paddingRight } : null; })(),
+    inputBox: (() => { const r = input?.getBoundingClientRect(); const style = input ? getComputedStyle(input) : null; return r ? { left: r.left, right: r.right, width: r.width, height: r.height, paddingLeft: style.paddingLeft, paddingRight: style.paddingRight, background: style.backgroundColor, borderRadius: style.borderRadius } : null; })(),
     clearBox: (() => { const r = clear && !clear.hidden ? clear.getBoundingClientRect() : null; const style = clear ? getComputedStyle(clear) : null; return r ? { left: r.left, right: r.right, width: r.width, height: r.height, backgroundColor: style.backgroundColor, borderWidth: style.borderTopWidth, borderStyle: style.borderTopStyle } : null; })(),
     rows: [...mount.querySelectorAll(".nxa-session-row")].map(row => ({
       id: row.dataset.sessionId,
@@ -136,7 +136,8 @@ try {
   if (!initial.clearHidden) failures.push("clear button should be hidden initially");
   if (!initial.icon || !initial.inputBox || initial.icon.right > initial.inputBox.left + 0.5) failures.push(`search icon overlaps input: ${JSON.stringify({ icon: initial.icon, input: initial.inputBox })}`);
   if (parseFloat(initial.inputBox?.paddingLeft || "99") > 8) failures.push(`search input left padding should be small in flex layout: ${initial.inputBox?.paddingLeft}`);
-  if (parseFloat(initial.inputBox?.paddingRight || "0") < 24) failures.push(`search input right padding too small for overlay clear button: ${initial.inputBox?.paddingRight}`);
+  if (initial.inputBox?.background !== "rgb(15, 22, 32)" || initial.inputBox?.borderRadius !== "4px" || Math.abs((initial.inputBox?.height || 0) - 28) > 1) failures.push(`search input core rule override failed: ${JSON.stringify(initial.inputBox)}`);
+  if (parseFloat(initial.inputBox?.paddingRight || "0") < 32) failures.push(`search input right padding too small for overlay clear button: ${initial.inputBox?.paddingRight}`);
   if (initial.calls[0]?.limit !== 30 || initial.calls[0]?.offset !== 0) failures.push(`initial sessions request not paginated: ${JSON.stringify(initial.calls[0])}`);
   if (initial.activeCount !== 1 || initial.rows.find(r => r.id === "s1")?.active !== true) failures.push(`initial active session wrong: ${JSON.stringify(initial.rows)}`);
   if (!initial.messages.some(text => text.includes("Message de s1"))) failures.push("initial session messages missing");

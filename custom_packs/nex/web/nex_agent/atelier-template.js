@@ -199,7 +199,7 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-session-row:hover { background:#172230; }
 .nxa-session-row:hover .nxa-session-open,
 .nxa-session-row .nxa-session-open:hover { background:transparent; }
-.nxa-session-row.active { background:#1b2a3a; }
+.nxa-session-row.active { background:#24384b; }
 .nxa-session-row.active .nxa-session-title { color:#f0f6fc; }
 .nxa-session-open { flex:1 1 auto; min-width:0; display:grid; gap:2px; padding:7px 6px 7px 8px;
   border:0; background:transparent; color:inherit; cursor:pointer; font:inherit; text-align:left; }
@@ -247,9 +247,9 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-session-search-icon { flex:0 0 13px; width:13px; height:13px; display:inline-flex;
   align-items:center; justify-content:center; color:#7f90a3; pointer-events:none; }
 .nxa-session-search-icon svg { width:13px; height:13px; display:block; }
-.nxa-session-search-input { flex:1; min-width:0; box-sizing:border-box; height:26px;
-  padding:4px 28px 4px 6px; background:#0f1620; border:1px solid #3c4d63; border-radius:4px;
-  color:#dce6f2; font:inherit; font-size:11px; }
+.nxa-session-search .nxa-session-search-input { flex:1; min-width:0; box-sizing:border-box;
+  height:28px; min-height:0; padding:4px 32px 4px 6px; background:#0f1620; border:1px solid #3c4d63;
+  border-radius:4px; color:#dce6f2; font:inherit; font-size:11px; }
 .nxa-session-search-input::placeholder { color:#7f90a3; }
 .nxa-session-search-input:focus-visible { outline:2px solid var(--accent,#84efd5); outline-offset:1px; }
 .nxa-session-search-clear { position:absolute; right:10px; top:50%; transform:translateY(-50%); z-index:2;

@@ -206,7 +206,7 @@ try {
     };
   });
   if (activeStyle.radius !== "0px") failures.push(`session row still rounded: ${JSON.stringify(activeStyle)}`);
-  if (!["rgb(27, 42, 58)", "rgb(13, 21, 30)"].includes(activeStyle.bg)) failures.push(`active session row background not in sidebar tone: ${JSON.stringify(activeStyle)}`);
+  if (activeStyle.bg !== "rgb(36, 56, 75)") failures.push(`active session row background not distinctive: ${JSON.stringify(activeStyle)}`);
   if (activeStyle.borderWidth !== "0px" && activeStyle.borderWidth !== "1px") failures.push(`session row unexpected border width: ${JSON.stringify(activeStyle)}`);
   if (activeStyle.rowLeft > activeStyle.listLeft + 0.5 || activeStyle.rowRight < activeStyle.listRight - 0.5) failures.push(`session row does not span full list width: ${JSON.stringify(activeStyle)}`);
   if (Math.abs(activeStyle.rowRight - activeStyle.rowLeft - (activeStyle.listRight - activeStyle.listLeft)) > 1) failures.push(`session row width not full column: ${JSON.stringify(activeStyle)}`);

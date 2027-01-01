@@ -82,7 +82,7 @@ class ChatSessionsUiTests(unittest.TestCase):
             ".nxa-sidebar-section-header:hover { background:rgba(255,255,255,.045); }",
             "box-sizing:border-box; border:0; background:#0d151e; transition:background 120ms ease; }",
             ".nxa-session-row:hover { background:#172230; }",
-            ".nxa-session-row.active { background:#1b2a3a; }",
+            ".nxa-session-row.active { background:#24384b; }",
             ".nxa-session-row.active .nxa-session-title { color:#f0f6fc; }",
             ".nxa-session-open:focus-visible { outline:2px solid #93a4b8; outline-offset:-2px; }",
             ".nxa-sidebar-section-head:hover { background:transparent; }",
