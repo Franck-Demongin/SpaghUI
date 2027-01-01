@@ -5,6 +5,28 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ## [Unreleased]
 
+### Changed
+
+- **Synchronisation amont SpaghUI 0.1.9 ([`403d780`](commit/403d780))** :
+  merge du tag `0.1.9` (`b325c97`, 18 fichiers, +513/−86) sur `main` propre
+  après consolidation des travaux locaux (`10df675`, tag de repli
+  `pre-upstream-0.1.9`). Apports amont : API additive
+  `context.submitWorkflow()` dans `node-extensions.js` (`runWorkflow()`
+  conservé pour compatibilité), refonte `run-submission.js` (soumission
+  asynchrone, réponse différée sans écraser les params édités après envoi),
+  MaskPro/SAM 3.1 Interactive, `spaghui_app/https_client.py` (validation SSL
+  native Windows pour Manager/Updates/téléchargements), `VERSION` = `0.1.9`,
+  notes `docs/RELEASE_NOTES_0.1.9.md`. Aucun conflit ; pins locaux conservés
+  (`requirements.txt` `torch==2.16.0`/`torchvision==0.29.2`, `pyproject.toml`/
+  `uv.lock` cu132 inchangés, dépendances amont inchangées). Comparaison
+  avant/après : `spaghui_app/tests` **179 → 183** (+ `test_https_client.py`),
+  `custom_packs/tests` **383/383** inchangé, `node --check` OK,
+  `check_install.py --mode cuda --require-cuda` OK, lint brain 13 notes/0
+  erreur ; `workflow/Local/`, `data/nex_agent/settings.toml`,
+  `data/model_paths.json` et runtime `data/custom_nodes/nex/` (diff vide)
+  intacts. `scripts/test_editor.py` (navigateur) non exécuté : Playwright absent
+  du venv, aucune dépendance ajoutée. Push `origin` non effectué.
+
 ### Fixed
 
 - **`nexLoader` / `nexAgent` — import de la preview active en pleine résolution** :

@@ -13,10 +13,15 @@
   `upstream` = `orion4d/SpaghUI` (lecture seule), `main` = intégration locale,
   worktree PR `/home/franck/Dev/SpaghUI-upstream`, hook pré-commit lint brain
   actif (`core.hooksPath = scripts/git-hooks`).
-- **Base amont** : SpaghUI `0.1.8` synchronisée (`VERSION` = `0.1.8`, tag `0.1.8`
-  poussé sur `origin`). Aucune dépendance modifiée : `requirements.txt` re-pinné
-  `torch==2.16.0` / `torchvision==0.29.2` + `pyproject.toml`/`uv.lock` cu132
-  conservés.
+- **Base amont** : SpaghUI **`0.1.9`** synchronisée le 2027-01-01 (merge
+  `--no-ff` du tag `0.1.9` `b325c97`, commit `403d780`, tag de repli
+  `pre-upstream-0.1.9` sur `10df675` ; `VERSION` = `0.1.9`). Travaux locaux
+  antérieurs consolidés dans `10df675`. Aucune dépendance modifiée :
+  `requirements.txt` re-pinné `torch==2.16.0` / `torchvision==0.29.2` +
+  `pyproject.toml`/`uv.lock` cu132 conservés (pins amont 2.15 non appliqués).
+  Nouveautés utiles : `context.submitWorkflow()` additif, `run-submission.js`
+  async/params différés, `https_client.py` SSL Windows. Repli possible :
+  `git reset --hard pre-upstream-0.1.9`. Push `origin` non effectué.
 - **Modèles partagés** : `data/model_paths.json` pointe
   `/home/franck/Applications/ComfyUI/models` (+ override `BiRefNet`) — voir
   `brain/notes/modeles-partages-comfyui.md`.
@@ -35,7 +40,8 @@
   démarrage à la demande, unload avant image, rechargement auto, arrêt propre à
   la sortie sans orphelin). Incident v0.12 : `muse-stq30` invisible dans le
   sélecteur → audit providers et **ETUDE-005** ouverte (`brouillon`).
-- **Gates** : `unittest` cœur 179/179 ; `custom_packs/tests` 383/383 ;
+- **Gates** : `unittest` cœur 183/183 (avant 0.1.9 : 179 + 4 tests
+  `test_https_client.py`) ; `custom_packs/tests` 383/383 ;
   `check_install.py --mode cuda --require-cuda` OK (CUDA 13.2, RTX 5080
   Laptop, kernel INT8 ConvRot OK, 370 types hors pack custom) ; lint brain
   13 notes, 0 erreur. `tesseract` absent du PATH (OCR indisponible, non
