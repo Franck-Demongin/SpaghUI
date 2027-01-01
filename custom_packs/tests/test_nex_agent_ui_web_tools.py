@@ -60,7 +60,7 @@ class ChatWebToolsUiTests(unittest.TestCase):
             "padding:6px 10px;",
             "margin-top:auto; flex-shrink:0;",
             ".nxa-atelier-sidebar.collapsed .nxa-atelier-sidebar-footer { flex-direction:column; align-items:center;",
-            ".nxa-sidebar-toggle { width:24px; height:24px; padding:0; display:inline-flex;",
+            ".nxa-sidebar-toggle { box-sizing:border-box; width:24px; height:24px; min-width:24px; min-height:24px;",
             ".nxa-web-tools-icon { display:inline-flex; align-items:center; justify-content:center;",
             ".nxa-web-tools-icon.active { color:#7cc9ba; }",
             ".nxa-web-tools-icon.inactive { color:#5c6c7f; }",

@@ -111,8 +111,11 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-atelier-sidebar .nxa-code-bar { justify-content:flex-end; }
 .nxa-atelier-template.sidebar-collapsed .nxa-atelier-sidebar .nxa-code-bar {
   justify-content:center; padding:8px 7px; }
-.nxa-sidebar-toggle { width:24px; height:24px; padding:0; display:inline-flex; align-items:center;
-  justify-content:center; line-height:1; flex:0 0 auto; font-size:12px; }
+.nxa-sidebar-toggle { box-sizing:border-box; width:24px; height:24px; min-width:24px; min-height:24px;
+  padding:0; display:inline-flex; align-items:center; justify-content:center; line-height:1;
+  flex:0 0 auto; font-size:12px; }
+.nxa-sidebar-toggle-icon { width:16px; height:16px; display:block; transition:transform 180ms ease; }
+.nxa-atelier-template.sidebar-collapsed .nxa-sidebar-toggle-icon { transform:rotate(180deg); }
 .nxa-sidebar-sections { flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden;
   gap:0; }
 .nxa-sidebar-section { display:flex; flex-direction:column; min-height:0; flex:0 0 auto; }
@@ -193,7 +196,9 @@ export function createAtelierTemplate({
     ${zones.sidebar ? `
     <aside class="nxa-atelier-sidebar" aria-label="${text.sessions}">
       <div class="nxa-code-bar">
-        <button type="button" class="nxa-btn nxa-sidebar-toggle" aria-label="${text.toggleSidebar}" aria-expanded="true" title="${text.toggleSidebar}">⟨</button>
+        <button type="button" class="nxa-btn nxa-sidebar-toggle" aria-label="${text.toggleSidebar}" aria-expanded="true" title="${text.toggleSidebar}">
+          <svg class="nxa-sidebar-toggle-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
+        </button>
       </div>
       <div class="nxa-sidebar-sections"></div>
       <div class="nxa-atelier-sidebar-footer">
@@ -332,7 +337,7 @@ export function createAtelierTemplate({
     elements.sidebarToggle?.setAttribute("aria-expanded", sidebarCollapsed ? "false" : "true");
     elements.sidebarToggle?.setAttribute("aria-label", sidebarCollapsed ? "Expand sessions sidebar" : "Collapse sessions sidebar");
     elements.sidebarToggle?.setAttribute("title", sidebarCollapsed ? "Expand sessions sidebar" : "Collapse sessions sidebar");
-    if (elements.sidebarToggle) elements.sidebarToggle.textContent = sidebarCollapsed ? "⟩" : "⟨";
+    elements.sidebarToggle?.classList.toggle("collapsed", sidebarCollapsed);
   }
 
   function setBusy(value) {

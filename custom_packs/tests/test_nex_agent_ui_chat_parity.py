@@ -34,13 +34,14 @@ class ChatVisualParityTests(unittest.TestCase):
             ".nxa-atelier-sidebar-footer { display:flex; flex-direction:row; align-items:center;",
             "padding:6px 10px;",
             ".nxa-atelier-sidebar.collapsed .nxa-atelier-sidebar-footer { flex-direction:column; align-items:center;",
-            ".nxa-sidebar-toggle { width:24px; height:24px; padding:0; display:inline-flex;",
+            ".nxa-sidebar-toggle { box-sizing:border-box; width:24px; height:24px; min-width:24px; min-height:24px;",
             ".nxa-pane-chat .nxa-compose { align-items:flex-start; }",
             ".nxa-atelier-attachments { display:contents; }",
             ".nxa-slot-actions:empty { display:none; }",
             ".nxa-atelier-template.sidebar-collapsed .nxa-atelier-sidebar .nxa-code-bar",
-            "elements.sidebarToggle.textContent = sidebarCollapsed",
-            'textContent = sidebarCollapsed ? "⟩" : "⟨"',
+            "nxa-sidebar-toggle-icon",
+            "elements.sidebarToggle?.classList.toggle(\"collapsed\", sidebarCollapsed)",
+            "transform:rotate(180deg)",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, source)

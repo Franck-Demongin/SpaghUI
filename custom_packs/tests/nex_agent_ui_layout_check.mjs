@@ -173,11 +173,11 @@ try {
         failures.push(`web tools icon moved when collapsing sidebar: ${m.footerIcon.left} -> ${collapsed.footerIcon.left}`);
       }
       if (collapsed.sidebar.width > 45) failures.push(`collapsed sidebar too wide: ${collapsed.sidebar.width}`);
-      if (m.toggle.width < 22 || m.toggle.height < 22 || !close(m.toggle.width, m.toggle.height, 1)) {
+      if (!close(m.toggle.width, 24, 1) || !close(m.toggle.height, 24, 1)) {
         failures.push(`sidebar toggle not square 24px: ${m.toggle.width}x${m.toggle.height}`);
       }
-      if (collapsed.toggle && !close(collapsed.toggle.width, collapsed.toggle.height, 1)) {
-        failures.push(`collapsed toggle not square: ${collapsed.toggle.width}x${collapsed.toggle.height}`);
+      if (collapsed.toggle && (!close(collapsed.toggle.width, 24, 1) || !close(collapsed.toggle.height, 24, 1))) {
+        failures.push(`collapsed toggle not square 24px: ${collapsed.toggle.width}x${collapsed.toggle.height}`);
       }
       if (collapsed.msgsWrap.height < 120) failures.push("messages area collapsed when sidebar collapsed");
       // Sidebar section: accordion on "Sessions", icon under toggle when collapsed.
