@@ -206,4 +206,6 @@ le hover d'une ligne de session couvre toute la ligne (fond/bordure sur
 l'en-tête (`.nxa-sidebar-section-header:hover`, `+` et chevron inclus) ; le
 `button:hover` global du cœur est neutralisé sur `.nxa-session-open` et
 `.nxa-sidebar-section-head`, tests headless avec règle `button:hover` simulée
-+ runtime recopié. Push `origin` volontairement différé (accord explicite requis).
++ runtime recopié ; séparateur `border-top` ajouté au-dessus de chaque section
+suivante et fond d'en-tête éclairci (`#172331`, hover `#1c2a3a`) pour séparer
+visuellement les titres des zones de contenu. Push `origin` volontairement différé (accord explicite requis).

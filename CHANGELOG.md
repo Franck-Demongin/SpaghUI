@@ -128,9 +128,11 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   sur `.nxa-session-row:hover`) et tout l'en-tête de section (fond sur
   `.nxa-sidebar-section-header:hover`, incluant `+` et chevron) au lieu du seul
   bouton interne ; le `button:hover` global du cœur (`background:#364458`) est
-  neutralisé sur `.nxa-session-open` et `.nxa-sidebar-section-head` ; tests
-  headless avec règle `button:hover` simulée. Validation IRL PRD-033 le
-  2027-01-01 (« Validé »).
+  neutralisé sur `.nxa-session-open` et `.nxa-sidebar-section-head` ; ajout
+  d'un séparateur `border-top` au-dessus de chaque section suivante et fond
+  d'en-tête légèrement éclairci (`#172331`, hover `#1c2a3a`) pour différencier
+  les titres des zones de contenu ; tests headless avec règle `button:hover`
+  simulée. Validation IRL PRD-033 le 2027-01-01 (« Validé »).
 - **`nexAgent` — parité visuelle du gabarit et de l'atelier Chat avec les
   ateliers legacy (PRD-029 T11/T12)** : suite au retour IRL (Chat fonctionnel,
   ajout texte/image OK, mais UI trop divergente de Prompt/Code), le gabarit et
