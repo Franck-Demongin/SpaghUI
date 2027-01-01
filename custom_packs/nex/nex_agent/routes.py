@@ -152,7 +152,26 @@ def _register_atelier_routes(atelier_id: str) -> None:
     @ROUTES.get(f"{base}/sessions")
     async def scoped_sessions(request, _atelier=atelier_id):
         try:
-            return web.json_response({"sessions": get_runtime().list_sessions(_atelier)})
+            query = getattr(request, "query", None) or {}
+            raw_query = query.get("q") or ""
+            raw_limit = query.get("limit")
+            raw_offset = query.get("offset")
+            limit = None
+            offset = 0
+            if raw_limit not in (None, ""):
+                try:
+                    limit = int(raw_limit)
+                except (TypeError, ValueError):
+                    raise ValueError("limit must be a positive integer.")
+            if raw_offset not in (None, ""):
+                try:
+                    offset = int(raw_offset)
+                except (TypeError, ValueError):
+                    raise ValueError("offset must be a non-negative integer.")
+            page = get_runtime().list_sessions_page(
+                _atelier, query=str(raw_query), limit=limit, offset=offset,
+            )
+            return web.json_response(page)
         except _ERRORS as exc:
             return _error(str(exc))
 

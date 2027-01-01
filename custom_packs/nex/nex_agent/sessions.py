@@ -13,6 +13,7 @@ import re
 import tempfile
 import threading
 import time
+import unicodedata
 import uuid
 from pathlib import Path
 from typing import Any
@@ -51,6 +52,19 @@ def title_from_message(message: Any) -> str:
     return text or "New session"
 
 
+def normalize_search(value: Any) -> str:
+    """Normalize search text: accent/case-insensitive, trimmed."""
+    text = unicodedata.normalize("NFKD", str(value or ""))
+    plain = "".join(char for char in text if not unicodedata.combining(char))
+    return " ".join(plain.casefold().split())
+
+
+def _search_haystack(item: dict[str, Any]) -> str:
+    return normalize_search(" ".join(str(item.get(key) or "") for key in (
+        "title", "provider", "model", "preview",
+    )))
+
+
 def agent_root() -> Path:
     return PROJECT_ROOT / "data" / "nex_agent"
 
@@ -85,6 +99,7 @@ class SessionStore:
         self.root = Path(root) if root is not None else default_sessions_dir()
         self.max_sessions = max_sessions
         self._lock = threading.RLock()
+        self._summary_cache: dict[Path, tuple[int, int, dict[str, Any]]] = {}
 
     def _validate(self, session_id: str) -> str:
         if not isinstance(session_id, str) or not SESSION_ID.fullmatch(session_id):
@@ -237,6 +252,7 @@ class SessionStore:
                     temporary.unlink(missing_ok=True)
                     raise
             temporary.replace(target)
+            self._summary_cache.pop(target, None)
             self._prune(atelier)
         record["messages"] = projection.derive_display_messages(entries)
         record["compactions"] = projection.derive_compactions(entries)
@@ -253,50 +269,106 @@ class SessionStore:
         )
         for extra in files[self.max_sessions:]:
             extra.unlink(missing_ok=True)
+            self._summary_cache.pop(extra, None)
+
+    def _summary_item(self, path: Path, atelier: str) -> dict[str, Any] | None:
+        try:
+            stat = path.stat()
+        except OSError:
+            return None
+        cached = self._summary_cache.get(path)
+        if cached and cached[0] == stat.st_mtime_ns and cached[1] == stat.st_size:
+            return dict(cached[2])
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        if not isinstance(data, dict):
+            return None
+        data = self._decorate(data, path.stem)
+        messages = data.get("messages") or []
+        item = {
+            "id": path.stem,
+            "atelier": atelier,
+            "title": str(data.get("title", "")),
+            "provider": str(data.get("provider", "")),
+            "model": str(data.get("model", "")),
+            "prompt_profile": str(data.get("prompt_profile", "text")),
+            "updated_at": data.get("updated_at", 0),
+            "message_count": len(messages),
+            "preview": projection.derive_preview(messages),
+        }
+        self._summary_cache[path] = (stat.st_mtime_ns, stat.st_size, dict(item))
+        return item
 
     def _collect(self, folder: Path, default_atelier: str | None) -> list[dict[str, Any]]:
         if not folder.is_dir():
             return []
-        items: list[dict[str, Any]] = []
-        for path in sorted(folder.glob("*.json"),
-                           key=lambda item: item.stat().st_mtime, reverse=True):
+        paths = []
+        for path in folder.glob("*.json"):
             if not SESSION_ID.fullmatch(path.stem):
                 continue
             try:
-                data = json.loads(path.read_text(encoding="utf-8"))
-            except (OSError, ValueError):
+                mtime = path.stat().st_mtime
+            except OSError:
                 continue
-            if not isinstance(data, dict):
-                continue
-            data = self._decorate(data, path.stem)
-            atelier = folder.name if default_atelier is None else default_atelier
-            messages = data.get("messages") or []
-            items.append({
-                "id": path.stem,
-                "atelier": atelier,
-                "title": str(data.get("title", "")),
-                "provider": str(data.get("provider", "")),
-                "model": str(data.get("model", "")),
-                "prompt_profile": str(data.get("prompt_profile", "text")),
-                "updated_at": data.get("updated_at", 0),
-                "message_count": len(messages),
-                "preview": projection.derive_preview(messages),
-            })
+            paths.append((mtime, path))
+        items: list[dict[str, Any]] = []
+        atelier = folder.name if default_atelier is None else default_atelier
+        for _mtime, path in sorted(paths, key=lambda pair: pair[0], reverse=True):
+            item = self._summary_item(path, atelier)
+            if item is not None:
+                items.append(item)
         return items
 
-    def list(self, atelier: str | None = None) -> list[dict[str, Any]]:
+    def _all_items(self, atelier: str | None) -> list[dict[str, Any]]:
+        if atelier is not None:
+            atelier = self._validate_atelier(atelier)
+            items = self._collect(self._dir(atelier), atelier)
+        else:
+            items = []
+            if self.root.is_dir():
+                for folder in sorted(self.root.iterdir()):
+                    if folder.is_dir() and ATELIER_ID.fullmatch(folder.name):
+                        items.extend(self._collect(folder, folder.name))
+            items.sort(key=lambda item: item.get("updated_at", 0), reverse=True)
+        return items[:self.max_sessions]
+
+    def list_page(self, atelier: str | None = None, *, query: str = "",
+                  limit: int | None = None, offset: int = 0) -> dict[str, Any]:
+        if query is None:
+            query = ""
+        if not isinstance(query, str):
+            raise ValueError("query must be a string.")
+        if limit is None:
+            limit = self.max_sessions
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit <= 0:
+            raise ValueError("limit must be a positive integer.")
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            raise ValueError("offset must be a non-negative integer.")
+        limit = min(limit, self.max_sessions)
+        clean_query = " ".join(query.split())
+        terms = normalize_search(clean_query).split()
         with self._lock:
-            if atelier is not None:
-                atelier = self._validate_atelier(atelier)
-                items = self._collect(self._dir(atelier), atelier)
-            else:
-                items = []
-                if self.root.is_dir():
-                    for folder in sorted(self.root.iterdir()):
-                        if folder.is_dir() and ATELIER_ID.fullmatch(folder.name):
-                            items.extend(self._collect(folder, folder.name))
-                items.sort(key=lambda item: item.get("updated_at", 0), reverse=True)
-            return items[:self.max_sessions]
+            items = self._all_items(atelier)
+            if terms:
+                items = [
+                    item for item in items
+                    if all(term in _search_haystack(item) for term in terms)
+                ]
+            total = len(items)
+            page = items[offset:offset + limit]
+        return {
+            "sessions": [dict(item) for item in page],
+            "total": total,
+            "has_more": offset + len(page) < total,
+            "limit": limit,
+            "offset": offset,
+            "query": clean_query,
+        }
+
+    def list(self, atelier: str | None = None) -> list[dict[str, Any]]:
+        return self.list_page(atelier, limit=self.max_sessions)["sessions"]
 
     def delete(self, session_id: str, atelier: str | None = None) -> bool:
         with self._lock:
@@ -304,6 +376,7 @@ class SessionStore:
             path = self._path(session_id, atelier) if atelier is not None else self._find_path(session_id)
             if path is not None and path.is_file():
                 path.unlink(missing_ok=True)
+                self._summary_cache.pop(path, None)
                 return True
             return False
 

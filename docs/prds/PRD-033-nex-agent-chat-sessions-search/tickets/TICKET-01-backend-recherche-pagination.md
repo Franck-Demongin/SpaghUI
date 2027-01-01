@@ -1,7 +1,7 @@
 # TICKET-01 — Backend : recherche, pagination et cache de résumés
 
 - PRD : `PRD-033-nex-agent-chat-sessions-search`
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2027-01-01
 
@@ -47,12 +47,29 @@ plafond 50, recherche plein texte messages, format disque/index persistant.
 
 ## Critères d'acceptation
 
-- [ ] PRD-033 validé par l'utilisateur avant exécution.
-- [ ] `list_page` + route `q/limit/offset` + réponse additive + bornes/plafond
+- [x] PRD-033 validé par l'utilisateur avant exécution.
+- [x] `list_page` + route `q/limit/offset` + réponse additive + bornes/plafond
       50 + cache résumés invalidé correctement.
-- [ ] `list_sessions`/réponse `sessions` legacy inchangés pour Prompt/Code.
-- [ ] Tests ajoutés ; gates au vert ; commit atomique `[PRD-033/TICKET-01]`.
+- [x] `list_sessions`/réponse `sessions` legacy inchangés pour Prompt/Code.
+- [x] Tests ajoutés ; gates au vert ; commit atomique `[PRD-033/TICKET-01]`.
 
 ## Notes / décisions
 
 - Plafond 50 conservé (décision utilisateur).
+
+## Notes / décisions (exécution)
+
+- `sessions.py` : `normalize_search` (NFKD/casefold, termes AND) ;
+  `SessionStore.list_page(atelier, query="", limit=None, offset=0)` avec
+  validation limit/offset, plafond 50 (clamp `limit`), tri `updated_at` desc,
+  filtre titre/provider/modèle/aperçu, réponse `{sessions,total,has_more,
+  limit,offset,query}` ; `list()` délègue et garde sa forme legacy.
+- Cache de résumés en mémoire `(mtime_ns, size, item)` dans `SessionStore` :
+  `_summary_item` évite `json.loads` si fichier inchangé ; invalidation sur
+  `save`/`delete`/`prune` (aucun fichier disque nouveau).
+- `runtime.list_sessions_page` + route scopée `GET /<atelier>/sessions`
+  (`q`, `limit`, `offset` optionnels ; conversion/validation ; 400 sur
+  paramètres invalides ; réponse additive).
+- Tests : `test_nex_agent_session_search.py` (recherche casse/accents/termes,
+  pagination/total/has_more, plafond 50, isolation atelier, erreurs, cache
+  réutilisé/invalidé, route) + suites ateliers/routes/titres (32 tests OK).

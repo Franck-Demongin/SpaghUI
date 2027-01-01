@@ -305,6 +305,14 @@ class AgentRuntime:
             atelier = normalize_atelier(atelier)
         return self.store.list(atelier)
 
+    def list_sessions_page(self, atelier: str | None = None, *, query: str = "",
+                           limit: int | None = None, offset: int = 0) -> dict[str, Any]:
+        if atelier is not None:
+            atelier = normalize_atelier(atelier)
+        return self.store.list_page(
+            atelier, query=query, limit=limit, offset=offset,
+        )
+
     def new_session(self, *, provider: str = "", model: str = "",
                     thinking: str = "", prompt_profile: str = "text",
                     atelier: str = DEFAULT_ATELIER,
