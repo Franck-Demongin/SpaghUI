@@ -2,19 +2,20 @@
 
 - Référence : PRD-034
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon
+- État : validé — prêt à exécuter
 - Date d'ouverture : 2027-01-01
-- Validé par l'utilisateur le : — (en attente de validation explicite)
+- Validé par l'utilisateur le : 2027-01-01
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
 - Point de reprise global : `STATUS.md`
 
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-034/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : ce PRD est une **proposition** (`brouillon`, tickets
-> `à faire`). L'agent s'arrête après sa rédaction et attend la validation
-> explicite de l'utilisateur avant toute branche, tout code ou tout commit de
-> ticket.
+> **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2027-01-01
+> (propositions 3–6 acceptées : badge horizontal conservé, rail discret visible
+> ≥ 2 messages avec bornes désactivées, alignement haut + marge/last sticky,
+> périmètre Chat v1 + helper partagé). Exécution des tickets T01→T04 à lancer
+> après choix du mode (ticket par ticket ou mode autonome explicite).
 
 ## 1. Contexte et objectif
 
@@ -170,14 +171,14 @@ messages, les états, l'accessibilité et l'articulation exacte avec
 |---|---|---|---|---|
 | 1 | Position/forme | tranché (utilisateur) | Mécanisme discret vertical à droite de la fenêtre de chat, 4 actions (premier, précédent, suivant, dernier). | 2027-01-01 |
 | 2 | Auto-scroll | tranché (utilisateur) | Conserver le comportement de suivi de la réponse (sticky auto-scroll) ; `last` réactive le sticky, les autres navigations le mettent en pause. | 2027-01-01 |
-| 3 | Coexistence badge horizontal | proposition | Conserver `.nxa-jump-bottom` inchangé (même action sticky que `last`) pour ne pas régresser PRD-020 ; possibilité de masquer le badge quand le rail est visible dans un PRD/ajustement ultérieur. | 2027-01-01 |
-| 4 | Visibilité du rail | proposition | Visible discrètement (opacité basse, renforcée au hover/focus) dès qu'il y a ≥ 2 ancres et défilement possible ; boutons bornes désactivés (first/prev au premier, next/last au dernier) ; rail masqué si un seul message / pas de débordement. | 2027-01-01 |
-| 5 | Alignement des sauts | proposition | `first`/`prev`/`next` alignent le message en haut de la zone messages (marge ~8 px) ; `last` va au bas de la conversation et active le sticky ; smooth scroll sauf `prefers-reduced-motion`. | 2027-01-01 |
-| 6 | Périmètre ateliers | proposition | Câblage Chat uniquement en v1 ; helper `shared/message-nav.js` réutilisable pour Prompt/Code plus tard. | 2027-01-01 |
-| 7 | Validation et mode | ouvert | PRD `brouillon` : validation explicite requise avant code/tickets ; mode d'exécution à accorder séparément. | — |
+| 3 | Coexistence badge horizontal | tranché (utilisateur) | Conserver `.nxa-jump-bottom` inchangé (même action sticky que `last`) pour ne pas régresser PRD-020 ; possibilité de masquer le badge quand le rail est visible dans un PRD/ajustement ultérieur. | 2027-01-01 |
+| 4 | Visibilité du rail | tranché (utilisateur) | Visible discrètement (opacité basse, renforcée au hover/focus) dès qu'il y a ≥ 2 ancres et défilement possible ; boutons bornes désactivés (first/prev au premier, next/last au dernier) ; rail masqué si un seul message / pas de débordement. | 2027-01-01 |
+| 5 | Alignement des sauts | tranché (utilisateur) | `first`/`prev`/`next` alignent le message en haut de la zone messages (marge ~8 px) ; `last` va au bas de la conversation et active le sticky ; smooth scroll sauf `prefers-reduced-motion`. | 2027-01-01 |
+| 6 | Périmètre ateliers | tranché (utilisateur) | Câblage Chat uniquement en v1 ; helper `shared/message-nav.js` réutilisable pour Prompt/Code plus tard. | 2027-01-01 |
+| 7 | Validation et mode | tranché (utilisateur) | PRD validé le 2027-01-01 ; mode d'exécution à préciser (ticket par ticket ou mode autonome explicite). | 2027-01-01 |
 
-**Points bloquants avant exécution** : validation du PRD et des propositions
-3–6. **Non bloquants** : icônes exactes, libellés tooltips.
+**Points bloquants avant exécution** : aucun sur le cadrage ; mode d'exécution
+à préciser. **Non bloquants** : icônes exactes, libellés tooltips.
 
 ## 6. Plan d'attaque
 
@@ -190,7 +191,7 @@ messages, les états, l'accessibilité et l'articulation exacte avec
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
+- [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2027-01-01).
 - [ ] Tous les tickets validés (gate au vert, commit référencé).
 - [ ] Rail vertical discret à droite avec 4 actions fonctionnelles ; ancres
       messages correctes (user/assistant/live) ; premier/précédent/suivant/
@@ -203,5 +204,6 @@ messages, les états, l'accessibilité et l'articulation exacte avec
 
 ## 7. Validation et clôture
 
-Non commencé : PRD en `brouillon` (cadrage seul, aucun code, aucune branche).
-À compléter après validation explicite du PRD et exécution des tickets.
+PRD validé par l'utilisateur le 2027-01-01 (propositions 3–6 acceptées).
+Aucun code écrit pour l'instant ; tickets T01→T04 prêts, mode d'exécution
+(ticket par ticket ou autonome explicite) à confirmer avant lancement.
