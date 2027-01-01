@@ -1,0 +1,56 @@
+# TICKET-05 — UI Chat : disponibilité, états et notifications des outils web
+
+- PRD : `PRD-030-nex-agent-web-tools`
+- Statut : à faire
+- Dépend de : T02, T03, T04
+- Dernière maj : 2027-01-01
+
+> **Prérequis (C-003)** : ne pas exécuter ce ticket avant que le PRD-030 soit
+> passé à `validé` par accord explicite de l'utilisateur.
+
+## Objectif (atomique)
+
+Afficher dans Chat l'état synthétique des outils web et notifier les
+indisponibilités/erreurs, sans exposer de secret et sans carte de résultats.
+
+## Périmètre
+
+- Frontend `web/nex_agent/ateliers/chat.js` (+ template slot `sidebar-extra` ou
+  zone discrète) : état `Web tools: ready/unavailable/not configured/missing
+  key/error` à partir du payload statut T01 (sans secret) ; mise à jour au
+  refresh providers/ouverture d'onglet ; toasts d'avertissement/erreur via le
+  service de notifications PRD-029 (non bloquants).
+- Pendant un tour : ligne éphémère `tool_call: web_search|web_fetch` déjà gérée
+  par le rendu existant ; aucun changement des cartes/réponses d'outils (pas
+  affichées) ; résultats web restent dans le contexte/audit.
+- Chat fonctionne sans fournisseur configuré (notice non bloquante, pas
+  d'erreur rouge persistante) ; Prompt/Code inchangés.
+- Tests : statiques UI (états/absence de secret/notice), tests helpers éventuels
+  Node, `node --check`, non-régression parité UI legacy Chat.
+
+Hors périmètre : édition UI des endpoints/clés, panneau de citations/résultats,
+Prompt/Code, cœur SpaghUI.
+
+## Plan d'attaque
+
+- Contexte / faits observés : `notifications.js`, `chat.js`, slot
+  `sidebar-extra`, payload `/api/nex_agent/web_tools` (T01), `tool_warning`
+  existant.
+- Étapes : définir payload UI minimal → rendre l'état dans Chat → brancher
+  toasts → tests statiques/Node.
+- Vérification prévue : tests qui échouent si un secret apparaît dans le DOM,
+  si l'absence de config bloque l'envoi, ou si l'état n'est pas mis à jour.
+
+## Critères d'acceptation
+
+- [ ] PRD-030 validé par l'utilisateur avant exécution.
+- [ ] État synthétique outils web visible dans Chat, sans secret ; toasts
+      non bloquants ; Chat/Prompt/Code non régressés.
+- [ ] Tests statiques + `node --check` au vert ; parité UI legacy conservée.
+- [ ] Traces mises à jour ; commit atomique `[PRD-030/TICKET-05]`.
+
+## Notes / décisions
+
+- Si le payload statut est intégré aux providers (option T01), Chat le lit
+  depuis `state.providers` sans appel supplémentaire ; sinon il interroge la
+  route dédiée.

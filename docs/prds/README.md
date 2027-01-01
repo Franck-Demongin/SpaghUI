@@ -47,6 +47,7 @@ de nature `process` (méthode, outillage, harness, skills, brain) vivent dans
 | PRD-027 | `nexAgent` : socle providers, inventaire et capacités par modèle | feat | terminé (validé IRL 2026-12-31) | 2026-12-31 |
 | PRD-028 | `nexAgent` : cycle de vie serveur, ressources et UI providers | feat | en cours — T01→T06 livrés, validation finale IRL en attente | 2026-12-31 |
 | PRD-029 | `nexAgent` : socle d'ateliers partagé et atelier Chat v1 | feat | terminé (validé IRL 2027-01-01) | 2027-01-01 |
+| PRD-030 | `nexAgent` : outils web du Chat (Ollama/Tavily) | feat | brouillon — validation utilisateur en attente | 2027-01-01 |
 
 <!-- Une ligne par PRD au lancement, état tenu à jour (brouillon / validé /
      en cours / terminé / mergé). Le détail des tickets reste dans le dossier. -->

@@ -57,6 +57,7 @@ Natures : `feat` | `process` | `tech` | `docs`.
 | 2026-12-31 | PRD-028 | `nexAgent` : cycle de vie serveur, ressources et UI providers | `docs/prds/PRD-028-nex-agent-provider-lifecycle/` (issu ETUDE-005, lot 2) |
 | 2027-01-01 | ETUDE-006 | `nexAgent` : refonte des ateliers, socle commun et atelier Chat | `docs/etudes/ETUDE-006-nex-agent-ateliers-refonte/` (demande directe) |
 | 2027-01-01 | PRD-029 | `nexAgent` : socle d'ateliers partagé et atelier Chat v1 | `docs/prds/PRD-029-nex-agent-ateliers-socle-chat/` (issu ETUDE-006, lot 1) |
+| 2027-01-01 | PRD-030 | `nexAgent` : outils web du Chat (Ollama/Tavily) | `docs/prds/PRD-030-nex-agent-web-tools/` (issu ETUDE-006, lot 2) |
 
 ## Entrées
 
