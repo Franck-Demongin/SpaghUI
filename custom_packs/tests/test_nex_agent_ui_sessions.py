@@ -68,7 +68,7 @@ class ChatSessionsUiTests(unittest.TestCase):
             ".nxa-session-row {",
             ".nxa-session-row + .nxa-session-row::before {",
             ".nxa-session-row:hover { background:rgba(255,255,255,.045); border-color:#2a3a4c; }",
-            ".nxa-sidebar-section + .nxa-sidebar-section { border-top:1px solid #2a3849; }",
+            ".nxa-sidebar-section + .nxa-sidebar-section { border-top:1px solid #3a4d63; }",
             "background:#172331; border-bottom:1px solid #2a3849; transition:background 120ms ease;",
             ".nxa-sidebar-section-header:hover { background:#1c2a3a; }",
             ".nxa-sidebar-section-head:hover { background:transparent; }",

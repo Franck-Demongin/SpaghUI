@@ -53,7 +53,8 @@ class ChatSessionSearchUiTests(unittest.TestCase):
             ".nxa-session-search-input { flex:1; min-width:0; box-sizing:border-box; height:26px;",
             ".nxa-session-search-clear { flex:0 0 18px; box-sizing:border-box; width:18px; height:18px;",
             ".nxa-session-search-clear[hidden] { display:none; }",
-            ".nxa-atelier-sidebar.collapsed .nxa-session-search { display:none; }",
+            ".nxa-atelier-sidebar.collapsed .nxa-session-search,",
+            ".nxa-sidebar-section:not(.expanded) > .nxa-session-search { display:none; }",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, template)

@@ -120,7 +120,7 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-sidebar-sections { flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden;
   gap:0; }
 .nxa-sidebar-section { display:flex; flex-direction:column; min-height:0; flex:0 0 auto; }
-.nxa-sidebar-section + .nxa-sidebar-section { border-top:1px solid #2a3849; }
+.nxa-sidebar-section + .nxa-sidebar-section { border-top:1px solid #3a4d63; }
 .nxa-sidebar-section.expanded { flex:1 1 0; }
 .nxa-sidebar-section-header { display:flex; align-items:center; min-width:0; padding-right:6px;
   background:#172331; border-bottom:1px solid #2a3849; transition:background 120ms ease;
@@ -251,7 +251,8 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-session-search-clear:hover { color:#e2e8f2; background:rgba(255,255,255,.06); }
 .nxa-session-search-clear:focus-visible { outline:2px solid var(--accent,#84efd5); outline-offset:1px; }
 .nxa-session-search-clear[hidden] { display:none; }
-.nxa-atelier-sidebar.collapsed .nxa-session-search { display:none; }
+.nxa-atelier-sidebar.collapsed .nxa-session-search,
+.nxa-sidebar-section:not(.expanded) > .nxa-session-search { display:none; }
 .nxa-session-list-meta { padding:3px 8px 1px; font-size:10px; color:#7f90a3; text-align:center; }
 .nxa-session-load-more { width:100%; box-sizing:border-box; margin-top:2px; padding:6px 8px;
   border:1px solid #40546c; border-radius:4px; background:#202b39; color:#dce6f2;

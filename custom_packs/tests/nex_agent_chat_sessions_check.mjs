@@ -234,6 +234,44 @@ try {
   if (!afterDelete.inspect.draftHint) failures.push(`blank draft hint missing after deleting active session: ${JSON.stringify(afterDelete.inspect)}`);
   if (afterDelete.inspect.messages !== 0) failures.push(`deleted session left messages visible: ${JSON.stringify(afterDelete.inspect)}`);
   if (afterDelete.calls.sessionNew !== 0) failures.push("session/new should not be called by row actions");
+  // Section accordion: collapsed Sessions must hide its search bar; separator visible.
+  const sectionState = await page.evaluate(() => {
+    const section = document.querySelector('#mount .nxa-sidebar-section[data-section="sessions"]');
+    const search = section.querySelector(".nxa-session-search");
+    const style = getComputedStyle(section);
+    return {
+      searchDisplayOpen: search ? getComputedStyle(search).display : "",
+      borderTopWidth: style.borderTopWidth,
+      borderTopStyle: style.borderTopStyle,
+      borderTopColor: style.borderTopColor,
+      headerBg: getComputedStyle(section.querySelector(".nxa-sidebar-section-header")).backgroundColor,
+    };
+  });
+  if (sectionState.searchDisplayOpen === "none") failures.push(`search bar hidden while Sessions is expanded: ${JSON.stringify(sectionState)}`);
+  if (parseFloat(sectionState.borderTopWidth || "0") <= 0 || sectionState.borderTopStyle !== "solid") failures.push(`section separator missing: ${JSON.stringify(sectionState)}`);
+  if (sectionState.headerBg === "rgba(0, 0, 0, 0)") failures.push(`section header background not distinct: ${JSON.stringify(sectionState)}`);
+  await page.evaluate(() => document.querySelector('#mount .nxa-sidebar-section[data-section="sessions"] .nxa-sidebar-section-head').click());
+  await page.waitForTimeout(40);
+  const collapsedSection = await page.evaluate(() => {
+    const section = document.querySelector('#mount .nxa-sidebar-section[data-section="sessions"]');
+    const search = section.querySelector(".nxa-session-search");
+    return {
+      expanded: section.classList.contains("expanded"),
+      bodyHidden: section.querySelector(".nxa-sidebar-section-body")?.hidden,
+      searchDisplay: search ? getComputedStyle(search).display : "",
+      searchVisible: Boolean(search && search.getClientRects().length),
+    };
+  });
+  if (collapsedSection.expanded || !collapsedSection.bodyHidden) failures.push(`Sessions section did not collapse: ${JSON.stringify(collapsedSection)}`);
+  if (collapsedSection.searchVisible || collapsedSection.searchDisplay !== "none") failures.push(`search bar visible while Sessions collapsed: ${JSON.stringify(collapsedSection)}`);
+  await page.evaluate(() => document.querySelector('#mount .nxa-sidebar-section[data-section="sessions"] .nxa-sidebar-section-head').click());
+  await page.waitForTimeout(40);
+  const reopened = await page.evaluate(() => {
+    const section = document.querySelector('#mount .nxa-sidebar-section[data-section="sessions"]');
+    const search = section.querySelector(".nxa-session-search");
+    return { expanded: section.classList.contains("expanded"), searchDisplay: search ? getComputedStyle(search).display : "" };
+  });
+  if (!reopened.expanded || reopened.searchDisplay === "none") failures.push(`search bar did not return after reopening Sessions: ${JSON.stringify(reopened)}`);
   if (failures.length) {
     console.error("CHAT SESSIONS UI FAILURES:\n- " + failures.join("\n- "));
     process.exitCode = 1;
