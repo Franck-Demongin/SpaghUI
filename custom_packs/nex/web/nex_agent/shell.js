@@ -1,0 +1,57 @@
+// Shared modal shell for nexAgent (PRD-029 T07): backdrop/panel, header,
+// provider/model/thinking bar, dynamic atelier tabs, pane host and global
+// overlays. Prompt/Code legacy panes and new atelier modules mount into it.
+
+export function createModalShell() {
+  const backdrop = document.createElement("div");
+  backdrop.className = "nxa-backdrop";
+  backdrop.innerHTML = `
+    <div class="nxa-panel" tabindex="-1" role="dialog" aria-label="nexAgent">
+      <div class="nxa-head">
+        <h2>◉ nexAgent</h2>
+        <span class="nxa-spacer"></span>
+        <button type="button" class="nxa-btn nxa-refresh">Refresh providers</button>
+        <button type="button" class="nxa-btn nxa-release" title="Unload all local models (servers stay up)">Release local models</button>
+        <button type="button" class="nxa-btn nxa-close">Close</button>
+      </div>
+      <div class="nxa-config">
+        <label class="nxa-field">Provider <span class="nxa-provider-row"><select class="nxa-provider"></select><button type="button" class="nxa-btn nxa-refresh-provider" title="Refresh this provider" aria-label="Refresh this provider">↻</button></span></label>
+        <label class="nxa-field">Model <select class="nxa-model"></select></label>
+        <label class="nxa-field">Thinking <select class="nxa-thinking"></select></label>
+      </div>
+      <div class="nxa-tabs" role="tablist" aria-label="nexAgent ateliers"></div>
+      <div class="nxa-pane-host"></div>
+    </div>
+    <div class="nxa-busy-backdrop" aria-live="assertive" aria-busy="true">
+      <div class="nxa-busy" role="alertdialog" aria-modal="true" aria-label="Preparing prompt">
+        <div class="nxa-spinner" aria-hidden="true"></div>
+        <div>
+          <div class="nxa-busy-title nxa-busy-title"></div>
+          <div class="nxa-busy-msg"></div>
+          <div class="nxa-busy-elapsed"></div>
+        </div>
+      </div>
+    </div>`;
+  const panel = backdrop.querySelector(".nxa-panel");
+  const tabs = backdrop.querySelector(".nxa-tabs");
+  const paneHost = backdrop.querySelector(".nxa-pane-host");
+  return { backdrop, panel, tabs, paneHost };
+}
+
+export function renderShellTabs(host, ateliers, activeId = "") {
+  if (!host) return;
+  const items = (Array.isArray(ateliers) ? ateliers : []).filter(item => item && item.id);
+  host.replaceChildren();
+  for (const item of items) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "nxa-tab";
+    button.dataset.atelier = String(item.id);
+    button.setAttribute("role", "tab");
+    const active = String(item.id) === String(activeId);
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-selected", active ? "true" : "false");
+    button.textContent = String(item.label || item.id);
+    host.appendChild(button);
+  }
+}

@@ -1,7 +1,7 @@
 # TICKET-07 — Coquille modale commune et registre d'ateliers frontend
 
 - PRD : `PRD-029-nex-agent-ateliers-socle-chat`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01, T03
 - Dernière maj : 2027-01-01
 
@@ -56,16 +56,16 @@ visuel de Prompt/Code, modification du cœur (`node-extensions.js`).
 
 ## Critères d'acceptation
 
-- [ ] PRD-029 validé par l'utilisateur avant exécution.
-- [ ] Coquille modale isolée dans `shell.js` ; registre d'ateliers avec
+- [x] PRD-029 validé par l'utilisateur le 2027-01-01 avant exécution.
+- [x] Coquille modale isolée dans `shell.js` ; registre d'ateliers avec
       capacités/slots ; onglets générés depuis `/api/nex_agent/providers`.
-- [ ] Prompt et Code montés en legacy via façade : apparence, DOM/classes,
+- [x] Prompt et Code montés en legacy via façade : apparence, DOM/classes,
       flux et comportement strictement inchangés.
-- [ ] Aucune régression des tests statiques UI (adaptés sans affaiblissement) ;
+- [x] Aucune régression des tests statiques UI (adaptés sans affaiblissement) ;
       nouveaux tests de la coquille/registre ; `node --check` OK.
-- [ ] Gates `custom_packs/tests` et `spaghui_app/tests` au vert.
-- [ ] Traces mises à jour : `STATUS.md`, PRD-029/ticket.
-- [ ] Commit atomique référencé `[PRD-029/TICKET-07]`.
+- [x] Gates `custom_packs/tests` et `spaghui_app/tests` au vert.
+- [x] Traces mises à jour : `STATUS.md`, PRD-029/ticket.
+- [x] Commit atomique référencé `[PRD-029/TICKET-07]`.
 
 ## Notes / décisions
 

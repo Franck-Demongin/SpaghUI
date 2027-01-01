@@ -9,6 +9,23 @@
 //   and the run failed with our NEX_AGENT_EMPTY_PROMPT marker.
 import { currentRender, uploadRenderAsset } from "../shared/render-source.js";
 import { mountCodeAtelier } from "./ateliers/code.js";
+import { createModalShell, renderShellTabs } from "./shell.js";
+import { getAtelierModule, listAtelierModules, registerAtelier } from "./ateliers/registry.js";
+
+registerAtelier({
+  id: "prompt", label: "Prompt", order: 1, legacy: true,
+  capabilities: { sessions: true, sidebar: false, "attachments.images": true, "attachments.text": false,
+    tools: true, "web.search": false, "web.fetch": false, prompt_profiles: true, sandbox: false,
+    hitl: false, validation: true, compaction: true, "outputs.finalize": true },
+  mount: () => ({}),
+});
+registerAtelier({
+  id: "code", label: "Code", order: 2, legacy: true,
+  capabilities: { sessions: true, sidebar: false, "attachments.images": false, "attachments.text": false,
+    tools: true, "web.search": false, "web.fetch": false, prompt_profiles: false, sandbox: true,
+    hitl: true, validation: true, compaction: true, "outputs.finalize": false },
+  mount: (container, api) => mountCodeAtelier(container, api),
+});
 import { normalizeActiveAtelier } from "../shared/active-atelier.js";
 import { renderAssistantMarkdown } from "../shared/markdown.js";
 import { createThinkingAccordion, updateThinkingAccordion } from "../shared/thinking.js";
@@ -380,7 +397,7 @@ function getState(nodeId, context) {
       providers: null, sessions: [], sessionId: getActiveSession(nodeId, "prompt"),
       session: null, turn: null, configBusy: false, codeBusy: false,
       activeAtelier: normalizeActiveAtelier(null, context.getParams().active_atelier),
-      codeAtelier: null,
+      codeAtelier: null, chatAtelier: null, chatBusy: false,
       historySig: "", liveEl: null, liveTurnId: "", liveTimeline: null, liveSegmentNodes: [],
       openThinking: new Set(),
       scroll: null, scrollSession: "",
@@ -454,6 +471,7 @@ function cleanupState(state) {
   if (state.polling) { clearTimeout(state.polling); state.polling = null; }
   if (state.isOpen) autoRelease(state);
   if (state.codeAtelier?.dispose) state.codeAtelier.dispose();
+  if (state.chatAtelier?.dispose) state.chatAtelier.dispose();
   if (state.scroll?.dispose) state.scroll.dispose();
   state.scroll = null;
   if (state.modal?.backdrop) state.modal.backdrop.remove();
@@ -532,6 +550,7 @@ function openModal(state, { fromRun = false } = {}) {
   renderAttachments(state);
   refreshModal(state);
   if (state.activeAtelier === "code") state.codeAtelier?.setActive?.(true);
+  if (state.activeAtelier === "chat") state.chatAtelier?.setActive?.(true);
   if (fromRun) {
     setModalStatus(state, "Le workflow a besoin d'un prompt validé : chattez puis cliquez Valider.", true);
   }
@@ -694,7 +713,9 @@ function syncControls(state) {
   const turnBusy = Boolean(state.turn && (state.turn.status === "running" || state.turn.status === "stopping"));
   const stopping = state.turn?.status === "stopping";
   const busy = Boolean(turnBusy || state.starting || state.validating || state.uploading || state.compacting);
-  const activeBusy = state.activeAtelier === "code" ? Boolean(state.codeBusy) : turnBusy;
+  const activeBusy = state.activeAtelier === "code"
+    ? Boolean(state.codeBusy)
+    : (state.activeAtelier === "chat" ? Boolean(state.chatBusy) : turnBusy);
   const configDisabled = Boolean(state.configBusy || activeBusy || state.starting
     || state.validating || state.uploading || state.compacting);
   const selectedModel = modelEntry(state);
@@ -1152,6 +1173,7 @@ function paintConfig(state, config) {
 
 function activeAtelierSession(state) {
   if (state.activeAtelier === "code") return state.codeAtelier?.getSession?.() || null;
+  if (state.activeAtelier === "chat") return state.chatAtelier?.getSession?.() || null;
   return state.session;
 }
 
@@ -1548,6 +1570,7 @@ async function refreshModal(state, options = {}) {
       fetchJSON("/api/nex_agent/prompt/sessions"),
     ]);
     state.providers = providers;
+    syncModalTabs(state);
     state.sessions = sessions.sessions || [];
     state.sessionId = getActiveSession(state.nodeId, "prompt");
     renderSessions(state);
@@ -1943,6 +1966,7 @@ function setAtelierTab(state, atelier, { persist = true } = {}) {
     pane.hidden = pane.dataset.atelier !== target;
   }
   if (target === "code") state.codeAtelier?.setActive?.(true);
+  if (target === "chat") state.chatAtelier?.setActive?.(true);
   paintConfigFromActive(state);
   syncControls(state);
 }
@@ -1970,7 +1994,8 @@ async function handleSelectorChange(state, kind) {
     return;
   }
   const codeMode = state.activeAtelier === "code";
-  const payload = codeMode
+  const chatMode = state.activeAtelier === "chat";
+  const payload = (codeMode || chatMode)
     ? { provider: next.provider, model: next.model, thinking: next.thinking || "" }
     : {
       provider: next.provider,
@@ -1984,6 +2009,9 @@ async function handleSelectorChange(state, kind) {
     if (codeMode) {
       await state.codeAtelier?.updateConfig?.(payload);
       paintConfigFromActive(state);
+    } else if (chatMode) {
+      await state.chatAtelier?.updateConfig?.(payload);
+      paintConfigFromActive(state);
     } else {
       const record = await postJSON("/api/nex_agent/prompt/session/config", {
         session_id: state.sessionId, ...payload,
@@ -1996,6 +2024,7 @@ async function handleSelectorChange(state, kind) {
   } catch (error) {
     paintConfig(state, before);
     if (codeMode) state.codeAtelier?.showStatus?.(error.message || String(error), true);
+    else if (chatMode) state.chatAtelier?.showStatus?.(error.message || String(error), true);
     else setModalStatus(state, error.message || String(error), true);
   } finally {
     state.configBusy = false;
@@ -2003,29 +2032,12 @@ async function handleSelectorChange(state, kind) {
   }
 }
 
-function createModal(state) {
-  const backdrop = document.createElement("div");
-  backdrop.className = "nxa-backdrop";
-  backdrop.innerHTML = `
-    <div class="nxa-panel" tabindex="-1" role="dialog" aria-label="nexAgent">
-      <div class="nxa-head">
-        <h2>◉ nexAgent</h2>
-        <span class="nxa-spacer"></span>
-        <button type="button" class="nxa-btn nxa-refresh">Refresh providers</button>
-        <button type="button" class="nxa-btn nxa-release" title="Unload all local models (servers stay up)">Release local models</button>
-        <button type="button" class="nxa-btn nxa-close">Close</button>
-      </div>
-      <div class="nxa-config">
-        <label class="nxa-field">Provider <span class="nxa-provider-row"><select class="nxa-provider"></select><button type="button" class="nxa-btn nxa-refresh-provider" title="Rafraîchir ce provider" aria-label="Rafraîchir ce provider">↻</button></span></label>
-        <label class="nxa-field">Model <select class="nxa-model"></select></label>
-        <label class="nxa-field">Thinking <select class="nxa-thinking"></select></label>
-      </div>
-      <div class="nxa-tabs" role="tablist" aria-label="nexAgent ateliers">
-        <button type="button" class="nxa-tab active" data-atelier="prompt" role="tab" aria-selected="true">Prompt</button>
-        <button type="button" class="nxa-tab" data-atelier="code" role="tab" aria-selected="false">Code</button>
-      </div>
-      <div class="nxa-pane nxa-pane-prompt" data-atelier="prompt" role="tabpanel">
-        <div class="nxa-pane-toolbar">
+function createLegacyPromptPane() {
+  const pane = document.createElement("div");
+  pane.className = "nxa-pane nxa-pane-prompt";
+  pane.dataset.atelier = "prompt";
+  pane.setAttribute("role", "tabpanel");
+  pane.innerHTML = `        <div class="nxa-pane-toolbar">
           <button type="button" class="nxa-btn nxa-new">New session</button>
           <select class="nxa-btn nxa-sessions" aria-label="Saved sessions"><option value="">Sessions…</option></select>
           <button type="button" class="nxa-btn nxa-delete-session" title="Delete current session">Delete</button>
@@ -2071,19 +2083,39 @@ function createModal(state) {
         </div>
       </div>
         <div class="nxa-status nxa-status" role="status"></div>
-      </div>
-      <div class="nxa-pane nxa-pane-code" data-atelier="code" role="tabpanel" hidden></div>
-    </div>
-    <div class="nxa-busy-backdrop" aria-live="assertive" aria-busy="true">
-      <div class="nxa-busy" role="alertdialog" aria-modal="true" aria-label="Préparation du prompt">
-        <div class="nxa-spinner" aria-hidden="true"></div>
-        <div>
-          <div class="nxa-busy-title nxa-busy-title"></div>
-          <div class="nxa-busy-msg"></div>
-          <div class="nxa-busy-elapsed"></div>
-        </div>
-      </div>
-    </div>`;
+`;
+  return pane;
+}
+
+function syncModalTabs(state) {
+  const host = state.modal?.shell?.tabs;
+  if (!host) return;
+  const payload = Array.isArray(state.providers?.ateliers) && state.providers.ateliers.length
+    ? state.providers.ateliers
+    : listAtelierModules().map(item => ({ id: item.id, label: item.label }));
+  renderShellTabs(host, payload, state.activeAtelier);
+}
+
+function createModal(state) {
+  const shell = createModalShell();
+  const { backdrop } = shell;
+  const promptPane = createLegacyPromptPane();
+  const codePane = document.createElement("div");
+  codePane.className = "nxa-pane nxa-pane-code";
+  codePane.dataset.atelier = "code";
+  codePane.setAttribute("role", "tabpanel");
+  codePane.hidden = true;
+  shell.paneHost.append(promptPane, codePane);
+  const chatModule = getAtelierModule("chat");
+  let chatPane = null;
+  if (chatModule?.mount) {
+    chatPane = document.createElement("div");
+    chatPane.className = "nxa-pane nxa-pane-chat";
+    chatPane.dataset.atelier = "chat";
+    chatPane.setAttribute("role", "tabpanel");
+    chatPane.hidden = true;
+    shell.paneHost.append(chatPane);
+  }
   document.body.appendChild(backdrop);
   for (const type of ["pointerdown", "mousedown", "wheel", "dblclick", "contextmenu", "keydown"]) {
     backdrop.addEventListener(type, event => event.stopPropagation());
@@ -2128,30 +2160,76 @@ function createModal(state) {
     releaseBtn: backdrop.querySelector(".nxa-release"),
     closeBtn: backdrop.querySelector(".nxa-close"),
   };
-  state.modal = { backdrop, els };
+  state.modal = { backdrop, els, shell };
   state.scroll = createAutoScrollController({ scroller: els.msgs, button: els.jumpBottom });
-  state.codeAtelier = mountCodeAtelier(backdrop.querySelector(".nxa-pane-code"), {
-    nodeId: state.nodeId,
-    getConfig: () => ({
-      ...readConfigFromControls(state),
-      local: isLocalModel(state),
-      hitl: atelierSupportsHitl(state, "code"),
-    }),
-    onSessionChange: () => {
-      if (state.activeAtelier === "code") {
-        paintConfigFromActive(state);
+  const codeLegacy = getAtelierModule("code");
+  state.codeAtelier = codeLegacy?.mount
+    ? codeLegacy.mount(codePane, {
+      nodeId: state.nodeId,
+      getConfig: () => ({
+        ...readConfigFromControls(state),
+        local: isLocalModel(state),
+        hitl: atelierSupportsHitl(state, "code"),
+      }),
+      onSessionChange: () => {
+        if (state.activeAtelier === "code") {
+          paintConfigFromActive(state);
+          syncControls(state);
+        }
+        updateMini(state);
+      },
+      onBusyChange: (busy) => {
+        state.codeBusy = Boolean(busy);
         syncControls(state);
-      }
-      updateMini(state);
-    },
-    onBusyChange: (busy) => {
-      state.codeBusy = Boolean(busy);
-      syncControls(state);
-    },
-  });
-  for (const tab of backdrop.querySelectorAll(".nxa-tab")) {
-    tab.addEventListener("click", () => setAtelierTab(state, tab.dataset.atelier));
+      },
+    })
+    : mountCodeAtelier(codePane, {
+      nodeId: state.nodeId,
+      getConfig: () => ({
+        ...readConfigFromControls(state),
+        local: isLocalModel(state),
+        hitl: atelierSupportsHitl(state, "code"),
+      }),
+      onSessionChange: () => {
+        if (state.activeAtelier === "code") {
+          paintConfigFromActive(state);
+          syncControls(state);
+        }
+        updateMini(state);
+      },
+      onBusyChange: (busy) => {
+        state.codeBusy = Boolean(busy);
+        syncControls(state);
+      },
+    });
+  if (chatModule?.mount && chatPane) {
+    state.chatAtelier = chatModule.mount(chatPane, {
+      nodeId: state.nodeId,
+      getConfig: () => ({
+        ...readConfigFromControls(state),
+        local: isLocalModel(state),
+        vision: modelSupportsVision(state),
+      }),
+      getProviders: () => state.providers,
+      onSessionChange: () => {
+        if (state.activeAtelier === "chat") {
+          paintConfigFromActive(state);
+          syncControls(state);
+        }
+        updateMini(state);
+      },
+      onBusyChange: (busy) => {
+        state.chatBusy = Boolean(busy);
+        syncControls(state);
+      },
+      notify: (level, text, options) => window.__nexAgentChatNotify?.(level, text, options),
+    });
   }
+  shell.tabs.addEventListener("click", event => {
+    const button = event.target?.closest?.(".nxa-tab");
+    if (button?.dataset?.atelier) setAtelierTab(state, button.dataset.atelier);
+  });
+  syncModalTabs(state);
   setAtelierTab(state, state.activeAtelier || "prompt", { persist: false });
   els.provider.addEventListener("change", () => handleSelectorChange(state, "provider"));
   els.model.addEventListener("change", () => handleSelectorChange(state, "model"));

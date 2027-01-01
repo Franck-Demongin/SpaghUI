@@ -11,15 +11,20 @@ for entry in (ROOT, ROOT / "spaghui_app"):
 WEB = ROOT / "custom_packs" / "nex" / "web" / "nex_agent"
 INDEX = WEB / "index.js"
 CODE = WEB / "ateliers" / "code.js"
+SHELL = WEB / "shell.js"
 
 
 class AtelierTabsStaticTests(unittest.TestCase):
     def test_shared_modal_has_prompt_and_code_tabs(self):
         source = INDEX.read_text(encoding="utf-8")
+        shell = SHELL.read_text(encoding="utf-8")
         self.assertIn('from "./ateliers/code.js"', source)
-        self.assertIn('class="nxa-tabs"', source)
-        self.assertIn('data-atelier="prompt"', source)
-        self.assertIn('data-atelier="code"', source)
+        self.assertIn('from "./shell.js"', source)
+        self.assertIn('class="nxa-tabs"', shell)
+        self.assertIn("renderShellTabs", shell)
+        self.assertIn("button.dataset.atelier", shell)
+        self.assertIn('pane.dataset.atelier = "prompt"', source)
+        self.assertIn('codePane.dataset.atelier = "code"', source)
         self.assertIn("setAtelierTab", source)
         self.assertIn("mountCodeAtelier", source)
         self.assertIn("nxa-pane-code", source)
