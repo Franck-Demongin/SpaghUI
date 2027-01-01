@@ -181,4 +181,52 @@ function fakeButton() {
   ctrl.dispose();
 }
 
+// Hidden scroller (display:none): keep sticky state and snap back on return.
+{
+  const scroller = new FakeScroller({ scrollHeight: 1000, clientHeight: 300, scrollTop: 700 });
+  const button = fakeButton();
+  const ctrl = createAutoScrollController({ scroller, button });
+  ctrl.afterRender();
+  scroller.clientHeight = 0;
+  scroller.scrollHeight = 0;
+  scroller.scrollTop = 0;
+  scroller.dispatch("scroll");
+  ctrl.afterRender();
+  assert.equal(ctrl.isSticky(), true);
+  assert.equal(scroller.scrollTop, 0);
+  // Re-show with content grown while hidden: stale scroll event must not pause sticky.
+  scroller.clientHeight = 300;
+  scroller.scrollHeight = 1600;
+  scroller.scrollTop = 700;
+  scroller.dispatch("scroll");
+  assert.equal(ctrl.isSticky(), true);
+  assert.equal(scroller.scrollTop, 1300);
+  assert.equal(button.hidden, true);
+  ctrl.dispose();
+}
+
+// Hidden scroller while paused: keep absolute scroll position and badge state.
+{
+  const scroller = new FakeScroller({ scrollHeight: 1000, clientHeight: 300, scrollTop: 700 });
+  const button = fakeButton();
+  const ctrl = createAutoScrollController({ scroller, button });
+  ctrl.afterRender();
+  scroller.scrollTop = 250;
+  scroller.dispatch("scroll");
+  assert.equal(ctrl.isSticky(), false);
+  scroller.clientHeight = 0;
+  scroller.scrollHeight = 0;
+  scroller.scrollTop = 0;
+  ctrl.afterRender();
+  assert.equal(ctrl.isSticky(), false);
+  scroller.clientHeight = 300;
+  scroller.scrollHeight = 1400;
+  scroller.scrollTop = 250;
+  scroller.dispatch("scroll");
+  assert.equal(ctrl.isSticky(), false);
+  assert.equal(scroller.scrollTop, 250);
+  assert.equal(button.hidden, false);
+  ctrl.dispose();
+}
+
 console.log("autoscroll helper tests OK");

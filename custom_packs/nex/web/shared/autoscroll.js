@@ -36,10 +36,20 @@ export function createAutoScrollController({
   let programmaticUntil = 0;
   let disposed = false;
   let touchY = null;
+  let wasHidden = false;
+  let resizeObserver = null;
   const listeners = [];
 
   function metrics() {
     return scrollMetrics(scroller);
+  }
+
+  function isScrollerVisible() {
+    if (scroller.isConnected === false) return false;
+    if (typeof scroller.getClientRects === "function" && scroller.getClientRects().length === 0) {
+      return false;
+    }
+    return (Number(scroller.clientHeight) || 0) > 0;
   }
 
   function updateBadge() {
@@ -66,14 +76,19 @@ export function createAutoScrollController({
   function scrollToOffset(target, { stick = null, smooth = false } = {}) {
     if (disposed) return;
     if (stick !== null) sticky = Boolean(stick);
+    if (!isScrollerVisible()) {
+      wasHidden = true;
+      updateBadge();
+      return;
+    }
     const m = metrics();
     const max = Math.max(0, m.scrollHeight - m.clientHeight);
     const top = Math.max(0, Math.min(Number(target) || 0, max));
-    markProgrammatic(top, smooth ? 500 : 0);
     if (smooth && typeof scroller.scrollTo === "function") {
+      markProgrammatic(top, 500);
       scroller.scrollTo({ top, behavior: "smooth" });
-      markProgrammatic(Number(scroller.scrollTop) || top, 500);
     } else {
+      markProgrammatic(top, 0);
       scroller.scrollTop = top;
       markProgrammatic(Number(scroller.scrollTop) || top, 0);
     }
@@ -83,6 +98,11 @@ export function createAutoScrollController({
   function scrollToBottom({ stick = true } = {}) {
     if (disposed) return;
     if (stick) sticky = true;
+    if (!isScrollerVisible()) {
+      wasHidden = true;
+      updateBadge();
+      return;
+    }
     const target = Math.max(0, (Number(scroller.scrollHeight) || 0) - (Number(scroller.clientHeight) || 0));
     markProgrammatic(target);
     scroller.scrollTop = target;
@@ -90,8 +110,39 @@ export function createAutoScrollController({
     updateBadge();
   }
 
+  function handleVisibilityChange() {
+    if (!isScrollerVisible()) {
+      wasHidden = true;
+      clearProgrammatic();
+      updateBadge();
+      return false;
+    }
+    if (!wasHidden) return true;
+    wasHidden = false;
+    clearProgrammatic();
+    if (sticky) {
+      scrollToBottom({ stick: true });
+      return false;
+    }
+    return true;
+  }
+
   function handleScroll() {
     if (disposed) return;
+    if (!isScrollerVisible()) {
+      wasHidden = true;
+      clearProgrammatic();
+      updateBadge();
+      return;
+    }
+    if (wasHidden) {
+      wasHidden = false;
+      clearProgrammatic();
+      if (sticky) {
+        scrollToBottom({ stick: true });
+        return;
+      }
+    }
     const top = Number(scroller.scrollTop) || 0;
     if (programmaticTarget !== null
         && (Math.abs(top - programmaticTarget) <= 2
@@ -167,6 +218,19 @@ export function createAutoScrollController({
 
   function afterRender(snapshot = null) {
     if (disposed) return;
+    if (!isScrollerVisible()) {
+      wasHidden = true;
+      updateBadge();
+      return;
+    }
+    if (wasHidden) {
+      wasHidden = false;
+      clearProgrammatic();
+      if (sticky) {
+        scrollToBottom({ stick: true });
+        return;
+      }
+    }
     if (snapshot && !snapshot.sticky) {
       const target = Math.max(0, Number(snapshot.scrollTop) || 0);
       markProgrammatic(target);
@@ -186,6 +250,7 @@ export function createAutoScrollController({
     sticky = true;
     clearProgrammatic();
     touchY = null;
+    wasHidden = !isScrollerVisible();
     updateBadge();
     if (button) button.hidden = true;
   }
@@ -200,10 +265,24 @@ export function createAutoScrollController({
   function dispose() {
     if (disposed) return;
     disposed = true;
+    if (resizeObserver) {
+      resizeObserver.disconnect();
+      resizeObserver = null;
+    }
     for (const [target, type, listener, options] of listeners) {
       if (target?.removeEventListener) target.removeEventListener(type, listener, options);
     }
     listeners.length = 0;
+  }
+
+  if (typeof ResizeObserver === "function") {
+    resizeObserver = new ResizeObserver(() => {
+      if (disposed) return;
+      if (!handleVisibilityChange()) return;
+      if (sticky) scrollToBottom({ stick: true });
+      else updateBadge();
+    });
+    try { resizeObserver.observe(scroller); } catch { resizeObserver = null; }
   }
 
   updateBadge();

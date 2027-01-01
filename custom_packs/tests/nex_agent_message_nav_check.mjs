@@ -216,6 +216,15 @@ try {
   const streamDistance = streaming.scrollHeight - streaming.scrollTop - streaming.clientHeight;
   if (streamDistance > 4) failures.push(`auto-scroll did not follow streaming after last: ${JSON.stringify({ distance: streamDistance, scrollTop: streaming.scrollTop, scrollHeight: streaming.scrollHeight, clientHeight: streaming.clientHeight })}`);
   if (!streaming.jumpHidden) failures.push("jump badge should stay hidden while sticky follows stream");
+  // Hidden pane during streaming (tab switch/modal reopen): returning snaps to bottom.
+  await page.evaluate(() => { mount.style.display = "none"; });
+  await page.waitForTimeout(800);
+  await page.evaluate(() => { mount.style.display = "flex"; });
+  await page.waitForTimeout(400);
+  const resumed = await page.evaluate(() => window.__inspect());
+  const resumedDistance = resumed.scrollHeight - resumed.scrollTop - resumed.clientHeight;
+  if (resumedDistance > 4) failures.push(`returning to hidden streaming chat lost bottom: ${JSON.stringify({ distance: resumedDistance, scrollTop: resumed.scrollTop, scrollHeight: resumed.scrollHeight, clientHeight: resumed.clientHeight })}`);
+  if (!resumed.jumpHidden) failures.push("jump badge should stay hidden after returning to streaming chat");
   // Finish stream, then short conversation -> rail hidden.
   await page.evaluate(() => window.__finishStream());
   await page.waitForFunction(() => window.__inspect().status === "Done.", null, { timeout: 3000 });
