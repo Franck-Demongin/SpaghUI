@@ -10,25 +10,24 @@
 
 ## Objectif (atomique)
 
-Ajouter un titre de session additif (stockage, création, payload liste) et une
-route scopée de renommage, sans casser les sessions existantes.
+Ajouter le titre de session (stockage, création, payload liste) et une route
+scopée de renommage, sans logique de fallback pour les anciennes sessions.
 
 ## Périmètre
 
-- `custom_packs/nex/nex_agent/sessions.py` : champ `title` additif dans le
-  record (défaut vide), validation/normalisation (trim, espaces compactés,
-  borne ~120 chars), `new_session(..., title="")`, persistance v2 sans
-  migration destructive ; sessions sans `title` lisibles.
+- `custom_packs/nex/nex_agent/sessions.py` : champ `title` dans le record,
+  validation/normalisation (trim, espaces compactés, borne ~120 chars),
+  `new_session(..., title=...)`, persistance ; aucune rétrocompatibilité ni
+  fallback pour les anciennes sessions sans titre.
 - `custom_packs/nex/nex_agent/runtime.py`/`routes.py` :
   - `new_session` accepte `title` optionnel (ou titre fourni au premier envoi) ;
-  - `list_sessions`/record décoré exposent `title` avec fallback pour anciennes
-    sessions (premier message/preview ou provider/model) ;
+  - `list_sessions`/record décoré exposent `title` (sans dérivation/fallback) ;
   - route scopée `POST /api/nex_agent/<atelier>/session/rename`
     (`{session_id, title}`), propriétaire atelier uniquement, refus si session
     absente/autre atelier/tour actif, titre vide refusé, réponse record décoré.
 - Tests offline : création/titre, normalisation/bornes/refus, renommage route
-  (scope/cross-atelier/tour actif/session absente), fallback sessions legacy,
-  payload liste inchangé + champ additif, aucune régression sessions.
+  (scope/cross-atelier/tour actif/session absente), payload liste avec `title`,
+  aucune régression sessions avec titre.
 
 Hors périmètre : UI/menu/modal (T02), brouillon/cycle de vie (T03), génération
 LLM de titre, autres ateliers si non concernés (route générique scopée).
@@ -47,11 +46,12 @@ LLM de titre, autres ateliers si non concernés (route générique scopée).
 ## Critères d'acceptation
 
 - [ ] PRD-031 validé par l'utilisateur avant exécution.
-- [ ] Champ `title` additif persisté/relu, sessions legacy tolérées, fallback
-      d'affichage ; route rename scopée validée (dont tour actif).
+- [ ] Champ `title` persisté/relu, aucun fallback anciennes sessions ; route
+      rename scopée validée (dont tour actif).
 - [ ] Tests backend ajoutés ; gates au vert ; aucune régression sessions.
 - [ ] Traces mises à jour ; commit atomique `[PRD-031/TICKET-01]`.
 
 ## Notes / décisions
 
-- Nom de route et format exact du fallback à confirmer avec le PRD (§5).
+- Décision utilisateur : pas de fallback/rétrocompatibilité pour les sessions
+  existantes sans titre.

@@ -45,20 +45,19 @@ existantes ni Prompt/Code.
 ### Inclus
 
 1. **Titre de session additif et renommage backend (T01)**
-   - Ajouter un champ **additif** `title` au record de session (schéma v2
-     compatible : sessions sans `title` lisibles, fallback d'affichage côté
-     API/UI) ; `SessionStore.new_session(..., title="")` ; titre normalisé
-     (trim, espaces compactés, longueur bornée ~120 chars, pas de secret).
+   - Ajouter le champ `title` au schéma de session (pas de logique de
+     rétrocompatibilité pour les anciennes sessions sans titre) ;
+     `SessionStore.new_session(..., title=...)` ; titre normalisé (trim,
+     espaces compactés, longueur bornée ~120 chars, pas de secret).
    - Route scopée de renommage `POST /api/nex_agent/<atelier>/session/rename`
      (`{session_id, title}`), propriétaire atelier uniquement, validation,
      refus pendant un tour actif, audit additif éventuel ; réponse = record
      décoré.
-   - Payload `/api/nex_agent/<atelier>/sessions` expose `title` (fallback pour
-     anciennes sessions : titre dérivé de l'aperçu du premier message ou
-     provider/model) ; aucune migration destructive.
+   - Payload `/api/nex_agent/<atelier>/sessions` expose `title` ; **aucun
+     fallback** ni dérivation pour les anciennes sessions sans titre (elles ne
+     sont pas prises en charge, pas de migration).
    - Tests backend offline : création avec titre, titre vide/refusé, renommage
-     (scope atelier, session absente, tour actif), sessions existantes sans
-     titre lisibles, sérialisation additive.
+     (scope atelier, session absente, tour actif), sérialisation du champ.
 2. **Section Sessions : bouton, liste aérée et menu par entrée (T02)**
    - **Bouton « Nouvelle session »** déplacé dans la **sidebar** (section
      Sessions) : bouton **icône** (ex. `+`) avec **tooltip** (`New session`),
@@ -101,8 +100,9 @@ existantes ni Prompt/Code.
      par une session existante ; sélection d'une session existante quitte le
      brouillon ; persistance `localStorage` PRD-026 inchangée (pas de clé pour
      le brouillon).
-   - Compatibilité : sessions existantes inchangées, `Delete`/`New` utilisent
-     les routes existantes ; `/compact` sans session ne crée pas de session.
+   - Cycles : `Delete`/`New` utilisent les routes existantes ; `/compact` sans
+     session ne crée pas de session ; pas de logique de compatibilité avec les
+     sessions existantes sans titre.
    - Tests statiques + headless (aucun POST session/new avant le premier
      message ; création+envoi+liste+titre au premier message ; abandon brouillon ;
      nouvelle session suivante sans session vide ; reprise session existante).
@@ -129,16 +129,18 @@ existantes ni Prompt/Code.
 
 - Recherche/filtre dans l'historique, épinglage, export/import, tags,
   suppression multiple, glisser-déposer de sessions.
-- Génération de titre par LLM (v1 déterministe ; pourra être un backlog/ajout
-  ultérieur), édition de la config provider/model/thinking dans la sidebar
+- Rétrocompatibilité/fallback des sessions existantes sans titre (choix
+  explicite : pas de fallback).
+- Génération de titre par LLM (v1 simple et déterministe ; génération LLM au
+  backlog), édition de la config provider/model/thinking dans la sidebar
   (→ PRD-032), refonte Prompt/Code legacy, cœur SpaghUI, push/PR amont.
 
 ## 3. Contraintes techniques
 
-- Backend : ajouts **additifs** uniquement dans `sessions.py`/`routes.py`
-  (champ `title`, route `rename` scopée) ; sessions JSON v2 existantes
-  lisibles sans migration ; propriété atelier PRD-026 conservée ; aucun secret
-  dans les titres/sessions.
+- Backend : `sessions.py`/`routes.py` (champ `title`, route `rename` scopée) ;
+  **aucune rétrocompatibilité ni fallback** pour les sessions existantes sans
+  titre ; propriété atelier PRD-026 conservée ; aucun secret dans les
+  titres/sessions.
 - Frontend : `custom_packs/nex/web/nex_agent/` (Chat/template/notifications/
   shell si toolbar), JS vanilla sans build, DOM + `textContent` (jamais
   `innerHTML` de contenu session), pas de nouvelle dépendance.
@@ -168,13 +170,14 @@ existantes ni Prompt/Code.
 | 1 | Bouton Nouvelle session / Delete | tranché (utilisateur) | Nouvelle session déplacé dans la sidebar (icône + tooltip) ; bouton Delete supprimé (plus de sens). | 2027-01-01 |
 | 2 | Liste des entrées | tranché (utilisateur) | Liste sobre et aérée, deux lignes : titre + métadonnées (date, nb messages…) ; icône discrète à droite `⋯` ouvrant un menu Renommer/Supprimer (modal de confirmation pour Supprimer). | 2027-01-01 |
 | 3 | Cycle de vie session | tranché (utilisateur) | Clic Nouvelle session = brouillon local (chat vidé, pas de session créée) ; session persistée seulement au premier message ; génération du titre à partir du premier message. | 2027-01-01 |
-| 4 | Titre : stockage/fallback/auto | proposition | Champ `title` additif ; génération déterministe v1 depuis le premier message (normalisé/tronqué ~60 chars, fallback `New session`) ; fallback d'affichage pour anciennes sessions (preview/premier message ou provider-model) ; pas de LLM en v1. | 2027-01-01 |
-| 5 | Renommage/Suppression backend | proposition | Route scopée `POST /api/nex_agent/<atelier>/session/rename` ; suppression via route existante ; refus pendant tour actif ; fallback après suppression de l'active. | 2027-01-01 |
+| 4 | Titre : stockage/auto | tranché (utilisateur) | v1 **simple** : génération déterministe depuis le premier message (normalisé/tronqué ~60 chars, fallback `New session` si message vide impossible) ; génération LLM pour un titre plus signifiant = backlog/évolution. **Aucun fallback** pour anciennes sessions sans titre. | 2027-01-01 |
+| 5 | Renommage/Suppression backend | tranché (utilisateur) | Schéma proposé validé : route scopée `POST /api/nex_agent/<atelier>/session/rename` ; suppression via route existante ; refus pendant tour actif ; sélection de remplacement après suppression de l'active (session suivante ou brouillon). Pas de rétrocompatibilité sessions existantes. | 2027-01-01 |
 | 6 | Métadonnées exactes ligne 2 | proposition | Date/heure relative ou absolue + nombre de messages ; provider/model en tooltip ou compact si place ; pas de surcharge visuelle. | 2027-01-01 |
 | 7 | Validation et mode | ouvert | PRD `brouillon` : validation explicite requise avant ticket/code ; mode d'exécution à accorder séparément. | — |
 
-**Points bloquants avant exécution** : validation du PRD et propositions 4–6.
-**Non bloquants** : format exact de date, libellé des actions de modal.
+**Points bloquants avant exécution** : validation restante du PRD, point 6
+(métadonnées ligne 2) et mode d'exécution. **Non bloquants** : format exact de
+date, libellé des actions de modal.
 
 ## 6. Plan d'attaque
 

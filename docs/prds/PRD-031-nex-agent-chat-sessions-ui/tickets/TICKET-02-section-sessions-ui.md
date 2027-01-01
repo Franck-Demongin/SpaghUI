@@ -20,7 +20,8 @@ menu `⋯` Renommer/Supprimer et modal de confirmation.
   - bouton **Nouvelle session** icône (ex. `+`) + tooltip dans la section
     Sessions (sidebar) ; suppression du bouton **Delete** (toolbar principale
     nettoyée) ;
-  - liste sobre et aérée : deux lignes par entrée — titre (`title`) puis
+  - liste sobre et aérée : deux lignes par entrée — titre (`title`, sans
+    fallback pour anciennes sessions) puis
     métadonnées (date/heure, nb de messages ; provider/model en tooltip/compact
     si place) ; session active discrète (`aria-current`) ; clic charge ;
   - icône discrète `⋯` à droite : menu **Renommer** / **Supprimer** ;

@@ -16,7 +16,7 @@ runtime et faire valider le parcours IRL.
 ## Périmètre
 
 - Docs : README pack (section Sessions, bouton icône, liste deux lignes, menu
-  `⋯`, modales, cycle brouillon → premier message, titre/renommage, fallback),
+  `⋯`, modales, cycle brouillon → premier message, titre/renommage, suppression),
   `CHANGELOG.md`, `STATUS.md`, PRD-031/tickets, `docs/prds/README.md`.
 - Runtime : recopier `custom_packs/nex/` → `data/custom_nodes/nex/` (diff vide
   hors `__pycache__`).

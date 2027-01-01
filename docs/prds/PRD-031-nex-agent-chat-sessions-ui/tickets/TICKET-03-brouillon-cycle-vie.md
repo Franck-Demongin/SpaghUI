@@ -64,5 +64,6 @@ modal (T02), états/accessibilité (T04), providers/modèles (PRD-032).
 
 ## Notes / décisions
 
-- Règle de titre auto v1 proposée : normaliser le premier message (première
-  ligne non vide, espaces compactés, ~60 chars + `…`), fallback `New session`.
+- Règle de titre auto v1 validée : normaliser le premier message (première
+  ligne non vide, espaces compactés, ~60 chars + `…`), fallback `New session`
+  uniquement si le texte normalisé est vide ; génération LLM = backlog.
