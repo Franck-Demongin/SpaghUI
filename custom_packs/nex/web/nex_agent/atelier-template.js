@@ -154,8 +154,8 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-sidebar-section-body { flex:1; min-height:0; display:flex; flex-direction:column;
   overflow:hidden; }
 .nxa-sidebar-section-body[hidden] { display:none; }
-.nxa-atelier-sidebar-list { flex:1; min-height:0; overflow:auto; padding:5px 6px; display:grid;
-  gap:4px; align-content:start; transition:opacity 120ms ease; }
+.nxa-atelier-sidebar-list { flex:1; min-height:0; overflow:auto; padding:0; display:grid;
+  gap:0; align-content:start; transition:opacity 120ms ease; }
 .nxa-sidebar-mock-form { display:grid; gap:7px; padding:8px 10px; }
 .nxa-sidebar-mock-form .nxa-field { display:grid; gap:3px; font-size:10px; color:#a8b8ca; }
 .nxa-sidebar-mock-form .nxa-field select { background:#0f1620; color:#b9c7d6; border:1px solid #3c4d63;
@@ -193,14 +193,13 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-web-tools-icon svg, .nxa-footer-icon svg { width:16px; height:16px; display:block; }
 .nxa-web-tools-icon.active, .nxa-footer-icon.active { color:#7cc9ba; }
 .nxa-web-tools-icon.inactive, .nxa-footer-icon.inactive { color:#5c6c7f; }
-.nxa-session-row { position:relative; display:flex; align-items:stretch; min-width:0; border:1px solid transparent;
-  background:#0d151e; transition:background 120ms ease, border-color 120ms ease; }
-.nxa-session-row + .nxa-session-row::before { content:""; position:absolute; left:8px; right:8px;
-  top:-3px; border-top:1px solid #233244; pointer-events:none; }
-.nxa-session-row:hover { background:#172230; border-color:#2a3a4c; }
+.nxa-session-row { position:relative; display:flex; align-items:stretch; min-width:0; width:100%;
+  box-sizing:border-box; border:0; background:#0d151e; transition:background 120ms ease; }
+.nxa-session-row + .nxa-session-row { border-top:1px solid #233244; }
+.nxa-session-row:hover { background:#172230; }
 .nxa-session-row:hover .nxa-session-open,
 .nxa-session-row .nxa-session-open:hover { background:transparent; }
-.nxa-session-row.active { background:#1b2a3a; border-color:#3a4d63; }
+.nxa-session-row.active { background:#1b2a3a; }
 .nxa-session-row.active .nxa-session-title { color:#f0f6fc; }
 .nxa-session-open { flex:1 1 auto; min-width:0; display:grid; gap:2px; padding:7px 6px 7px 8px;
   border:0; background:transparent; color:inherit; cursor:pointer; font:inherit; text-align:left; }

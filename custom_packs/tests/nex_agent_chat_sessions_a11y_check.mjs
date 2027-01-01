@@ -106,16 +106,15 @@ window.__geometry = () => {
   const sessionsChevron = document.querySelector('.nxa-sidebar-section[data-section="sessions"] .nxa-sidebar-section-chevron');
   const sessionsActions = document.querySelector('.nxa-sidebar-section[data-section="sessions"] .nxa-sidebar-section-actions');
   const rect = el => { const r = el?.getBoundingClientRect(); return r ? { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height } : null; };
-  const rowBefore = row ? getComputedStyle(row, "::before") : null;
   const secondRow = document.querySelectorAll(".nxa-session-row")[1];
-  const secondBefore = secondRow ? getComputedStyle(secondRow, "::before") : null;
+  const secondStyle = secondRow ? getComputedStyle(secondRow) : null;
   return {
     sidebar: rect(sidebar),
     action: rect(action),
     actionDisplay: action ? getComputedStyle(action).display : "",
     row: rect(row),
-    secondRowBeforeBorder: secondBefore ? secondBefore.borderTopStyle : "",
-    rowBeforeContent: rowBefore ? rowBefore.content : "",
+    secondRowBorderTopWidth: secondStyle ? secondStyle.borderTopWidth : "",
+    secondRowBorderTopColor: secondStyle ? secondStyle.borderTopColor : "",
     titleOverflow: title ? getComputedStyle(title).overflow : "",
     menu: rect(menu),
     menuBtn: rect(menuBtn),
@@ -221,7 +220,7 @@ try {
   if (!open.menuBtn || Math.abs(open.menuBtn.width - open.menuBtn.height) > 0.5 || Math.abs(open.menuBtn.width - 24) > 0.5) failures.push(`session menu click zone not square 24: ${JSON.stringify(open.menuBtn)}`);
   if (!open.sessionsActions || !open.sessionsChevron || open.sessionsActions.right > open.sessionsChevron.left + 1) failures.push(`new session action not before chevron: ${JSON.stringify({ actions: open.sessionsActions, chevron: open.sessionsChevron })}`);
   if (!open.providersChevron || !open.sessionsChevron || Math.abs(open.providersChevron.right - open.sessionsChevron.right) > 1) failures.push(`section chevrons not aligned: ${JSON.stringify({ providers: open.providersChevron, sessions: open.sessionsChevron })}`);
-  if (open.secondRowBeforeBorder !== "solid") failures.push(`session row separator missing: ${JSON.stringify({ style: open.secondRowBeforeBorder, content: open.rowBeforeContent })}`);
+  if (open.secondRowBorderTopWidth !== "1px" || open.secondRowBorderTopColor !== "rgb(35, 50, 68)") failures.push(`session row separator missing: ${JSON.stringify({ width: open.secondRowBorderTopWidth, color: open.secondRowBorderTopColor })}`);
   if (open.titleOverflow !== "hidden") failures.push(`long title not truncated: ${JSON.stringify(open.titleOverflow)}`);
   if (open.row.right > open.sidebar.right + 1) failures.push(`row overflows sidebar: ${JSON.stringify(open)}`);
   if (open.sidebarScrollWidth > open.sidebarClientWidth + 1) failures.push(`sidebar horizontal overflow: ${JSON.stringify(open)}`);

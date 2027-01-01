@@ -183,11 +183,36 @@ try {
   const activeStyle = await page.evaluate(() => {
     const row = document.querySelector('#mount .nxa-session-row[data-session-id="s1"]');
     const style = getComputedStyle(row);
-    return { radius: style.borderRadius, bg: style.backgroundColor, border: style.borderColor, titleColor: getComputedStyle(row.querySelector(".nxa-session-title")).color };
+    const rows = [...document.querySelectorAll("#mount .nxa-session-row")];
+    const list = document.querySelector('#mount .nxa-sidebar-section[data-section="sessions"] .nxa-sidebar-section-body');
+    const second = rows[1];
+    const firstRect = rows[0]?.getBoundingClientRect();
+    const secondRect = second?.getBoundingClientRect();
+    const listRect = list?.getBoundingClientRect();
+    return {
+      radius: style.borderRadius,
+      bg: style.backgroundColor,
+      borderWidth: style.borderTopWidth,
+      titleColor: getComputedStyle(row.querySelector(".nxa-session-title")).color,
+      rowLeft: firstRect?.left,
+      rowRight: firstRect?.right,
+      listLeft: listRect?.left,
+      listRight: listRect?.right,
+      listScrollWidth: list?.scrollWidth || 0,
+      listClientWidth: list?.clientWidth || 0,
+      secondBorderTopWidth: second ? getComputedStyle(second).borderTopWidth : "",
+      secondBorderTopColor: second ? getComputedStyle(second).borderTopColor : "",
+      verticalGap: secondRect && firstRect ? secondRect.top - firstRect.bottom : null,
+    };
   });
   if (activeStyle.radius !== "0px") failures.push(`session row still rounded: ${JSON.stringify(activeStyle)}`);
   if (!["rgb(27, 42, 58)", "rgb(13, 21, 30)"].includes(activeStyle.bg)) failures.push(`active session row background not in sidebar tone: ${JSON.stringify(activeStyle)}`);
-  if (activeStyle.border.includes("47, 97, 112") || activeStyle.bg.includes("132")) failures.push(`active session row still green: ${JSON.stringify(activeStyle)}`);
+  if (activeStyle.borderWidth !== "0px" && activeStyle.borderWidth !== "1px") failures.push(`session row unexpected border width: ${JSON.stringify(activeStyle)}`);
+  if (activeStyle.rowLeft > activeStyle.listLeft + 0.5 || activeStyle.rowRight < activeStyle.listRight - 0.5) failures.push(`session row does not span full list width: ${JSON.stringify(activeStyle)}`);
+  if (Math.abs(activeStyle.rowRight - activeStyle.rowLeft - (activeStyle.listRight - activeStyle.listLeft)) > 1) failures.push(`session row width not full column: ${JSON.stringify(activeStyle)}`);
+  if (activeStyle.listScrollWidth > activeStyle.listClientWidth + 1) failures.push(`session list overflows horizontally: ${JSON.stringify(activeStyle)}`);
+  if (activeStyle.secondBorderTopWidth !== "1px" || activeStyle.secondBorderTopColor !== "rgb(35, 50, 68)") failures.push(`session row separator not full-width border-top: ${JSON.stringify(activeStyle)}`);
+  if (Math.abs(activeStyle.verticalGap || 0) > 0.5) failures.push(`session rows not vertically contiguous: ${JSON.stringify(activeStyle)}`);
   await page.locator('#mount .nxa-sidebar-section[data-section="sessions"] .nxa-sidebar-section-head').hover();
   await page.waitForTimeout(160);
   const sectionHover = await page.evaluate(() => {
