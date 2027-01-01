@@ -209,5 +209,9 @@ l'en-tête (`.nxa-sidebar-section-header:hover`, `+` et chevron inclus) ; le
 + runtime recopié ; séparateur `border-top` ajouté au-dessus de chaque section
 suivante (`#3a4d63`), fond d'en-tête aligné sur la sidebar (`#111a24`, hover
 restauré `rgba(255,255,255,.045)`) et fond des lignes de sessions assombri
-(`#0d151e`) pour détacher le contenu ; la barre de recherche est masquée quand
-la section `Sessions` est repliée. Push `origin` volontairement différé (accord explicite requis).
+(`#0d151e`) pour détacher le contenu. Architecture des bordures corrigée :
+header sans `border-bottom`, wrapper repliable
+`.nxa-sidebar-section-content` porteur du `border-top` header/contenu (et
+contenant la barre de recherche, masquage structurel par `hidden`), bordures
+inter-sections uniquement sur les sections suivantes et masquées en sidebar
+repliée ; plus de double trait quand la section supérieure est repliée. Push `origin` volontairement différé (accord explicite requis).

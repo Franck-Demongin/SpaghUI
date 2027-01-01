@@ -78,6 +78,10 @@ window.__inspect = () => {
     searchPresent: Boolean(search),
     searchInSidebar: Boolean(search?.closest(".nxa-atelier-sidebar")),
     searchOutsideScrollingList: Boolean(search && !search.closest(".nxa-atelier-sidebar-list")),
+    searchInCollapsibleContent: Boolean(search && search.closest(".nxa-sidebar-section-content")),
+    contentHidden: Boolean(search?.closest(".nxa-sidebar-section-content")?.hidden),
+    contentVisible: Boolean(search?.closest(".nxa-sidebar-section-content")?.getClientRects().length),
+    searchVisible: Boolean(search && search.getClientRects().length),
     searchBeforeBody: Boolean(search && body && (search.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING)),
     placeholder: input?.placeholder || "",
     ariaLabel: input?.getAttribute("aria-label") || "",
@@ -127,7 +131,7 @@ try {
   const failures = [];
   const initial = await page.evaluate(() => window.__inspect());
   if (!initial.searchPresent || !initial.searchInSidebar) failures.push(`search bar missing from sidebar: ${JSON.stringify(initial)}`);
-  if (!initial.searchOutsideScrollingList || !initial.searchBeforeBody) failures.push(`search bar not fixed above list: ${JSON.stringify(initial)}`);
+  if (!initial.searchOutsideScrollingList || !initial.searchBeforeBody || !initial.searchInCollapsibleContent) failures.push(`search bar not fixed above list inside collapsible content: ${JSON.stringify(initial)}`);
   if (initial.placeholder !== "Search sessions…" || initial.ariaLabel !== "Search sessions") failures.push(`search labels wrong: ${JSON.stringify(initial)}`);
   if (!initial.clearHidden) failures.push("clear button should be hidden initially");
   if (!initial.icon || !initial.inputBox || initial.icon.right > initial.inputBox.left + 0.5) failures.push(`search icon overlaps input: ${JSON.stringify({ icon: initial.icon, input: initial.inputBox })}`);
@@ -196,7 +200,7 @@ try {
   await page.locator("#mount .nxa-sidebar-toggle").click();
   await page.waitForTimeout(260);
   const collapsed = await page.evaluate(() => window.__inspect());
-  if (collapsed.searchDisplay !== "none") failures.push(`search bar visible in collapsed sidebar: ${collapsed.searchDisplay}`);
+  if (collapsed.searchVisible || collapsed.contentVisible) failures.push(`search bar visible in collapsed sidebar: ${JSON.stringify({ visible: collapsed.searchVisible, contentVisible: collapsed.contentVisible })}`);
   if (failures.length) {
     console.error("CHAT SESSION SEARCH FAILURES:\n- " + failures.join("\n- "));
     process.exitCode = 1;

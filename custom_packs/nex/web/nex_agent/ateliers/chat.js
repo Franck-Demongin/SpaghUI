@@ -338,7 +338,7 @@ export function mountChatAtelier(container, {
     });
     searchClear.addEventListener("click", clearSearch);
     search.append(searchIcon, searchInput, searchClear);
-    sessionsSection.root.insertBefore(search, sessionsSection.body);
+    sessionsSection.content.insertBefore(search, sessionsSection.body);
     state.sessionSearchInput = searchInput;
     state.sessionSearchClear = searchClear;
   }

@@ -35,7 +35,7 @@ class ChatSessionSearchUiTests(unittest.TestCase):
             'state.emptyText',
             "No matching sessions.",
             'if (event.key !== "Escape") return;',
-            "sessionsSection.root.insertBefore(search, sessionsSection.body);",
+            "sessionsSection.content.insertBefore(search, sessionsSection.body);",
             "if (state.sessionsSearchTimer) { clearTimeout(state.sessionsSearchTimer); state.sessionsSearchTimer = null; }",
             "state.sessionsQuery = cleanQuery;",
             "if (!state.session || state.session.id !== state.sessionId) {",
@@ -53,8 +53,9 @@ class ChatSessionSearchUiTests(unittest.TestCase):
             ".nxa-session-search-input { flex:1; min-width:0; box-sizing:border-box; height:26px;",
             ".nxa-session-search-clear { flex:0 0 18px; box-sizing:border-box; width:18px; height:18px;",
             ".nxa-session-search-clear[hidden] { display:none; }",
-            ".nxa-atelier-sidebar.collapsed .nxa-session-search,",
-            ".nxa-sidebar-section:not(.expanded) > .nxa-session-search { display:none; }",
+            ".nxa-sidebar-section-content { display:flex; flex-direction:column; flex:1; min-height:0;",
+            ".nxa-sidebar-section-content[hidden] { display:none; }",
+            ".nxa-atelier-sidebar.collapsed .nxa-sidebar-section-content { display:none; }",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, template)

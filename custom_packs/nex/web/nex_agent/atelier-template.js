@@ -123,8 +123,7 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-sidebar-section + .nxa-sidebar-section { border-top:1px solid #3a4d63; }
 .nxa-sidebar-section.expanded { flex:1 1 0; }
 .nxa-sidebar-section-header { display:flex; align-items:center; min-width:0; padding-right:6px;
-  background:#111a24; border-bottom:1px solid #2a3849; transition:background 120ms ease;
-  border-top-left-radius:4px; border-top-right-radius:4px; }
+  background:#111a24; transition:background 120ms ease; }
 .nxa-sidebar-section-header:hover { background:rgba(255,255,255,.045); }
 .nxa-sidebar-section-head { box-sizing:border-box; flex:1 1 auto; min-width:0; display:flex; align-items:center;
   gap:7px; padding:8px 4px 8px 10px; border:0; background:transparent;
@@ -147,6 +146,9 @@ function ensureTemplateStyle(documentRef = document) {
   text-overflow:ellipsis; white-space:nowrap; }
 .nxa-sidebar-section-chevron { color:#7f90a3; font-size:10px; flex:0 0 14px; width:14px;
   display:inline-flex; align-items:center; justify-content:center; cursor:pointer; line-height:1; }
+.nxa-sidebar-section-content { display:flex; flex-direction:column; flex:1; min-height:0;
+  overflow:hidden; border-top:1px solid #2a3849; }
+.nxa-sidebar-section-content[hidden] { display:none; }
 .nxa-sidebar-section-body { flex:1; min-height:0; display:flex; flex-direction:column;
   overflow:hidden; }
 .nxa-sidebar-section-body[hidden] { display:none; }
@@ -166,9 +168,11 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-atelier-sidebar.collapsed .nxa-sidebar-section-head { justify-content:flex-start; flex:0 0 auto;
   padding:4px 10px; }
 .nxa-atelier-sidebar.collapsed .nxa-sidebar-section-actions { display:none; }
+.nxa-atelier-sidebar.collapsed .nxa-sidebar-section + .nxa-sidebar-section { border-top:0; }
 .nxa-atelier-sidebar.collapsed .nxa-sidebar-section-label,
 .nxa-atelier-sidebar.collapsed .nxa-sidebar-section-chevron,
-.nxa-atelier-sidebar.collapsed .nxa-sidebar-section-body { display:none; }
+.nxa-atelier-sidebar.collapsed .nxa-sidebar-section-body,
+.nxa-atelier-sidebar.collapsed .nxa-sidebar-section-content { display:none; }
 .nxa-atelier-sidebar-footer { display:flex; flex-direction:row; align-items:center; gap:6px;
   padding:6px 10px; border-top:1px solid #2a3849; min-width:0; flex-wrap:wrap;
   margin-top:auto; flex-shrink:0; }
@@ -251,8 +255,6 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-session-search-clear:hover { color:#e2e8f2; background:rgba(255,255,255,.06); }
 .nxa-session-search-clear:focus-visible { outline:2px solid var(--accent,#84efd5); outline-offset:1px; }
 .nxa-session-search-clear[hidden] { display:none; }
-.nxa-atelier-sidebar.collapsed .nxa-session-search,
-.nxa-sidebar-section:not(.expanded) > .nxa-session-search { display:none; }
 .nxa-session-list-meta { padding:3px 8px 1px; font-size:10px; color:#7f90a3; text-align:center; }
 .nxa-session-load-more { width:100%; box-sizing:border-box; margin-top:2px; padding:6px 8px;
   border:1px solid #40546c; border-radius:4px; background:#202b39; color:#dce6f2;
@@ -397,10 +399,13 @@ export function createAtelierTemplate({
     const actions = document.createElement("div");
     actions.className = "nxa-sidebar-section-actions";
     header.append(head, actions, chevron);
+    const content = document.createElement("div");
+    content.className = "nxa-sidebar-section-content";
     const body = document.createElement("div");
     body.className = "nxa-sidebar-section-body nxa-atelier-sidebar-list";
     body.setAttribute("role", "list");
-    section.append(header, body);
+    content.appendChild(body);
+    section.append(header, content);
     elements.sidebarSections.appendChild(section);
     let expanded = open !== false;
     function setExpanded(value, { exclusive = true, animate = true } = {}) {
@@ -409,6 +414,7 @@ export function createAtelierTemplate({
       expanded = next;
       section.classList.toggle("expanded", expanded);
       head.setAttribute("aria-expanded", expanded ? "true" : "false");
+      content.hidden = !expanded;
       body.hidden = !expanded;
       chevron.textContent = expanded ? "▾" : "▸";
       if (expanded && exclusive) {
@@ -464,7 +470,7 @@ export function createAtelierTemplate({
       return button;
     }
     const api = {
-      id: key, label: String(label || key), root: section, header, head, icon: iconEl, body, actions,
+      id: key, label: String(label || key), root: section, header, head, icon: iconEl, content, body, actions,
       addAction,
       setExpanded: (value, options) => setExpanded(value, options),
       isExpanded: () => expanded,
