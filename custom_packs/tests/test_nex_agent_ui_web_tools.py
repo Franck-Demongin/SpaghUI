@@ -57,6 +57,7 @@ class ChatWebToolsUiTests(unittest.TestCase):
         for needle in (
             'class="nxa-atelier-sidebar-footer"',
             ".nxa-atelier-sidebar-footer { display:flex; flex-direction:row; align-items:center;",
+            "margin-top:auto; flex-shrink:0;",
             ".nxa-atelier-sidebar.collapsed .nxa-atelier-sidebar-footer { flex-direction:column; align-items:center;",
             ".nxa-web-tools-icon { display:inline-flex; align-items:center; justify-content:center;",
             ".nxa-web-tools-icon.active { color:#7cc9ba; }",

@@ -57,8 +57,9 @@ Prompt/Code, cœur SpaghUI.
   tooltip/`aria-label` simplifié donne uniquement le provider par outil
   (`search: <provider> · fetch: <provider>`). Sidebar ouverte : icônes du footer
   alignées de gauche à droite ; sidebar repliée : alignées verticalement et
-  centrées (slot `sidebar-extra` conservé, visible même replié). Toasts
-  inchangés.
+  centrées dans le footer collé en bas (`margin-top:auto`), l’espace haut
+  restant réservé aux rubriques de la sidebar (slot `sidebar-extra` conservé,
+  visible même replié). Toasts inchangés.
 
 - Implémenté : slot `sidebar-extra` de Chat avec `.nxa-web-tools-status`
   (`role=status`, `aria-live=polite`), résumé `ready/not configured/missing API

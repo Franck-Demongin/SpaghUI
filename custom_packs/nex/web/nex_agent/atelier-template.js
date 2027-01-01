@@ -110,7 +110,8 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-atelier-sidebar-list { flex:1; min-height:0; overflow:auto; padding:5px 6px; display:grid;
   gap:3px; align-content:start; }
 .nxa-atelier-sidebar-footer { display:flex; flex-direction:row; align-items:center; gap:6px;
-  padding:6px 8px; border-top:1px solid #2a3849; min-width:0; flex-wrap:wrap; }
+  padding:6px 8px; border-top:1px solid #2a3849; min-width:0; flex-wrap:wrap;
+  margin-top:auto; flex-shrink:0; }
 .nxa-atelier-sidebar-footer .nxa-slot, .nxa-atelier-sidebar-footer .nxa-slot-entry { display:contents; }
 .nxa-atelier-sidebar.collapsed .nxa-atelier-sidebar-footer { flex-direction:column; align-items:center;
   padding:6px 2px; gap:4px; }
