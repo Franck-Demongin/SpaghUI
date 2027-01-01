@@ -198,9 +198,12 @@ PRD validé le 2027-01-01 (propositions validées, mode autonome accordé).
 
 ### Validation IRL (2027-01-01)
 
-Validation IRL utilisateur **OK** (« Validé ») : recherche, clear/Échap,
-pagination/chargement incrémental sur 50 sessions fictives locales, compteur
-et brouillon après suppression conformes. Corrections indépendantes appliquées :
+Validation IRL utilisateur **OK** (« Validé », puis « Tout est validé, on a une
+sidebar au top ! » après la série complète d'amendements UI) : recherche,
+clear/Échap, pagination/chargement incrémental sur 50 sessions fictives
+locales, compteur, brouillon après suppression, bordures de sections,
+recherche `×` en surimpression (`padding-right:32px`, input 28 px, `min-height:0`
+sur le clear) et fonds/hover/sélection sidebar conformes. Corrections indépendantes appliquées :
 le hover d'une ligne de session couvre toute la ligne (fond/bordure sur
 `.nxa-session-row:hover`) et le hover d'un en-tête de section couvre tout
 l'en-tête (`.nxa-sidebar-section-header:hover`, `+` et chevron inclus) ; le
