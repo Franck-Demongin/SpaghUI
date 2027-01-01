@@ -4,6 +4,7 @@
 // the consuming atelier module; this template builds only its own chrome.
 
 import { createAutoScrollController } from "../shared/autoscroll.js";
+import { createMessageNav } from "../shared/message-nav.js";
 
 export const ATELIER_SLOT_NAMES = [
   "toolbar",
@@ -236,6 +237,20 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-session-modal-error { margin:0; font-size:11px; color:#fca5a5; min-height:14px; }
 .nxa-session-modal-actions { display:flex; justify-content:flex-end; gap:6px; }
 .nxa-pane-toolbar[hidden] { display:none; }
+.nxa-msg-nav { position:absolute; right:6px; top:50%; transform:translateY(-50%); z-index:3;
+  display:flex; flex-direction:column; gap:3px; padding:3px; border-radius:6px;
+  background:rgba(17,26,36,.78); border:1px solid #2a3849; opacity:.42;
+  transition:opacity 120ms ease; }
+.nxa-msgs-wrap:hover .nxa-msg-nav, .nxa-msg-nav:hover, .nxa-msg-nav:focus-within { opacity:1; }
+.nxa-msg-nav[hidden] { display:none; }
+.nxa-msg-nav-btn { box-sizing:border-box; width:24px; height:24px; min-width:24px; min-height:0; padding:0;
+  display:inline-flex; align-items:center; justify-content:center; border:1px solid transparent;
+  border-radius:4px; background:transparent; color:#93a4b8; cursor:pointer; font:inherit; line-height:1; }
+.nxa-msg-nav-btn:hover:not(:disabled) { color:#e2e8f2; border-color:#3c4d63; background:#202b39; }
+.nxa-msg-nav-btn:disabled { opacity:.32; cursor:default; }
+.nxa-msg-nav-btn:focus-visible { outline:2px solid #93a4b8; outline-offset:-2px; }
+.nxa-msg-nav-btn svg { width:14px; height:14px; display:block; }
+@media (prefers-reduced-motion:reduce) { .nxa-msg-nav { transition:none; } }
 .nxa-user-turn { display:grid; justify-items:end; gap:3px; min-width:0; }
 .nxa-user-turn .nxa-msg.user { justify-self:end; }
 .nxa-user-copy { justify-self:end; box-sizing:border-box; min-height:0; margin:0; padding:1px 6px;
@@ -324,6 +339,12 @@ export function createAtelierTemplate({
       <div class="nxa-msgs-wrap">
         <div class="nxa-msgs nxa-atelier-messages" role="log" aria-live="polite"></div>
         <button type="button" class="nxa-jump-bottom" aria-label="${text.jumpBottom}" hidden>↓ ${text.jumpBottom}</button>
+        <div class="nxa-msg-nav" role="group" aria-label="Message navigation" hidden>
+          <button type="button" class="nxa-msg-nav-btn" data-action="first" aria-label="First message" title="First message"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11l5-5 5 5M7 18l5-5 5 5"/></svg></button>
+          <button type="button" class="nxa-msg-nav-btn" data-action="prev" aria-label="Previous message" title="Previous message"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 14l5-5 5 5"/></svg></button>
+          <button type="button" class="nxa-msg-nav-btn" data-action="next" aria-label="Next message" title="Next message"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg></button>
+          <button type="button" class="nxa-msg-nav-btn" data-action="last" aria-label="Last message" title="Last message"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 6l5 5 5-5M7 13l5 5 5-5"/></svg></button>
+        </div>
       </div>
       <div class="nxa-slot nxa-slot-message-extensions"></div>
       <div class="nxa-compose nxa-atelier-composer">
@@ -353,6 +374,7 @@ export function createAtelierTemplate({
     sidebarList: null,
     messages: root.querySelector(".nxa-atelier-messages"),
     jumpBottom: root.querySelector(".nxa-jump-bottom"),
+    msgNav: root.querySelector(".nxa-msg-nav"),
     input: root.querySelector(".nxa-atelier-input"),
     attachments: root.querySelector(".nxa-atelier-attachments"),
     action: root.querySelector(".nxa-atelier-action"),
@@ -374,6 +396,21 @@ export function createAtelierTemplate({
     if (host) slots.attachHost(slot, host);
   }
   const scroll = createAutoScrollController({ scroller: elements.messages, button: elements.jumpBottom });
+  const messageNav = elements.msgNav ? createMessageNav({
+    scroller: elements.messages,
+    root: elements.msgNav,
+    buttons: {
+      first: elements.msgNav.querySelector('[data-action="first"]'),
+      prev: elements.msgNav.querySelector('[data-action="prev"]'),
+      next: elements.msgNav.querySelector('[data-action="next"]'),
+      last: elements.msgNav.querySelector('[data-action="last"]'),
+    },
+    onNavigate: (action, { target }) => {
+      const smooth = !prefersReducedMotion();
+      if (action === "last") scroll.scrollToOffset(target, { stick: true, smooth });
+      else scroll.scrollToOffset(target, { stick: false, smooth });
+    },
+  }) : null;
   let busy = false;
   let sidebarCollapsed = false;
   const sidebarSections = new Map();
@@ -627,6 +664,7 @@ export function createAtelierTemplate({
     elements,
     slots,
     scroll,
+    messageNav,
     addSidebarSection,
     sidebarSections,
     setSidebarCollapsed,
@@ -642,6 +680,7 @@ export function createAtelierTemplate({
       return count;
     },
     dispose: () => {
+      messageNav?.dispose?.();
       scroll.dispose?.();
       root.remove();
     },

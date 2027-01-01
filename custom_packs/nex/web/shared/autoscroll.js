@@ -33,6 +33,7 @@ export function createAutoScrollController({
   if (!scroller) throw new Error("autoscroll: scroller is required");
   let sticky = true;
   let programmaticTarget = null;
+  let programmaticUntil = 0;
   let disposed = false;
   let touchY = null;
   const listeners = [];
@@ -47,8 +48,36 @@ export function createAutoScrollController({
     button.hidden = !show;
   }
 
-  function markProgrammatic(target) {
+  function nowMs() {
+    return typeof performance !== "undefined" && typeof performance.now === "function"
+      ? performance.now() : Date.now();
+  }
+
+  function markProgrammatic(target, duration = 0) {
     programmaticTarget = Number.isFinite(target) ? target : 0;
+    programmaticUntil = duration > 0 ? nowMs() + duration : 0;
+  }
+
+  function clearProgrammatic() {
+    programmaticTarget = null;
+    programmaticUntil = 0;
+  }
+
+  function scrollToOffset(target, { stick = null, smooth = false } = {}) {
+    if (disposed) return;
+    if (stick !== null) sticky = Boolean(stick);
+    const m = metrics();
+    const max = Math.max(0, m.scrollHeight - m.clientHeight);
+    const top = Math.max(0, Math.min(Number(target) || 0, max));
+    markProgrammatic(top, smooth ? 500 : 0);
+    if (smooth && typeof scroller.scrollTo === "function") {
+      scroller.scrollTo({ top, behavior: "smooth" });
+      markProgrammatic(Number(scroller.scrollTop) || top, 500);
+    } else {
+      scroller.scrollTop = top;
+      markProgrammatic(Number(scroller.scrollTop) || top, 0);
+    }
+    updateBadge();
   }
 
   function scrollToBottom({ stick = true } = {}) {
@@ -64,12 +93,14 @@ export function createAutoScrollController({
   function handleScroll() {
     if (disposed) return;
     const top = Number(scroller.scrollTop) || 0;
-    if (programmaticTarget !== null && Math.abs(top - programmaticTarget) <= 2) {
-      programmaticTarget = null;
+    if (programmaticTarget !== null
+        && (Math.abs(top - programmaticTarget) <= 2
+            || (programmaticUntil && nowMs() < programmaticUntil))) {
+      if (Math.abs(top - programmaticTarget) <= 2) clearProgrammatic();
       updateBadge();
       return;
     }
-    programmaticTarget = null;
+    clearProgrammatic();
     const near = isNearBottom(metrics(), threshold);
     if (sticky && !near) sticky = false;
     else if (!sticky && near) sticky = true;
@@ -84,6 +115,7 @@ export function createAutoScrollController({
   function handleWheel(event) {
     if (disposed) return;
     if ((Number(event?.deltaY) || 0) < 0 && canScroll()) {
+      clearProgrammatic();
       sticky = false;
       updateBadge();
     }
@@ -100,6 +132,7 @@ export function createAutoScrollController({
     if (!touch) return;
     const nextY = Number(touch.clientY);
     if (touchY !== null && nextY > touchY && canScroll()) {
+      clearProgrammatic();
       sticky = false;
       updateBadge();
     }
@@ -151,7 +184,7 @@ export function createAutoScrollController({
 
   function reset() {
     sticky = true;
-    programmaticTarget = null;
+    clearProgrammatic();
     touchY = null;
     updateBadge();
     if (button) button.hidden = true;
@@ -183,6 +216,7 @@ export function createAutoScrollController({
     isSticky: () => sticky,
     setSticky,
     scrollToBottom,
+    scrollToOffset,
     updateBadge,
   };
 }

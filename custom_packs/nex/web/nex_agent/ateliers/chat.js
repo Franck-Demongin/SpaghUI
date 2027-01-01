@@ -1168,6 +1168,7 @@ export function mountChatAtelier(container, {
     renderLive();
     if (template.scroll) template.scroll.afterRender(scrollSnapshot);
     else els.messages.scrollTop = els.messages.scrollHeight;
+    template.messageNav?.refresh?.();
   }
 
   async function refreshSessions({ query = state.sessionsQuery } = {}) {
