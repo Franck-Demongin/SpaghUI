@@ -40,6 +40,8 @@ class SelectionBarUiTests(unittest.TestCase):
             "export function selectionStatus",
             "provider.key_required && !provider.key_present",
             'provider.inventory_state === "degraded"',
+            "localOrManaged",
+            'provider.lifecycle === "managed"',
             'model.state === "loading"',
             'model.state === "unverified"',
             'model.error || model.state === "failed"',
@@ -89,10 +91,16 @@ class SelectionBarUiTests(unittest.TestCase):
             "state.selectionPendingTitle = next.model",
             "const pending = Boolean(state.selectionPending && state.selectionPendingConfig);",
             "state.selectionBarConfig = {",
+            "state.chatDraftConfig",
+            "isDraft?.()",
+            "meta?.draft && state.activeAtelier === \"chat\"",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, index)
         chat = (WEB / "ateliers" / "chat.js").read_text(encoding="utf-8")
+        self.assertIn("isDraft: () => state.draft", chat)
+        self.assertIn("onSessionChange?.(null, { draft: true })", chat)
+        self.assertIn('const loadingModel = turn.phase === "loading"', chat)
         self.assertNotIn("Providers / Models", chat)
         self.assertNotIn("nxa-sidebar-mock", chat)
         self.assertNotIn("providerFooterIcon", chat)

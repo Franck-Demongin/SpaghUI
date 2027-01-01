@@ -122,12 +122,24 @@ export function selectionStatus(providersPayload, config = {}) {
   if (model.error || model.state === "failed") {
     return { state: "error", title: model.error || `Model ${modelId} failed` };
   }
-  if (provider.inventory_state === "degraded") {
-    return { state: "waiting", title: provider.warning || provider.error || `Provider ${providerId} waiting` };
-  }
   if (model.state === "loading") return { state: "waiting", title: `Loading model ${modelId}` };
+  const localOrManaged = Boolean(
+    provider.local || model.local || provider.lifecycle === "managed",
+  );
+  if (provider.inventory_state === "degraded") {
+    if (localOrManaged) {
+      return { state: "active", title: `${providerId}/${modelId} available (starts on demand)` };
+    }
+    return {
+      state: "error",
+      title: provider.error || provider.warning || `Provider ${providerId} unreachable`,
+    };
+  }
   if (model.state === "unverified") {
-    return { state: "waiting", title: provider.warning || `Model ${modelId} unverified` };
+    if (localOrManaged) {
+      return { state: "active", title: `${providerId}/${modelId} available (starts on demand)` };
+    }
+    return { state: "error", title: provider.warning || `Model ${modelId} unavailable` };
   }
   return { state: "active", title: `${providerId}/${modelId} ready` };
 }

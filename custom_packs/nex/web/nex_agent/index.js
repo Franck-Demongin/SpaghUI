@@ -999,7 +999,20 @@ function defaultConfig(state) {
 
 function configFromSession(state, session) {
   const base = defaultConfig(state);
-  if (!session) return base;
+  if (!session) {
+    if (state.activeAtelier === "chat" && state.chatAtelier?.isDraft?.()) {
+      const draft = state.chatDraftConfig;
+      if (draft && draft.provider) {
+        return {
+          provider: String(draft.provider || base.provider || ""),
+          model: String(draft.model || base.model || ""),
+          thinking: draft.thinking != null ? String(draft.thinking) : "",
+          prompt_profile: String(draft.prompt_profile || base.prompt_profile || "text"),
+        };
+      }
+    }
+    return base;
+  }
   const provider = String(session.provider || base.provider || "");
   const fallback = defaultsForProvider(state, provider, session.model || "");
   return {
@@ -1191,6 +1204,9 @@ function paintConfig(state, config) {
     thinking: config?.thinking || "",
     prompt_profile: config?.prompt_profile || desiredProfile,
   };
+  if (state.activeAtelier === "chat" && state.chatAtelier?.isDraft?.()) {
+    state.chatDraftConfig = { ...state.selectionBarConfig };
+  }
   renderBadges(state);
   updateMini(state);
   updateSelectionBar(state, config);
@@ -2300,7 +2316,12 @@ function createModal(state) {
         vision: modelSupportsVision(state),
       }),
       getProviders: () => state.providers,
-      onSessionChange: () => {
+      onSessionChange: (session, meta) => {
+        if (meta?.draft && state.activeAtelier === "chat") {
+          state.chatDraftConfig = state.selectionBarConfig
+            ? { ...state.selectionBarConfig }
+            : { ...readConfigFromControls(state) };
+        }
         if (state.activeAtelier === "chat") {
           paintConfigFromActive(state);
           syncControls(state);

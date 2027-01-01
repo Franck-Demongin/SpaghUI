@@ -673,8 +673,9 @@ l'annulation sont respectés.
     (`active` `#7cc9ba`, `waiting` `#f2c879`, `error` `#fca5a5`), label
     `provider / model`, chevron ; état dérivé de `selectionStatus()` (provider/
     modèle absent, clé requise manquante, `inventory_state=error`, modèle
-    `failed` → erreur ; `inventory_state=degraded`, modèle `loading`/
-    `unverified` → attente ; sinon actif) ;
+    `failed` → erreur ; `degraded`/`unverified` → accessible/actif pour
+    local/managed, erreur réseau pour remote ; modèle `loading` → attente ;
+    sinon actif) ; spinner en attente de sélection puis sélection optimiste ;
   - **badge Thinking séparé** : niveau courant visible (`Thinking: high|default`
     ou `n/a` + badge désactivé si le modèle n'expose pas de thinking),
     dynamique selon `model.thinking.values` ; menu des niveaux acceptés
@@ -683,8 +684,11 @@ l'annulation sont respectés.
     (coming soon) ») réservé aux options futures (seed, température, contexte…) ;
   - **menu deux colonnes liées** : providers à gauche, modèles du provider
     sélectionné à droite ; clic provider → colonne modèles mise à jour sans
-    fermer ; sélection couple provider/modèle → config appliquée à la session
-    active (PRD-026, verrou tour actif, restauration en cas d'erreur) ;
+    fermer ; sélection couple provider/modèle → menu fermé immédiatement,
+    sélection optimiste + spinner pendant la mise à jour/chargement, config
+    appliquée à la session active (PRD-026, verrou tour actif, restauration en
+    cas d'erreur) ; nouvelle discussion Chat conserve la sélection
+    (`chatDraftConfig`), chargement d'une session restaure ses réglages ;
     fermeture sur sélection, `Échap` ou clic dehors ; focus restitué au badge ;
     clavier (flèches/Home/End/Entrée/Échap), `role=menu`/`menuitemradio`,
     modèles `failed` désactivés.

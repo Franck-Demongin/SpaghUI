@@ -137,15 +137,18 @@ try {
   const statuses = await page.evaluate(() => {
     const payload = { providers: [
       { id: "ollama", key_required: false, inventory_state: "ok", models: [{ id: "gemma:e4b", state: "ready" }] },
-      { id: "basalt", inventory_state: "degraded", warning: "server offline", models: [{ id: "qwen4-stq4", state: "unverified" }] },
+      { id: "basalt", lifecycle: "managed", local: true, inventory_state: "degraded", warning: "server offline", models: [{ id: "qwen4-stq4", state: "unverified" }] },
+      { id: "remote-down", lifecycle: "remote", local: false, inventory_state: "degraded", warning: "network down", models: [{ id: "r", state: "unverified" }] },
       { id: "broken", inventory_state: "error", error: "bad config", models: [] },
       { id: "keyed", key_required: true, key_present: false, inventory_state: "ok", models: [{ id: "m", state: "ready" }] },
       { id: "failing", inventory_state: "ok", models: [{ id: "bad", state: "failed", error: "boom" }] },
     ]};
     return {
       active: window.__status(payload, { provider: "ollama", model: "gemma:e4b" }),
-      waitingDegraded: window.__status(payload, { provider: "basalt", model: "qwen4-stq4" }),
-      waitingUnverified: window.__status({ providers: [{ id: "p", inventory_state: "ok", models: [{ id: "m", state: "unverified" }] }] }, { provider: "p", model: "m" }),
+      managedDegraded: window.__status(payload, { provider: "basalt", model: "qwen4-stq4" }),
+      managedUnverified: window.__status({ providers: [{ id: "p", lifecycle: "managed", inventory_state: "ok", models: [{ id: "m", state: "unverified" }] }] }, { provider: "p", model: "m" }),
+      remoteDegraded: window.__status(payload, { provider: "remote-down", model: "r" }),
+      remoteUnverified: window.__status({ providers: [{ id: "p", lifecycle: "remote", inventory_state: "ok", models: [{ id: "m", state: "unverified" }] }] }, { provider: "p", model: "m" }),
       waitingLoading: window.__status({ providers: [{ id: "p", inventory_state: "ok", models: [{ id: "m", state: "loading" }] }] }, { provider: "p", model: "m" }),
       errorConfig: window.__status(payload, { provider: "broken", model: "x" }),
       errorKey: window.__status(payload, { provider: "keyed", model: "m" }),
@@ -159,8 +162,10 @@ try {
     if (actual?.state !== wanted) failures.push(`status ${name} expected ${wanted}, got ${JSON.stringify(actual)}`);
   };
   expectState("active", statuses.active, "active");
-  expectState("degraded", statuses.waitingDegraded, "waiting");
-  expectState("unverified", statuses.waitingUnverified, "waiting");
+  expectState("managed degraded", statuses.managedDegraded, "active");
+  expectState("managed unverified", statuses.managedUnverified, "active");
+  expectState("remote degraded", statuses.remoteDegraded, "error");
+  expectState("remote unverified", statuses.remoteUnverified, "error");
   expectState("loading", statuses.waitingLoading, "waiting");
   expectState("broken config", statuses.errorConfig, "error");
   expectState("missing key", statuses.errorKey, "error");

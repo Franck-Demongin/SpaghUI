@@ -1284,7 +1284,7 @@ export function mountChatAtelier(container, {
     renderAttachments();
     renderMessages();
     renderSidebar();
-    onSessionChange?.(null);
+    onSessionChange?.(null, { draft: true });
     syncControls();
     setStatus("New Chat session.");
   }
@@ -1313,7 +1313,7 @@ export function mountChatAtelier(container, {
         renderMessages();
         renderSidebar();
         syncControls();
-        onSessionChange?.(null);
+        onSessionChange?.(null, { draft: true });
       } else {
         state.sessions = state.sessions.filter(item => item.id !== targetId);
         state.sessionsTotal = Math.max(0, state.sessionsTotal - 1);
@@ -1437,7 +1437,9 @@ export function mountChatAtelier(container, {
       if (turnBusy(turn)) {
         syncControls();
         renderMessages();
-        setStatus(turnStatusText(turn, getConfig?.().local));
+        const loadingModel = turn.phase === "loading"
+          || turn.compaction?.status === "running" || turn.status === "stopping";
+        setStatus(turnStatusText(turn, getConfig?.().local), false, loadingModel);
         state.polling = setTimeout(() => pollTurn(), 200);
         return;
       }
@@ -1535,7 +1537,7 @@ export function mountChatAtelier(container, {
         state.historySig = "";
         renderMessages();
         renderSidebar();
-        onSessionChange?.(null);
+        onSessionChange?.(null, { draft: true });
       }
       syncControls();
       renderMessages();
@@ -1694,6 +1696,7 @@ export function mountChatAtelier(container, {
     setActive,
     refreshWebTools,
     getSession: () => state.session,
+    isDraft: () => state.draft,
     updateConfig,
     showStatus: (text, error = false) => setStatus(text, error),
     isBusy: () => Boolean(turnBusy() || state.starting || state.compacting || state.uploading),
