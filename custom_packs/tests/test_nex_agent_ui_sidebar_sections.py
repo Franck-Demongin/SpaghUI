@@ -33,7 +33,7 @@ class SidebarSectionsTests(unittest.TestCase):
             'transform: "translateY(-6px)"',
             'transform: "translateY(0)"',
             "!prefersReducedMotion()",
-            "other.setExpanded(false, { exclusive: false });",
+            "other.setExpanded(false, { exclusive: false, animate: false });",
             "if (sidebarCollapsed) {",
             "setSidebarCollapsed(false);",
             "setExpanded(true);",
