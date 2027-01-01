@@ -1,0 +1,149 @@
+"""PRD-029 T09 tests: Chat atelier UI v1 (static, offline)."""
+from __future__ import annotations
+
+import re
+import shutil
+import subprocess
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+WEB = ROOT / "custom_packs" / "nex" / "web" / "nex_agent"
+CHAT = WEB / "ateliers" / "chat.js"
+TEMPLATE = WEB / "atelier-template.js"
+REGISTRY = WEB / "ateliers" / "registry.js"
+INDEX = WEB / "index.js"
+
+
+class ChatUiTests(unittest.TestCase):
+    def test_chat_registers_module_with_capabilities_and_template(self):
+        source = CHAT.read_text(encoding="utf-8")
+        for needle in (
+            'from "../atelier-template.js"',
+            'from "./registry.js"',
+            'from "../../shared/session-state.js"',
+            "createAtelierTemplate({",
+            "registerAtelier({",
+            'id: "chat"',
+            "order: 0",
+            "CHAT_CAPABILITIES",
+            '"attachments.text": true',
+            "sidebar: true",
+            "prompt_profiles: false",
+            "sandbox: false",
+            "hitl: false",
+            "validation: false",
+            'slots: ["toolbar", "composer-extra", "notifications"]',
+        ):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, source)
+
+    def test_chat_uses_scoped_endpoints_for_sessions_config_turn_and_compaction(self):
+        source = CHAT.read_text(encoding="utf-8")
+        for endpoint in (
+            "/api/nex_agent/chat/sessions",
+            "/api/nex_agent/chat/session?id=",
+            "/api/nex_agent/chat/session/new",
+            "/api/nex_agent/chat/session/config",
+            "/api/nex_agent/chat/session/delete",
+            "/api/nex_agent/chat/chat",
+            "/api/nex_agent/chat/poll?turn_id=",
+            "/api/nex_agent/chat/stop",
+            "/api/nex_agent/chat/compact",
+        ):
+            with self.subTest(endpoint=endpoint):
+                self.assertIn(endpoint, source)
+        for forbidden in ("/api/nex_agent/prompt", "/api/nex_agent/code", "/approval",
+                          "valider", "Valider"):
+            with self.subTest(forbidden=forbidden):
+                self.assertNotIn(forbidden, source)
+        # PRD-026 ownership: chat sessions keyed per atelier/node, config projected from session.
+        self.assertIn('getActiveSession(nodeId, "chat")', source)
+        self.assertIn('setActiveSession(nodeId, "chat"', source)
+        self.assertIn("postJSON(\"/api/nex_agent/chat/session/config\"", source)
+        self.assertIn("getSession: () => state.session", source)
+        self.assertIn("onSessionChange?.(state.session)", source)
+        self.assertIn("getSession: () => state.session", source)
+
+    def test_attachments_images_and_text_upload_with_limits_and_chips(self):
+        source = CHAT.read_text(encoding="utf-8")
+        for needle in (
+            '"/api/assets"',
+            '"/api/files"',
+            'accept = "image/png,image/jpeg,image/webp"',
+            ".txt,.md,.json,.csv,.yaml,.yml,.xml,.log",
+            'X-File-Name',
+            "MAX_ATTACHMENTS = 4",
+            "Maximum ${MAX_ATTACHMENTS} attachments per message",
+            "kind: \"text\", store_key: data.key",
+            "attachmentPayload()",
+            "return { store_key: item.store_key",
+            "renderAttachments()",
+            "Remove attachment",
+            "does not support vision",
+        ):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, source)
+        self.assertNotIn('.pdf', source.split("accept = ")[1].split(";")[0] if "accept = " in source else "")
+
+    def test_conversation_rendering_tools_compaction_and_notifications(self):
+        source = CHAT.read_text(encoding="utf-8")
+        for needle in (
+            "renderAssistantMarkdown",
+            "displaySegments",
+            "createThinkingAccordion",
+            "contextStatsLine",
+            "statsLine",
+            "compactionMarkerText",
+            "parseCompactCommand",
+            "nxa-compaction-marker",
+            "tool_call:",
+            "tools_capable === false",
+            "notifications",
+            "notify(\"warning\"",
+            "notify(\"error\"",
+            "context compacted",
+            "reconnecting",
+            "state.pollErrors",
+            "template.scroll",
+        ):
+            with self.subTest(needle=needle):
+                lowered = needle in {"context compacted", "reconnecting"}
+                self.assertIn(needle, source.lower() if lowered else source)
+        # English-first new UI strings.
+        for french in ("Ajouter une image", "Contexte compacté", "Aucune session",
+                       "Envoyer", "Arrêter", "Nouvelle session", "Supprimer"):
+            with self.subTest(french=french):
+                self.assertNotIn(french, source)
+
+    def test_index_mounts_chat_and_wires_notifications_and_config(self):
+        source = INDEX.read_text(encoding="utf-8")
+        for needle in (
+            'import "./ateliers/chat.js"',
+            'from "./notifications.js"',
+            "createNotifier({ document, window })",
+            'getAtelierModule("chat")',
+            "nxa-pane nxa-pane-chat",
+            "state.chatAtelier = chatModule.mount(chatPane",
+            "notifications: state.notifier",
+            'if (state.activeAtelier === "chat") return state.chatAtelier?.getSession?.() || null;',
+            "state.chatAtelier?.updateConfig?.(payload)",
+            'if (target === "chat") state.chatAtelier?.setActive?.(true);',
+            "state.chatBusy = Boolean(busy)",
+        ):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, source)
+        self.assertNotIn("/api/nex_agent/chat", source)
+
+    def test_javascript_syntax(self):
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("Node.js is required")
+        for path in (CHAT, TEMPLATE, REGISTRY, INDEX):
+            with self.subTest(path=path.name):
+                result = subprocess.run([node, "--check", str(path)], capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

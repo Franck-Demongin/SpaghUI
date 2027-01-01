@@ -1,0 +1,879 @@
+// Chat atelier UI v1 (PRD-029 T09): sessions sidebar, turns, config projection,
+// text/image attachments, notifications and PoC tool line, built on the shared
+// atelier template and registry. English UI strings (English-first).
+import { createAtelierTemplate } from "../atelier-template.js";
+import { registerAtelier } from "./registry.js";
+import { getActiveSession, setActiveSession } from "../../shared/session-state.js";
+import { renderAssistantMarkdown } from "../../shared/markdown.js";
+import { createThinkingAccordion, updateThinkingAccordion } from "../../shared/thinking.js";
+import {
+  displaySegments, hasExplicitSegments, segmentThinkingKey, lastContentIndex, reconcileSegmentNodes,
+} from "../../shared/segments.js";
+import { contextStatsLine } from "../../shared/context-stats.js";
+import { compactionMarkerText, parseCompactCommand } from "../../shared/compaction.js";
+
+const POLL_MS = 220;
+const MAX_ATTACHMENTS = 4;
+export const CHAT_CAPABILITIES = {
+  sessions: true,
+  sidebar: true,
+  "attachments.images": true,
+  "attachments.text": true,
+  tools: true,
+  "web.search": false,
+  "web.fetch": false,
+  prompt_profiles: false,
+  sandbox: false,
+  hitl: false,
+  validation: false,
+  compaction: true,
+  "outputs.finalize": false,
+};
+
+async function fetchJSON(path, options) {
+  const response = await fetch(path, options);
+  let data = {};
+  try { data = await response.json(); } catch {}
+  if (!response.ok || (data && data.error)) {
+    throw new Error((data && data.error) || `HTTP ${response.status}`);
+  }
+  return data;
+}
+
+function postJSON(path, body) {
+  return fetchJSON(path, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+function formatDuration(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return "";
+  const totalMs = Math.round(seconds * 1000);
+  const ms = String(totalMs % 1000).padStart(3, "0");
+  const totalS = Math.floor(totalMs / 1000);
+  const s = totalS % 60;
+  const m = Math.floor(totalS / 60) % 60;
+  const h = Math.floor(totalS / 3600);
+  if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${ms}`;
+  if (m > 0) return `${m}:${String(s).padStart(2, "0")}.${ms}`;
+  return `${s}.${ms} s`;
+}
+
+function statsLine(stats) {
+  if (!stats || typeof stats !== "object") return "";
+  const parts = [];
+  const contextLine = contextStatsLine(stats);
+  if (contextLine) parts.push(contextLine);
+  if (Number.isFinite(stats.duration_s)) parts.push(`duration ${formatDuration(stats.duration_s)}`);
+  const input = stats.prompt_tokens;
+  const output = stats.completion_tokens;
+  let tokens = `I/O ${input === null || input === undefined ? "—" : input}/${output === null || output === undefined ? "—" : output} tokens`;
+  if (stats.completion_estimated) tokens += " (estimated)";
+  parts.push(tokens);
+  const rate = Number.isFinite(stats.tokens_per_s) ? Number(stats.tokens_per_s).toFixed(1) : "—";
+  parts.push(`${rate} tok/s`);
+  return parts.join(" · ");
+}
+
+function appendStats(container, stats) {
+  const line = statsLine(stats);
+  if (!line) return null;
+  const div = document.createElement("div");
+  div.className = "nxa-stats";
+  div.textContent = line;
+  container.appendChild(div);
+  return div;
+}
+
+function turnStatusText(turn, localModel = false) {
+  if (!turn) return "";
+  if (turn.compaction?.status === "running") return "Compacting context…";
+  if (turn.status === "stopping") return "Stopping…";
+  if (turn.status === "awaiting_confirmation") return "Confirmation required.";
+  const phase = turn.phase || "loading";
+  if (phase === "thinking") return "Thinking…";
+  if (phase === "tool") return turn.current_tool ? `Tool: ${turn.current_tool}…` : "Running tool…";
+  if (phase === "generating") return "Generating…";
+  if (phase === "loading") return localModel ? "Loading model…" : "Waiting for response…";
+  return "Waiting for response…";
+}
+
+export function mountChatAtelier(container, {
+  nodeId, getConfig, getProviders, onSessionChange, onBusyChange, notifications,
+} = {}) {
+  let disposed = false;
+  const state = {
+    sessions: [], sessionId: getActiveSession(nodeId, "chat"), session: null,
+    turn: null, polling: null, starting: false, compacting: false, uploading: false,
+    attachments: [], disposed: false, historySig: "", liveEl: null, liveTurnId: "",
+    liveTimeline: null, liveSegmentNodes: [], liveFlashEl: null, openThinking: new Set(),
+    toolFlashKey: "", scrollSession: "", pollErrors: 0, lastBusy: null,
+    active: false, loaded: false, noticeKey: "",
+  };
+  let els = null;
+  const template = createAtelierTemplate({
+    container,
+    atelier: { id: "chat", label: "Chat" },
+    capabilities: CHAT_CAPABILITIES,
+    onSend: () => sendMessage(),
+    onStop: () => stopTurn(),
+    labels: {
+      sessions: "Sessions", placeholder: "Ask nexAgent… (Ctrl+Enter to send)",
+      send: "Send", stop: "Stop",
+    },
+  });
+  els = template.elements;
+  template.slots.register("toolbar", host => {
+    const newBtn = document.createElement("button");
+    newBtn.type = "button";
+    newBtn.className = "nxa-btn nxa-chat-new";
+    newBtn.textContent = "New session";
+    newBtn.addEventListener("click", () => newSession());
+    const deleteBtn = document.createElement("button");
+    deleteBtn.type = "button";
+    deleteBtn.className = "nxa-btn nxa-chat-delete";
+    deleteBtn.textContent = "Delete";
+    deleteBtn.addEventListener("click", () => deleteSession());
+    host.append(newBtn, deleteBtn);
+    state.newBtn = newBtn;
+    state.deleteBtn = deleteBtn;
+  });
+  template.slots.register("composer-extra", host => {
+    const imageInput = document.createElement("input");
+    imageInput.type = "file";
+    imageInput.className = "nxa-chat-image-input";
+    imageInput.accept = "image/png,image/jpeg,image/webp";
+    imageInput.multiple = true;
+    imageInput.hidden = true;
+    const addImage = document.createElement("button");
+    addImage.type = "button";
+    addImage.className = "nxa-btn nxa-chat-add-image";
+    addImage.title = "Add an image (PNG, JPEG, WebP)";
+    addImage.textContent = "+ Add image";
+    addImage.addEventListener("click", () => imageInput.click());
+    imageInput.addEventListener("change", () => {
+      uploadFiles(imageInput.files, "image");
+      imageInput.value = "";
+    });
+    const textInput = document.createElement("input");
+    textInput.type = "file";
+    textInput.className = "nxa-chat-text-input";
+    textInput.accept = ".txt,.md,.json,.csv,.yaml,.yml,.xml,.log,text/plain";
+    textInput.multiple = true;
+    textInput.hidden = true;
+    const addText = document.createElement("button");
+    addText.type = "button";
+    addText.className = "nxa-btn nxa-chat-add-text";
+    addText.title = "Add a text file (.txt, .md, .json, .csv, .yaml, .xml, .log)";
+    addText.textContent = "+ Add text file";
+    addText.addEventListener("click", () => textInput.click());
+    textInput.addEventListener("change", () => {
+      uploadFiles(textInput.files, "text");
+      textInput.value = "";
+    });
+    const count = document.createElement("span");
+    count.className = "nxa-muted nxa-chat-attachments-count";
+    host.append(addImage, addText, imageInput, textInput, count);
+    state.attachmentCount = count;
+    state.imageInput = imageInput;
+    state.textInput = textInput;
+  });
+  template.mountSlots(() => ({
+    nodeId,
+    providers: getProviders?.(),
+    capabilities: CHAT_CAPABILITIES,
+  }));
+
+  function setStatus(text, error = false, busy = false) {
+    template.setStatus(text, error, busy);
+  }
+
+  function notify(level, text) {
+    if (notifications && typeof notifications.notify === "function") {
+      notifications.notify(level, text, { source: "chat" });
+    }
+  }
+
+  function turnBusy(turn = state.turn) {
+    return Boolean(turn && ["running", "stopping", "awaiting_confirmation"].includes(turn.status));
+  }
+
+  function syncControls() {
+    const active = turnBusy();
+    const stopping = state.turn?.status === "stopping";
+    const busy = Boolean(active || state.starting || state.compacting || state.uploading);
+    template.setBusy(active);
+    if (els.action) {
+      els.action.disabled = Boolean(state.starting || stopping || state.compacting || state.uploading);
+    }
+    if (els.input) els.input.disabled = Boolean(busy && !active ? true : (state.starting || state.compacting || state.uploading));
+    if (state.newBtn) state.newBtn.disabled = busy;
+    if (state.deleteBtn) state.deleteBtn.disabled = busy || !state.sessionId;
+    if (state.attachmentCount) {
+      state.attachmentCount.textContent = state.attachments.length ? `${state.attachments.length}/${MAX_ATTACHMENTS}` : "";
+    }
+    if (state.lastBusy !== busy) {
+      state.lastBusy = busy;
+      onBusyChange?.(busy);
+    }
+  }
+
+  function renderSidebar() {
+    if (!els.sidebarList) return;
+    els.sidebarList.replaceChildren();
+    for (const item of state.sessions || []) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "nxa-btn nxa-atelier-session";
+      button.classList.toggle("active", item.id === state.sessionId);
+      button.dataset.sessionId = item.id;
+      button.setAttribute("role", "listitem");
+      const preview = String(item.preview || "").slice(0, 42);
+      button.textContent = `${item.provider || "?"}/${item.model || "?"}${preview ? ` · ${preview}` : ""}`;
+      button.title = item.id;
+      button.addEventListener("click", () => {
+        if (turnBusy() || state.starting || state.compacting) return;
+        loadSession(item.id).catch(error => setStatus(error.message || String(error), true));
+      });
+      els.sidebarList.appendChild(button);
+    }
+    if (state.deleteBtn) state.deleteBtn.disabled = !state.sessionId || turnBusy();
+  }
+
+  function renderAttachments() {
+    if (!els.attachments) return;
+    els.attachments.replaceChildren();
+    state.attachments.forEach((item, index) => {
+      const chip = document.createElement("span");
+      chip.className = "nxa-atelier-chip";
+      if (item.asset) {
+        const img = document.createElement("img");
+        img.src = `/api/assets/${encodeURIComponent(item.asset)}/preview`;
+        img.alt = item.label || "Attached image";
+        chip.appendChild(img);
+      }
+      const name = document.createElement("span");
+      name.textContent = item.label || (item.asset ? "image" : "file");
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = "×";
+      remove.title = "Remove attachment";
+      remove.setAttribute("aria-label", `Remove ${item.label || "attachment"}`);
+      remove.addEventListener("click", () => {
+        if (state.uploading || turnBusy()) return;
+        state.attachments.splice(index, 1);
+        renderAttachments();
+        syncControls();
+      });
+      chip.append(name, remove);
+      els.attachments.appendChild(chip);
+    });
+    if (state.attachmentCount) {
+      state.attachmentCount.textContent = state.attachments.length ? `${state.attachments.length}/${MAX_ATTACHMENTS}` : "";
+    }
+  }
+
+  function appendThinking(target, key, text) {
+    if (!text) return null;
+    const details = createThinkingAccordion({
+      key, text, open: state.openThinking.has(key),
+      onToggle: open => { if (open) state.openThinking.add(key); else state.openThinking.delete(key); },
+    });
+    target.appendChild(details);
+    if (details.open) updateThinkingAccordion(details, text);
+    return details;
+  }
+
+  function messageAttachments(container, attachments) {
+    if (!Array.isArray(attachments) || !attachments.length) return;
+    const row = document.createElement("div");
+    row.className = "nxa-msg-attachments";
+    for (const item of attachments) {
+      if (!item || typeof item !== "object") continue;
+      const chip = document.createElement("span");
+      chip.className = "nxa-atelier-chip";
+      if (item.asset) {
+        const img = document.createElement("img");
+        img.src = `/api/assets/${encodeURIComponent(item.asset)}/preview`;
+        img.alt = item.label || "Attached image";
+        chip.appendChild(img);
+      }
+      const label = document.createElement("span");
+      label.textContent = item.label || (item.asset ? "image" : "file");
+      chip.appendChild(label);
+      row.appendChild(chip);
+    }
+    container.appendChild(row);
+  }
+
+  function historySignature() {
+    const messages = state.session?.messages || [];
+    const compactions = state.session?.compactions || [];
+    return [
+      state.session?.id || "", messages.length,
+      ...messages.map(message => [
+        message?.role || "", String(message?.content || "").length,
+        String(message?.reasoning || "").length,
+        Array.isArray(message?.segments) ? message.segments.length : 0,
+        message?.stats ? 1 : 0,
+        Array.isArray(message?.attachments) ? message.attachments.length : 0,
+      ].join(":")),
+      ...compactions.map(compaction => [
+        "cmp", compaction?.id || "", Number(compaction?.tokens_before || 0),
+        Number(compaction?.tokens_after_est || 0), Number(compaction?.display_index || 0),
+      ].join(":")),
+    ].join("|");
+  }
+
+  function appendCompactionMarker(target, compaction) {
+    const line = compactionMarkerText(compaction);
+    if (!line) return;
+    const marker = document.createElement("div");
+    marker.className = "nxa-compaction-marker";
+    marker.dataset.compactionId = String(compaction?.id || "");
+    marker.textContent = line;
+    target.appendChild(marker);
+  }
+
+  function clearLive() {
+    if (state.liveEl?.parentNode) state.liveEl.remove();
+    state.liveEl = null;
+    state.liveTimeline = null;
+    state.liveSegmentNodes = [];
+    state.liveFlashEl = null;
+    state.liveTurnId = "";
+    state.toolFlashKey = "";
+  }
+
+  function toolInfo(turn) {
+    if (!turn) return null;
+    const events = Array.isArray(turn.tool_events) ? turn.tool_events : [];
+    const current = String(turn.current_tool || "");
+    if (current) return { name: current, status: "running", key: `current:${current}` };
+    const last = events.length ? events[events.length - 1] : null;
+    if (!last) return null;
+    const name = String(last.name || "tool");
+    const result = String(last.result ?? "");
+    const status = last.status || (result.startsWith("Tool error:") ? "error" : "ok");
+    return { name, status, key: `event:${last.call_id || events.length}:${name}` };
+  }
+
+  function renderLive() {
+    if (!state.turn || !turnBusy()) { if (state.liveEl) clearLive(); return; }
+    const turn = state.turn;
+    const turnId = turn.turn_id || "";
+    if (state.liveTurnId && state.liveTurnId !== turnId) clearLive();
+    const segments = displaySegments(turn, { fallbackContent: turn.content || "…" });
+    if (!state.liveEl) {
+      state.liveEl = document.createElement("div");
+      state.liveEl.className = "nxa-live";
+      state.liveEl.dataset.live = "1";
+      const card = document.createElement("div");
+      card.className = "nxa-msg assistant";
+      const timeline = document.createElement("div");
+      timeline.className = "nxa-segments";
+      card.appendChild(timeline);
+      state.liveEl.appendChild(card);
+      els.messages.appendChild(state.liveEl);
+      state.liveTimeline = timeline;
+      state.liveSegmentNodes = [];
+      state.liveTurnId = turnId;
+      state.toolFlashKey = "";
+    }
+    const timeline = state.liveTimeline;
+    const explicit = hasExplicitSegments(turn);
+    const baseKey = `live:${turnId}`;
+    state.liveSegmentNodes = reconcileSegmentNodes(state.liveSegmentNodes, segments, {
+      create(segment, segmentIndex) {
+        if (segment.type === "reasoning") {
+          const details = appendThinking(timeline, segmentThinkingKey(baseKey, segmentIndex, explicit), segment.text);
+          return { type: "reasoning", el: details, text: segment.text };
+        }
+        const contentDiv = document.createElement("div");
+        contentDiv.className = "nxa-content-segment";
+        contentDiv.dataset.segmentType = "content";
+        const md = document.createElement("div");
+        md.className = "nxa-md";
+        renderAssistantMarkdown(md, segment.text, { final: false });
+        contentDiv.appendChild(md);
+        timeline.appendChild(contentDiv);
+        return { type: "content", el: contentDiv, md, text: segment.text, statsEl: null };
+      },
+      update(entry, segment) {
+        if (entry.text === segment.text) return;
+        entry.text = segment.text;
+        if (segment.type === "reasoning") updateThinkingAccordion(entry.el, segment.text);
+        else renderAssistantMarkdown(entry.md, segment.text, { final: false });
+      },
+    });
+    const lastContent = lastContentIndex(segments);
+    state.liveSegmentNodes.forEach((entry, index) => {
+      if (entry.type !== "content") return;
+      if (index === lastContent && turn.stats) {
+        if (!entry.statsEl) entry.statsEl = appendStats(entry.el, turn.stats);
+        else entry.statsEl.textContent = statsLine(turn.stats);
+      } else if (entry.statsEl) {
+        entry.statsEl.remove();
+        entry.statsEl = null;
+      }
+    });
+    const info = toolInfo(turn);
+    if (info) {
+      if (!state.liveFlashEl) {
+        state.liveFlashEl = document.createElement("div");
+        state.liveFlashEl.className = "nxa-tool-flash";
+        timeline.appendChild(state.liveFlashEl);
+      }
+      let suffix = "";
+      if (info.status === "error") suffix = " — error";
+      else if (info.status === "rejected") suffix = " — rejected";
+      const text = `tool_call: ${info.name}${suffix}`;
+      if (state.liveFlashEl.textContent !== text) state.liveFlashEl.textContent = text;
+      state.liveFlashEl.classList.toggle("error", info.status === "error");
+      state.toolFlashKey = info.key;
+    } else if (state.liveFlashEl) {
+      state.liveFlashEl.remove();
+      state.liveFlashEl = null;
+    }
+  }
+
+  function renderMessages() {
+    const scrollSnapshot = template.scroll?.capture() || null;
+    const signature = historySignature();
+    if (signature !== state.historySig) {
+      els.messages.replaceChildren();
+      clearLive();
+      const history = state.session?.messages || [];
+      const compactions = state.session?.compactions || [];
+      let ordinal = 0;
+      for (let index = 0; index < history.length; index += 1) {
+        const message = history[index];
+        if (!message || message.role === "tool") continue;
+        for (const compaction of compactions) {
+          if (Number(compaction?.display_index ?? 0) === ordinal) appendCompactionMarker(els.messages, compaction);
+        }
+        ordinal += 1;
+        const div = document.createElement("div");
+        div.className = `nxa-msg ${message.role === "user" ? "user" : "assistant"}`;
+        if (message.role === "user") {
+          if (message.content) div.appendChild(document.createTextNode(message.content));
+          messageAttachments(div, message.attachments);
+        } else {
+          const segments = displaySegments(message, { fallbackContent: String(message.content || "") });
+          const explicit = hasExplicitSegments(message);
+          const baseKey = `history:${state.session?.id || ""}:${index}`;
+          const lastContent = lastContentIndex(segments);
+          const timeline = document.createElement("div");
+          timeline.className = "nxa-segments";
+          segments.forEach((segment, segmentIndex) => {
+            if (segment.type === "reasoning") {
+              appendThinking(timeline, segmentThinkingKey(baseKey, segmentIndex, explicit), segment.text);
+              return;
+            }
+            const contentDiv = document.createElement("div");
+            contentDiv.className = "nxa-content-segment";
+            contentDiv.dataset.segmentType = "content";
+            const md = document.createElement("div");
+            md.className = "nxa-md";
+            renderAssistantMarkdown(md, segment.text, { final: true });
+            contentDiv.appendChild(md);
+            if (segmentIndex === lastContent && message.stats) appendStats(contentDiv, message.stats);
+            timeline.appendChild(contentDiv);
+          });
+          div.appendChild(timeline);
+          messageAttachments(div, message.attachments);
+        }
+        els.messages.appendChild(div);
+      }
+      for (const compaction of compactions) {
+        if (Number(compaction?.display_index ?? 0) >= ordinal) appendCompactionMarker(els.messages, compaction);
+      }
+      state.historySig = signature;
+    }
+    renderLive();
+    if (template.scroll) template.scroll.afterRender(scrollSnapshot);
+    else els.messages.scrollTop = els.messages.scrollHeight;
+  }
+
+  async function refreshSessions() {
+    const data = await fetchJSON("/api/nex_agent/chat/sessions");
+    state.sessions = data.sessions || [];
+    if (state.sessionId && !state.sessions.some(item => item.id === state.sessionId)) {
+      state.sessionId = "";
+      setActiveSession(nodeId, "chat", "");
+    }
+    if (!state.sessionId && state.sessions.length) {
+      state.sessionId = state.sessions[0].id;
+      setActiveSession(nodeId, "chat", state.sessionId);
+    }
+    renderSidebar();
+    if (state.sessionId) await loadSession(state.sessionId);
+    else {
+      state.session = null;
+      state.historySig = "";
+      renderMessages();
+      onSessionChange?.(null);
+    }
+  }
+
+  async function loadSession(id) {
+    if (!id) {
+      state.session = null;
+      state.historySig = "";
+      renderMessages();
+      renderSidebar();
+      onSessionChange?.(null);
+      return;
+    }
+    if (state.scrollSession !== id) {
+      template.scroll?.reset();
+      state.scrollSession = id;
+    }
+    try {
+      state.session = await fetchJSON(`/api/nex_agent/chat/session?id=${encodeURIComponent(id)}`);
+      if (state.sessionId !== id) {
+        state.sessionId = id;
+        setActiveSession(nodeId, "chat", id);
+      }
+      renderSidebar();
+      renderMessages();
+      onSessionChange?.(state.session);
+    } catch (error) {
+      state.session = null;
+      if (state.sessionId === id) {
+        state.sessionId = "";
+        setActiveSession(nodeId, "chat", "");
+      }
+      renderSidebar();
+      renderMessages();
+      onSessionChange?.(null);
+      throw error;
+    }
+  }
+
+  async function createSession() {
+    const config = getConfig?.() || {};
+    if (!config.provider) throw new Error("Configure providers in data/nex_agent/settings.toml first.");
+    if (!config.model) throw new Error("No eligible model selected for this provider.");
+    const record = await postJSON("/api/nex_agent/chat/session/new", {
+      provider: config.provider, model: config.model || "", thinking: config.thinking || "",
+    });
+    state.sessionId = record.id;
+    setActiveSession(nodeId, "chat", record.id);
+    state.session = record;
+    state.turn = null;
+    state.historySig = "";
+    template.scroll?.reset();
+    state.scrollSession = record.id;
+    renderSidebar();
+    renderMessages();
+    onSessionChange?.(record);
+    return record;
+  }
+
+  async function ensureSession() {
+    if (state.sessionId) {
+      if (!state.session) await loadSession(state.sessionId);
+      if (state.session) return state.session;
+    }
+    const record = await createSession();
+    await refreshSessions().catch(() => {});
+    return state.session || record;
+  }
+
+  async function newSession() {
+    if (turnBusy() || state.starting || state.compacting) return;
+    try {
+      await createSession();
+      await refreshSessions();
+      setStatus("New Chat session.");
+    } catch (error) {
+      setStatus(error.message || String(error), true);
+      notify("error", error.message || String(error));
+    }
+  }
+
+  async function deleteSession() {
+    if (!state.sessionId || turnBusy() || state.starting || state.compacting) return;
+    if (typeof window !== "undefined" && !window.confirm("Delete this Chat session?")) return;
+    try {
+      await postJSON("/api/nex_agent/chat/session/delete", { session_id: state.sessionId });
+      state.sessionId = "";
+      state.session = null;
+      state.turn = null;
+      setActiveSession(nodeId, "chat", "");
+      template.scroll?.reset();
+      state.scrollSession = "";
+      state.historySig = "";
+      renderMessages();
+      await refreshSessions();
+      setStatus("Chat session deleted.");
+      onSessionChange?.(null);
+    } catch (error) {
+      setStatus(error.message || String(error), true);
+      notify("error", error.message || String(error));
+    }
+  }
+
+  async function updateConfig(config) {
+    if (!state.sessionId || !state.session) return null;
+    try {
+      const record = await postJSON("/api/nex_agent/chat/session/config", {
+        session_id: state.sessionId,
+        provider: config.provider,
+        model: config.model,
+        thinking: config.thinking || "",
+      });
+      state.session = record;
+      onSessionChange?.(record);
+      return record;
+    } catch (error) {
+      setStatus(error.message || String(error), true);
+      throw error;
+    }
+  }
+
+  async function uploadFiles(files, kind) {
+    if (state.uploading || turnBusy()) return;
+    const list = Array.from(files || []);
+    if (!list.length) return;
+    const remaining = MAX_ATTACHMENTS - state.attachments.length;
+    if (remaining <= 0) {
+      setStatus(`Maximum ${MAX_ATTACHMENTS} attachments per message.`, true);
+      return;
+    }
+    if (list.length > remaining) {
+      setStatus(`Maximum ${MAX_ATTACHMENTS} attachments per message (${remaining} slot(s) left).`, true);
+      return;
+    }
+    if (kind === "image" && getConfig?.().vision === false) {
+      setStatus("This model does not support vision; remove image attachments to send.", true);
+      return;
+    }
+    state.uploading = true;
+    syncControls();
+    try {
+      for (const file of list) {
+        if (kind === "image") {
+          setStatus(`Importing ${file.name || "image"}…`);
+          const data = await fetchJSON("/api/assets", {
+            method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: file,
+          });
+          if (!data.asset) throw new Error("Image import failed.");
+          state.attachments.push({
+            asset: data.asset, label: file.name || "image",
+            width: data.width || 0, height: data.height || 0,
+          });
+        } else {
+          setStatus(`Uploading ${file.name || "text file"}…`);
+          const data = await fetchJSON("/api/files", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/octet-stream",
+              "X-File-Name": encodeURIComponent(file.name || "file.txt"),
+            },
+            body: file,
+          });
+          if (!data.key) throw new Error("File upload failed.");
+          state.attachments.push({
+            kind: "text", store_key: data.key, label: file.name || "file.txt",
+            size: file.size || 0,
+          });
+        }
+        renderAttachments();
+        syncControls();
+      }
+      setStatus(`${list.length} attachment(s) added.`);
+    } catch (error) {
+      setStatus(error.message || String(error), true);
+      notify("error", error.message || String(error));
+    } finally {
+      state.uploading = false;
+      syncControls();
+    }
+  }
+
+  function attachmentPayload() {
+    return state.attachments.map(item => {
+      if (item.kind === "text" || item.store_key) {
+        return { store_key: item.store_key, label: item.label || "" };
+      }
+      return { asset: item.asset, label: item.label || "" };
+    });
+  }
+
+  async function pollTurn() {
+    if (!state.turn || disposed) return;
+    try {
+      const turn = await fetchJSON(`/api/nex_agent/chat/poll?turn_id=${encodeURIComponent(state.turn.turn_id)}`);
+      state.pollErrors = 0;
+      state.turn = turn;
+      if (turn.tool_warning && turn.tools_capable === false) {
+        const key = `${turn.turn_id}:tools`;
+        if (state.noticeKey !== key) {
+          state.noticeKey = key;
+          notify("warning", turn.tool_warning);
+        }
+      }
+      if (turnBusy(turn)) {
+        syncControls();
+        renderMessages();
+        setStatus(turnStatusText(turn, getConfig?.().local));
+        state.polling = setTimeout(() => pollTurn(), 200);
+        return;
+      }
+      state.polling = null;
+      state.turn = null;
+      syncControls();
+      await loadSession(turn.session_id || state.sessionId).catch(() => {});
+      renderMessages();
+      await refreshSessions().catch(() => {});
+      if (turn.status === "error") {
+        setStatus(turn.error || "Turn failed.", true);
+        notify("error", turn.error || "Turn failed.");
+      } else if (turn.status === "stopped") setStatus("Stopped.");
+      else setStatus("Done.");
+    } catch (error) {
+      state.pollErrors += 1;
+      if (state.pollErrors <= 2) {
+        state.polling = setTimeout(() => pollTurn(), 500);
+        setStatus("Reconnecting…", true, true);
+        return;
+      }
+      state.pollErrors = 0;
+      state.polling = null;
+      state.turn = null;
+      syncControls();
+      renderMessages();
+      setStatus(error.message || String(error), true);
+      notify("error", error.message || String(error));
+    }
+  }
+
+  async function sendMessage() {
+    const input = els.input;
+    const text = String(input?.value || "").trim();
+    if (!text) { setStatus("Write a message first."); return; }
+    if (state.starting || state.compacting) return;
+    const compactCommand = parseCompactCommand(text);
+    if (compactCommand) { await runCompact(compactCommand.instructions); return; }
+    const config = getConfig?.() || {};
+    if (!state.sessionId) {
+      if (!config.provider) { setStatus("Configure providers in data/nex_agent/settings.toml first.", true); return; }
+      if (!config.model) { setStatus("No eligible model selected for this provider.", true); return; }
+    }
+    if (state.attachments.some(item => item.asset) && config.vision === false) {
+      setStatus("This model does not support vision; remove image attachments to send.", true);
+      return;
+    }
+    state.starting = true;
+    syncControls();
+    setStatus("Sending…", false, true);
+    try {
+      const session = await ensureSession();
+      const started = await postJSON("/api/nex_agent/chat/chat", {
+        session_id: session.id, message: text, attachments: attachmentPayload(),
+      });
+      if (started.session_id && started.session_id !== state.sessionId) {
+        state.sessionId = started.session_id;
+        setActiveSession(nodeId, "chat", started.session_id);
+      }
+      input.value = "";
+      template.autoGrow();
+      state.attachments = [];
+      renderAttachments();
+      state.starting = false;
+      state.turn = {
+        turn_id: started.turn_id, session_id: started.session_id,
+        status: "running", phase: "loading", content: "", reasoning: "",
+      };
+      template.scroll?.reset();
+      if (started.session_id) state.scrollSession = started.session_id;
+      syncControls();
+      renderMessages();
+      setStatus(turnStatusText(state.turn, config.local), false, true);
+      state.polling = setTimeout(() => pollTurn(), POLL_MS);
+    } catch (error) {
+      state.starting = false;
+      syncControls();
+      setStatus(error.message || String(error), true);
+      notify("error", error.message || String(error));
+    }
+  }
+
+  async function stopTurn() {
+    if (!state.turn?.turn_id) return;
+    const turnId = state.turn.turn_id;
+    try {
+      const result = await postJSON("/api/nex_agent/chat/stop", { turn_id: turnId });
+      state.turn = { ...state.turn, ...result };
+      syncControls();
+      if (!state.polling) state.polling = setTimeout(() => pollTurn(), 150);
+    } catch (error) {
+      setStatus(error.message || String(error), true);
+    }
+  }
+
+  async function runCompact(instructions) {
+    if (state.compacting) return;
+    if (!state.sessionId) { setStatus("No Chat session.", true); return; }
+    state.compacting = true;
+    syncControls();
+    setStatus("Compacting context…", false, true);
+    try {
+      const result = await postJSON("/api/nex_agent/chat/compact", {
+        session_id: state.sessionId, instructions: instructions || "",
+      });
+      if (els.input) els.input.value = "";
+      template.autoGrow();
+      await loadSession(state.sessionId);
+      const message = `Context compacted: ${result.tokens_before} → ${result.tokens_after_est} tokens (≈ −${result.reduction} %)`;
+      setStatus(message);
+      notify("success", message);
+    } catch (error) {
+      setStatus(error.message || String(error), true);
+      notify("error", error.message || String(error));
+    } finally {
+      state.compacting = false;
+      syncControls();
+    }
+  }
+
+  function setActive(active) {
+    state.active = Boolean(active);
+    if (!state.active || state.loaded) return;
+    state.loaded = true;
+    refreshSessions().catch(error => {
+      setStatus(error.message || String(error), true);
+    });
+  }
+
+  renderAttachments();
+  syncControls();
+
+  return {
+    dispose: () => {
+      if (state.disposed) return;
+      state.disposed = true;
+      disposed = true;
+      if (state.polling) { clearTimeout(state.polling); state.polling = null; }
+      template.dispose();
+    },
+    setActive,
+    getSession: () => state.session,
+    updateConfig,
+    showStatus: (text, error = false) => setStatus(text, error),
+    isBusy: () => Boolean(turnBusy() || state.starting || state.compacting || state.uploading),
+    resetScroll: () => template.scroll?.reset(),
+  };
+}
+
+registerAtelier({
+  id: "chat",
+  label: "Chat",
+  order: 0,
+  capabilities: CHAT_CAPABILITIES,
+  slots: ["toolbar", "composer-extra", "notifications"],
+  mount: (container, api) => mountChatAtelier(container, api),
+});

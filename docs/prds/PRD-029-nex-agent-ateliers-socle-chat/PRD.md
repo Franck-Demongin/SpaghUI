@@ -261,7 +261,7 @@ troncature du texte adapté.
 | T06 | [PoC outil bidon et allowlist Chat](tickets/TICKET-06-poc-outil-bidon.md) | T01 | validé |
 | T07 | [Coquille modale commune et registre d'ateliers frontend](tickets/TICKET-07-coquille-modale-registre.md) | T01, T03 | validé |
 | T08 | [Gabarit commun d'atelier : sidebar, conversation, composer, slots](tickets/TICKET-08-gabarit-atelier.md) | T07 | validé |
-| T09 | [Atelier Chat UI v1](tickets/TICKET-09-chat-ui-v1.md) | T04, T05, T06, T08 | à faire |
+| T09 | [Atelier Chat UI v1](tickets/TICKET-09-chat-ui-v1.md) | T04, T05, T06, T08 | validé |
 | T10 | [Docs, tests, runtime et recette IRL](tickets/TICKET-10-docs-tests-irl.md) | T01→T09 | à faire |
 
 ### Vérification finale du PRD

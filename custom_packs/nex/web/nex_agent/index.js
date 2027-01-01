@@ -11,6 +11,8 @@ import { currentRender, uploadRenderAsset } from "../shared/render-source.js";
 import { mountCodeAtelier } from "./ateliers/code.js";
 import { createModalShell, renderShellTabs } from "./shell.js";
 import { getAtelierModule, listAtelierModules, registerAtelier } from "./ateliers/registry.js";
+import { createNotifier } from "./notifications.js";
+import "./ateliers/chat.js";
 
 registerAtelier({
   id: "prompt", label: "Prompt", order: 1, legacy: true,
@@ -472,6 +474,7 @@ function cleanupState(state) {
   if (state.isOpen) autoRelease(state);
   if (state.codeAtelier?.dispose) state.codeAtelier.dispose();
   if (state.chatAtelier?.dispose) state.chatAtelier.dispose();
+  if (state.notifier?.destroy) state.notifier.destroy();
   if (state.scroll?.dispose) state.scroll.dispose();
   state.scroll = null;
   if (state.modal?.backdrop) state.modal.backdrop.remove();
@@ -2161,6 +2164,7 @@ function createModal(state) {
     closeBtn: backdrop.querySelector(".nxa-close"),
   };
   state.modal = { backdrop, els, shell };
+  state.notifier = createNotifier({ document, window });
   state.scroll = createAutoScrollController({ scroller: els.msgs, button: els.jumpBottom });
   const codeLegacy = getAtelierModule("code");
   state.codeAtelier = codeLegacy?.mount
@@ -2222,7 +2226,7 @@ function createModal(state) {
         state.chatBusy = Boolean(busy);
         syncControls(state);
       },
-      notify: (level, text, options) => window.__nexAgentChatNotify?.(level, text, options),
+      notifications: state.notifier,
     });
   }
   shell.tabs.addEventListener("click", event => {

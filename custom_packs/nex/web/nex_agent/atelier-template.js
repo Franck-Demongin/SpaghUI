@@ -95,6 +95,34 @@ export function createSlotRegistry(allowedSlots = ATELIER_SLOT_NAMES) {
   return { allowed: [...allowed], register, attachHost, mountSlot, mountAll, list };
 }
 
+function ensureTemplateStyle(documentRef = document) {
+  if (!documentRef?.head || documentRef.getElementById?.("nxa-atelier-template-style")) return;
+  const style = documentRef.createElement("style");
+  style.id = "nxa-atelier-template-style";
+  style.textContent = `
+.nxa-atelier-template { display:flex; flex:1; min-height:0; gap:10px; }
+.nxa-atelier-sidebar { width:230px; flex:0 0 230px; display:flex; flex-direction:column; gap:6px; border-right:1px solid #2b3a4e; padding-right:8px; min-height:0; }
+.nxa-atelier-sidebar.collapsed { width:28px; flex-basis:28px; overflow:hidden; }
+.nxa-atelier-sidebar.collapsed .nxa-atelier-sidebar-list,
+.nxa-atelier-sidebar.collapsed .nxa-slot,
+.nxa-atelier-sidebar.collapsed .nxa-sidebar-head strong { display:none; }
+.nxa-sidebar-head { display:flex; align-items:center; justify-content:space-between; gap:6px; }
+.nxa-atelier-sidebar-list { display:flex; flex-direction:column; gap:4px; overflow:auto; flex:1; }
+.nxa-atelier-session { text-align:left; }
+.nxa-atelier-session.active { border-color:#4f7fa8; background:#1c2b3c; }
+.nxa-atelier-main { flex:1; min-width:0; display:flex; flex-direction:column; gap:6px; min-height:0; }
+.nxa-atelier-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.nxa-atelier-attachments { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:4px; }
+.nxa-atelier-chip { display:inline-flex; align-items:center; gap:5px; border:1px solid #2b3a4e; border-radius:6px; padding:2px 6px; font-size:11px; }
+.nxa-atelier-chip img { width:22px; height:22px; object-fit:cover; border-radius:3px; }
+.nxa-atelier-chip button { border:0; background:transparent; color:#a9bacd; cursor:pointer; }
+.nxa-atelier-composer { align-items:flex-start; }
+.nxa-slot-actions { display:flex; gap:6px; }
+.nxa-atelier-status { min-height:16px; }
+`;
+  documentRef.head.appendChild(style);
+}
+
 export function createAtelierTemplate({
   container,
   atelier = {},
@@ -106,6 +134,7 @@ export function createAtelierTemplate({
   if (!container || typeof document === "undefined") {
     throw new TypeError("createAtelierTemplate requires a container and a DOM document.");
   }
+  ensureTemplateStyle(document);
   const id = String(atelier.id || "atelier");
   const zones = atelierZones(capabilities);
   const text = {

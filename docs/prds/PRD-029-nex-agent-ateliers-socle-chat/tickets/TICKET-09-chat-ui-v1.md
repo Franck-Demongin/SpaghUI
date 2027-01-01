@@ -1,7 +1,7 @@
 # TICKET-09 — Atelier Chat UI v1
 
 - PRD : `PRD-029-nex-agent-ateliers-socle-chat`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T04, T05, T06, T08
 - Dernière maj : 2027-01-01
 
@@ -68,18 +68,18 @@ pièces jointes pour Prompt/Code, migration de Prompt/Code, cœur.
 
 ## Critères d'acceptation
 
-- [ ] PRD-029 validé par l'utilisateur avant exécution.
-- [ ] Atelier Chat opérationnel : sessions sidebar, nouveau/suppression,
+- [x] PRD-029 validé par l'utilisateur le 2027-01-01 avant exécution.
+- [x] Atelier Chat opérationnel : sessions sidebar, nouveau/suppression,
       session active persistée, composer Envoyer/Arrêter, rendu messages
       (Markdown/segments/thinking/stats/auto-scroll), compactage disponible.
-- [ ] Config provider/modèle/thinking possédée par la session, projection
+- [x] Config provider/modèle/thinking possédée par la session, projection
       immédiate, verrou tour actif (PRD-026).
-- [ ] Pièces jointes images + texte (max 4, refus explicites), toasts
+- [x] Pièces jointes images + texte (max 4, refus explicites), toasts
       notifications, ligne tool éphémère, dégradation `tools=false` propre.
-- [ ] Chat premier/défaut nouveaux nœuds effectif ; Prompt/Code sans régression.
-- [ ] Tests ajoutés ; gates au vert ; `node --check` OK.
-- [ ] Traces mises à jour : `STATUS.md`, PRD-029/ticket.
-- [ ] Commit atomique référencé `[PRD-029/TICKET-09]`.
+- [x] Chat premier/défaut nouveaux nœuds effectif ; Prompt/Code sans régression.
+- [x] Tests ajoutés ; gates au vert ; `node --check` OK.
+- [x] Traces mises à jour : `STATUS.md`, PRD-029/ticket.
+- [x] Commit atomique référencé `[PRD-029/TICKET-09]`.
 
 ## Notes / décisions
 
