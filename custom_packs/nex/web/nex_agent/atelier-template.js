@@ -187,7 +187,9 @@ function ensureTemplateStyle(documentRef = document) {
   border-radius:5px; transition:background 120ms ease, border-color 120ms ease; }
 .nxa-session-row + .nxa-session-row::before { content:""; position:absolute; left:8px; right:8px;
   top:-3px; border-top:1px solid #233244; pointer-events:none; }
-.nxa-session-row:hover { background:rgba(255,255,255,.035); }
+.nxa-session-row:hover { background:rgba(255,255,255,.045); border-color:#2a3a4c; }
+.nxa-session-row:hover .nxa-session-open,
+.nxa-session-row .nxa-session-open:hover { background:transparent; }
 .nxa-session-row.active { background:rgba(132,239,213,.07); border-color:#2f6170; }
 .nxa-session-open { flex:1 1 auto; min-width:0; display:grid; gap:2px; padding:7px 6px 7px 8px;
   border:0; background:transparent; color:inherit; cursor:pointer; font:inherit; text-align:left; }

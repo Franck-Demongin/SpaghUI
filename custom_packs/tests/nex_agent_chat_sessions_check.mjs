@@ -15,7 +15,7 @@ try {
   process.exit(0);
 }
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "nex", "web");
-const html = `<!doctype html><html><body style="margin:0;background:#141c27">
+const html = `<!doctype html><html><head><style>/* simulate core button:hover */ button:hover { background: rgb(54, 68, 88); }</style></head><body style="margin:0;background:#141c27">
 <div id="mount" style="height:640px;display:flex"></div>
 <script type="module">
 import { mountChatAtelier } from "/nex_agent/ateliers/chat.js";
@@ -165,6 +165,20 @@ try {
   if (first.metaTitle !== "ollama/m1") failures.push(`meta tooltip wrong: ${first.metaTitle}`);
   if (!first.active) failures.push("active session row not marked");
   if (JSON.stringify(first.menuItems) !== JSON.stringify(["Rename", "Delete"])) failures.push(`menu items wrong: ${JSON.stringify(first.menuItems)}`);
+  await page.locator('#mount .nxa-session-row[data-session-id="s1"] .nxa-session-title').hover();
+  const hover = await page.evaluate(() => {
+    const row = document.querySelector('#mount .nxa-session-row[data-session-id="s1"]');
+    const open = row.querySelector(".nxa-session-open");
+    const menuBtn = row.querySelector(".nxa-session-menu-btn");
+    return {
+      rowBg: getComputedStyle(row).backgroundColor,
+      openBg: getComputedStyle(open).backgroundColor,
+      menuBg: getComputedStyle(menuBtn).backgroundColor,
+    };
+  });
+  if (hover.rowBg === "rgba(0, 0, 0, 0)" || hover.openBg !== "rgba(0, 0, 0, 0)") {
+    failures.push(`hover background does not cover whole row transparently: ${JSON.stringify(hover)}`);
+  }
   const menuOpen = await page.evaluate(() => window.__clickMenu("s2"));
   if (menuOpen.menuHidden !== false || menuOpen.menuButton !== "true") failures.push(`menu did not open: ${JSON.stringify(menuOpen)}`);
   await page.evaluate(() => window.__clickMenuAction("s2", "Rename"));

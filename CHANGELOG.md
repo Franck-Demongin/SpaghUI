@@ -123,6 +123,14 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Fixed
 
+- **`nexAgent` — survol des lignes de sessions (PRD-031/PRD-033)** : le hover
+  couvre désormais toute la ligne (fond + bordure sur `.nxa-session-row:hover`)
+  au lieu du seul bouton titre/métas ; le `button:hover` global du cœur
+  (`background:#364458`) est neutralisé sur `.nxa-session-open`
+  (`.nxa-session-row:hover .nxa-session-open, .nxa-session-row
+  .nxa-session-open:hover { background:transparent; }`) ; test headless avec
+  règle `button:hover` simulée. Validation IRL PRD-033 le 2027-01-01
+  (« Validé »).
 - **`nexAgent` — parité visuelle du gabarit et de l'atelier Chat avec les
   ateliers legacy (PRD-029 T11/T12)** : suite au retour IRL (Chat fonctionnel,
   ajout texte/image OK, mais UI trop divergente de Prompt/Code), le gabarit et

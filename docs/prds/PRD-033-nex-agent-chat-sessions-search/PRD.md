@@ -2,7 +2,7 @@
 
 - Référence : PRD-033
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — implémentation livrée, validation IRL en attente
+- État : terminé — validé IRL le 2027-01-01
 - Date d'ouverture : 2027-01-01
 - Validé par l'utilisateur le : 2027-01-01
 - Branche : aucune PR — implémentation locale directe sur `main` avec validation autonomie
@@ -156,8 +156,10 @@ save/delete/prune) pour éviter de parser tous les JSON à chaque requête.
       (diff vide hors `__pycache__`) ; amendement loupe/input corrigé et vérifié
       (icône et input sans chevauchement en headless) ; 50 sessions fictives
       locales générées pour la recette IRL (hors git).
-- [ ] Validation IRL navigateur utilisateur (redémarrage SpaghUI requis) et
-      clôture finale ; push/PR : accord explicite requis (non effectué).
+- [x] Validation IRL navigateur utilisateur le 2027-01-01 (« Validé ») et
+      clôture finale ; correction indépendante du hover des lignes de sessions
+      appliquée (toute la ligne) ; push/PR : accord explicite requis (non
+      effectué).
 
 ## 6. Validation et clôture
 
@@ -194,12 +196,12 @@ PRD validé le 2027-01-01 (propositions validées, mode autonome accordé).
 - Runtime recopié `custom_packs/nex/` → `data/custom_nodes/nex/` (diff vide
   hors `__pycache__`).
 
-### Validation IRL (à faire par l'utilisateur)
+### Validation IRL (2027-01-01)
 
-Redémarrer SpaghUI puis ouvrir Chat : taper dans la recherche (filtre
-titre/provider/modèle/aperçu, debounce, `×` et Échap), vérifier
-`No matching sessions.`, charger une liste de 50 sessions (page 30 puis
-`Load more`/scroll, compteur `Showing X of Y`, pas de doublon), rechercher une
-requête paginée, supprimer une session active → brouillon vierge, vérifier
-Prompt/Code legacy inchangés. Consigner le retour puis clore le PRD. Push
-`origin` volontairement différé (accord explicite requis).
+Validation IRL utilisateur **OK** (« Validé ») : recherche, clear/Échap,
+pagination/chargement incrémental sur 50 sessions fictives locales, compteur
+et brouillon après suppression conformes. Correction indépendante appliquée :
+le hover d'une ligne de session couvre toute la ligne (fond/bordure sur
+`.nxa-session-row:hover`, `button:hover` global du cœur neutralisé sur
+`.nxa-session-open`), test headless avec règle `button:hover` simulée + runtime
+recopié. Push `origin` volontairement différé (accord explicite requis).
