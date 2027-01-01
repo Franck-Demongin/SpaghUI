@@ -98,6 +98,7 @@ window.__testAccordion = () => {
   const afterMock = {
     mock: mockSection.isExpanded(), sessions: sessionsSection.isExpanded(),
     sessionsHidden: sessionsSection.body.hidden,
+    mockAnimations: mockSection.body.getAnimations ? mockSection.body.getAnimations().length : 0,
   };
   sessionsSection.setExpanded(true);
   const afterSessions = {
@@ -227,6 +228,9 @@ try {
         }
         if (exclusive.initial.mock !== false || exclusive.initial.sessions !== true) {
           failures.push(`section initial state wrong: ${JSON.stringify(exclusive)}`);
+        }
+        if (exclusive.afterMock.mockAnimations < 1) {
+          failures.push(`section open animation missing: ${JSON.stringify(exclusive.afterMock)}`);
         }
         if (exclusive.afterMock.mock !== true || exclusive.afterMock.sessions !== false || exclusive.afterMock.sessionsHidden !== true) {
           failures.push(`exclusive accordion (mock open) failed: ${JSON.stringify(exclusive)}`);

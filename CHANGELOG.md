@@ -30,7 +30,8 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   placeholder inactives provider/model et settings dans le footer, toasts non
   bloquants, ligne `tool_call:` existante, transition du repli de sidebar
   harmonisée par FLIP (toggle + icônes footer/section, reduced-motion),
-  accordéon exclusif et section mock « Providers / Models » (champs fictifs
+  accordéon exclusif, ouverture animée des sections (fondu/glissement,
+  reduced-motion) et section mock « Providers / Models » (champs fictifs
   désactivés) avant « Sessions » dans la sidebar. Tests
   offline (mocks HTTP, serveur local) : `custom_packs/tests` **444/444**,
   `spaghui_app/tests` **183/183**, `node --check` OK,

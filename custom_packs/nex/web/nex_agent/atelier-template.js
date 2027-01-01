@@ -300,8 +300,10 @@ export function createAtelierTemplate({
     section.append(head, body);
     elements.sidebarSections.appendChild(section);
     let expanded = open !== false;
-    function setExpanded(value, { exclusive = true } = {}) {
-      expanded = Boolean(value);
+    function setExpanded(value, { exclusive = true, animate = true } = {}) {
+      const next = Boolean(value);
+      const changed = next !== expanded;
+      expanded = next;
       section.classList.toggle("expanded", expanded);
       head.setAttribute("aria-expanded", expanded ? "true" : "false");
       body.hidden = !expanded;
@@ -309,9 +311,19 @@ export function createAtelierTemplate({
       if (expanded && exclusive) {
         for (const [otherKey, other] of sidebarSections) {
           if (otherKey !== key && other.isExpanded()) {
-            other.setExpanded(false, { exclusive: false });
+            other.setExpanded(false, { exclusive: false, animate: false });
           }
         }
+      }
+      if (expanded && changed && animate && !sidebarCollapsed
+          && !prefersReducedMotion() && typeof body.animate === "function") {
+        body.animate(
+          [
+            { opacity: 0, transform: "translateY(-6px)" },
+            { opacity: 1, transform: "translateY(0)" },
+          ],
+          { duration: 180, easing: "cubic-bezier(.2,.7,.2,1)" },
+        );
       }
     }
     head.addEventListener("click", () => {
@@ -330,7 +342,7 @@ export function createAtelierTemplate({
     };
     sidebarSections.set(key, api);
     if (!elements.sidebarList) elements.sidebarList = body;
-    setExpanded(expanded);
+    setExpanded(expanded, { animate: false });
     return api;
   }
 
