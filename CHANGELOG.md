@@ -7,6 +7,15 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Changed
 
+- **`nexAgent` — contrat d'ateliers déclaratif et espace legacy (PRD-029 T01/T02)** :
+  capacités explicites exposées dans `/api/nex_agent/providers` (champs
+  historiques conservés), nouvel atelier **Chat** en premier (`chat`, `prompt`,
+  `code`), routes scopées dérivées du registre, sessions rangées par
+  `sessions/<atelier>/`, défaut core/nouveaux nœuds `chat`. Les conversations
+  existantes ont été migrées dans `data/nex_agent/legacy/sessions/` (75
+  fichiers, JSON intacts) hors du store actif, invisibles du core ; procédure
+  de restauration documentée dans `custom_packs/nex/nex_agent/README.md`.
+
 - **Synchronisation amont SpaghUI 0.1.9 ([`403d780`](commit/403d780))** :
   merge du tag `0.1.9` (`b325c97`, 18 fichiers, +513/−86) sur `main` propre
   après consolidation des travaux locaux (`10df675`, tag de repli

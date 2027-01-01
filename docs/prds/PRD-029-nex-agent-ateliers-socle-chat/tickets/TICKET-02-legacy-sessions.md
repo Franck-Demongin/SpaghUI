@@ -1,7 +1,7 @@
 # TICKET-02 — Espace legacy des sessions existantes
 
 - PRD : `PRD-029-nex-agent-ateliers-socle-chat`
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2027-01-01
 
@@ -62,20 +62,24 @@ migration de `settings.toml`/ressources/modèles, suppression de données.
 
 ## Critères d'acceptation
 
-- [ ] PRD-029 validé par l'utilisateur avant exécution.
-- [ ] Conversations existantes déplacées dans `data/nex_agent/legacy/sessions/`
+- [x] PRD-029 validé par l'utilisateur le 2027-01-01 avant exécution.
+- [x] Conversations existantes déplacées dans `data/nex_agent/legacy/sessions/`
       sans perte ni transformation ; original dans `sessions/` vide pour les
       ateliers migrés.
-- [ ] `SessionStore`/routes ne voient pas `legacy` ; aucun atelier `legacy`
+- [x] `SessionStore`/routes ne voient pas `legacy` ; aucun atelier `legacy`
       exposé dans `/api/nex_agent/providers`.
-- [ ] Script idempotent, sans écrasement en cas de collision, avec procédure de
+- [x] Script idempotent, sans écrasement en cas de collision, avec procédure de
       restauration documentée.
-- [ ] Tests ajoutés ; gates au vert ; données de config/modèles intactes.
-- [ ] Traces mises à jour : `STATUS.md`, PRD-029/ticket, README pack
+- [x] Tests ajoutés ; gates au vert ; données de config/modèles intactes.
+- [x] Traces mises à jour : `STATUS.md`, PRD-029/ticket, README pack
       (emplacement legacy + restauration), `CHANGELOG.md` si notable.
-- [ ] Commit atomique référencé `[PRD-029/TICKET-02]`.
+- [x] Commit atomique référencé `[PRD-029/TICKET-02]`.
 
 ## Notes / décisions
+
+- Exécuté le 2027-01-01 sur les données locales : 75 fichiers déplacés de
+  `data/nex_agent/sessions/` vers `data/nex_agent/legacy/sessions/` (0
+  collision, 0 erreur, 75 JSON valides, store actif vide).
 
 - Décision utilisateur du 2027-01-01 (§5 point 2) : les conversations
   actuelles ne sont plus une contrainte du core ; `legacy` sert de repli et de

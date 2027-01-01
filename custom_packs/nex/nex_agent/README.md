@@ -240,6 +240,16 @@ par provider permet le refresh ciblé. Propriété de session PRD-026 inchangée
   fenêtre de génération post-TTFT (`total_s - ttft_s`, sinon `total_s`),
   `—` si non mesurable. Stats persistées dans le message assistant de la
   session (champ optionnel rétrocompatible).
+- **Sessions historiques (`legacy`, PRD-029)** : les conversations accumulées
+  avant le socle PRD-029 ont été déplacées depuis `data/nex_agent/sessions/`
+  vers `data/nex_agent/legacy/sessions/` (arborescence par atelier conservée,
+  fichiers JSON intacts). Ce dossier est **hors du store actif** : les listes,
+  routes et sessions du core `nexAgent` ne le lisent jamais. Il sert de repli
+  manuel et de vivier pour une éventuelle réinjection ultérieure : pour
+  restaurer une conversation, déplacer son fichier JSON dans
+  `data/nex_agent/sessions/<atelier>/` puis rouvrir l'atelier correspondant.
+  La migration (`legacy_sessions.py`) est idempotente et n'écrase jamais un
+  fichier déjà présent dans `legacy` (collisions signalées, source conservée).
 - **Historique** : fichiers JSON dans `data/nex_agent/sessions/` (sous-dossier
   par atelier) ; **50 sessions max** par atelier (purge des plus anciennes par
   mtime), entrées brutes conservées (session v2, compaction PRD-024) ;
