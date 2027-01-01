@@ -1,0 +1,33 @@
+# TICKET-05 — Docs, tests, runtime et validation IRL
+
+- PRD : `PRD-032-nex-agent-ui-providers-zones`
+- Statut : à faire
+- Dépend de : T01→T04
+- Dernière maj : 2027-01-01
+
+> **Prérequis (C-003)** : PRD-032 révisé validé avant exécution.
+
+## Objectif (atomique)
+
+Documenter le badge/menu providers-modèles et les zones finales, recopier le
+runtime, passer les gates et remettre la validation IRL à l'utilisateur.
+
+## Périmètre
+
+- Docs : README pack/`nex_agent` (badge, pastille, menu deux colonnes, Thinking,
+  suppression mock sidebar/barre config, footer), `CHANGELOG.md`, `STATUS.md`,
+  `docs/prds/README.md`, PRD-032/tickets.
+- Runtime : recopier `custom_packs/nex/` → `data/custom_nodes/nex/` (diff vide
+  hors `__pycache__`).
+- Gates complètes : `custom_packs/tests`, `spaghui_app/tests`, `node --check`,
+  `check_install.py --mode cuda --require-cuda`, lint brain.
+- Recette hors navigateur/headless consignée ; remise de la main pour validation
+  IRL (redémarrage + reload, badge/menu/états, sélection couple, Thinking,
+  Prompt/Code) ; clôture sur retour utilisateur ; aucun push.
+
+## Critères d'acceptation
+
+- [ ] PRD-032 révisé validé par l'utilisateur avant exécution.
+- [ ] Docs/PRD/STATUS/CHANGELOG à jour ; runtime recopié ; gates au vert.
+- [ ] Recette hors navigateur consignée ; validation IRL demandée ; commit
+      atomique `[PRD-032/TICKET-05]`.
