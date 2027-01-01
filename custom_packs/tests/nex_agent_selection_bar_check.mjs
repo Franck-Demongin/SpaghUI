@@ -245,6 +245,24 @@ try {
   if (JSON.stringify(menu.selectedProviders) !== JSON.stringify(["basalt"])) failures.push(`provider selection did not update: ${JSON.stringify(menu)}`);
   if (menu.modelOptions.length !== 1 || !menu.modelOptions[0].includes("qwen4-stq4")) failures.push(`model column not relinked to basalt: ${JSON.stringify(menu.modelOptions)}`);
   if (menu.events.length !== 0) failures.push(`provider switch should not emit selection yet: ${JSON.stringify(menu.events)}`);
+  // Periodic UI sync (same data) must not rebuild the open menu DOM between provider switch and model click.
+  const stableMenu = await page.evaluate(() => {
+    window.__modelButton = document.querySelector('.nxa-model-option[data-model="qwen4-stq4"]');
+    window.__updateBar({
+      providers: [
+        { id: "ollama", inventory_state: "ok", models: [
+          { id: "gemma:e4b", label: "Gemma", state: "ready", thinking: { supported: true, values: ["off", "low", "high"], default: "low" } },
+          { id: "failing", state: "failed", error: "boom" },
+        ]},
+        { id: "basalt", inventory_state: "ok", models: [{ id: "qwen4-stq4", state: "unloaded" }] },
+      ],
+      provider: "ollama", model: "gemma:e4b", thinking: "high",
+      status: { state: "active", title: "ready" }, disabled: false,
+    });
+    const after = document.querySelector('.nxa-model-option[data-model="qwen4-stq4"]');
+    return { sameNode: Boolean(after && window.__modelButton && after === window.__modelButton), menuHidden: document.querySelector(".nxa-provider-menu")?.hidden };
+  });
+  if (!stableMenu.sameNode || stableMenu.menuHidden) failures.push(`periodic update rebuilt open menu: ${JSON.stringify(stableMenu)}`);
   await page.locator('.nxa-model-option[data-model="qwen4-stq4"]').click();
   await page.waitForTimeout(40);
   menu = await page.evaluate(() => window.__menu());

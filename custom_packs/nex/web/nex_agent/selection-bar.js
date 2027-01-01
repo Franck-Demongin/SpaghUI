@@ -203,6 +203,8 @@ export function createSelectionBar({
   let menuProvider = "";
   let openName = "";
   let lastTrigger = null;
+  let providerMenuSig = "";
+  let thinkingMenuSig = "";
 
   const providerList = () => (Array.isArray(data.providers) ? data.providers : []).filter(
     item => item && typeof item === "object" && item.id,
@@ -261,11 +263,31 @@ export function createSelectionBar({
     (buttons.find(button => button.dataset.provider === id) || buttons[0])?.focus();
   }
 
-  function renderProviderMenu() {
+  function providerMenuSignature() {
+    return JSON.stringify({
+      menuProvider,
+      provider: data.provider,
+      model: data.model,
+      disabled: data.disabled,
+      providers: providerList().map(provider => ({
+        id: provider.id,
+        error: provider.error || "",
+        warning: provider.warning || "",
+        models: (Array.isArray(provider.models) ? provider.models : []).map(model => ({
+          id: model.id, label: model.label || "", state: model.state || "", error: model.error || "",
+        })),
+      })),
+    });
+  }
+
+  function renderProviderMenu(force = false) {
     const providers = providerList();
     if (!findProvider(menuProvider)) {
       menuProvider = findProvider(data.provider)?.id || providers[0]?.id || "";
     }
+    const signature = providerMenuSignature();
+    if (!force && signature === providerMenuSig) return;
+    providerMenuSig = signature;
     providersList.replaceChildren();
     modelsList.replaceChildren();
     if (!providers.length) {
@@ -330,7 +352,20 @@ export function createSelectionBar({
     }
   }
 
-  function renderThinkingMenu() {
+  function thinkingMenuSignature() {
+    return JSON.stringify({
+      provider: data.provider,
+      model: data.model,
+      thinking: data.thinking,
+      disabled: data.disabled,
+      values: thinkingValues(),
+    });
+  }
+
+  function renderThinkingMenu(force = false) {
+    const signature = thinkingMenuSignature();
+    if (!force && signature === thinkingMenuSig) return;
+    thinkingMenuSig = signature;
     thinkingMenu.replaceChildren();
     const values = thinkingValues();
     if (!values.length) {
@@ -423,13 +458,13 @@ export function createSelectionBar({
     lastTrigger = trigger;
     if (kind === "provider") {
       menuProvider = findProvider(data.provider)?.id || providerList()[0]?.id || "";
-      renderProviderMenu();
+      renderProviderMenu(true);
       providerMenu.hidden = false;
       providerBadge.setAttribute("aria-expanded", "true");
       (providersList.querySelector(".nxa-provider-option.selected")
         || providersList.querySelector(".nxa-provider-option"))?.focus();
     } else {
-      renderThinkingMenu();
+      renderThinkingMenu(true);
       thinkingMenu.hidden = false;
       thinkingBadge.setAttribute("aria-expanded", "true");
       (thinkingMenu.querySelector(".nxa-thinking-option.selected")

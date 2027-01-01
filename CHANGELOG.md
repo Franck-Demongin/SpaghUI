@@ -27,7 +27,10 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   ferme immédiatement, le badge affiche la nouvelle sélection et un spinner
   remplace la pastille pendant l'opération (serveur démarrage/chargement modèle)
   jusqu'à la fin de la mise à jour de session ; restauration de l'ancienne
-  sélection en cas d'erreur.
+  sélection en cas d'erreur. Correctif : `selection-bar.update` est idempotent
+  (signatures des menus providers/Thinking) — les rafraîchissements périodiques
+  de `syncControls` ne reconstruisent plus le menu ouvert, évitant le double
+  clic sur un modèle après changement de provider.
 - **`nexAgent` — recherche et pagination des sessions du Chat (PRD-033)** :
   `GET /api/nex_agent/<atelier>/sessions` accepte `q`/`limit`/`offset` et
   renvoie une réponse additive `{sessions, total, has_more, limit, offset,
