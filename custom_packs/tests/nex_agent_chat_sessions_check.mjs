@@ -21,7 +21,7 @@ const html = `<!doctype html><html><head><style>/* simulate core button:hover */
 import { mountChatAtelier } from "/nex_agent/ateliers/chat.js";
 const now = Date.now() / 1000;
 let sessions = [
-  { id: "s1", atelier: "chat", title: "Première session", provider: "ollama", model: "m1", updated_at: now - 3600, message_count: 3, preview: "salut" },
+  { id: "s1", atelier: "chat", title: "Première session", provider: "ollama", model: "m1", updated_at: now - 60, message_count: 3, preview: "salut" },
   { id: "s2", atelier: "chat", title: "Deuxième session", provider: "ollama", model: "m2", updated_at: now - 86400 * 2, message_count: 1, preview: "hello" },
 ];
 const records = {

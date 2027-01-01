@@ -45,19 +45,35 @@ function ensureSelectionBarStyle(documentRef = document) {
 .nxa-options-menu-btn:hover { background:rgba(255,255,255,.04); color:#dce6f2; }
 .nxa-options-menu-btn:focus-visible { outline:2px solid #93a4b8; outline-offset:-2px; }
 .nxa-provider-menu { position:absolute; top:calc(100% + 6px); right:0; z-index:60; display:flex;
-  width:min(430px, calc(100vw - 60px)); max-height:min(340px, 60vh); overflow:hidden;
+  width:min(430px, calc(100vw - 60px)); height:240px; max-height:min(240px, 60vh); overflow:hidden;
   background:#192331; border:1px solid #3c4d63; border-radius:6px; box-shadow:0 10px 26px rgba(0,0,0,.45); }
 .nxa-provider-menu[hidden], .nxa-thinking-menu[hidden] { display:none; }
 .nxa-provider-menu-col { flex:1 1 0; min-width:0; display:flex; flex-direction:column; min-height:0; }
 .nxa-provider-menu-providers { border-right:1px solid #2a3849; }
-.nxa-provider-menu-heading { padding:6px 8px; font-size:10px; font-weight:600; color:#93a4b8;
-  border-bottom:1px solid #2a3849; background:#141c27; }
+.nxa-provider-menu-heading { display:flex; align-items:center; gap:5px; padding:6px 8px;
+  font-size:10px; font-weight:600; color:#93a4b8; border-bottom:1px solid #2a3849; background:#141c27; }
+.nxa-provider-menu-heading-icon { width:12px; height:12px; display:inline-flex; align-items:center;
+  justify-content:center; color:#7f90a3; flex:0 0 auto; }
+.nxa-provider-menu-heading-icon svg { width:12px; height:12px; display:block; }
 .nxa-provider-menu-list { flex:1; min-height:0; overflow:auto; padding:4px; display:grid; gap:2px;
   align-content:start; }
 .nxa-provider-option, .nxa-model-option, .nxa-thinking-option { width:100%; box-sizing:border-box;
   min-height:28px; padding:4px 7px; border:1px solid transparent; border-radius:3px; background:transparent;
   color:#dce6f2; cursor:pointer; font:inherit; font-size:11px; line-height:1.3; text-align:left;
   overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.nxa-provider-menu-models .nxa-provider-menu-list { align-content:start; }
+.nxa-model-option { display:grid; gap:2px; min-height:38px; padding:4px 7px; white-space:normal; }
+.nxa-model-top { display:flex; align-items:center; gap:4px; min-width:0; }
+.nxa-model-name { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis;
+  white-space:nowrap; }
+.nxa-model-caps { display:inline-flex; align-items:center; gap:3px; flex:0 0 auto; color:#7f90a3; }
+.nxa-model-option.selected .nxa-model-caps { color:#b9c7d6; }
+.nxa-model-cap { width:12px; height:12px; display:inline-flex; align-items:center; justify-content:center;
+  flex:0 0 auto; }
+.nxa-model-cap svg { width:12px; height:12px; display:block; }
+.nxa-model-meta { min-width:0; font-size:10px; color:#7f90a3; overflow:hidden;
+  text-overflow:ellipsis; white-space:nowrap; }
+.nxa-model-option.selected .nxa-model-meta { color:#b9c7d6; }
 .nxa-provider-option:hover, .nxa-model-option:hover, .nxa-thinking-option:hover { background:#202b39; }
 .nxa-provider-option:focus-visible, .nxa-model-option:focus-visible, .nxa-thinking-option:focus-visible {
   outline:2px solid #93a4b8; outline-offset:-2px; }
@@ -86,6 +102,107 @@ function makeElement(tag, className = "", text = "") {
   return node;
 }
 
+function makeSvg(paths = [], circles = []) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.8");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  for (const d of paths) {
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", d);
+    svg.appendChild(path);
+  }
+  for (const [cx, cy, r] of circles) {
+    const circle = document.createElementNS(ns, "circle");
+    circle.setAttribute("cx", String(cx)); circle.setAttribute("cy", String(cy)); circle.setAttribute("r", String(r));
+    svg.appendChild(circle);
+  }
+  return svg;
+}
+
+function makeHeading(label, iconPaths) {
+  const heading = makeElement("div", "nxa-provider-menu-heading");
+  const icon = makeElement("span", "nxa-provider-menu-heading-icon");
+  icon.appendChild(makeSvg(iconPaths));
+  const text = makeElement("span", "nxa-provider-menu-heading-label", label);
+  heading.append(icon, text);
+  return heading;
+}
+
+function formatContext(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) return "";
+  if (n >= 1000000) return `${Number((n / 1000000).toFixed(1))}M`;
+  if (n >= 1000) return `${Math.round(n / 1000)}k`;
+  return String(n);
+}
+
+function formatSize(model) {
+  const bytes = Number(model.size_bytes ?? model.size);
+  if (Number.isFinite(bytes) && bytes > 0) {
+    if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
+    if (bytes >= 1024 ** 2) return `${Math.round(bytes / 1024 ** 2)} MB`;
+  }
+  const params = model.parameters ?? model.parameter_count;
+  if (typeof params === "string" && params.trim()) return params.trim();
+  if (Number.isFinite(Number(params)) && Number(params) > 0) {
+    const n = Number(params);
+    if (n >= 1e9) return `${Number((n / 1e9).toFixed(1))}B`;
+    if (n >= 1e6) return `${Number((n / 1e6).toFixed(1))}M`;
+  }
+  const quant = model.quantization ?? model.quant;
+  if (typeof quant === "string" && quant.trim()) return quant.trim();
+  return "";
+}
+
+function modelMetaText(model) {
+  const parts = [];
+  const caps = model?.capabilities && typeof model.capabilities === "object" ? model.capabilities : {};
+  const context = formatContext(caps.context_window ?? model?.context_window);
+  if (context) parts.push(`ctx ${context}`);
+  const size = formatSize(model || {});
+  if (size) parts.push(size);
+  if (model?.error) parts.push(String(model.error));
+  else if (model?.state && model.state !== "ready") parts.push(String(model.state));
+  return parts.join(" · ");
+}
+
+function modelCapabilities(model) {
+  const caps = model?.capabilities && typeof model.capabilities === "object" ? model.capabilities : {};
+  const items = [];
+  if (caps.tools !== false) {
+    items.push({
+      key: "tools", label: "Tools",
+      icon: [makeSvg(["M14.7 6.3a4 4 0 0 0-5 5L3 18l3 3 6.7-6.7a4 4 0 0 0 5-5l-2.3 2.3-2.5-2.5 2.8-2.8z"])],
+    });
+  }
+  if (caps.vision) {
+    items.push({
+      key: "vision", label: "Vision",
+      icon: [makeSvg(["M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"], [[12, 12, 2.5]])],
+    });
+  }
+  const thinking = model?.thinking && typeof model.thinking === "object" ? model.thinking : {};
+  if (thinking.supported || (Array.isArray(thinking.values) && thinking.values.length)) {
+    items.push({
+      key: "thinking", label: "Thinking",
+      icon: [makeSvg(["M12 3a6 6 0 0 0-3.5 10.9V17h7v-3.1A6 6 0 0 0 12 3z", "M9 20h6"])],
+    });
+  }
+  if (model?.local) {
+    items.push({
+      key: "local", label: "Local",
+      icon: [makeSvg(["M4 5h16v6H4z", "M4 13h16v6H4z", "M8 8h.01", "M8 16h.01"])],
+    });
+  }
+  return items;
+}
+
 function modelText(model) {
   if (!model || typeof model !== "object") return "";
   const id = String(model.id || "");
@@ -97,6 +214,14 @@ function modelText(model) {
   if (state && state !== "ready") text += ` · ${state}`;
   if (model.error) text += ` — ${model.error}`;
   return text;
+}
+
+function modelTextName(model) {
+  if (!model || typeof model !== "object") return "";
+  const id = String(model.id || "");
+  const label = String(model.label || "");
+  if (label && label !== id) return `${id} — ${label}`;
+  return id;
 }
 
 export function selectionStatus(providersPayload, config = {}) {
@@ -193,8 +318,13 @@ export function createSelectionBar({
   providerMenu.setAttribute("aria-label", "Select provider and model");
   const providersCol = makeElement("div", "nxa-provider-menu-col nxa-provider-menu-providers");
   const modelsCol = makeElement("div", "nxa-provider-menu-col nxa-provider-menu-models");
-  const providersHeading = makeElement("div", "nxa-provider-menu-heading", "Providers");
-  const modelsHeading = makeElement("div", "nxa-provider-menu-heading", "Models");
+  const providersHeading = makeHeading("Providers", [
+    "M9 3v3", "M15 3v3", "M9 18v3", "M15 18v3", "M3 9h3", "M3 15h3",
+    "M18 9h3", "M18 15h3", "M7 7h10v10H7z",
+  ]);
+  const modelsHeading = makeHeading("Models", [
+    "M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z", "M4 7.5l8 4.5 8-4.5", "M12 12v9",
+  ]);
   const providersList = makeElement("div", "nxa-provider-menu-list");
   const modelsList = makeElement("div", "nxa-provider-menu-list");
   providersCol.append(providersHeading, providersList);
@@ -286,7 +416,14 @@ export function createSelectionBar({
         error: provider.error || "",
         warning: provider.warning || "",
         models: (Array.isArray(provider.models) ? provider.models : []).map(model => ({
-          id: model.id, label: model.label || "", state: model.state || "", error: model.error || "",
+          id: model.id, name: model.name || "", label: model.label || "", alias: model.alias || "",
+          local: Boolean(model.local), state: model.state || "", loaded: Boolean(model.loaded),
+          current: Boolean(model.current), source: model.source || "",
+          provenance: model.provenance || "", error: model.error || "", warnings: model.warnings || [],
+          capabilities: model.capabilities || {}, thinking: model.thinking || {},
+          context_window: model.context_window, size: model.size, size_bytes: model.size_bytes,
+          parameters: model.parameters, parameter_count: model.parameter_count,
+          quantization: model.quantization, quant: model.quant,
         })),
       })),
     });
@@ -351,8 +488,23 @@ export function createSelectionBar({
       button.classList.toggle("active", active);
       if (model.error || model.state === "failed") button.classList.add("error");
       button.disabled = Boolean(data.disabled) || model.state === "failed";
-      button.textContent = modelText(model);
-      button.title = modelText(model);
+      const top = makeElement("span", "nxa-model-top");
+      const name = makeElement("span", "nxa-model-name", modelTextName(model));
+      const caps = makeElement("span", "nxa-model-caps");
+      for (const capability of modelCapabilities(model)) {
+        const cap = makeElement("span", "nxa-model-cap");
+        cap.dataset.capability = capability.key;
+        cap.title = capability.label;
+        cap.setAttribute("aria-label", capability.label);
+        cap.appendChild(capability.icon[0]);
+        caps.appendChild(cap);
+      }
+      top.appendChild(name);
+      if (caps.childElementCount) top.appendChild(caps);
+      button.appendChild(top);
+      const metaText = modelMetaText(model);
+      if (metaText) button.appendChild(makeElement("span", "nxa-model-meta", metaText));
+      button.title = [modelText(model), metaText].filter(Boolean).join(" · ");
       button.addEventListener("click", event => {
         event.stopPropagation();
         if (button.disabled) return;

@@ -110,10 +110,17 @@ class ChatUiTests(unittest.TestCase):
             "state.pendingUser = {",
             "attachments: state.attachments.map(item => ({ ...item }))",
             "renderMessages();",
-            "pendingDiv.dataset.pending = \"1\"",
+            "bubble.dataset.pending = \"1\"",
+            "userTurnElement(state.pendingUser, { pending: true })",
             "function attachmentSignature(items)",
             "function hasUserMessage(messages, pending)",
             "state.pendingUser = null;",
+            "copyTextToClipboard",
+            "appendUserCopy",
+            "userTurnElement",
+            "nxa-user-copy",
+            "Copy message",
+            "navigator.clipboard.writeText",
         ):
             with self.subTest(needle=needle):
                 lowered = needle in {"context compacted", "reconnecting"}

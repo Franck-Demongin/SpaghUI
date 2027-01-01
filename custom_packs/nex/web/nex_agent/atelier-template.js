@@ -236,6 +236,13 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-session-modal-error { margin:0; font-size:11px; color:#fca5a5; min-height:14px; }
 .nxa-session-modal-actions { display:flex; justify-content:flex-end; gap:6px; }
 .nxa-pane-toolbar[hidden] { display:none; }
+.nxa-user-turn { display:grid; justify-items:end; gap:3px; min-width:0; }
+.nxa-user-turn .nxa-msg.user { justify-self:end; }
+.nxa-user-copy { justify-self:end; box-sizing:border-box; min-height:0; margin:0; padding:1px 6px;
+  border:1px solid #2e3e52; border-radius:3px; background:transparent; color:#93a4b8;
+  font:inherit; font-size:10px; line-height:1.3; cursor:pointer; }
+.nxa-user-copy:hover { color:#e2e8f2; border-color:#3c4d63; background:rgba(255,255,255,.04); }
+.nxa-user-copy:focus-visible { outline:2px solid #93a4b8; outline-offset:-2px; }
 .nxa-session-draft-hint { margin:2px 4px 6px; padding:6px 8px; border:1px dashed #3c4d63;
   border-radius:5px; font-size:10px; line-height:1.35; color:#93a4b8; }
 .nxa-session-search { position:relative; display:flex; align-items:center; gap:5px; padding:6px 8px;

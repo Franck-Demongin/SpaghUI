@@ -682,8 +682,10 @@ l'annulation sont respectés.
     (`Server default` + valeurs) ;
   - **menu `⋮` mock** en fin de ligne (`aria-disabled`, tooltip « More options
     (coming soon) ») réservé aux options futures (seed, température, contexte…) ;
-  - **menu deux colonnes liées** : providers à gauche, modèles du provider
-    sélectionné à droite ; clic provider → colonne modèles mise à jour sans
+  - **menu deux colonnes liées** : hauteur fixe 240 px, en-têtes `Providers`/
+    `Modèles` avec icônes, providers à gauche, modèles du provider sélectionné
+    à droite (icônes discrètes de capacités tools/vision/thinking/local +
+    deuxième ligne meta `ctx`, taille/params/quant si dispo, état/erreur) ; clic provider → colonne modèles mise à jour sans
     fermer ; sélection couple provider/modèle → menu fermé immédiatement,
     sélection optimiste + spinner pendant la mise à jour/chargement, config
     appliquée à la session active (PRD-026, verrou tour actif, restauration en
@@ -694,6 +696,9 @@ l'annulation sont respectés.
     fermeture sur sélection, `Échap` ou clic dehors ; focus restitué au badge ;
     clavier (flèches/Home/End/Entrée/Échap), `role=menu`/`menuitemradio`,
     modèles `failed` désactivés.
+- **Copie des messages utilisateur (Chat)** : bouton `Copy` sous chaque bulle
+  utilisateur (historique et pending), presse-papiers avec fallback
+  `execCommand`, feedback `Copied` puis retour à `Copy`.
 - **Portage** : `.nxa-config` est masquée (`hidden` + `.nxa-config[hidden]`)
   pour libérer la hauteur ; les `<select>` legacy restent dans le DOM caché pour
   la synchronisation de compatibilité Prompt/Code/PRD-026. Le mode Thinking et

@@ -7,6 +7,17 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` — améliorations UI post-PRD-032 (menu providers/modèles et copie utilisateur)** :
+  menu de sélection à **hauteur fixe 240 px** indépendante du nombre de
+  modèles/providers (colonnes scrollables) ; icônes devant les en-têtes
+  `Providers` et `Modèles` ; icônes discrètes des capacités modèle à droite
+  (tools, vision, thinking, local) et deuxième ligne par modèle avec infos
+  succinctes disponibles (`ctx 128k`, taille/paramètres/quantisation si fournis,
+  état/erreur) ; bouton **Copy** sous chaque message utilisateur du Chat avec
+  copie presse-papiers (fallback `execCommand`), feedback `Copied` et
+  restauration du libellé. Tests headless/statiques mis à jour ; gates
+  `custom_packs/tests` **479/479**, `spaghui_app/tests` **183/183**,
+  `node --check` OK.
 - **`nexAgent` — barre de sélection provider/modèle/Thinking mutualisée (PRD-032)** :
   suppression du mock sidebar `Providers / Models` et de l'icône footer
   placeholder `Provider / model` ; nouvelle zone `.nxa-tabs-status` à droite

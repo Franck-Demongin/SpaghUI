@@ -24,6 +24,10 @@ const chatGate = new Promise(resolve => { releaseChat = resolve; });
 window.__releaseChat = () => releaseChat();
 let sessionRecord = { id: "s1", atelier: "chat", provider: "ollama", model: "m", thinking: "", messages: [], compactions: [], entries: [], resources: [] };
 const json = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: { "Content-Type": "application/json" } });
+Object.defineProperty(navigator, "clipboard", {
+  configurable: true,
+  value: { writeText: async text => { window.__copied = text; } },
+});
 window.fetch = async (url, options = {}) => {
   const u = String(url);
   if (u.endsWith("/api/nex_agent/web_tools")) return json({ state: "unconfigured", providers: [] });
@@ -104,6 +108,15 @@ try {
   const after = await page.evaluate(() => window.__inspect());
   if (after.allUsers.length !== 1 || after.allUsers[0] !== "Bonjour optimiste") {
     failures.push(`post-response user message duplicated or wrong: ${JSON.stringify(after)}`);
+  }
+  const copyBtn = page.locator(".nxa-user-turn .nxa-user-copy");
+  if (await copyBtn.count() !== 1) failures.push(`expected one user copy button, got ${await copyBtn.count()}`);
+  else {
+    await copyBtn.click();
+    await page.waitForFunction(() => window.__copied === "Bonjour optimiste", null, { timeout: 1000 });
+    const copied = await page.evaluate(() => ({ value: window.__copied, label: document.querySelector(".nxa-user-copy")?.textContent || "" }));
+    if (copied.value !== "Bonjour optimiste") failures.push(`user message copy failed: ${JSON.stringify(copied)}`);
+    if (copied.label !== "Copied") failures.push(`copy button feedback wrong: ${JSON.stringify(copied)}`);
   }
   if (failures.length) {
     console.error("OPTIMISTIC UI FAILURES:\n- " + failures.join("\n- "));

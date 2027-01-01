@@ -77,6 +77,31 @@ function formatSessionDate(value) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+async function copyTextToClipboard(text) {
+  const value = String(text || "");
+  if (!value) return false;
+  try {
+    if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(value);
+      return true;
+    }
+  } catch {}
+  try {
+    const area = document.createElement("textarea");
+    area.value = value;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    area.remove();
+    return Boolean(ok);
+  } catch {
+    return false;
+  }
+}
+
 function titleFromMessage(text, maxChars = 60) {
   const normalized = String(text || "").trim().replace(/\s+/g, " ");
   if (!normalized) return "New session";
@@ -417,6 +442,41 @@ export function mountChatAtelier(container, {
     if (notifications && typeof notifications.notify === "function") {
       notifications.notify(level, text, { source: "chat" });
     }
+  }
+
+  function appendUserCopy(container, text) {
+    const content = String(text || "");
+    if (!content.trim()) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "nxa-user-copy";
+    button.textContent = "Copy";
+    button.title = "Copy message";
+    button.setAttribute("aria-label", "Copy message");
+    button.addEventListener("click", async event => {
+      event.stopPropagation();
+      const ok = await copyTextToClipboard(content);
+      button.textContent = ok ? "Copied" : "Copy failed";
+      if (!ok) notify("error", "Could not copy message.");
+      if (button._copyTimer) clearTimeout(button._copyTimer);
+      button._copyTimer = setTimeout(() => {
+        if (button.isConnected) button.textContent = "Copy";
+      }, 1200);
+    });
+    container.appendChild(button);
+  }
+
+  function userTurnElement(message, { pending = false } = {}) {
+    const wrap = document.createElement("div");
+    wrap.className = "nxa-user-turn";
+    const bubble = document.createElement("div");
+    bubble.className = "nxa-msg user";
+    if (pending) bubble.dataset.pending = "1";
+    if (message?.content) bubble.appendChild(document.createTextNode(message.content));
+    messageAttachments(bubble, message?.attachments);
+    wrap.appendChild(bubble);
+    appendUserCopy(wrap, message?.content);
+    return wrap;
   }
 
   function turnBusy(turn = state.turn) {
@@ -1064,12 +1124,13 @@ export function mountChatAtelier(container, {
           if (Number(compaction?.display_index ?? 0) === ordinal) appendCompactionMarker(els.messages, compaction);
         }
         ordinal += 1;
-        const div = document.createElement("div");
-        div.className = `nxa-msg ${message.role === "user" ? "user" : "assistant"}`;
         if (message.role === "user") {
-          if (message.content) div.appendChild(document.createTextNode(message.content));
-          messageAttachments(div, message.attachments);
-        } else {
+          els.messages.appendChild(userTurnElement(message));
+          continue;
+        }
+        const div = document.createElement("div");
+        div.className = "nxa-msg assistant";
+        {
           const segments = displaySegments(message, { fallbackContent: String(message.content || "") });
           const explicit = hasExplicitSegments(message);
           const baseKey = `history:${state.session?.id || ""}:${index}`;
@@ -1100,12 +1161,7 @@ export function mountChatAtelier(container, {
         if (Number(compaction?.display_index ?? 0) >= ordinal) appendCompactionMarker(els.messages, compaction);
       }
       if (state.pendingUser) {
-        const pendingDiv = document.createElement("div");
-        pendingDiv.className = "nxa-msg user";
-        pendingDiv.dataset.pending = "1";
-        if (state.pendingUser.content) pendingDiv.appendChild(document.createTextNode(state.pendingUser.content));
-        messageAttachments(pendingDiv, state.pendingUser.attachments);
-        els.messages.appendChild(pendingDiv);
+        els.messages.appendChild(userTurnElement(state.pendingUser, { pending: true }));
       }
       state.historySig = signature;
     }
