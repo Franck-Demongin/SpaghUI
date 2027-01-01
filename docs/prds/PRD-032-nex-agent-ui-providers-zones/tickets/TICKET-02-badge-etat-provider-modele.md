@@ -1,7 +1,7 @@
 # TICKET-02 — Câblage badge : état atelier/provider et label provider/modèle
 
 - PRD : `PRD-032-nex-agent-ui-providers-zones`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01
 - Dernière maj : 2027-01-01
 
@@ -40,7 +40,25 @@ config (T04), Thinking (T04), docs/runtime/IRL (T05).
 
 ## Critères d'acceptation
 
-- [ ] PRD-032 révisé validé par l'utilisateur avant exécution.
-- [ ] Badge reflète l'état provider/modèle et le couple provider/model actif ;
+- [x] PRD-032 révisé validé par l'utilisateur avant exécution.
+- [x] Badge reflète l'état provider/modèle et le couple provider/model actif ;
       barre `.nxa-config` intacte/synchronisée ; tests ajoutés ; commit atomique
       `[PRD-032/TICKET-02]`.
+
+## Notes / décisions (exécution)
+
+- `selection-bar.js` exporte `selectionStatus(providersPayload, config)` (fonction
+  pure mutualisée) : `error` pour payload/provider/modèle absent, clé requise
+  manquante, `inventory_state=error`, modèle `failed`/erreur ; `waiting` pour
+  `inventory_state=degraded`, modèle `loading`/`unverified` ; `active` sinon.
+- `index.js` importe `selectionStatus` et met à jour la barre via
+  `updateSelectionBar(state, config)` appelé dans `paintConfig` (donc au
+  changement d'onglet/session/config via `paintConfigFromActive`) et dans
+  `syncControls` (`state.selectionBarDisabled` désactive les badges pendant
+  tour actif/config busy/upload/compaction). Label `provider / model`, pastille
+  `data-state`, badge Thinking dynamique (`Thinking: high|default|n/a` +
+  désactivation) dérivé de `model.thinking` du payload.
+- Barre `.nxa-config` conservée intacte et synchronisée pendant le portage.
+- Tests : `nex_agent_selection_bar_check.mjs` étendu (10 cas
+  active/waiting/error, thinking dynamique, disabled) + contrats statiques
+  index/shell ; suites shell/layout OK (9 tests).

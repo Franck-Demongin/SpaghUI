@@ -10,7 +10,7 @@
 import { currentRender, uploadRenderAsset } from "../shared/render-source.js";
 import { mountCodeAtelier } from "./ateliers/code.js";
 import { createModalShell, renderShellTabs } from "./shell.js";
-import { createSelectionBar } from "./selection-bar.js";
+import { createSelectionBar, selectionStatus } from "./selection-bar.js";
 import { getAtelierModule, listAtelierModules, registerAtelier } from "./ateliers/registry.js";
 import { createNotifier } from "./notifications.js";
 import "./ateliers/chat.js";
@@ -728,6 +728,8 @@ function syncControls(state) {
     : (state.activeAtelier === "chat" ? Boolean(state.chatBusy) : turnBusy);
   const configDisabled = Boolean(state.configBusy || activeBusy || state.starting
     || state.validating || state.uploading || state.compacting);
+  state.selectionBarDisabled = configDisabled;
+  updateSelectionBar(state);
   const selectedModel = modelEntry(state);
   const thinkingValues = Array.isArray(selectedModel?.thinking?.values) ? selectedModel.thinking.values : [];
   if (els.provider) els.provider.disabled = configDisabled;
@@ -1179,6 +1181,22 @@ function paintConfig(state, config) {
   els.profile.value = desiredProfile;
   renderBadges(state);
   updateMini(state);
+  updateSelectionBar(state, config);
+}
+
+function updateSelectionBar(state, config = null) {
+  const bar = state.selectionBar;
+  if (!bar) return;
+  const activeConfig = config || configFromSession(state, activeAtelierSession(state));
+  const providers = Array.isArray(state.providers?.providers) ? state.providers.providers : [];
+  bar.update({
+    providers,
+    provider: activeConfig.provider || "",
+    model: activeConfig.model || "",
+    thinking: activeConfig.thinking || "",
+    status: selectionStatus(state.providers, activeConfig),
+    disabled: Boolean(state.selectionBarDisabled),
+  });
 }
 
 function activeAtelierSession(state) {
@@ -2183,6 +2201,7 @@ function createModal(state) {
     thinking: "",
     status: { state: "waiting", title: "Providers not loaded" },
   });
+  updateSelectionBar(state);
   state.scroll = createAutoScrollController({ scroller: els.msgs, button: els.jumpBottom });
   const codeLegacy = getAtelierModule("code");
   state.codeAtelier = codeLegacy?.mount

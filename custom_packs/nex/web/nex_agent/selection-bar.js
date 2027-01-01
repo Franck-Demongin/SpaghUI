@@ -91,6 +91,39 @@ function modelText(model) {
   return text;
 }
 
+export function selectionStatus(providersPayload, config = {}) {
+  const providers = Array.isArray(providersPayload)
+    ? providersPayload
+    : (Array.isArray(providersPayload?.providers) ? providersPayload.providers : null);
+  if (!providers) return { state: "error", title: "Providers unavailable" };
+  const providerId = String(config?.provider || "");
+  const modelId = String(config?.model || "");
+  if (!providerId) return { state: "error", title: "No provider configured" };
+  const provider = providers.find(item => item && String(item.id) === providerId);
+  if (!provider) return { state: "error", title: `Provider ${providerId} unavailable` };
+  if (provider.key_required && !provider.key_present) {
+    return { state: "error", title: `Missing API key for ${providerId}` };
+  }
+  if (provider.inventory_state === "error") {
+    return { state: "error", title: provider.error || `Inventory unavailable for ${providerId}` };
+  }
+  if (!modelId) return { state: "error", title: `No model selected for ${providerId}` };
+  const models = Array.isArray(provider.models) ? provider.models : [];
+  const model = models.find(item => item && String(item.id) === modelId);
+  if (!model) return { state: "error", title: `Model ${modelId} unavailable for ${providerId}` };
+  if (model.error || model.state === "failed") {
+    return { state: "error", title: model.error || `Model ${modelId} failed` };
+  }
+  if (provider.inventory_state === "degraded") {
+    return { state: "waiting", title: provider.warning || provider.error || `Provider ${providerId} waiting` };
+  }
+  if (model.state === "loading") return { state: "waiting", title: `Loading model ${modelId}` };
+  if (model.state === "unverified") {
+    return { state: "waiting", title: provider.warning || `Model ${modelId} unverified` };
+  }
+  return { state: "active", title: `${providerId}/${modelId} ready` };
+}
+
 export function createSelectionBar({
   onSelectProviderModel = null,
   onSelectThinking = null,

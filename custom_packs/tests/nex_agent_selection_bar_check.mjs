@@ -20,7 +20,7 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><style>${coreCss}
 <div id="mount" style="height:520px;display:flex"></div>
 <script type="module">
 import { createModalShell, renderShellTabs } from "/nex_agent/shell.js";
-import { createSelectionBar } from "/nex_agent/selection-bar.js";
+import { createSelectionBar, selectionStatus } from "/nex_agent/selection-bar.js";
 const shell = createModalShell();
 shell.backdrop.style.display = "flex";
 document.getElementById("mount").appendChild(shell.backdrop);
@@ -36,6 +36,8 @@ bar.update({
   status: { state: "active", title: "ready" },
 });
 window.__bar = bar;
+window.__status = selectionStatus;
+window.__updateBar = payload => { bar.update(payload); return window.__inspect(); };
 window.__inspect = () => {
   const rect = sel => { const el = document.querySelector(sel); const r = el?.getBoundingClientRect(); return r ? { left:r.left, right:r.right, top:r.top, bottom:r.bottom, width:r.width, height:r.height } : null; };
   const barEl = document.querySelector(".nxa-selection-bar");
@@ -95,8 +97,70 @@ try {
   if (info.dotRadius !== "50%") failures.push(`status dot not round: ${info.dotRadius}`);
   if (Math.abs(parseFloat(info.badgeHeight) - 24) > 1) failures.push(`badge height not compact 24px: ${info.badgeHeight}`);
   if (info.paneHost.height < 300) failures.push(`pane host collapsed after tab-bar change: ${info.paneHost.height}`);
-  if (failures.length) { console.error("SELECTION BAR T01 FAILURES:\n- " + failures.join("\n- ")); process.exitCode = 1; }
-  else console.log("Selection bar T01 check OK", JSON.stringify({ height: info.badgeHeight, tabsBar: info.tabsBar.height }));
+  // T02: status mapping + dynamic thinking badge/label.
+  const statuses = await page.evaluate(() => {
+    const payload = { providers: [
+      { id: "ollama", key_required: false, inventory_state: "ok", models: [{ id: "gemma:e4b", state: "ready" }] },
+      { id: "basalt", inventory_state: "degraded", warning: "server offline", models: [{ id: "qwen4-stq4", state: "unverified" }] },
+      { id: "broken", inventory_state: "error", error: "bad config", models: [] },
+      { id: "keyed", key_required: true, key_present: false, inventory_state: "ok", models: [{ id: "m", state: "ready" }] },
+      { id: "failing", inventory_state: "ok", models: [{ id: "bad", state: "failed", error: "boom" }] },
+    ]};
+    return {
+      active: window.__status(payload, { provider: "ollama", model: "gemma:e4b" }),
+      waitingDegraded: window.__status(payload, { provider: "basalt", model: "qwen4-stq4" }),
+      waitingUnverified: window.__status({ providers: [{ id: "p", inventory_state: "ok", models: [{ id: "m", state: "unverified" }] }] }, { provider: "p", model: "m" }),
+      waitingLoading: window.__status({ providers: [{ id: "p", inventory_state: "ok", models: [{ id: "m", state: "loading" }] }] }, { provider: "p", model: "m" }),
+      errorConfig: window.__status(payload, { provider: "broken", model: "x" }),
+      errorKey: window.__status(payload, { provider: "keyed", model: "m" }),
+      errorFailed: window.__status(payload, { provider: "failing", model: "bad" }),
+      errorMissing: window.__status(payload, { provider: "ollama", model: "missing" }),
+      errorNoProvider: window.__status(payload, { provider: "", model: "" }),
+      errorNull: window.__status(null, { provider: "ollama", model: "m" }),
+    };
+  });
+  const expectState = (name, actual, wanted) => {
+    if (actual?.state !== wanted) failures.push(`status ${name} expected ${wanted}, got ${JSON.stringify(actual)}`);
+  };
+  expectState("active", statuses.active, "active");
+  expectState("degraded", statuses.waitingDegraded, "waiting");
+  expectState("unverified", statuses.waitingUnverified, "waiting");
+  expectState("loading", statuses.waitingLoading, "waiting");
+  expectState("broken config", statuses.errorConfig, "error");
+  expectState("missing key", statuses.errorKey, "error");
+  expectState("failed model", statuses.errorFailed, "error");
+  expectState("missing model", statuses.errorMissing, "error");
+  expectState("no provider", statuses.errorNoProvider, "error");
+  expectState("null payload", statuses.errorNull, "error");
+  const dynamic = await page.evaluate(() => {
+    window.__updateBar({
+      providers: [
+        { id: "ollama", inventory_state: "ok", models: [
+          { id: "gemma:e4b", state: "ready", thinking: { supported: true, values: ["off", "low", "high"], default: "low" } },
+        ]},
+        { id: "basalt", inventory_state: "ok", models: [{ id: "qwen4-stq4", state: "unverified" }] },
+      ],
+      provider: "ollama", model: "gemma:e4b", thinking: "high",
+      status: { state: "active", title: "ready" },
+    });
+    const first = window.__inspect();
+    const disabledBadge = (() => {
+      window.__updateBar({ provider: "basalt", model: "qwen4-stq4", thinking: "" , status: { state: "waiting", title: "waiting" } });
+      const second = window.__inspect();
+      return { second, thinkingDisabled: document.querySelector(".nxa-thinking-badge").disabled };
+    })();
+    window.__updateBar({ disabled: true, provider: "ollama", model: "gemma:e4b", thinking: "high", status: { state: "active", title: "ready" } });
+    return {
+      first, disabledBadge,
+      disabledProvider: document.querySelector(".nxa-provider-badge").disabled,
+      disabledThinking: document.querySelector(".nxa-thinking-badge").disabled,
+    };
+  });
+  if (dynamic.first.providerLabel !== "ollama / gemma:e4b" || dynamic.first.thinkingLabel !== "Thinking: high" || dynamic.first.dotState !== "active") failures.push(`dynamic active badge wrong: ${JSON.stringify(dynamic.first)}`);
+  if (!dynamic.disabledBadge.second || dynamic.disabledBadge.second.thinkingLabel !== "Thinking: n/a" || !dynamic.disabledBadge.thinkingDisabled) failures.push(`dynamic non-thinking badge wrong: ${JSON.stringify(dynamic.disabledBadge)}`);
+  if (!dynamic.disabledProvider || !dynamic.disabledThinking) failures.push(`disabled flag did not disable badges: ${JSON.stringify({ provider: dynamic.disabledProvider, thinking: dynamic.disabledThinking })}`);
+  if (failures.length) { console.error("SELECTION BAR FAILURES:\n- " + failures.join("\n- ")); process.exitCode = 1; }
+  else console.log("Selection bar T01 check OK / wiring OK", JSON.stringify({ height: info.badgeHeight, tabsBar: info.tabsBar.height, statuses: 10 }));
 } catch (error) {
   if (String(error).includes("Executable doesn't exist") || String(error).includes("No such file")) console.log("SKIP: Playwright browser not installed");
   else { console.error(error); process.exitCode = 2; }

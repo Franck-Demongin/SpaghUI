@@ -37,6 +37,12 @@ class SelectionBarUiTests(unittest.TestCase):
             'makeElement("div", "nxa-thinking-menu")',
             "onSelectProviderModel",
             "onSelectThinking",
+            "export function selectionStatus",
+            "provider.key_required && !provider.key_present",
+            'provider.inventory_state === "degraded"',
+            'model.state === "loading"',
+            'model.state === "unverified"',
+            'model.error || model.state === "failed"',
             "closeMenus",
             "aria-haspopup",
             "aria-expanded",
@@ -57,6 +63,11 @@ class SelectionBarUiTests(unittest.TestCase):
         for needle in (
             'from "./selection-bar.js"',
             "createSelectionBar()",
+            "selectionStatus",
+            "function updateSelectionBar(state, config = null)",
+            "updateSelectionBar(state, config);",
+            "state.selectionBarDisabled = configDisabled;",
+            "updateSelectionBar(state);",
             "shell.tabsStatus?.appendChild(selectionBar.root)",
             "state.selectionBar = selectionBar",
             "selectionBar.dispose()",
@@ -86,7 +97,7 @@ class SelectionBarUiTests(unittest.TestCase):
             self.skipTest(result.stdout.strip())
         self.assertEqual(result.returncode, 0,
                          f"Selection bar check failed:\n{result.stdout}\n{result.stderr}")
-        self.assertIn("Selection bar T01 check OK", result.stdout)
+        self.assertIn("Selection bar T01 check OK / wiring OK", result.stdout)
 
     def test_javascript_syntax(self):
         node = shutil.which("node")
