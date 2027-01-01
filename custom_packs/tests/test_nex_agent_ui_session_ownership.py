@@ -61,7 +61,7 @@ class SessionOwnershipUiTests(unittest.TestCase):
             "function configFromSession(state, session)",
             "function defaultsForProvider(state",
             "function paintConfigFromActive(state)",
-            "function handleSelectorChange(state, kind)",
+            "function handleSelectorChange(state, kind, override = null)",
             "state.configBusy = true;",
             "paintConfig(state, before);",
         ):

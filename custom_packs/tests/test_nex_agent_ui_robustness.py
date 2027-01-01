@@ -54,7 +54,7 @@ class UiRobustnessTests(unittest.TestCase):
         self.assertIn('if (els.status.classList.contains("error")) setModalStatus(state, "");', source)
         self.assertIn('handleSelectorChange(state, "provider")', source)
         self.assertIn('handleSelectorChange(state, "model")', source)
-        handler = source[source.index("async function handleSelectorChange(state, kind)"):]
+        handler = source[source.index("async function handleSelectorChange(state, kind, override = null)"):]
         self.assertIn("clearStaleError(state);", handler)
 
     def test_code_stop_is_robust(self):

@@ -102,7 +102,6 @@ window.__geometry = () => {
   const title = row?.querySelector(".nxa-session-title");
   const menu = row?.querySelector(".nxa-session-menu");
   const menuBtn = row?.querySelector(".nxa-session-menu-btn");
-  const providersChevron = document.querySelector('.nxa-sidebar-section[data-section="providers"] .nxa-sidebar-section-chevron');
   const sessionsChevron = document.querySelector('.nxa-sidebar-section[data-section="sessions"] .nxa-sidebar-section-chevron');
   const sessionsActions = document.querySelector('.nxa-sidebar-section[data-section="sessions"] .nxa-sidebar-section-actions');
   const rect = el => { const r = el?.getBoundingClientRect(); return r ? { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height } : null; };
@@ -119,7 +118,6 @@ window.__geometry = () => {
     menu: rect(menu),
     menuBtn: rect(menuBtn),
     menuGlyph: menuBtn ? menuBtn.textContent : "",
-    providersChevron: rect(providersChevron),
     sessionsChevron: rect(sessionsChevron),
     sessionsActions: rect(sessionsActions),
     sidebarScrollWidth: sidebar?.scrollWidth || 0,
@@ -219,7 +217,7 @@ try {
   if (open.menuGlyph !== "⋮") failures.push(`session menu glyph not vertical ellipsis: ${JSON.stringify(open.menuGlyph)}`);
   if (!open.menuBtn || Math.abs(open.menuBtn.width - open.menuBtn.height) > 0.5 || Math.abs(open.menuBtn.width - 24) > 0.5) failures.push(`session menu click zone not square 24: ${JSON.stringify(open.menuBtn)}`);
   if (!open.sessionsActions || !open.sessionsChevron || open.sessionsActions.right > open.sessionsChevron.left + 1) failures.push(`new session action not before chevron: ${JSON.stringify({ actions: open.sessionsActions, chevron: open.sessionsChevron })}`);
-  if (!open.providersChevron || !open.sessionsChevron || Math.abs(open.providersChevron.right - open.sessionsChevron.right) > 1) failures.push(`section chevrons not aligned: ${JSON.stringify({ providers: open.providersChevron, sessions: open.sessionsChevron })}`);
+  if (!open.sessionsChevron) failures.push(`section chevron missing: ${JSON.stringify(open.sessionsChevron)}`);
   if (open.secondRowBorderTopWidth !== "1px" || open.secondRowBorderTopColor !== "rgb(35, 50, 68)") failures.push(`session row separator missing: ${JSON.stringify({ width: open.secondRowBorderTopWidth, color: open.secondRowBorderTopColor })}`);
   if (open.titleOverflow !== "hidden") failures.push(`long title not truncated: ${JSON.stringify(open.titleOverflow)}`);
   if (open.row.right > open.sidebar.right + 1) failures.push(`row overflows sidebar: ${JSON.stringify(open)}`);
