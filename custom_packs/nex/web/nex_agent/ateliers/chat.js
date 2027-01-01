@@ -111,6 +111,7 @@ export function mountChatAtelier(container, {
     toolFlashKey: "", scrollSession: "", pollErrors: 0, lastBusy: null,
     active: false, loaded: false, noticeKey: "",
     webTools: null, webToolsError: "", webToolsNoticeKey: "", webToolWarnKey: "",
+    pendingUser: null,
   };
   let els = null;
   const template = createAtelierTemplate({
@@ -494,11 +495,32 @@ export function mountChatAtelier(container, {
     container.appendChild(row);
   }
 
+  function attachmentSignature(items) {
+    return (Array.isArray(items) ? items : []).map(item => {
+      if (!item || typeof item !== "object") return "";
+      if (item.asset) return `a:${item.asset}:${item.label || ""}`;
+      if (item.store_key) return `t:${item.store_key}:${item.label || ""}`;
+      return "";
+    }).join("|");
+  }
+
+  function hasUserMessage(messages, pending) {
+    if (!pending) return false;
+    const wanted = attachmentSignature(pending.attachments);
+    return (Array.isArray(messages) ? messages : []).some(message =>
+      message && message.role === "user"
+      && String(message.content || "") === String(pending.content || "")
+      && attachmentSignature(message.attachments) === wanted);
+  }
+
   function historySignature() {
     const messages = state.session?.messages || [];
     const compactions = state.session?.compactions || [];
+    const pendingSig = state.pendingUser
+      ? `pending:${String(state.pendingUser.content || "").length}:${attachmentSignature(state.pendingUser.attachments)}`
+      : "";
     return [
-      state.session?.id || "", messages.length,
+      state.session?.id || "", messages.length, pendingSig,
       ...messages.map(message => [
         message?.role || "", String(message?.content || "").length,
         String(message?.reasoning || "").length,
@@ -676,6 +698,14 @@ export function mountChatAtelier(container, {
       for (const compaction of compactions) {
         if (Number(compaction?.display_index ?? 0) >= ordinal) appendCompactionMarker(els.messages, compaction);
       }
+      if (state.pendingUser) {
+        const pendingDiv = document.createElement("div");
+        pendingDiv.className = "nxa-msg user";
+        pendingDiv.dataset.pending = "1";
+        if (state.pendingUser.content) pendingDiv.appendChild(document.createTextNode(state.pendingUser.content));
+        messageAttachments(pendingDiv, state.pendingUser.attachments);
+        els.messages.appendChild(pendingDiv);
+      }
       state.historySig = signature;
     }
     renderLive();
@@ -707,18 +737,23 @@ export function mountChatAtelier(container, {
   async function loadSession(id) {
     if (!id) {
       state.session = null;
+      state.pendingUser = null;
       state.historySig = "";
       renderMessages();
       renderSidebar();
       onSessionChange?.(null);
       return;
     }
+    if (id !== state.sessionId) state.pendingUser = null;
     if (state.scrollSession !== id) {
       template.scroll?.reset();
       state.scrollSession = id;
     }
     try {
       state.session = await fetchJSON(`/api/nex_agent/chat/session?id=${encodeURIComponent(id)}`);
+      if (state.pendingUser && hasUserMessage(state.session.messages || [], state.pendingUser)) {
+        state.pendingUser = null;
+      }
       if (state.sessionId !== id) {
         state.sessionId = id;
         setActiveSession(nodeId, "chat", id);
@@ -771,6 +806,7 @@ export function mountChatAtelier(container, {
 
   async function newSession() {
     if (turnBusy() || state.starting || state.compacting) return;
+    state.pendingUser = null;
     try {
       await createSession();
       await refreshSessions();
@@ -789,6 +825,7 @@ export function mountChatAtelier(container, {
       state.sessionId = "";
       state.session = null;
       state.turn = null;
+      state.pendingUser = null;
       setActiveSession(nodeId, "chat", "");
       template.scroll?.reset();
       state.scrollSession = "";
@@ -962,7 +999,12 @@ export function mountChatAtelier(container, {
       return;
     }
     state.starting = true;
+    state.pendingUser = {
+      content: text,
+      attachments: state.attachments.map(item => ({ ...item })),
+    };
     syncControls();
+    renderMessages();
     setStatus("Sending…", false, true);
     try {
       const session = await ensureSession();
@@ -990,7 +1032,9 @@ export function mountChatAtelier(container, {
       state.polling = setTimeout(() => pollTurn(), POLL_MS);
     } catch (error) {
       state.starting = false;
+      state.pendingUser = null;
       syncControls();
+      renderMessages();
       setStatus(error.message || String(error), true);
       notify("error", error.message || String(error));
     }

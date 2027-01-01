@@ -32,7 +32,9 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   harmonisée par FLIP (toggle + icônes footer/section, reduced-motion),
   accordéon exclusif, ouverture animée des sections (fondu/glissement,
   reduced-motion) et section mock « Providers / Models » (champs fictifs
-  désactivés) avant « Sessions » dans la sidebar. Tests
+  désactivés) avant « Sessions » dans la sidebar ; message utilisateur
+  optimiste affiché immédiatement à l'envoi (avant réponse, dédupliqué à la
+  fin du tour, test headless dédié). Tests
   offline (mocks HTTP, serveur local) : `custom_packs/tests` **444/444**,
   `spaghui_app/tests` **183/183**, `node --check` OK,
   `check_install.py --mode cuda --require-cuda` OK, lint brain OK ; runtime

@@ -83,5 +83,16 @@ pièces jointes pour Prompt/Code, migration de Prompt/Code, cœur.
 
 ## Notes / décisions
 
+- **Amendement IRL 2027-01-01 (message utilisateur optimiste)** : le message
+  utilisateur n'apparaissait qu'à la fin du tour (via rechargement session).
+  Ajout d'un message optimiste `state.pendingUser` rendu immédiatement au clic
+  Envoyer (avant `ensureSession`/POST `/chat`), avec pièces jointes ;
+  `historySignature` inclut l'état pending ; réconciliation/dédoublonnage au
+  rechargement de session (`hasUserMessage`) ; conservation du message en cas
+  d'erreur d'envoi et nettoyage sur nouvelle session/suppression/changement de
+  session. Test headless dédié `test_nex_agent_chat_optimistic.py`
+  (`nex_agent_chat_optimistic_check.mjs`) : bulle visible avant résolution de
+  `/chat`, puis remplacée sans doublon par l'historique final.
+
 - La ligne tool éphémère reprend le comportement PRD-019/Code ; aucune carte
   de réponse d'outil n'est affichée dans le fil.

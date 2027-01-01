@@ -106,6 +106,14 @@ class ChatUiTests(unittest.TestCase):
             "reconnecting",
             "state.pollErrors",
             "template.scroll",
+            "pendingUser: null",
+            "state.pendingUser = {",
+            "attachments: state.attachments.map(item => ({ ...item }))",
+            "renderMessages();",
+            "pendingDiv.dataset.pending = \"1\"",
+            "function attachmentSignature(items)",
+            "function hasUserMessage(messages, pending)",
+            "state.pendingUser = null;",
         ):
             with self.subTest(needle=needle):
                 lowered = needle in {"context compacted", "reconnecting"}
