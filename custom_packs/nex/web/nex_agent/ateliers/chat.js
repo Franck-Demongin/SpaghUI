@@ -1202,18 +1202,20 @@ export function mountChatAtelier(container, {
         state.session = null;
         state.turn = null;
         state.pendingUser = null;
+        state.draft = true;
+        state.attachments = [];
+        state.sessions = state.sessions.filter(item => item.id !== targetId);
         setActiveSession(nodeId, "chat", "");
         template.scroll?.reset();
         state.scrollSession = "";
         state.historySig = "";
+        if (els.input) els.input.value = "";
+        template.autoGrow();
+        renderAttachments();
         renderMessages();
-        await refreshSessions();
-        if (!state.sessionId && !state.sessions.length) {
-          state.draft = true;
-          renderSidebar();
-          syncControls();
-        }
-        onSessionChange?.(state.session || null);
+        renderSidebar();
+        syncControls();
+        onSessionChange?.(null);
       } else {
         state.sessions = state.sessions.filter(item => item.id !== targetId);
         renderSidebar();

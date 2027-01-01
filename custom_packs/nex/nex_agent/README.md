@@ -639,8 +639,9 @@ l'annulation sont respectés.
   `aria-current` ; menu `⋮` (ellipse verticale, zone cliquable carrée 24×24)
   par entrée (`Rename`/`Delete`, clavier flèches/Home/End/Échap) ; **Renommer** via
   modale/champ (validation 1–120), **Supprimer** via modale de confirmation
-  (Annuler/Supprimer) ; suppression de l'active → session suivante ou
-  brouillon ; actions désactivées pendant un tour actif.
+  (Annuler/Supprimer) ; suppression de l'active → **brouillon vierge** (aucune
+  autre session auto-sélectionnée, la liste conserve les autres sessions) ;
+  actions désactivées pendant un tour actif.
 - **Cycle de vie différé** : clic **Nouvelle session** = brouillon local
   (`state.draft`), chat/composer/pièces jointes vidés, **aucune session
   backend créée**, aucune entrée vide dans la liste, session active locale

@@ -63,6 +63,27 @@ Natures : `feat` | `process` | `tech` | `docs`.
 
 ## Entrées
 
+### `nexAgent` Chat : recherche et longues listes de sessions — feat — 2027-01-01
+
+La sidebar Sessions affiche aujourd'hui toute la liste chargée d'un coup et le
+backend plafonne/prune à `MAX_SESSIONS = 50` par atelier (`sessions.py`) :
+recherche et listes longues restent à concevoir. Cadrage proposé (à valider
+avant PRD) :
+- **Recherche** : champ sticky en haut de la section Sessions (masqué sidebar
+  repliée), filtrage debounce ~200 ms sur titre + provider/modèle (+ aperçu),
+  effacement, compteur de résultats et état « aucune session ».
+- **Backend** : `GET /sessions` paginé (`q`, `limit`, `offset` ou curseur,
+  réponse `{sessions, total, has_more}`), recherche côté serveur ; stocker un
+  résumé léger (`title`, `provider`, `model`, `message_count`, `preview`) ou un
+  index pour éviter de parser tous les JSON à chaque requête ; revoir la
+  rétention (`MAX_SESSIONS=50` -> plafond configurable ou suppression du prune
+  court) pour autoriser de vraies longues listes.
+- **Affichage** : liste scrollable à hauteur bornée, pages de ~30 sessions,
+  chargement incrémental (IntersectionObserver + bouton « Load more » de
+  repli), lignes deux lignes + séparateur existants, session active chargée en
+  priorité, conservation des actions Renommer/Supprimer/brouillon.
+Suite suggérée : PRD direct court (backend pagination/recherche + UI sidebar).
+
 ### `nexAgent` : alignement de l'UI sur l'anglais du cœur (English-first) — feat — 2027-01-01
 
 SpaghUI n'a pas de mécanisme multilingue (pas de catalogue ni de sélecteur de

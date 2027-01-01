@@ -48,6 +48,9 @@ class ChatSessionsUiTests(unittest.TestCase):
             'open.setAttribute("aria-current", "true")',
             "closeSessionMenus()",
             'document.addEventListener("click", onDocumentClick)',
+            "state.draft = true;",
+            "state.sessions = state.sessions.filter(item => item.id !== targetId);",
+            "onSessionChange?.(null);",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, chat)

@@ -177,6 +177,7 @@ existantes ni Prompt/Code.
 | 6 | Métadonnées exactes ligne 2 | tranché (utilisateur) | Date/heure relative ou absolue + nombre de messages ; provider/model en tooltip ou compact si place ; pas de surcharge visuelle. | 2027-01-01 |
 | 7 | Validation et mode | tranché (utilisateur) | PRD validé et lancé le 2027-01-01 avec les options retenues ; validé IRL le 2027-01-01, amendements UI appliqués. | 2027-01-01 |
 | 8 | Amendement UI post-IRL | tranché (utilisateur) | Trait discret entre sessions ; menu `⋮` vertical avec zone cliquable carrée 24×24 ; bouton `+` devant le chevron (chevrons alignés, padding des titres aéré, bouton au bord avant chevron). | 2027-01-01 |
+| 9 | Amendement IRL : suppression de l'active | tranché (utilisateur) | Après suppression d'une session active, afficher un **brouillon vierge** (chat/composer vidés, indice brouillon, aucune autre session auto-sélectionnée) au lieu de la première session de la liste ; les autres sessions restent dans la liste. | 2027-01-01 |
 
 **Points bloquants avant exécution** : aucun (PRD validé et lancé).
 **Non bloquants** : format exact de date, libellé des actions de modal.
@@ -210,8 +211,10 @@ existantes ni Prompt/Code.
 - [x] Validation IRL navigateur utilisateur le 2027-01-01 : « C'est bien, ça
       fonctionne comme attendu » ; amendements UI post-IRL appliqués (trait
       entre sessions, `⋮` vertical carré 24×24, `+` devant le chevron avec
-      chevrons alignés et titres aérés) ; contrôle visuel des retouches remis
-      à l'utilisateur. push/PR : accord explicite requis (non effectué).
+      chevrons alignés et titres aérés) ; suppression de l'active → brouillon
+      vierge au lieu de la première session restante ; contrôle visuel des
+      retouches remis à l'utilisateur. push/PR : accord explicite requis (non
+      effectué).
 
 ## 7. Validation et clôture
 
@@ -253,7 +256,9 @@ appliquées (amendement)** : trait de séparation discret entre sessions ; menu
 d'action en ellipse **verticale `⋮`** avec zone cliquable **carrée 24×24**
 (même correctif que le toggle) ; bouton **`+` placé devant le chevron** de
 section pour aligner les chevrons entre sections, padding des titres aéré et
-bouton au bord avant le chevron. Tests headless étendus (glyphe, zones
-carrées, ordre `+`/chevron, alignement des chevrons, séparateur) ; runtime
-recopié. Contrôle visuel final des retouches remis à l'utilisateur. Push
-`origin` volontairement différé (accord explicite requis).
+bouton au bord avant le chevron. **Dernier ajustement IRL** : suppression de
+la session active → brouillon vierge (plus de sélection automatique de la
+première session restante). Tests headless étendus (glyphe, zones carrées,
+ordre `+`/chevron, alignement des chevrons, séparateur, brouillon après
+suppression) ; runtime recopié. Contrôle visuel final des retouches remis à
+l'utilisateur. Push `origin` volontairement différé (accord explicite requis).

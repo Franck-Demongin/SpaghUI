@@ -29,7 +29,9 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   discret entre sessions, ellipse verticale `⋮` avec zone cliquable carrée
   24×24, bouton `+` placé devant le chevron de section (chevrons alignés,
   padding des titres aéré, bouton au bord avant le chevron) ; validation IRL
-  utilisateur OK (« C'est bien, ça fonctionne comme attendu »).
+  utilisateur OK (« C'est bien, ça fonctionne comme attendu »). Dernier
+  ajustement IRL : la suppression de la session active affiche désormais un
+  **brouillon vierge** au lieu de sélectionner la première session restante.
 - **`nexAgent` — outils web du Chat Ollama/Tavily (PRD-030)** : section
   `[web_tools]` dans `data/nex_agent/settings.toml` (validation fail-fast
   isolée des providers LLM), catalogue/secrets via `api_key_env` (jamais dans

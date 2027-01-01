@@ -85,6 +85,8 @@ window.__inspect = () => {
   }));
   return {
     toolbarHidden: !mount.querySelector(".nxa-pane-toolbar") || mount.querySelector(".nxa-pane-toolbar").hidden,
+    draftHint: Boolean(mount.querySelector(".nxa-session-draft-hint")),
+    messages: mount.querySelectorAll(".nxa-msg").length,
     legacyDeleteCount: mount.querySelectorAll(".nxa-chat-delete").length,
     newBtn: newBtn ? {
       tag: newBtn.tagName, title: newBtn.title, aria: newBtn.getAttribute("aria-label"),
@@ -188,7 +190,10 @@ try {
   await page.waitForFunction(() => !document.querySelector(".nxa-session-modal") && !document.querySelector('.nxa-session-row[data-session-id="s1"]'), null, { timeout: 2000 });
   const afterDelete = await page.evaluate(() => ({ inspect: window.__inspect(), calls: window.__calls }));
   if (JSON.stringify(afterDelete.calls.deleted) !== JSON.stringify(["s1"])) failures.push(`delete call wrong: ${JSON.stringify(afterDelete.calls)}`);
-  if (afterDelete.inspect.rows.length !== 1 || afterDelete.inspect.rows[0].id !== "s2") failures.push(`delete fallback wrong: ${JSON.stringify(afterDelete.inspect.rows)}`);
+  if (afterDelete.inspect.rows.length !== 1 || afterDelete.inspect.rows[0].id !== "s2") failures.push(`deleted row still listed or wrong remaining rows: ${JSON.stringify(afterDelete.inspect.rows)}`);
+  if (afterDelete.inspect.rows.some(row => row.active)) failures.push(`deleted active session should leave a blank draft, not select another row: ${JSON.stringify(afterDelete.inspect.rows)}`);
+  if (!afterDelete.inspect.draftHint) failures.push(`blank draft hint missing after deleting active session: ${JSON.stringify(afterDelete.inspect)}`);
+  if (afterDelete.inspect.messages !== 0) failures.push(`deleted session left messages visible: ${JSON.stringify(afterDelete.inspect)}`);
   if (afterDelete.calls.sessionNew !== 0) failures.push("session/new should not be called by row actions");
   if (failures.length) {
     console.error("CHAT SESSIONS UI FAILURES:\n- " + failures.join("\n- "));
