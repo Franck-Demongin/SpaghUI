@@ -255,7 +255,7 @@ troncature du texte adapté.
 |---|---|---|---|
 | T01 | [Contrat d'atelier déclaratif et atelier Chat backend](tickets/TICKET-01-contrat-capacites-chat-backend.md) | — | validé |
 | T02 | [Espace legacy des sessions existantes](tickets/TICKET-02-legacy-sessions.md) | — | validé |
-| T03 | [Compatibilité `active_atelier` et défaut des nouveaux nœuds](tickets/TICKET-03-active-atelier-compat.md) | T01 | à faire |
+| T03 | [Compatibilité `active_atelier` et défaut des nouveaux nœuds](tickets/TICKET-03-active-atelier-compat.md) | T01 | validé |
 | T04 | [Notifications pack-level : service, toasts et statut atelier](tickets/TICKET-04-notifications.md) | — | à faire |
 | T05 | [Pièces jointes : pipeline commun et adaptateurs texte](tickets/TICKET-05-pieces-jointes-adaptateurs.md) | — | à faire |
 | T06 | [PoC outil bidon et allowlist Chat](tickets/TICKET-06-poc-outil-bidon.md) | T01 | à faire |

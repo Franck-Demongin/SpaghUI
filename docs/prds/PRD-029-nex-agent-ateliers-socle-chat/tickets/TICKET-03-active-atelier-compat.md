@@ -1,7 +1,7 @@
 # TICKET-03 — Compatibilité `active_atelier` et défaut des nouveaux nœuds
 
 - PRD : `PRD-029-nex-agent-ateliers-socle-chat`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01
 - Dernière maj : 2027-01-01
 
@@ -54,16 +54,16 @@ du cœur (`node-extensions.js`).
 
 ## Critères d'acceptation
 
-- [ ] PRD-029 validé par l'utilisateur avant exécution.
-- [ ] Nouveaux nœuds et core : `active_atelier` par défaut `chat`, Chat en
+- [x] PRD-029 validé par l'utilisateur le 2027-01-01 avant exécution.
+- [x] Nouveaux nœuds et core : `active_atelier` par défaut `chat`, Chat en
       premier dans les options ; workflows explicites `prompt`/`code`
       conservés.
-- [ ] Workflow legacy sans `active_atelier` : suit le défaut `chat`, sans
+- [x] Workflow legacy sans `active_atelier` : suit le défaut `chat`, sans
       crash UI ; aucune compatibilité spéciale.
-- [ ] Tests ajoutés/mis à jour ; gates au vert ; `node --check` OK.
-- [ ] Traces mises à jour : `STATUS.md`, PRD-029/ticket, `CHANGELOG.md` si
+- [x] Tests ajoutés/mis à jour ; gates au vert ; `node --check` OK.
+- [x] Traces mises à jour : `STATUS.md`, PRD-029/ticket, `CHANGELOG.md` si
       notable.
-- [ ] Commit atomique référencé `[PRD-029/TICKET-03]`.
+- [x] Commit atomique référencé `[PRD-029/TICKET-03]`.
 
 ## Notes / décisions
 

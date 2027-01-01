@@ -25,8 +25,11 @@ class SessionOwnershipUiTests(unittest.TestCase):
     def test_node_fields_are_workflow_data_only(self):
         fields = NODE.describe()["fields"]
         self.assertEqual(set(fields), {"prompt", "source_prompt", "instructions", "active_atelier"})
-        self.assertEqual(fields["active_atelier"]["default"], "prompt")
-        self.assertEqual(list(fields["active_atelier"]["options"]), [("prompt", "Prompt"), ("code", "Code")])
+        self.assertEqual(fields["active_atelier"]["default"], "chat")
+        self.assertEqual(
+            list(fields["active_atelier"]["options"]),
+            [("chat", "Chat"), ("prompt", "Prompt"), ("code", "Code")],
+        )
 
     def test_session_state_helper_suite(self):
         node = shutil.which("node")

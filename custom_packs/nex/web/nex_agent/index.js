@@ -9,6 +9,7 @@
 //   and the run failed with our NEX_AGENT_EMPTY_PROMPT marker.
 import { currentRender, uploadRenderAsset } from "../shared/render-source.js";
 import { mountCodeAtelier } from "./ateliers/code.js";
+import { normalizeActiveAtelier } from "../shared/active-atelier.js";
 import { renderAssistantMarkdown } from "../shared/markdown.js";
 import { createThinkingAccordion, updateThinkingAccordion } from "../shared/thinking.js";
 import { displaySegments, hasExplicitSegments, segmentThinkingKey, lastContentIndex, reconcileSegmentNodes } from "../shared/segments.js";
@@ -378,8 +379,8 @@ function getState(nodeId, context) {
       modal: null, isOpen: false, mini: null,
       providers: null, sessions: [], sessionId: getActiveSession(nodeId, "prompt"),
       session: null, turn: null, configBusy: false, codeBusy: false,
-      activeAtelier: ["prompt", "code"].includes(context.getParams().active_atelier)
-        ? context.getParams().active_atelier : "prompt", codeAtelier: null,
+      activeAtelier: normalizeActiveAtelier(null, context.getParams().active_atelier),
+      codeAtelier: null,
       historySig: "", liveEl: null, liveTurnId: "", liveTimeline: null, liveSegmentNodes: [],
       openThinking: new Set(),
       scroll: null, scrollSession: "",
@@ -394,6 +395,12 @@ function getState(nodeId, context) {
   } else {
     state.context = context;
     state.params = context.getParams();
+    if (state.modal && state.params && Object.hasOwn(state.params, "active_atelier")) {
+      const requested = normalizeActiveAtelier(state.providers, state.params.active_atelier);
+      if (requested && requested !== state.activeAtelier) {
+        setAtelierTab(state, requested, { persist: false });
+      }
+    }
   }
   return state;
 }
@@ -1913,19 +1920,26 @@ function atelierSupportsHitl(state, atelierId = "code") {
   return Boolean(found?.hitl);
 }
 
-function setAtelierTab(state, atelier) {
-  const target = atelier === "code" ? "code" : "prompt";
+function setAtelierTab(state, atelier, { persist = true } = {}) {
+  let target = normalizeActiveAtelier(state.providers, atelier);
+  const backdrop = state.modal?.backdrop;
+  if (backdrop && !backdrop.querySelector(`.nxa-pane[data-atelier="${target}"]`)) {
+    // Atelier pane not mounted yet (legacy modal before the new UI): keep the
+    // requested value in params untouched and show the legacy Prompt pane.
+    if (backdrop.querySelector('.nxa-pane[data-atelier="prompt"]')) target = "prompt";
+    persist = false;
+  }
   state.activeAtelier = target;
-  if (state.params && state.params.active_atelier !== target) {
+  if (persist && state.params && state.params.active_atelier !== target) {
     setParams(state, { active_atelier: target });
   }
-  if (!state.modal?.backdrop) return;
-  for (const button of state.modal.backdrop.querySelectorAll(".nxa-tab")) {
+  if (!backdrop) return;
+  for (const button of backdrop.querySelectorAll(".nxa-tab")) {
     const active = button.dataset.atelier === target;
     button.classList.toggle("active", active);
     button.setAttribute("aria-selected", active ? "true" : "false");
   }
-  for (const pane of state.modal.backdrop.querySelectorAll(".nxa-pane")) {
+  for (const pane of backdrop.querySelectorAll(".nxa-pane")) {
     pane.hidden = pane.dataset.atelier !== target;
   }
   if (target === "code") state.codeAtelier?.setActive?.(true);
@@ -2138,7 +2152,7 @@ function createModal(state) {
   for (const tab of backdrop.querySelectorAll(".nxa-tab")) {
     tab.addEventListener("click", () => setAtelierTab(state, tab.dataset.atelier));
   }
-  setAtelierTab(state, state.activeAtelier || "prompt");
+  setAtelierTab(state, state.activeAtelier || "prompt", { persist: false });
   els.provider.addEventListener("change", () => handleSelectorChange(state, "provider"));
   els.model.addEventListener("change", () => handleSelectorChange(state, "model"));
   els.thinking.addEventListener("change", () => handleSelectorChange(state, "thinking"));
