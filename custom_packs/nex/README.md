@@ -20,7 +20,7 @@ custom_packs/nex/
 ├── nex_agent/             # socle providers, ateliers, outils, runtime, routes, prompts
 │   ├── __init__.py        # Node nex_agent + process
 │   ├── providers/         # socle providers (adapté AI Studio, MIT)
-│   ├── ateliers/          # contrat + registre Prompt/Code (rôle, outils, UI)
+│   ├── ateliers/          # contrat + registre Chat/Prompt/Code (rôle, outils, UI)
 │   ├── tools/             # registre d'outils, fichiers, blacklist, validation
 │   ├── sessions.py        # sessions isolées par atelier (data/nex_agent/sessions)
 │   ├── runtime.py         # tours, boucle tool-calling, HITL, audit, VRAM
@@ -37,9 +37,12 @@ custom_packs/nex/
 │   ├── nex_loader/
 │   │   └── index.js       # panneau du nœud
 │   ├── nex_agent/
-│   │   ├── index.js       # shell modale à onglets + atelier Prompt
-│   │   └── ateliers/
-│   │       └── code.js    # atelier Code (sessions, sandbox, approbations)
+│   │   ├── index.js       # modale nexAgent + atelier Prompt legacy
+│   │   ├── shell.js       # coquille modale commune (onglets, overlays)
+│   │   ├── atelier-template.js # gabarit d'atelier (sidebar, composer, slots)
+│   │   ├── ateliers/
+│   │   │   ├── chat.js    # atelier Chat (sessions, brouillon, titre)
+│   │   │   └── code.js    # atelier Code (sessions, sandbox, approbations)
 │   └── shared/
 │       └── session-state.js # session active persistée par atelier
 └── examples/
