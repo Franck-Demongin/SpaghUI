@@ -2,19 +2,19 @@
 
 - Référence : PRD-029
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon
+- État : en cours — validé le 2027-01-01, exécution en mode autonome
 - Date d'ouverture : 2027-01-01
-- Validé par l'utilisateur le : — (en attente de validation explicite)
+- Validé par l'utilisateur le : 2027-01-01
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
 - Point de reprise global : `STATUS.md`
 
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-029/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : ce PRD est une **proposition** (`brouillon`, tickets
-> `à faire`). L'agent s'arrête après sa rédaction et attend la validation
-> explicite de l'utilisateur avant toute branche, tout code ou tout commit de
-> ticket. Aucun mode autonomie n'est accordé à ce jour.
+> **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2027-01-01 ;
+> exécution en **mode autonome** accordé explicitement le 2027-01-01
+> (enchaînement T01→T10, un commit par ticket, gates au vert par ticket,
+> arrêt au dernier ticket et remise de la main pour les tests IRL).
 
 ## 1. Contexte et objectif
 
@@ -202,6 +202,10 @@ ne porte aucune contrainte de compatibilité avec l'existant.
   (jamais `innerHTML` de contenu non fiable).
 - **Accessibilité** : onglets `role="tablist"`/`tab`/`tabpanel` conservés,
   toasts `aria-live`, sidebar escamotable au clavier, focus non volé.
+- **Langue** : les nouveaux modules UI (T07–T09) et toutes les nouvelles
+  chaînes visibles sont écrits **en anglais** (English-first, aligné sur le
+  cœur) ; Prompt/Code legacy ne sont pas traduits dans ce PRD (PRD séparé au
+  `BACKLOG.md`).
 - **Gates** : `custom_packs/tests` (unittest + tests Node `*.test.mjs`),
   `spaghui_app/tests` (179), `node --check` sur tous les JS `nex_agent`/shared,
   `scripts/check_install.py --mode cuda --require-cuda`, lint brain
@@ -230,19 +234,19 @@ PRD ; ils ne sont pas des ordres d'exécution.
 |---|---|---|---|---|
 | 1 | Base de conception | tranché (utilisateur) | ETUDE-006 §4–§5 validée globalement le 2027-01-01 ; PRD-029 = socle + Chat v1, PRD-030 = outils web. | 2027-01-01 |
 | 2 | Sessions existantes et compatibilité `active_atelier` | tranché (utilisateur) | Les conversations actuelles migrent dans `data/nex_agent/legacy/sessions/` et deviennent invisibles du core `nexAgent` (aucune contrainte de compatibilité/fallback session) ; conservées pour repli et réinjection ultérieure éventuelle. `chat` premier, défaut des nouveaux nœuds et défaut core ; workflows existants avec `"prompt"`/`"code"` explicites inchangés ; workflows sans param suivent le défaut `chat`. | 2027-01-01 |
-| 3 | Contrat capacités + slots | proposition | `Atelier.capabilities` déclaratif exposé dans `/api/nex_agent/providers` (champs historiques conservés) ; slots `toolbar`, `sidebar-extra`, `message-extensions`, `composer-extra`, `actions`, `notifications` ; modules enregistrés via un contrat unique. | 2027-01-01 |
-| 4 | Notifications | proposition | Service pack-level niveaux `info/success/warning/error` + bus testable sans DOM ; adaptateur toasts globaux + statut atelier ; wrapper `window.notice` sans modification du cœur. | 2027-01-01 |
+| 3 | Contrat capacités + slots | tranché (utilisateur) | `Atelier.capabilities` déclaratif exposé dans `/api/nex_agent/providers` (champs historiques conservés) ; slots `toolbar`, `sidebar-extra`, `message-extensions`, `composer-extra`, `actions`, `notifications` ; modules enregistrés via un contrat unique. | 2027-01-01 |
+| 4 | Notifications | tranché (utilisateur) | Service pack-level niveaux `info/success/warning/error` + bus testable sans DOM ; adaptateur toasts globaux + statut atelier ; wrapper `window.notice` sans modification du cœur. | 2027-01-01 |
 | 5 | Pièces jointes v1 | tranché (utilisateur, ok 2027-01-01) | Réutiliser `POST /api/files` (`data/files`, hash+extension) et `media_files.upload_path` (lecture) ; interface `AttachmentAdapter` + factory + registre ; texte `.txt/.md/.json/.csv/.yaml/.yml/.xml/.log` ≤ 1 Mo + images PNG/JPEG/WebP existantes ; max 4 pièces jointes/message ; PDF refusé explicitement ; métadonnées additives ; ressources/compaction comme les images. | 2027-01-01 |
 | 6 | PoC outil bidon | tranché (utilisateur, ok 2027-01-01) | `ToolSpec` `poc_echo` non mutant, déterministe, sans réseau/secret, ajouté à l'allowlist Chat ; modèle sans capacité `tools` → chat simple dégradé avec notice, non bloquant. | 2027-01-01 |
-| 7 | Découpage UI | proposition | Coquille modale commune + registre (T06) puis gabarit d'atelier (T07) ; Prompt/Code legacy via façade sans changement visuel ; Chat premier consommateur (T08). | 2027-01-01 |
-| 8 | Périmètre Chat v1 | proposition | Sessions sidebar, composer, messages (Markdown/segments/thinking/stats/auto-scroll), config provider/modèle/thinking possédée par la session, pièces jointes images+texte, ligne tool éphémère, notifications ; pas de profil/validation/sandbox/HITL. | 2027-01-01 |
-| 9 | Stockage/schéma session | proposition | Aucun changement cassant du schéma v2 : champs de pièces jointes/métadonnées ajoutés de façon additive et tolérés absents par les sessions existantes. | 2027-01-01 |
+| 7 | Découpage UI | tranché (utilisateur) | Coquille modale commune + registre (T07) puis gabarit d'atelier (T08) ; Prompt/Code legacy via façade sans changement visuel ; Chat premier consommateur (T09). | 2027-01-01 |
+| 8 | Périmètre Chat v1 | tranché (utilisateur) | Sessions sidebar, composer, messages (Markdown/segments/thinking/stats/auto-scroll), config provider/modèle/thinking possédée par la session, pièces jointes images+texte, ligne tool éphémère, notifications ; pas de profil/validation/sandbox/HITL. | 2027-01-01 |
+| 9 | Stockage/schéma session | tranché (utilisateur) | Aucun changement cassant du schéma v2 : champs de pièces jointes/métadonnées ajoutés de façon additive et tolérés absents par les sessions existantes. | 2027-01-01 |
 | 10 | Découpage PRD | tranché (utilisateur) | PRD-029 (socle + Chat v1) puis PRD-030 (outils web) ; migration Prompt/Code ultérieure. | 2027-01-01 |
-| 11 | Validation et séquencement | ouvert | PRD-029 `brouillon` : points 2, 5 et 6 tranchés par l'utilisateur le 2027-01-01 ; validation explicite restante (points 3, 4, 7, 8, 9, 10 et PRD global) avant toute branche/code/commit ; mode d'exécution à accorder séparément. | — |
+| 11 | Validation et séquencement | tranché (utilisateur) | PRD-029 validé le 2027-01-01 avec les propositions 3, 4, 7, 8, 9 ; exécution en **mode autonome** sur T01→T10, arrêt au dernier ticket et remise de la main pour tests IRL. | 2027-01-01 |
+| 12 | Langue des nouveaux modules UI | tranché (utilisateur) | Anglais direct (English-first) pour les nouveaux modules/chaînes T07–T09 ; Prompt/Code legacy inchangés, traduction ultérieure via le PRD séparé inscrit au `BACKLOG.md`. | 2027-01-01 |
 
-**Points bloquants avant exécution** : validation explicite du PRD et des
-propositions encore ouvertes (3, 4, 7, 8, 9, 10). **Non bloquants** : libellé/nom
-exact du PoC (`poc_echo` proposé), styles précis des toasts, seuil de
+**Points bloquants avant exécution** : aucun (PRD validé). **Non bloquants** :
+libellé/nom exact du PoC (`poc_echo` proposé), styles précis des toasts, seuil de
 troncature du texte adapté.
 
 ## 6. Plan d'attaque
@@ -262,7 +266,7 @@ troncature du texte adapté.
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
+- [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2027-01-01).
 - [ ] Tous les tickets validés (gate au vert, commit référencé).
 - [ ] Critères de réussite observés (preuve : tests, smoke, IRL) : nouvel
       nœud ouvre Chat, workflow existant avec `"prompt"`/`"code"` explicite
