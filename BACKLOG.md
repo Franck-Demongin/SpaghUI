@@ -60,29 +60,9 @@ Natures : `feat` | `process` | `tech` | `docs`.
 | 2027-01-01 | PRD-030 | `nexAgent` : outils web du Chat (Ollama/Tavily) | `docs/prds/PRD-030-nex-agent-web-tools/` (issu ETUDE-006, lot 2) |
 | 2027-01-01 | PRD-031 | `nexAgent` Chat : finaliser la section Sessions et l'historique | `docs/prds/PRD-031-nex-agent-chat-sessions-ui/` (demande directe, UI post-PRD-029/030, révisé) |
 | 2027-01-01 | PRD-032 | `nexAgent` UI : providers/modèles, réglages et zones d'information | `docs/prds/PRD-032-nex-agent-ui-providers-zones/` (demande directe, UI post-PRD-029/030) |
+| 2027-01-01 | PRD-033 | `nexAgent` Chat : recherche et pagination des sessions | `docs/prds/PRD-033-nex-agent-chat-sessions-search/` (issu du BACKLOG, propositions validées, plafond 50 conservé) |
 
 ## Entrées
-
-### `nexAgent` Chat : recherche et longues listes de sessions — feat — 2027-01-01
-
-La sidebar Sessions affiche aujourd'hui toute la liste chargée d'un coup et le
-backend plafonne/prune à `MAX_SESSIONS = 50` par atelier (`sessions.py`) :
-recherche et listes longues restent à concevoir. Cadrage proposé (à valider
-avant PRD) :
-- **Recherche** : champ sticky en haut de la section Sessions (masqué sidebar
-  repliée), filtrage debounce ~200 ms sur titre + provider/modèle (+ aperçu),
-  effacement, compteur de résultats et état « aucune session ».
-- **Backend** : `GET /sessions` paginé (`q`, `limit`, `offset` ou curseur,
-  réponse `{sessions, total, has_more}`), recherche côté serveur ; stocker un
-  résumé léger (`title`, `provider`, `model`, `message_count`, `preview`) ou un
-  index pour éviter de parser tous les JSON à chaque requête ; revoir la
-  rétention (`MAX_SESSIONS=50` -> plafond configurable ou suppression du prune
-  court) pour autoriser de vraies longues listes.
-- **Affichage** : liste scrollable à hauteur bornée, pages de ~30 sessions,
-  chargement incrémental (IntersectionObserver + bouton « Load more » de
-  repli), lignes deux lignes + séparateur existants, session active chargée en
-  priorité, conservation des actions Renommer/Supprimer/brouillon.
-Suite suggérée : PRD direct court (backend pagination/recherche + UI sidebar).
 
 ### `nexAgent` : alignement de l'UI sur l'anglais du cœur (English-first) — feat — 2027-01-01
 

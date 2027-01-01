@@ -50,6 +50,7 @@ de nature `process` (méthode, outillage, harness, skills, brain) vivent dans
 | PRD-030 | `nexAgent` : outils web du Chat (Ollama/Tavily) | feat | terminé (validé IRL 2027-01-01) | 2027-01-01 |
 | PRD-031 | `nexAgent` Chat : finaliser la section Sessions et l'historique | feat | terminé (validé IRL 2027-01-01, amendements UI appliqués) | 2027-01-01 |
 | PRD-032 | `nexAgent` UI : providers/modèles, réglages et zones d'information | feat | brouillon — propositions non validées, différé après PRD-031 | 2027-01-01 |
+| PRD-033 | `nexAgent` Chat : recherche et pagination des sessions | feat | en cours — implémentation autonome T01→T04 | 2027-01-01 |
 
 <!-- Une ligne par PRD au lancement, état tenu à jour (brouillon / validé /
      en cours / terminé / mergé). Le détail des tickets reste dans le dossier. -->
