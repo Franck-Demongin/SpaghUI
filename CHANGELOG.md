@@ -15,6 +15,25 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   existantes ont été migrées dans `data/nex_agent/legacy/sessions/` (75
   fichiers, JSON intacts) hors du store actif, invisibles du core ; procédure
   de restauration documentée dans `custom_packs/nex/nex_agent/README.md`.
+- **`nexAgent` — socle d'ateliers partagé et atelier Chat v1 (PRD-029 T03→T10)** :
+  `active_atelier` par défaut `chat` (options Chat/Prompt/Code) ; capacités
+  déclaratives par atelier, coquille modale commune (`shell.js`) et registre
+  d'ateliers frontend, gabarit d'atelier piloté par capacités avec sidebar
+  escamotable/slots, Prompt/Code conservés en façade legacy. Notifications
+  pack-level (service + toasts accessibles + repli `window.notice`), pipeline
+  de pièces jointes commun (`AttachmentAdapter`/factory/registre) avec texte
+  v1 (`.txt/.md/.json/.csv/.yaml/.yml/.xml/.log` ≤ 1 Mo, upload `/api/files`,
+  métadonnées additives, contexte/compaction, refus PDF/binaires) et images
+  existantes ; PoC outil `poc_echo` dans l'allowlist Chat + dégradation
+  `tools=false` non bloquante. Atelier **Chat UI v1** (anglais direct) :
+  sidebar sessions/historique, config provider/modèle/thinking possédée par la
+  session (PRD-026), composer Envoyer/Arrêter, rendu Markdown/segments/Thinking/
+  stats/auto-scroll/compaction, pièces jointes images+texte, notifications,
+  ligne tool éphémère. Tests : `custom_packs/tests` **413/413**,
+  `spaghui_app/tests` **183/183**, `node --check` OK,
+  `check_install.py --mode cuda --require-cuda` OK, lint brain OK ; runtime
+  recopié dans `data/custom_nodes/nex/`. Tests IRL navigateur du nouvel atelier
+  Chat remis à l'utilisateur (serveur à redémarrer).
 
 - **Synchronisation amont SpaghUI 0.1.9 ([`403d780`](commit/403d780))** :
   merge du tag `0.1.9` (`b325c97`, 18 fichiers, +513/−86) sur `main` propre

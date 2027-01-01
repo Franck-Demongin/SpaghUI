@@ -4,9 +4,19 @@ Nœud custom SpaghUI minimal pour un **chat multi-tour multi-providers**,
 l'amélioration de prompts (profils `text` / `ideogram46_json`), l'injection
 dans un nœud du workflow actif et des garde-fous de ressources locales (VRAM).
 
-**Ateliers (PRD-017)** : le nœud unique `nex_agent` est la porte d'entrée de
-plusieurs ateliers présentés comme onglets complets dans la même modale
-(`Prompt` et `Code` en v1 ; `Workflow` plus tard). Chaque atelier est une
+**Ateliers (PRD-017, PRD-029)** : le nœud unique `nex_agent` est la porte
+d'entrée de plusieurs ateliers présentés comme onglets complets dans la même
+modale (**`Chat` en premier et par défaut**, `Prompt`, `Code` ; `Workflow` plus
+tard). Chaque atelier déclare des **capacités explicites** (`capabilities` dans
+`/api/nex_agent/providers` : `sessions`, `sidebar`, `attachments.images`,
+`attachments.text`, `tools`, `web.search`, `web.fetch`, `prompt_profiles`,
+`sandbox`, `hitl`, `validation`, `compaction`, `outputs.finalize`) et l'UI
+frontend s'enregistre via un registre (`web/nex_agent/ateliers/registry.js`)
+avec des slots (`toolbar`, `sidebar-extra`, `message-extensions`,
+`composer-extra`, `actions`, `notifications`) montés par le gabarit commun
+(`atelier-template.js`) ; la coquille modale (en-tête, barre provider/modèle/
+thinking, onglets dynamiques, overlays) vit dans `shell.js`, Prompt/Code restent
+montés en legacy via façade sans changement visuel. Chaque atelier est une
 entité indépendante pour ses sessions/historique, son tour en cours
 (streaming/polling), son composer et son bouton Envoyer/Arrêter, ses outils, sa
 politique HITL, sa blacklist et son audit ; le socle providers/tools/sessions
@@ -505,6 +515,50 @@ l'annulation sont respectés.
   Audit dans la session (`audit`) : `tool_call`, `tool_request`, `approval`
   (décision `once`/`session`/`auto`/`reject`), `approval_mode`
   (`strict`/`auto_session`), `tool_result`, `turn` ; aucune valeur secrète.
+
+## Socle d'ateliers et atelier Chat v1 (PRD-029, 2027-01-01)
+
+- **Chat** (`ateliers/chat.py` backend, `web/nex_agent/ateliers/chat.js` UI) :
+  premier onglet et défaut des nouveaux nœuds/core (`active_atelier` défaut
+  `chat`, options `chat`/`prompt`/`code` ; `normalize_atelier("")` → `chat`).
+  Chat v1 = sidebar de sessions (liste, New session, Delete, session active),
+  composer Envoyer/Arrêter, rendu Markdown/segments/Thinking/stats/auto-scroll,
+  compaction (`/compact`), configuration provider/modèle/thinking possédée par
+  la session (PRD-026), notifications/toasts, pièces jointes images + texte,
+  ligne éphémère `tool_call: <nom>` et avertissement non bloquant si le modèle
+  n'a pas la capacité `tools`. Pas de profil de prompt, validation,
+  finalisation, sandbox ni HITL dans Chat.
+- **Capacités et slots** : `Atelier.capabilities` (map booléenne explicite)
+  exposée dans `/api/nex_agent/providers` en plus des champs historiques ;
+  `Atelier` Prompt/Code inchangés fonctionnellement. UI : `shell.js` (coquille
+  modale, onglets générés depuis le payload `ateliers`), `ateliers/registry.js`
+  (contrat `id/label/order/capabilities/slots/mount`), `atelier-template.js`
+  (gabarit piloté par capacités : sidebar escamotable, toolbar, conversation,
+  composer + pièces jointes, statut, slots documentés ; helpers purs testés
+  en Node). Prompt et Code restent des façades legacy (migration progressive
+  ultérieure) ; les nouveaux modules UI sont en anglais (English-first).
+- **Notifications** (`web/nex_agent/notifications.js`) : service pack-level
+  niveaux `info/success/warning/error`, bus testable sans DOM, adaptateur DOM
+  en toasts globaux accessibles (`role`/`aria-live`), repli `window.notice`
+  sans modification du cœur `spaghui_app/web/app.js`.
+- **Pièces jointes** (`ateliers/attachments.py`) : interface
+  `AttachmentAdapter` + factory + registre ; adaptateur texte v1
+  (`.txt/.md/.json/.csv/.yaml/.yml/.xml/.log`, ≤ 1 Mo, UTF-8, refus
+  binaires/PDF) et adaptateur image existant (métadonnées inchangées) ; upload
+  via le cœur `POST /api/files` (`data/files`, clé hashée) ou `/api/assets`
+  pour les images ; max 4 pièces jointes/message ; métadonnées additives en
+  session + références de ressources/compaction typées `text` ; texte adapté
+  injecté dans le contexte du modèle (jamais stocké dans la session).
+- **PoC outil** (`tools/poc.py`) : `poc_echo` non mutant, déterministe, sans
+  réseau/fichier/secret, autorisé uniquement dans l'allowlist Chat ; boucle
+  tool-calling existante ; `tools=false` → chat simple dégradé avec
+  `tool_warning` non bloquant.
+- **Sessions existantes** : migrées dans `data/nex_agent/legacy/sessions/`
+  (hors store actif, voir « Sessions historiques (`legacy`) » ci-dessus) ;
+  nouvelles sessions rangées par atelier dans `data/nex_agent/sessions/<atelier>/`.
+- Tests : `custom_packs/tests` couvre capacités/ateliers, legacy, active_atelier,
+  notifications, pièces jointes, PoC, gabarit/shell/registre et UI Chat
+  (statique + tests Node sans DOM).
 
 ## Propriété des sessions et configuration (PRD-026, 2026-12-30)
 

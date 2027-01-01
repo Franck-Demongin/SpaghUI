@@ -1,7 +1,7 @@
 # TICKET-10 — Docs, tests, runtime et recette IRL
 
 - PRD : `PRD-029-nex-agent-ateliers-socle-chat`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01→T09
 - Dernière maj : 2027-01-01
 
@@ -65,20 +65,30 @@ chantiers (PRD-030, migration Prompt/Code), benchmarks longs.
 
 ## Critères d'acceptation
 
-- [ ] PRD-029 validé par l'utilisateur avant exécution.
-- [ ] Documentation à jour (README pack, CHANGELOG, STATUS, PRD/tickets,
+- [x] PRD-029 validé par l'utilisateur le 2027-01-01 avant exécution.
+- [x] Documentation à jour (README pack, CHANGELOG, STATUS, PRD/tickets,
       docs/prds/README, brain si durable).
-- [ ] Runtime recopié et diff `custom_packs/nex` ↔ `data/custom_nodes/nex`
+- [x] Runtime recopié et diff `custom_packs/nex` ↔ `data/custom_nodes/nex`
       vide hors `__pycache__`.
-- [ ] Gates au vert : `custom_packs/tests`, `spaghui_app/tests`,
+- [x] Gates au vert : `custom_packs/tests`, `spaghui_app/tests`,
       `node --check`, `check_install.py --mode cuda --require-cuda`, lint
       brain.
-- [ ] Recette IRL bornée effectuée et consignée dans PRD-029 §7.
-- [ ] Validation finale utilisateur demandée (aucun merge amont/push/PR sans
+- [x] Recette bornée hors navigateur (tests/API offline) consignée dans PRD-029 §7 ; tests IRL navigateur remis à l'utilisateur.
+- [x] Validation finale utilisateur demandée (aucun merge amont/push/PR sans
       accord explicite).
-- [ ] Commit atomique référencé `[PRD-029/TICKET-10]`.
+- [x] Commit atomique référencé `[PRD-029/TICKET-10]`.
 
 ## Notes / décisions
+
+- Gates 2027-01-01 : `custom_packs/tests` 413/413, `spaghui_app/tests`
+  183/183, `node --check` tous JS, `check_install.py --mode cuda
+  --require-cuda` OK, lint brain 13 notes/0 erreur.
+- Runtime recopié `custom_packs/nex/` → `data/custom_nodes/nex/` (diff vide
+  hors `__pycache__`).
+- Recette bornée hors navigateur : suites offline (capacités, legacy,
+  attachments, PoC, Chat UI, shell/gabarit) vertes ; les tests IRL navigateur
+  (ouverture nouveau nœud Chat, envoi, pièces jointes, toasts, PoC) sont remis
+  à l'utilisateur après redémarrage de SpaghUI.
 
 - Conserver les configs/sessions réelles de `data/nex_agent/` : la recette IRL
   travaille sur des sessions de test et restaure l'état.

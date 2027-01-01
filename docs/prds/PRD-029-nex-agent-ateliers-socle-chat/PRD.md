@@ -2,7 +2,7 @@
 
 - Référence : PRD-029
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — validé le 2027-01-01, exécution en mode autonome
+- État : en cours — T01→T10 livrés, tests IRL utilisateur en attente
 - Date d'ouverture : 2027-01-01
 - Validé par l'utilisateur le : 2027-01-01
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
@@ -262,29 +262,62 @@ troncature du texte adapté.
 | T07 | [Coquille modale commune et registre d'ateliers frontend](tickets/TICKET-07-coquille-modale-registre.md) | T01, T03 | validé |
 | T08 | [Gabarit commun d'atelier : sidebar, conversation, composer, slots](tickets/TICKET-08-gabarit-atelier.md) | T07 | validé |
 | T09 | [Atelier Chat UI v1](tickets/TICKET-09-chat-ui-v1.md) | T04, T05, T06, T08 | validé |
-| T10 | [Docs, tests, runtime et recette IRL](tickets/TICKET-10-docs-tests-irl.md) | T01→T09 | à faire |
+| T10 | [Docs, tests, runtime et recette IRL](tickets/TICKET-10-docs-tests-irl.md) | T01→T09 | validé |
 
 ### Vérification finale du PRD
 
 - [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2027-01-01).
-- [ ] Tous les tickets validés (gate au vert, commit référencé).
-- [ ] Critères de réussite observés (preuve : tests, smoke, IRL) : nouvel
-      nœud ouvre Chat, workflow existant avec `"prompt"`/`"code"` explicite
-      conservé, sessions actuelles invisibles du core et présentes dans
-      `legacy`, Chat conversation + sessions + pièces jointes texte/images +
-      PoC outil + toasts, Prompt/Code sans régression visuelle/fonctionnelle.
-- [ ] Non-régression prouvée : `custom_packs/tests`, `spaghui_app/tests`,
-      `node --check`, `check_install.py --mode cuda --require-cuda`,
-      lint brain.
-- [ ] Documentation mise à jour (`README.md` pack, `CHANGELOG.md`,
-      `STATUS.md`, `docs/prds/README.md`, PRD/tickets, `brain/` si durable).
-- [ ] Runtime recopié et recette IRL bornée consignée.
-- [ ] Intégration locale dans `main` ; merge vers branche stable/amont, push ou
-      PR : **accord explicite** requis (C-003/C-010).
+- [x] Tous les tickets validés (gate au vert, commit référencé : T01 `7ee6cba`,
+      T02 `3a7521c`, T03 `628116f`, T04 `15dfbfc`, T05 `11e9453`, T06 `85e2a59`,
+      T07 `b9aea80`, T08 `f19cb9b`, T09 `ae04300`, T10 commit de clôture).
+- [x] Critères de réussite observés hors navigateur : nouvel atelier Chat en
+      premier/défaut backend + tabs dynamiques, workflow explicite
+      `"prompt"`/`"code"` conservé, sessions legacy invisibles du core
+      (`legacy/sessions/`, 75 fichiers migrés), Chat conversation + sessions +
+      pièces jointes texte/images + PoC outil + notifications,
+      Prompt/Code sans régression (façade legacy).
+- [~] Tests IRL navigateur du nouvel atelier Chat à faire par l'utilisateur
+      (serveur à redémarrer pour le runtime recopié).
+- [x] Non-régression prouvée : `custom_packs/tests` **413/413**,
+      `spaghui_app/tests` **183/183**, `node --check` OK,
+      `check_install.py --mode cuda --require-cuda` OK, lint brain 13 notes/0
+      erreur.
+- [x] Documentation mise à jour (`README.md` pack, `CHANGELOG.md`,
+      `STATUS.md`, PRD/tickets ; PRD anglais séparé laissé au `BACKLOG.md`).
+- [x] Runtime recopié (`custom_packs/nex` → `data/custom_nodes/nex`, diff vide
+      hors `__pycache__`) ; recette bornée hors navigateur consignée en §7.
+- [ ] Validation finale utilisateur et clôture ; merge vers branche
+      stable/amont, push ou PR : **accord explicite** requis (C-003/C-010).
 
 ## 7. Validation et clôture
 
-Non commencé : PRD à l'état `brouillon`, aucun ticket exécuté, aucune branche,
-aucun code ni runtime modifié. À compléter après validation explicite de
-l'utilisateur et exécution des tickets (preuves de gates, recette IRL, réserves,
-commits).
+PRD validé le 2027-01-01 (mode autonome, nouveaux modules UI en anglais direct).
+**T01→T10 livrés** : contrat capacités + atelier Chat backend, migration legacy
+des sessions existantes (75 fichiers), `active_atelier` défaut `chat`,
+notifications pack-level, pièces jointes texte/images, PoC `poc_echo` +
+dégradation `tools=false`, coquille modale + registre, gabarit d'atelier,
+Chat UI v1 anglaise, docs/runtime.
+
+### Gates (2027-01-01)
+
+- `custom_packs/tests` : **413/413** OK.
+- `spaghui_app/tests` : **183/183** OK.
+- `node --check` : OK (tous les JS `nex_agent`, ateliers, shared).
+- `scripts/check_install.py --mode cuda --require-cuda` : OK (CUDA 13.2,
+  kernel INT8 ConvRot OK, 370 types).
+- Lint brain : 13 notes, 0 erreur.
+- Runtime recopié `custom_packs/nex/` → `data/custom_nodes/nex/` (diff vide
+  hors `__pycache__`).
+
+### Recette bornée (hors navigateur)
+
+- Suites offline : capacités/ateliers/Chat backend, migration `legacy` +
+  invisibilité core, `active_atelier` + helper Node, notifications (service +
+  bus sans DOM), pièces jointes (adaptateurs texte/images, refus PDF/binaire/
+  taille, upload `/api/files`, contexte/historique/compaction), PoC outil
+  boucle multi-tours + dégradation `tools=false`, gabarit/shell/registre
+  (helpers Node), UI Chat statique + `node --check`.
+- Tests IRL navigateur (nouveau nœud → onglet Chat par défaut, session/envoi/
+  stop, sidebar/historique, config de session, pièces jointes texte+image,
+  toasts, ligne `tool_call: poc_echo`, Prompt/Code intacts, serveur à
+  redémarrer) **remis à l'utilisateur** pour validation finale.
