@@ -661,6 +661,41 @@ l'annulation sont respectés.
   checks headless Playwright (`nex_agent_chat_sessions*_check.mjs`,
   `nex_agent_chat_draft_check.mjs`).
 
+## Recherche et pagination des sessions du Chat (PRD-033, 2027-01-01)
+
+- **Plafond conservé** : `MAX_SESSIONS = 50` par atelier et prune des plus
+  anciennes inchangés (décision utilisateur) ; la pagination borne le payload
+  et le DOM sans élargir la rétention.
+- **API scopée** : `GET /api/nex_agent/<atelier>/sessions` accepte `q`,
+  `limit`, `offset` optionnels ; réponse additive
+  `{sessions, total, has_more, limit, offset, query}` (champ `sessions`
+  conservé ; sans paramètres = comportement legacy ≤ 50 pour Prompt/Code).
+  `limit`/`offset` invalides → 400 ; `limit` borné au plafond 50 ; recherche
+  insensible casse/accents, termes multiples AND sur **titre, provider,
+  modèle, aperçu**, tri `updated_at` desc.
+- **Cache de résumés** : cache mémoire dans `SessionStore`
+  (`path -> (mtime_ns, size, résumé)`) évitant de parser les JSON inchangés à
+  chaque recherche/page ; invalidé sur `save`, `delete` et `prune` ; aucun
+  format disque nouveau. Champs résumé : `id`, `atelier`, `title`, `provider`,
+  `model`, `prompt_profile`, `updated_at`, `message_count`, `preview`.
+- **UI Chat** : barre de recherche fixe sous l'en-tête `Sessions` (loupe,
+  `Search sessions…`, bouton `× Clear search`, Échap efface/ferme, masquée
+  sidebar repliée), debounce 200 ms, requêtes serveur paginées par 30 avec
+  **sequence guard** (réponses obsolètes ignorées), état `No matching
+  sessions.` distinct de `No sessions yet.` ; session active et brouillon
+  PRD-031 préservés si absents d'une page filtrée.
+- **Chargement incrémental** : compteur `Showing X of Y`, bouton
+  `Load more`/`Loading…` de repli et sentinelle `IntersectionObserver`
+  (root = liste scrollable, marge 60 px) ; déduplication par id, `scrollTop`
+  préservé, `q` courant conservé, bouton/sentinelle masqués à la fin ;
+  renommage avec recherche active recharge la page filtrée ; suppression
+  ajuste `total` (active supprimée → brouillon vierge).
+- **Tests** : `test_nex_agent_session_search.py` (backend/cache/route),
+  `test_nex_agent_ui_session_search.py` +
+  `nex_agent_chat_search_check.mjs`, `test_nex_agent_ui_session_pagination.py`
+  + `nex_agent_chat_pagination_check.mjs` (Playwright, 50 sessions) ;
+  non-régression sessions/draft/a11y/layout/optimistic.
+
 ## Propriété des sessions et configuration (PRD-026, 2026-12-30)
 
 - **Un seul type de session, propriétaire unique : l'atelier.** Le champ
@@ -965,7 +1000,9 @@ observe l'évolution du contexte par rapport au maximum autorisé.
   `settings_reload_pending`, outputs/profils lus depuis le manifeste (aucune
   clé). Paramètres optionnels `refresh=1` et `provider=<id>` pour invalider le
   cache d'inventaire (le payload garde la même forme).
-- Routes session/tour **scopées par atelier** (voir « Routes ajoutées ») :
+- Routes session/tour **scopées par atelier** (voir « Routes ajoutées ») ;
+  `GET /api/nex_agent/<atelier>/sessions` accepte `q`, `limit`, `offset` et
+  renvoie `{sessions, total, has_more, limit, offset, query}` :
   `GET|POST /api/nex_agent/<atelier>/sessions|session|session/new|session/config|
   session/rename|session/reset|session/delete|session/hitl|chat|poll|stop|
   compact|approval`.

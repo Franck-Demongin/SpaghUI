@@ -2,7 +2,7 @@
 
 - Référence : PRD-033
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : validé — en cours d'exécution
+- État : en cours — implémentation livrée, validation IRL en attente
 - Date d'ouverture : 2027-01-01
 - Validé par l'utilisateur le : 2027-01-01
 - Branche : aucune PR — implémentation locale directe sur `main` avec validation autonomie
@@ -136,21 +136,60 @@ save/delete/prune) pour éviter de parser tous les JSON à chaque requête.
 | T01 | [Backend : recherche, pagination et cache de résumés](tickets/TICKET-01-backend-recherche-pagination.md) | — | validé |
 | T02 | [UI : barre de recherche et filtrage serveur des sessions](tickets/TICKET-02-ui-recherche-sessions.md) | T01 | validé |
 | T03 | [UI : pagination, chargement incrémental et compteur](tickets/TICKET-03-ui-pagination-chargement.md) | T01, T02 | validé |
-| T04 | [Docs, tests, runtime et validation IRL](tickets/TICKET-04-docs-tests-irl.md) | T01→T03 | à faire |
+| T04 | [Docs, tests, runtime et validation IRL](tickets/TICKET-04-docs-tests-irl.md) | T01→T03 | validé |
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2027-01-01).
-- [ ] Tous les tickets validés (gate au vert, commit référencé).
-- [ ] Backend `q`/`limit`/`offset` + cache résumés + plafond 50 conservé.
-- [ ] UI : recherche debounce/clear/Échap, états, pagination 30,
-      `Load more` + sentinel, compteur, brouillon/PRD-031 préservés.
-- [ ] Non-régression : `custom_packs/tests`, `spaghui_app/tests`,
-      `node --check`, `check_install.py --mode cuda --require-cuda`, lint brain.
-- [ ] Docs/runtime/recette hors navigateur consignés ; validation IRL
-      utilisateur et clôture finale ; push/PR : accord explicite requis.
+- [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2027-01-01).
+- [x] Tous les tickets validés (gate au vert, commit référencé : T01 `548e2a7`,
+      T02 `c995a31`, T03 `8344772`, T04 commit de clôture).
+- [x] Backend `q`/`limit`/`offset` + cache résumés + plafond 50 conservé
+      (validation 400, réponse additive, legacy `sessions` inchangé).
+- [x] UI : recherche debounce/clear/Échap, états, pagination 30,
+      `Load more` + sentinelle, compteur `Showing X of Y`, brouillon/PRD-031
+      préservés (tests headless Playwright, jeu de 50 sessions).
+- [x] Non-régression : `custom_packs/tests` **472/472**, `spaghui_app/tests`
+      **183/183**, `node --check` OK, `check_install.py --mode cuda
+      --require-cuda` OK, lint brain **13 notes / 0 erreur**.
+- [x] Docs/runtime/recette hors navigateur consignés ; runtime recopié
+      (diff vide hors `__pycache__`).
+- [ ] Validation IRL navigateur utilisateur (redémarrage SpaghUI requis) et
+      clôture finale ; push/PR : accord explicite requis (non effectué).
 
 ## 6. Validation et clôture
 
 PRD validé le 2027-01-01 (propositions validées, mode autonome accordé).
-Exécution en cours T01→T04. À compléter après livraison et validation IRL.
+**T01→T04 livrés** :
+
+- T01 `548e2a7` : `normalize_search` + `SessionStore.list_page` (recherche
+  titre/provider/modèle/aperçu, termes AND, pagination, plafond 50) + cache
+  mémoire de résumés invalidé save/delete/prune ; `runtime.list_sessions_page` ;
+  route `GET /sessions?q/limit/offset` additive + 400 invalides.
+- T02 `c995a31` : barre de recherche fixe sous l'en-tête Sessions (loupe,
+  clear, Échap, masquée repliée), debounce 200 ms, sequence guard, état
+  `No matching sessions.`, session active/brouillon préservés.
+- T03 `8344772` : pagination 30, compteur `Showing X of Y`, `Load more` +
+  sentinelle `IntersectionObserver`, scroll préservé, déduplication, recherche
+  paginée, suppression/renommage/brouillon cohérents.
+- T04 : docs, runtime, gates et recette hors navigateur.
+
+### Gates (2027-01-01)
+
+- `custom_packs/tests` : **472/472** OK (dont headless Playwright
+  recherche/pagination/sessions/draft/a11y/layout/optimistic).
+- `spaghui_app/tests` : **183/183** OK.
+- `node --check` : OK (tous les JS `custom_packs/nex/web`).
+- `scripts/check_install.py --mode cuda --require-cuda` : OK.
+- Lint brain : 13 notes, 0 erreur.
+- Runtime recopié `custom_packs/nex/` → `data/custom_nodes/nex/` (diff vide
+  hors `__pycache__`).
+
+### Validation IRL (à faire par l'utilisateur)
+
+Redémarrer SpaghUI puis ouvrir Chat : taper dans la recherche (filtre
+titre/provider/modèle/aperçu, debounce, `×` et Échap), vérifier
+`No matching sessions.`, charger une liste de 50 sessions (page 30 puis
+`Load more`/scroll, compteur `Showing X of Y`, pas de doublon), rechercher une
+requête paginée, supprimer une session active → brouillon vierge, vérifier
+Prompt/Code legacy inchangés. Consigner le retour puis clore le PRD. Push
+`origin` volontairement différé (accord explicite requis).

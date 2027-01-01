@@ -7,6 +7,23 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` — recherche et pagination des sessions du Chat (PRD-033)** :
+  `GET /api/nex_agent/<atelier>/sessions` accepte `q`/`limit`/`offset` et
+  renvoie une réponse additive `{sessions, total, has_more, limit, offset,
+  query}` (sans params = legacy ≤50 ; plafond `MAX_SESSIONS = 50` conservé,
+  `limit` borné, erreurs 400) ; recherche serveur insensible casse/accents,
+  termes multiples AND sur titre/provider/modèle/aperçu, tri `updated_at`
+  desc ; cache mémoire de résumés par fichier `(mtime_ns, size)` invalidé sur
+  save/delete/prune (aucun format disque nouveau). UI Chat : barre de recherche
+  fixe sous l'en-tête `Sessions` (loupe, `Search sessions…`, `× Clear search`,
+  Échap, masquée sidebar repliée), debounce 200 ms + sequence guard, état
+  `No matching sessions.`, session active/brouillon préservés ; pagination par
+  30, compteur `Showing X of Y`, bouton `Load more` + sentinelle
+  `IntersectionObserver` (scroll préservé, déduplication, recherche paginée),
+  suppression ajustant le total (active supprimée → brouillon). Tests :
+  `custom_packs/tests` **472/472**, `spaghui_app/tests` **183/183**,
+  `node --check` OK, `check_install --require-cuda` OK, lint brain OK ; runtime
+  recopié ; validation IRL utilisateur en attente (redémarrage SpaghUI).
 - **`nexAgent` — section Sessions du Chat, titres et cycle de vie différé
   (PRD-031)** : champ `title` normalisé dans les sessions (sans fallback pour
   les anciennes), route scopée `POST /api/nex_agent/<atelier>/session/rename`

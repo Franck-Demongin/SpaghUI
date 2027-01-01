@@ -1,7 +1,7 @@
 # TICKET-04 — Docs, tests, runtime et validation IRL
 
 - PRD : `PRD-033-nex-agent-chat-sessions-search`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01→T03
 - Dernière maj : 2027-01-01
 
@@ -31,12 +31,26 @@ Hors périmètre : push/PR amont, PRD-032, plafond 50, recherche plein texte.
 
 ## Critères d'acceptation
 
-- [ ] PRD-033 validé par l'utilisateur avant exécution.
-- [ ] Docs/PRD/STATUS/CHANGELOG à jour ; runtime recopié.
-- [ ] Gates au vert + recette hors navigateur consignée.
-- [ ] Validation IRL utilisateur demandée ; commit atomique
+- [x] PRD-033 validé par l'utilisateur avant exécution.
+- [x] Docs/PRD/STATUS/CHANGELOG à jour ; runtime recopié.
+- [x] Gates au vert + recette hors navigateur consignée.
+- [x] Validation IRL utilisateur demandée ; commit atomique
       `[PRD-033/TICKET-04]`.
 
 ## Notes / décisions
 
 - Arrêt au dernier ticket, rapport et remise de main (mode autonome).
+
+## Notes / décisions (exécution)
+
+- Docs : README `nex_agent` (section PRD-033 + routes), CHANGELOG, STATUS,
+  `docs/prds/README.md`, PRD-033/tickets ; entrée BACKLOG retirée (journal de
+  lancement conservé).
+- Runtime recopié `custom_packs/nex/` → `data/custom_nodes/nex/` (diff vide hors
+  `__pycache__`).
+- Gates : `custom_packs/tests` **472/472**, `spaghui_app/tests` **183/183**,
+  `node --check` OK, `check_install.py --mode cuda --require-cuda` OK, lint
+  brain 13 notes/0 erreur.
+- Recette hors navigateur : backend recherche/pagination/cache/route + headless
+  Playwright recherche (T02) et pagination 50 sessions/sentinel (T03) ;
+  **validation IRL utilisateur remise** (redémarrage SpaghUI requis), aucun push.
