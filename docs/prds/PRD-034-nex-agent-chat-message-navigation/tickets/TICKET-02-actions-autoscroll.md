@@ -1,7 +1,7 @@
 # TICKET-02 — Actions premier/précédent/suivant/dernier et intégration auto-scroll
 
 - PRD : `PRD-034-nex-agent-chat-message-navigation`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01
 - Dernière maj : 2027-01-01
 
@@ -38,6 +38,10 @@ globaux (T03), docs/runtime/IRL (T04).
 ## Critères d'acceptation
 
 - [ ] PRD-034 validé par l'utilisateur avant exécution.
-- [ ] 4 actions fonctionnelles sur ancres réelles ; sticky pause/reprise
+- [x] 4 actions fonctionnelles sur ancres réelles ; sticky pause/reprise
       conforme ; badge/autoscroll PRD-020 non régressés ; tests headless OK ;
       commit atomique `[PRD-034/TICKET-02]`.
+
+## Notes / décisions (exécution)
+
+- Câblage Chat + tests headless actions/sticky/streaming/géométrie ; commit `14e4e00`.

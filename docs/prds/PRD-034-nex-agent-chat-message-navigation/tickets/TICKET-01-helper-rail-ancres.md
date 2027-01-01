@@ -1,7 +1,7 @@
 # TICKET-01 — Helper de navigation, rail vertical et ancres DOM
 
 - PRD : `PRD-034-nex-agent-chat-message-navigation`
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2027-01-01
 
@@ -35,6 +35,10 @@ avancée/tests non-régression (T03), docs/runtime/IRL (T04).
 ## Critères d'acceptation
 
 - [ ] PRD-034 validé par l'utilisateur avant exécution.
-- [ ] Helper `message-nav.js` + rail UI/CSS discrets, 4 boutons/icônes/tooltips,
+- [x] Helper `message-nav.js` + rail UI/CSS discrets, 4 boutons/icônes/tooltips,
       ancres DOM définies, tests Node/headless OK ; commit atomique
       `[PRD-034/TICKET-01]`.
+
+## Notes / décisions (exécution)
+
+- Helper `message-nav.js` + extension `autoscroll.scrollToOffset`, rail/CSS gabarit, tests Node/statiques ; commit `7c60d54`.

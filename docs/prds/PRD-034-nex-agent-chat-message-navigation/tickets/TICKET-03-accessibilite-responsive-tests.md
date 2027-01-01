@@ -1,7 +1,7 @@
 # TICKET-03 — Accessibilité, responsive et tests headless/non-régression
 
 - PRD : `PRD-034-nex-agent-chat-message-navigation`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01, T02
 - Dernière maj : 2027-01-01
 
@@ -29,5 +29,9 @@ Hors périmètre : nouvelles fonctionnalités de navigation, docs/runtime/IRL (T
 ## Critères d'acceptation
 
 - [ ] PRD-034 validé par l'utilisateur avant exécution.
-- [ ] Accessibilité/responsive validés, tests headless/statiques ajoutés,
+- [x] Accessibilité/responsive validés, tests headless/statiques ajoutés,
       non-régression complète ; commit atomique `[PRD-034/TICKET-03]`.
+
+## Notes / décisions (exécution)
+
+- `aria-hidden` rail + couverture accessibilité/états/géométrie/non-régression ; commit `1cdfdc8`.

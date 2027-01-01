@@ -710,6 +710,31 @@ l'annulation sont respectés.
   thinking dynamique, menus liés, callbacks pair/thinking, fermetures, clavier,
   mock `⋮`, disabled) + non-régression shell/ateliers/layout/sessions/web tools.
 
+## Navigation verticale des messages du Chat (PRD-034, 2027-01-01)
+
+- **Rail discret à droite** de la zone messages (`.nxa-msg-nav` dans
+  `.nxa-msgs-wrap`) : 4 boutons carrés 24×24 empilés verticalement — premier
+  (`First message`), précédent (`Previous message`), suivant (`Next message`),
+  dernier (`Last message`) — opacité basse au repos, renforcée au
+  survol/focus-within, masqué avec `aria-hidden="true"` si moins de 2 ancres ou
+  pas de débordement ; `prefers-reduced-motion` respecté.
+- **Ancres** : `.nxa-user-turn`/`.nxa-msg.user` et `.nxa-msg.assistant`
+  (y compris le message live de streaming) collectées dans l'ordre du DOM par
+  le module partagé `web/shared/message-nav.js` (réutilisable par d'autres
+  ateliers) ; états `first/prev/next/last` désactivés aux bornes.
+- **Auto-scroll PRD-020 conservé** : `first/prev/next` mettent le sticky en
+  pause puis scrollent l'ancre (alignement haut, marge 8 px) via
+  `autoscroll.scrollToOffset` ; `last` ramène en bas et **réactive le sticky**
+  (même chemin que `.nxa-jump-bottom`) ; le scroll manuel vers le bas réactive
+  le sticky comme avant ; le badge horizontal `.nxa-jump-bottom` reste
+  fonctionnel pendant le stream (scroll programmatique non confondu avec un
+  scroll utilisateur).
+- **Tests** : `nex_agent_message_nav.test.mjs` / `test_nex_agent_message_nav.py`
+  (helpers/états/scroll cible), `nex_agent_message_nav_check.mjs` +
+  `test_nex_agent_message_nav_ui.py` (rail, 4 actions, sticky/réactivation,
+  streaming, conversation courte, géométrie) et non-régression
+  autoscroll/layout/sessions/Prompt/Code.
+
 ## Recherche et pagination des sessions du Chat (PRD-033, 2027-01-01)
 
 - **Plafond conservé** : `MAX_SESSIONS = 50` par atelier et prune des plus

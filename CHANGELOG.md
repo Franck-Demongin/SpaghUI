@@ -7,6 +7,21 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` — navigation verticale de message en message dans le Chat (PRD-034)** :
+  rail discret à droite de `.nxa-msgs-wrap` (`.nxa-msg-nav`, 4 boutons carrés
+  24×24 : premier/précédent/suivant/dernier, tooltips/aria anglais, opacité
+  basse renforcée hover/focus, masqué si <2 ancres/pas de débordement,
+  `aria-hidden`, reduced-motion) ; module partagé `web/shared/message-nav.js`
+  (collecte ordonnée des ancres user/assistant/live, index courant, bornes,
+  scroll cible, observers/dispose). Le sticky auto-scroll PRD-020 est conservé :
+  `first/prev/next` mettent le sticky en pause et alignent le message en haut
+  (marge 8 px) via `autoscroll.scrollToOffset` ; `last` va au bas et réactive
+  le sticky (même chemin que `.nxa-jump-bottom`), qui reste fonctionnel pendant
+  le stream. Tests Node/headless : helpers, rail/géométrie, 4 actions, pause/
+  reprise sticky, streaming, conversation courte, non-régression autoscroll ;
+  `custom_packs/tests` **482/482**, `spaghui_app/tests` **183/183**,
+  `node --check` OK, `check_install --require-cuda` OK, lint brain OK ; runtime
+  recopié, validation IRL utilisateur en attente.
 - **`nexAgent` — améliorations UI post-PRD-032 (menu providers/modèles et copie utilisateur)** :
   menu de sélection à **hauteur fixe 360 px** indépendante du nombre de
   modèles/providers (colonnes scrollables, ~3 lignes de plus), largeur 560 px

@@ -2,7 +2,7 @@
 
 - Référence : PRD-034
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : validé — prêt à exécuter
+- État : en cours — implémentation livrée, validation IRL en attente
 - Date d'ouverture : 2027-01-01
 - Validé par l'utilisateur le : 2027-01-01
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
@@ -14,8 +14,9 @@
 > **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2027-01-01
 > (propositions 3–6 acceptées : badge horizontal conservé, rail discret visible
 > ≥ 2 messages avec bornes désactivées, alignement haut + marge/last sticky,
-> périmètre Chat v1 + helper partagé). Exécution des tickets T01→T04 à lancer
-> après choix du mode (ticket par ticket ou mode autonome explicite).
+> périmètre Chat v1 + helper partagé). Exécution en **mode autonome** T01→T04
+> livrée le 2027-01-01, arrêt au dernier ticket et remise de la main pour
+> validation IRL.
 
 ## 1. Contexte et objectif
 
@@ -184,23 +185,26 @@ messages, les états, l'accessibilité et l'articulation exacte avec
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Helper de navigation, rail vertical et ancres DOM](tickets/TICKET-01-helper-rail-ancres.md) | — | à faire |
-| T02 | [Actions premier/précédent/suivant/dernier et intégration auto-scroll](tickets/TICKET-02-actions-autoscroll.md) | T01 | à faire |
-| T03 | [Accessibilité, responsive et tests headless/non-régression](tickets/TICKET-03-accessibilite-responsive-tests.md) | T01, T02 | à faire |
-| T04 | [Docs, runtime, gates et validation IRL](tickets/TICKET-04-docs-tests-irl.md) | T01→T03 | à faire |
+| T01 | [Helper de navigation, rail vertical et ancres DOM](tickets/TICKET-01-helper-rail-ancres.md) | — | validé |
+| T02 | [Actions premier/précédent/suivant/dernier et intégration auto-scroll](tickets/TICKET-02-actions-autoscroll.md) | T01 | validé |
+| T03 | [Accessibilité, responsive et tests headless/non-régression](tickets/TICKET-03-accessibilite-responsive-tests.md) | T01, T02 | validé |
+| T04 | [Docs, runtime, gates et validation IRL](tickets/TICKET-04-docs-tests-irl.md) | T01→T03 | validé |
 
 ### Vérification finale du PRD
 
 - [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2027-01-01).
-- [ ] Tous les tickets validés (gate au vert, commit référencé).
-- [ ] Rail vertical discret à droite avec 4 actions fonctionnelles ; ancres
+- [x] Tous les tickets validés (gate au vert, commit référencé : T01 `7c60d54`,
+      T02 `14e4e00`, T03 `1cdfdc8`, T04 commit de clôture).
+- [x] Rail vertical discret à droite avec 4 actions fonctionnelles ; ancres
       messages correctes (user/assistant/live) ; premier/précédent/suivant/
       dernier ; états bornes/désactivation ; `last` réactive le sticky,
       navigation manuelle le met en pause ; badge horizontal/autoscroll PRD-020
       non régressés ; clavier/responsive/tests headless.
-- [ ] Non-régression : `custom_packs/tests`, `spaghui_app/tests`,
-      `node --check`, `check_install.py --mode cuda --require-cuda`, lint brain.
-- [ ] Docs/runtime/recette headless+IRL consignés ; push/PR : accord explicite requis.
+- [x] Non-régression : `custom_packs/tests` **482/482**, `spaghui_app/tests`
+      **183/183**, `node --check` OK, `check_install.py --mode cuda
+      --require-cuda` OK, lint brain 13 notes/0 erreur.
+- [x] Docs/runtime/recette headless consignés ; **validation IRL utilisateur
+      en attente** ; push/PR : accord explicite requis (non effectué).
 
 ## 7. Validation et clôture
 

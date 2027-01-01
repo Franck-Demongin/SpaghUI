@@ -1,7 +1,7 @@
 # TICKET-04 — Docs, runtime, gates et validation IRL
 
 - PRD : `PRD-034-nex-agent-chat-message-navigation`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01→T03
 - Dernière maj : 2027-01-01
 
@@ -28,6 +28,10 @@ remettre la validation IRL à l'utilisateur.
 ## Critères d'acceptation
 
 - [ ] PRD-034 validé par l'utilisateur avant exécution.
-- [ ] Docs/PRD/STATUS/CHANGELOG à jour ; runtime recopié ; gates au vert.
-- [ ] Recette headless consignée ; validation IRL demandée ; commit atomique
+- [x] Docs/PRD/STATUS/CHANGELOG à jour ; runtime recopié ; gates au vert.
+- [x] Recette headless consignée ; validation IRL demandée ; commit atomique
       `[PRD-034/TICKET-04]`.
+
+## Notes / décisions (exécution)
+
+- Docs README/CHANGELOG/STATUS/PRD, runtime recopié, gates complètes, validation IRL remise.
