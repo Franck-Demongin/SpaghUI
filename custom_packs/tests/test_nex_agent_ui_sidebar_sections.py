@@ -28,6 +28,8 @@ class SidebarSectionsTests(unittest.TestCase):
             'body.hidden = !expanded',
             'chevron.textContent = expanded ? "▾" : "▸"',
             'head.addEventListener("click", () => {',
+            "if (expanded && exclusive) {",
+            "other.setExpanded(false, { exclusive: false });",
             "if (sidebarCollapsed) {",
             "setSidebarCollapsed(false);",
             "setExpanded(true);",
@@ -45,6 +47,15 @@ class SidebarSectionsTests(unittest.TestCase):
         footer_index = source.index('class="nxa-atelier-sidebar-footer"')
         sections_index = source.index('class="nxa-sidebar-sections"')
         self.assertLess(sections_index, footer_index)
+        # Mock providers/models section is registered before Sessions in Chat.
+        chat = CHAT.read_text(encoding="utf-8")
+        self.assertLess(chat.index('id: "providers"'), chat.index('id: "sessions"'))
+        for needle in (
+            ".nxa-sidebar-mock-form { display:grid; gap:7px; padding:8px 10px; }",
+            ".nxa-sidebar-mock-form .nxa-field select:disabled { opacity:.65; cursor:not-allowed; }",
+        ):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, source)
 
     def test_chat_registers_sessions_history_section_with_icon(self):
         source = CHAT.read_text(encoding="utf-8")
@@ -60,6 +71,14 @@ class SidebarSectionsTests(unittest.TestCase):
             "M12 7v5l3 2",
             "els.sidebarList = sessionsSection?.body || null",
             "renderSidebar()",
+            'id: "providers"',
+            'label: "Providers / Models"',
+            "const mockSection = template.addSidebarSection({",
+            'mockSection.body.removeAttribute("role")',
+            'form.className = "nxa-sidebar-mock-form"',
+            "select.disabled = true",
+            'hint.textContent = "Mock fields — provider/model controls will be wired later."',
+            "const sessionsSection = template.addSidebarSection({",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, source)

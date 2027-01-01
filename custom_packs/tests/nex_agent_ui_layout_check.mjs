@@ -50,6 +50,16 @@ const template = createAtelierTemplate({
     "attachments.text": true, tools: true, compaction: true,
   },
 });
+const mockSection = template.addSidebarSection({
+  id: "mock",
+  label: "Mock",
+  open: false,
+  icon: host => {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    host.appendChild(svg);
+  },
+});
 const sessionsSection = template.addSidebarSection({
   id: "sessions",
   label: "Sessions",
@@ -81,6 +91,21 @@ window.__toggleSection = () => {
   sessionsSection.setExpanded(true);
   return out;
 };
+window.__testAccordion = () => {
+  sessionsSection.setExpanded(true);
+  const initial = { mock: mockSection.isExpanded(), sessions: sessionsSection.isExpanded() };
+  mockSection.setExpanded(true);
+  const afterMock = {
+    mock: mockSection.isExpanded(), sessions: sessionsSection.isExpanded(),
+    sessionsHidden: sessionsSection.body.hidden,
+  };
+  sessionsSection.setExpanded(true);
+  const afterSessions = {
+    mock: mockSection.isExpanded(), sessions: sessionsSection.isExpanded(),
+    mockHidden: mockSection.body.hidden,
+  };
+  return { initial, afterMock, afterSessions };
+};
 const rect = selector => {
   const el = document.querySelector(selector);
   if (!el) return null;
@@ -104,10 +129,10 @@ window.__measure = async collapsed => {
       return { left: r.left, top: r.top, width: r.width, height: r.height };
     }),
     toggle: rect(".nxa-pane-chat .nxa-sidebar-toggle"),
-    sectionHead: rect(".nxa-pane-chat .nxa-sidebar-section-head"),
-    sectionIcon: rect(".nxa-pane-chat .nxa-sidebar-section-icon"),
-    sectionBody: rect(".nxa-pane-chat .nxa-sidebar-section-body"),
-    sectionLabel: document.querySelector(".nxa-sidebar-section-label")?.textContent || "",
+    sectionHead: rect('.nxa-pane-chat .nxa-sidebar-section[data-section="sessions"] .nxa-sidebar-section-head'),
+    sectionIcon: rect('.nxa-pane-chat .nxa-sidebar-section[data-section="sessions"] .nxa-sidebar-section-icon'),
+    sectionBody: rect('.nxa-pane-chat .nxa-sidebar-section[data-section="sessions"] .nxa-sidebar-section-body'),
+    sectionLabel: document.querySelector('.nxa-pane-chat .nxa-sidebar-section[data-section="sessions"] .nxa-sidebar-section-label')?.textContent || "",
     msgsWrap: rect(".nxa-pane-chat .nxa-msgs-wrap"),
     msgs: rect(".nxa-pane-chat .nxa-msgs"),
     compose: rect(".nxa-pane-chat .nxa-compose"),
@@ -156,6 +181,7 @@ try {
   await page.waitForFunction(() => window.__ready === true, null, { timeout: 10000 });
   const m = await page.evaluate(() => window.__measure(false));
   const accordion = await page.evaluate(() => window.__toggleSection());
+  const exclusive = await page.evaluate(() => window.__testAccordion());
   const collapsed = await page.evaluate(() => window.__measure(true));
   const failures = [];
   const close = (a, b, tol = 2) => Math.abs(a - b) <= tol;
@@ -198,6 +224,15 @@ try {
         if (m.sectionBody.height < 120) failures.push(`section body too short: ${m.sectionBody.height}`);
         if (accordion.hidden !== true || accordion.expanded !== "false" || accordion.chevron !== "▸") {
           failures.push(`section accordion collapse failed: ${JSON.stringify(accordion)}`);
+        }
+        if (exclusive.initial.mock !== false || exclusive.initial.sessions !== true) {
+          failures.push(`section initial state wrong: ${JSON.stringify(exclusive)}`);
+        }
+        if (exclusive.afterMock.mock !== true || exclusive.afterMock.sessions !== false || exclusive.afterMock.sessionsHidden !== true) {
+          failures.push(`exclusive accordion (mock open) failed: ${JSON.stringify(exclusive)}`);
+        }
+        if (exclusive.afterSessions.mock !== false || exclusive.afterSessions.sessions !== true || exclusive.afterSessions.mockHidden !== true) {
+          failures.push(`exclusive accordion (sessions open) failed: ${JSON.stringify(exclusive)}`);
         }
         const openIconCenter = m.sectionIcon.left + m.sectionIcon.width / 2;
         const footerIconCenter = m.footerIcon.left + m.footerIcon.width / 2;
