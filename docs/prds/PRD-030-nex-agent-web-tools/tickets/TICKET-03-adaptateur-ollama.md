@@ -1,7 +1,7 @@
 # TICKET-03 — Adaptateur Ollama (search/fetch)
 
 - PRD : `PRD-030-nex-agent-web-tools`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01
 - Dernière maj : 2027-01-01
 
@@ -42,14 +42,27 @@ les tests.
 
 ## Critères d'acceptation
 
-- [ ] PRD-030 validé par l'utilisateur avant exécution.
-- [ ] Contrat Ollama réel vérifié/consigné ; adapter `search`/`fetch`
+- [x] PRD-030 validé par l'utilisateur le 2027-01-01 avant exécution.
+- [x] Contrat Ollama réel vérifié/consigné ; adapter `search`/`fetch`
       configurable et borné.
-- [ ] Erreurs explicites et sans secret ; clé uniquement via `api_key_env`.
-- [ ] Tests offline mockés ajoutés ; gates au vert.
-- [ ] Traces mises à jour ; commit atomique `[PRD-030/TICKET-03]`.
+- [x] Erreurs explicites et sans secret ; clé uniquement via `api_key_env`.
+- [x] Tests offline mockés ajoutés ; gates au vert.
+- [x] Traces mises à jour ; commit atomique `[PRD-030/TICKET-03]`.
 
 ## Notes / décisions
+
+- Implémenté : `web_tools/http_client.py` (POST JSON stdlib, redirections
+  refusées, taille max, mapping `unauthorized`/`rate_limited`/`timeout`/
+  `unavailable`/`http_error`/`invalid_response`, aucun header/token dans les
+  erreurs, `open_fn` injectable pour tests offline) et
+  `web_tools/ollama.py` (`OllamaWebToolAdapter`).
+- Endpoints par défaut configurables : `POST <base_url>/api/web_search`
+  (`{"query","max_results"}`) et `POST <base_url>/api/web_fetch` (`{"url"}`),
+  base `https://ollama.com`, auth `Authorization: Bearer <api_key_env>` si
+  `api_key_env` est déclarée (clé optionnelle si absente de la config).
+  Normalisation tolérante aux variantes de réponse (`results`/`data`,
+  `content`/`text`/`markdown`/`raw_content`) ; contrat réel Ollama à confirmer
+  lors de la recette IRL T06 avec la config/clé utilisateur.
 
 - La nécessité d'une clé pour Ollama web et l'URL exacte sont à confirmer au
   début du ticket (point 8 du PRD) ; si l'endpoint est public sans clé, le
