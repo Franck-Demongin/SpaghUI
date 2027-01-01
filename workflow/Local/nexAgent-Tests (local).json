@@ -1,0 +1,227 @@
+{
+  "version": 1,
+  "nodes": [
+    {
+      "id": "2dc8b583-1217-4f5d-ba80-dae117b11158",
+      "type": "display_any",
+      "x": 306,
+      "y": -126,
+      "params": {},
+      "inputs": {
+        "value": {
+          "node": "22328a67-cf9c-4d76-bdb5-73ecdea207a1",
+          "port": "prompt"
+        }
+      },
+      "width": 521,
+      "height": 522
+    },
+    {
+      "id": "a8be7f40-5cb6-4737-9081-84c5a88c77a9",
+      "type": "cluster",
+      "x": -1188,
+      "y": -180,
+      "params": {
+        "title": "Cluster"
+      },
+      "inputs": {},
+      "graph": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "f74b4dae-3a43-4f97-862b-9658a38a3914",
+            "type": "qwen_empty_latent",
+            "x": 687,
+            "y": 581,
+            "params": {
+              "width": 1024,
+              "height": 1024
+            },
+            "inputs": {
+              "width": {
+                "node": "799a15cc-34f7-4eee-a31b-979fc7d94659",
+                "port": "out_width"
+              },
+              "height": {
+                "node": "799a15cc-34f7-4eee-a31b-979fc7d94659",
+                "port": "out_height"
+              }
+            }
+          },
+          {
+            "id": "799a15cc-34f7-4eee-a31b-979fc7d94659",
+            "type": "resolution_calc",
+            "x": 614,
+            "y": 766,
+            "params": {
+              "megapixels": "2.2",
+              "aspect_ratio": "2:3",
+              "divisible_by": 32,
+              "custom_ratio": false,
+              "custom_aspect_ratio": "210:297"
+            },
+            "inputs": {},
+            "exposedFields": [
+              "megapixels",
+              "aspect_ratio",
+              "divisible_by",
+              "custom_ratio",
+              "custom_aspect_ratio"
+            ]
+          },
+          {
+            "id": "9b29a897-6d9e-4dfa-a59e-0578a63b1eeb",
+            "type": "cluster_output",
+            "x": 998,
+            "y": 581,
+            "params": {
+              "name": "Output",
+              "kind": "latent"
+            },
+            "inputs": {
+              "value": "f74b4dae-3a43-4f97-862b-9658a38a3914"
+            }
+          },
+          {
+            "id": "1d093d4d-a968-470d-9fd3-bf1a5a3728a5",
+            "type": "cluster_output",
+            "x": 998,
+            "y": 721,
+            "params": {
+              "name": "Output",
+              "kind": "text"
+            },
+            "inputs": {
+              "value": {
+                "node": "799a15cc-34f7-4eee-a31b-979fc7d94659",
+                "port": "out_resolution"
+              }
+            }
+          }
+        ],
+        "groups": []
+      },
+      "values": {}
+    },
+    {
+      "id": "e1370dce-9c19-49ea-b991-1e1771f82324",
+      "type": "display_any",
+      "x": -882,
+      "y": -198,
+      "params": {},
+      "inputs": {
+        "value": {
+          "node": "a8be7f40-5cb6-4737-9081-84c5a88c77a9",
+          "port": "9b29a897-6d9e-4dfa-a59e-0578a63b1eeb"
+        }
+      }
+    },
+    {
+      "id": "8e5dd98d-1e7b-4cb8-88a7-fe33c7b2d38e",
+      "type": "display_any",
+      "x": -882,
+      "y": 36,
+      "params": {},
+      "inputs": {
+        "value": {
+          "node": "a8be7f40-5cb6-4737-9081-84c5a88c77a9",
+          "port": "1d093d4d-a968-470d-9fd3-bf1a5a3728a5"
+        }
+      }
+    },
+    {
+      "id": "ab7e28ab-40f6-46ad-ac9c-09b9ea1996e0",
+      "type": "sandbox_file_path",
+      "x": -576,
+      "y": -198,
+      "params": {
+        "path": "",
+        "must_exist": true
+      },
+      "inputs": {}
+    },
+    {
+      "id": "0f5a381e-e31b-49c1-b332-4543133ba17f",
+      "type": "sandbox_hello_world",
+      "x": -576,
+      "y": 18,
+      "params": {
+        "message": "Hello",
+        "name": "World",
+        "suffix": "!"
+      },
+      "inputs": {}
+    },
+    {
+      "id": "22328a67-cf9c-4d76-bdb5-73ecdea207a1",
+      "type": "nex_agent",
+      "x": -180,
+      "y": -126,
+      "params": {
+        "prompt": "A breathtaking panoramic view of a futuristic interstellar city built on the surface of a giant, gas planet moon. The city is illuminated by bioluminescent flora and powered by glowing anti-gravity conduits. In the background, a massive nebula swirls with vibrant purples, blues, and streaks of gold, casting dramatic shadows across the polished obsidian skyscrapers. Two sleek, highly detailed star cruisers are docking near the main spire. Cinematic, high-resolution, sci-fi, concept art, volumetric lighting, 8K.",
+        "source_prompt": "A little cat dancing on ice",
+        "instructions": "",
+        "active_atelier": "prompt",
+        "session_id": "s_735257cf48094453",
+        "provider": "basalt",
+        "model": "",
+        "thinking": "low",
+        "prompt_profile": "text"
+      },
+      "inputs": {},
+      "width": 395,
+      "height": 363
+    },
+    {
+      "id": "94552a3b-c3c2-467f-a7e4-731fdb252441",
+      "type": "sandbox_cluster_library",
+      "x": -162,
+      "y": 270,
+      "params": {},
+      "inputs": {}
+    },
+    {
+      "id": "db79b8ef-1d91-49fe-9dcc-875e4362d55e",
+      "type": "output",
+      "x": -486,
+      "y": 324,
+      "params": {},
+      "inputs": {
+        "image": {
+          "node": "ffbf96a7-df75-4498-bf24-01bfd166d8d2",
+          "port": "image"
+        }
+      }
+    },
+    {
+      "id": "a57ca857-29af-41b1-a79a-38b6cea38926",
+      "type": "nex_loader",
+      "x": -1278,
+      "y": 306,
+      "params": {
+        "source": "bb1cc3d3a287b326742eb5d983e78bd438ff1ebf48381845bb2e89914b026b09",
+        "label": "preview.png"
+      },
+      "inputs": {}
+    },
+    {
+      "id": "ffbf96a7-df75-4498-bf24-01bfd166d8d2",
+      "type": "sandbox_image_resize",
+      "x": -792,
+      "y": 324,
+      "params": {
+        "mode": "resize",
+        "width": 500,
+        "height": 275,
+        "lock_ratio": true,
+        "interpolation": "lanczos",
+        "anchor": "center"
+      },
+      "inputs": {
+        "image": "a57ca857-29af-41b1-a79a-38b6cea38926"
+      }
+    }
+  ],
+  "groups": [],
+  "cacheId": "4a3ece57fec746159b499365b153631e"
+}
