@@ -84,6 +84,9 @@ window.__inspect = () => {
     value: input?.value || "",
     clearHidden: Boolean(clear?.hidden),
     searchDisplay: search ? getComputedStyle(search).display : "",
+    icon: (() => { const el = mount.querySelector(".nxa-session-search-icon"); const r = el?.getBoundingClientRect(); return r ? { left: r.left, right: r.right } : null; })(),
+    inputBox: (() => { const r = input?.getBoundingClientRect(); return r ? { left: r.left, right: r.right, paddingLeft: getComputedStyle(input).paddingLeft } : null; })(),
+    clearBox: (() => { const r = clear && !clear.hidden ? clear.getBoundingClientRect() : null; return r ? { left: r.left, right: r.right } : null; })(),
     rows: [...mount.querySelectorAll(".nxa-session-row")].map(row => ({
       id: row.dataset.sessionId,
       title: row.querySelector(".nxa-session-title")?.textContent || "",
@@ -127,6 +130,8 @@ try {
   if (!initial.searchOutsideScrollingList || !initial.searchBeforeBody) failures.push(`search bar not fixed above list: ${JSON.stringify(initial)}`);
   if (initial.placeholder !== "Search sessions…" || initial.ariaLabel !== "Search sessions") failures.push(`search labels wrong: ${JSON.stringify(initial)}`);
   if (!initial.clearHidden) failures.push("clear button should be hidden initially");
+  if (!initial.icon || !initial.inputBox || initial.icon.right > initial.inputBox.left + 0.5) failures.push(`search icon overlaps input: ${JSON.stringify({ icon: initial.icon, input: initial.inputBox })}`);
+  if (parseFloat(initial.inputBox?.paddingLeft || "99") > 8) failures.push(`search input left padding should be small in flex layout: ${initial.inputBox?.paddingLeft}`);
   if (initial.calls[0]?.limit !== 30 || initial.calls[0]?.offset !== 0) failures.push(`initial sessions request not paginated: ${JSON.stringify(initial.calls[0])}`);
   if (initial.activeCount !== 1 || initial.rows.find(r => r.id === "s1")?.active !== true) failures.push(`initial active session wrong: ${JSON.stringify(initial.rows)}`);
   if (!initial.messages.some(text => text.includes("Message de s1"))) failures.push("initial session messages missing");
@@ -139,6 +144,8 @@ try {
   if (JSON.stringify(byTitle.rows.map(r => r.title).sort()) !== JSON.stringify(["Alpha session", "Gamma alpha"])) failures.push(`title search results wrong: ${JSON.stringify(byTitle.rows)}`);
   if (!byTitle.calls.some(c => c.q === "alpha" && c.limit === 30 && c.offset === 0)) failures.push(`search request missing q/limit/offset: ${JSON.stringify(byTitle.calls)}`);
   if (byTitle.clearHidden) failures.push("clear button should be visible with query");
+  if (!byTitle.clearBox || !byTitle.inputBox || byTitle.clearBox.left < byTitle.inputBox.right - 1 || byTitle.clearBox.left < byTitle.icon.right) failures.push(`clear button overlaps input/icon: ${JSON.stringify({ icon: byTitle.icon, input: byTitle.inputBox, clear: byTitle.clearBox })}`);
+  if (byTitle.icon.right > byTitle.inputBox.left + 0.5) failures.push(`icon overlaps input with query: ${JSON.stringify({ icon: byTitle.icon, input: byTitle.inputBox })}`);
   if (!byTitle.messages.some(text => text.includes("Message de s1"))) failures.push(`active session content lost during search: ${JSON.stringify(byTitle.messages)}`);
   if (byTitle.activeCount !== 1 || byTitle.rows.find(row => row.id === "s1")?.active !== true) failures.push(`filtered page changed active session: ${JSON.stringify(byTitle.rows)}`);
   // 2. Provider/model search + preview search + no result.

@@ -230,17 +230,17 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-pane-toolbar[hidden] { display:none; }
 .nxa-session-draft-hint { margin:2px 4px 6px; padding:6px 8px; border:1px dashed #3c4d63;
   border-radius:5px; font-size:10px; line-height:1.35; color:#93a4b8; }
-.nxa-session-search { position:relative; display:flex; align-items:center; gap:4px; padding:6px 8px;
+.nxa-session-search { position:relative; display:flex; align-items:center; gap:5px; padding:6px 8px;
   border-bottom:1px solid #1f2c3b; background:#111a24; flex:0 0 auto; }
-.nxa-session-search-icon { position:absolute; left:15px; width:13px; height:13px; display:inline-flex;
+.nxa-session-search-icon { flex:0 0 13px; width:13px; height:13px; display:inline-flex;
   align-items:center; justify-content:center; color:#7f90a3; pointer-events:none; }
 .nxa-session-search-icon svg { width:13px; height:13px; display:block; }
 .nxa-session-search-input { flex:1; min-width:0; box-sizing:border-box; height:26px;
-  padding:4px 26px 4px 27px; background:#0f1620; border:1px solid #3c4d63; border-radius:4px;
+  padding:4px 6px; background:#0f1620; border:1px solid #3c4d63; border-radius:4px;
   color:#dce6f2; font:inherit; font-size:11px; }
 .nxa-session-search-input::placeholder { color:#7f90a3; }
 .nxa-session-search-input:focus-visible { outline:2px solid var(--accent,#84efd5); outline-offset:1px; }
-.nxa-session-search-clear { position:absolute; right:12px; box-sizing:border-box; width:18px; height:18px;
+.nxa-session-search-clear { flex:0 0 18px; box-sizing:border-box; width:18px; height:18px;
   padding:0; display:inline-flex; align-items:center; justify-content:center; border:0; border-radius:3px;
   background:transparent; color:#7f90a3; cursor:pointer; font:inherit; font-size:13px; line-height:1; }
 .nxa-session-search-clear:hover { color:#e2e8f2; background:rgba(255,255,255,.06); }

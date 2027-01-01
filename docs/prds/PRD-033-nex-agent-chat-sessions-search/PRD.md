@@ -126,6 +126,7 @@ save/delete/prune) pour éviter de parser tous les JSON à chaque requête.
 | 3 | Pagination / affichage | tranché (utilisateur) | Pages de 30, chargement incrémental (`IntersectionObserver` + `Load more` de repli), compteur `Showing X of Y`, liste scrollable à hauteur bornée, lignes/actions PRD-031 conservées. | 2027-01-01 |
 | 4 | Cache résumés | tranché (proposition validée) | Cache mémoire par fichier `(mtime_ns, size, summary)` invalidé sur save/delete/prune ; aucun format disque nouveau ni fallback spécifique. | 2027-01-01 |
 | 5 | Validation / mode | tranché (utilisateur) | Propositions validées le 2027-01-01 ; PRD validé et exécution en **mode autonome** T01→T04. | 2027-01-01 |
+| 6 | Amendement UI post-livraison : superposition loupe/texte | tranché (utilisateur) | Barre de recherche passée en layout flex sans chevauchement : icône `flex:0 0 13px` séparée de l'input (`padding:4px 6px`), bouton `×` frère flex à droite ; géométrie vérifiée en headless. | 2027-01-01 |
 
 **Points bloquants** : aucun.
 
@@ -152,7 +153,9 @@ save/delete/prune) pour éviter de parser tous les JSON à chaque requête.
       **183/183**, `node --check` OK, `check_install.py --mode cuda
       --require-cuda` OK, lint brain **13 notes / 0 erreur**.
 - [x] Docs/runtime/recette hors navigateur consignés ; runtime recopié
-      (diff vide hors `__pycache__`).
+      (diff vide hors `__pycache__`) ; amendement loupe/input corrigé et vérifié
+      (icône et input sans chevauchement en headless) ; 50 sessions fictives
+      locales générées pour la recette IRL (hors git).
 - [ ] Validation IRL navigateur utilisateur (redémarrage SpaghUI requis) et
       clôture finale ; push/PR : accord explicite requis (non effectué).
 
@@ -172,6 +175,13 @@ PRD validé le 2027-01-01 (propositions validées, mode autonome accordé).
   sentinelle `IntersectionObserver`, scroll préservé, déduplication, recherche
   paginée, suppression/renommage/brouillon cohérents.
 - T04 : docs, runtime, gates et recette hors navigateur.
+- **Amendement post-livraison** : superposition loupe/texte signalée IRL →
+  barre de recherche en layout flex (icône hors flux absolu, input sans grand
+  padding gauche, bouton clear frère flex) + assertion géométrique headless ;
+  fixtures locales de 50 sessions fictives générées dans
+  `data/nex_agent/sessions/chat/` (hors git, sauvegarde de l'ancienne session
+  dans `data/nex_agent/backups/chat-sessions-before-fake-20270101/`) pour la
+  recette IRL des longues listes.
 
 ### Gates (2027-01-01)
 

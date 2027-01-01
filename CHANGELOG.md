@@ -24,6 +24,13 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   `custom_packs/tests` **472/472**, `spaghui_app/tests` **183/183**,
   `node --check` OK, `check_install --require-cuda` OK, lint brain OK ; runtime
   recopié ; validation IRL utilisateur en attente (redémarrage SpaghUI).
+  Amendement post-livraison : la loupe et le texte du champ de recherche ne se
+  chevauchent plus (barre en layout flex : icône 13 px hors position absolue,
+  input `padding:4px 6px`, bouton `×` frère flex) ; assertion géométrique
+  ajoutée au test headless de recherche ; 50 sessions fictives locales
+  générées dans `data/nex_agent/sessions/chat/` (hors git, sauvegarde dans
+  `data/nex_agent/backups/chat-sessions-before-fake-20270101/`) pour tester
+  les longues listes IRL.
 - **`nexAgent` — section Sessions du Chat, titres et cycle de vie différé
   (PRD-031)** : champ `title` normalisé dans les sessions (sans fallback pour
   les anciennes), route scopée `POST /api/nex_agent/<atelier>/session/rename`
