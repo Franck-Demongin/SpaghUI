@@ -97,7 +97,10 @@ export function createMessageNav({
 
   function applyState(next) {
     state = next;
-    if (root) root.hidden = !state.visible;
+    if (root) {
+      root.hidden = !state.visible;
+      root.setAttribute("aria-hidden", state.visible ? "false" : "true");
+    }
     for (const [action, button] of Object.entries(controls)) {
       if (!button) continue;
       const disabled = Boolean(state[`${action}Disabled`]);

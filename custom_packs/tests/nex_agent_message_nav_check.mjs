@@ -93,6 +93,7 @@ window.__inspect = () => {
     clientHeight: scroller?.clientHeight || 0,
     anchorCount: anchors.length,
     railHidden: nav?.hidden ?? true,
+    railAriaHidden: nav?.getAttribute("aria-hidden") || "",
     rail: rect(nav),
     wrap: rect(wrap),
     jumpHidden: jump?.hidden ?? true,
@@ -149,7 +150,7 @@ try {
   }, null, { timeout: 4000 });
   const failures = [];
   const initial = await page.evaluate(() => window.__inspect());
-  if (initial.railHidden) failures.push(`rail should be visible on long conversation: ${JSON.stringify(initial)}`);
+  if (initial.railHidden || initial.railAriaHidden !== "false") failures.push(`rail should be visible on long conversation: ${JSON.stringify(initial)}`);
   if (initial.anchorCount !== 12) failures.push(`expected 12 anchors (6 user + 6 assistant), got ${initial.anchorCount}`);
   if (initial.buttons.length !== 4 || JSON.stringify(initial.buttons.map(b => b.action)) !== JSON.stringify(["first", "prev", "next", "last"])) failures.push(`rail buttons wrong: ${JSON.stringify(initial.buttons)}`);
   for (const button of initial.buttons) {
@@ -221,7 +222,7 @@ try {
   await page.evaluate(() => document.querySelector('.nxa-session-row[data-session-id="s2"] .nxa-session-open').click());
   await page.waitForFunction(() => window.__inspect().activeSession === "s2" && window.__inspect().anchorCount === 1, null, { timeout: 3000 });
   const short = await page.evaluate(() => window.__inspect());
-  if (!short.railHidden || (short.rail && short.rail.width > 0) || short.buttons.some(b => !b.disabled)) failures.push(`rail should hide for short conversation: ${JSON.stringify(short)}`);
+  if (!short.railHidden || short.railAriaHidden !== "true" || (short.rail && short.rail.width > 0) || short.buttons.some(b => !b.disabled)) failures.push(`rail should hide for short conversation: ${JSON.stringify(short)}`);
   if (failures.length) { console.error("MESSAGE NAV FAILURES:\\n- " + failures.join("\\n- ")); process.exitCode = 1; }
   else console.log("Message nav check OK", JSON.stringify({ anchors: initial.anchorCount, railButtons: 4, streamingDistance: streamDistance }));
 } catch (error) {

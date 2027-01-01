@@ -36,6 +36,7 @@ class MessageNavHelperTests(unittest.TestCase):
             "export function createMessageNav",
             "firstDisabled", "prevDisabled", "nextDisabled", "lastDisabled",
             "ResizeObserver", "MutationObserver",
+            'root.setAttribute("aria-hidden", state.visible ? "false" : "true")',
             "dispose: () =>",
         ):
             with self.subTest(needle=needle):
