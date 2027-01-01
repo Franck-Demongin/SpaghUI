@@ -110,6 +110,7 @@ export function mountChatAtelier(container, {
     liveTimeline: null, liveSegmentNodes: [], liveFlashEl: null, openThinking: new Set(),
     toolFlashKey: "", scrollSession: "", pollErrors: 0, lastBusy: null,
     active: false, loaded: false, noticeKey: "",
+    webTools: null, webToolsError: "", webToolsNoticeKey: "", webToolWarnKey: "",
   };
   let els = null;
   const template = createAtelierTemplate({
@@ -180,6 +181,15 @@ export function mountChatAtelier(container, {
     state.attachmentCount = count;
     state.imageInput = imageInput;
     state.textInput = textInput;
+  });
+  template.slots.register("sidebar-extra", host => {
+    const status = document.createElement("div");
+    status.className = "nxa-web-tools-status nxa-muted";
+    status.setAttribute("role", "status");
+    status.setAttribute("aria-live", "polite");
+    status.textContent = "Web tools: checking…";
+    host.appendChild(status);
+    state.webToolsEl = status;
   });
   template.mountSlots(() => ({
     nodeId,
@@ -737,6 +747,13 @@ export function mountChatAtelier(container, {
           notify("warning", turn.tool_warning);
         }
       }
+      if (turn.web_tool_warning) {
+        const key = `${turn.turn_id}:web`;
+        if (state.webToolWarnKey !== key) {
+          state.webToolWarnKey = key;
+          notify("warning", turn.web_tool_warning);
+        }
+      }
       if (turnBusy(turn)) {
         syncControls();
         renderMessages();
@@ -861,10 +878,90 @@ export function mountChatAtelier(container, {
     }
   }
 
+  function webToolsSummary(payload) {
+    if (!payload || typeof payload !== "object") {
+      return { text: "Web tools: unavailable (status error)", level: "error",
+        title: state.webToolsError || "Web tools status unavailable." };
+    }
+    const stateName = String(payload.state || "unavailable");
+    const search = payload.search_provider ? String(payload.search_provider) : "";
+    const fetchProvider = payload.fetch_provider ? String(payload.fetch_provider) : "";
+    const providers = Array.isArray(payload.providers) ? payload.providers : [];
+    const details = providers.map(item => {
+      const caps = Object.entries(item.capabilities || {})
+        .filter(([, enabled]) => enabled).map(([name]) => name).join("/");
+      const keyInfo = item.api_key_env ? ` key_present=${Boolean(item.key_present)}` : "";
+      return `${item.id} (${item.kind}): ${item.state}${keyInfo}${caps ? ` [${caps}]` : ""}${item.error ? ` — ${item.error}` : ""}`;
+    });
+    if (stateName === "ready") {
+      const parts = [];
+      if (search) parts.push(`search via ${search}`);
+      if (fetchProvider) parts.push(`fetch via ${fetchProvider}`);
+      return {
+        text: `Web tools: ready${parts.length ? ` — ${parts.join(", ")}` : ""}`,
+        level: "ok",
+        title: details.join("\n") || "Web tools ready.",
+      };
+    }
+    if (stateName === "unconfigured") {
+      return {
+        text: "Web tools: not configured",
+        level: "muted",
+        title: "No [web_tools] section in data/nex_agent/settings.toml; Chat works without web tools.",
+      };
+    }
+    if (stateName === "missing_key") {
+      const error = payload.error || providers.find(item => item.state === "missing_key")?.error || "";
+      return { text: "Web tools: missing API key", level: "warn", title: error || "Missing API key." };
+    }
+    if (stateName === "invalid") {
+      return { text: "Web tools: invalid configuration", level: "error",
+        title: payload.error || "Invalid [web_tools] configuration." };
+    }
+    const error = payload.error || providers.find(item => item.error)?.error || "";
+    return { text: "Web tools: unavailable", level: "warn", title: error || "No web tools provider is ready." };
+  }
+
+  function renderWebTools() {
+    const el = state.webToolsEl;
+    if (!el) return;
+    const summary = webToolsSummary(state.webTools);
+    if (el.textContent !== summary.text) el.textContent = summary.text;
+    el.title = summary.title || "";
+    el.classList.toggle("warn", summary.level === "warn");
+    el.classList.toggle("error", summary.level === "error");
+    el.classList.toggle("ok", summary.level === "ok");
+    const signature = `${state.webTools?.state || "error"}:${state.webToolsError}:${state.webTools?.error || ""}`;
+    if (state.webToolsNoticeKey !== signature) {
+      state.webToolsNoticeKey = signature;
+      const level = summary.level === "error" ? "error" : "warning";
+      if (signature.startsWith("ready:")) {
+        // ready state stays quiet; no toast spam.
+      } else if (signature.startsWith("unconfigured:")) {
+        notify("info", "Web tools are not configured; Chat works without web search/fetch.");
+      } else {
+        notify(level, `${summary.text}${summary.title ? ` — ${summary.title}` : ""}`);
+      }
+    }
+  }
+
+  async function refreshWebTools() {
+    try {
+      state.webTools = await fetchJSON("/api/nex_agent/web_tools");
+      state.webToolsError = "";
+    } catch (error) {
+      state.webTools = null;
+      state.webToolsError = error.message || String(error);
+    }
+    renderWebTools();
+    return state.webTools;
+  }
+
   function setActive(active) {
     state.active = Boolean(active);
     if (!state.active || state.loaded) return;
     state.loaded = true;
+    refreshWebTools().catch(() => {});
     refreshSessions().catch(error => {
       setStatus(error.message || String(error), true);
     });
@@ -882,6 +979,7 @@ export function mountChatAtelier(container, {
       template.dispose();
     },
     setActive,
+    refreshWebTools,
     getSession: () => state.session,
     updateConfig,
     showStatus: (text, error = false) => setStatus(text, error),

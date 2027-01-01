@@ -1,7 +1,7 @@
 # TICKET-05 — UI Chat : disponibilité, états et notifications des outils web
 
 - PRD : `PRD-030-nex-agent-web-tools`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T02, T03, T04
 - Dernière maj : 2027-01-01
 
@@ -43,13 +43,21 @@ Prompt/Code, cœur SpaghUI.
 
 ## Critères d'acceptation
 
-- [ ] PRD-030 validé par l'utilisateur avant exécution.
-- [ ] État synthétique outils web visible dans Chat, sans secret ; toasts
+- [x] PRD-030 validé par l'utilisateur le 2027-01-01 avant exécution.
+- [x] État synthétique outils web visible dans Chat, sans secret ; toasts
       non bloquants ; Chat/Prompt/Code non régressés.
-- [ ] Tests statiques + `node --check` au vert ; parité UI legacy conservée.
-- [ ] Traces mises à jour ; commit atomique `[PRD-030/TICKET-05]`.
+- [x] Tests statiques + `node --check` au vert ; parité UI legacy conservée.
+- [x] Traces mises à jour ; commit atomique `[PRD-030/TICKET-05]`.
 
 ## Notes / décisions
+
+- Implémenté : slot `sidebar-extra` de Chat avec `.nxa-web-tools-status`
+  (`role=status`, `aria-live=polite`), résumé `ready/not configured/missing API
+  key/invalid configuration/unavailable`, `key_present` booléen seulement,
+  `refreshWebTools()` via `GET /api/nex_agent/web_tools` appelé à l'activation
+  de Chat et après `refreshModal` ; toasts non bloquants (info pour
+  `unconfigured`, warning/error sinon, silence si `ready`) ; `web_tool_warning`
+  du tour notifié une fois ; aucune carte de résultats ajoutée.
 
 - Décision utilisateur 2027-01-01 : Chat lit le statut via la route dédiée
   `GET /api/nex_agent/web_tools` (chargée en parallèle dans `refreshModal`),

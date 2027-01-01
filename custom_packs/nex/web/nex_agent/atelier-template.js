@@ -118,6 +118,10 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-slot-actions:empty { display:none; }
 .nxa-attachments .nxa-slot, .nxa-attachments .nxa-slot-entry { display:contents; }
 .nxa-pane-chat .nxa-compose { align-items:flex-start; }
+.nxa-web-tools-status { padding:6px 8px; font-size:10px; line-height:1.35; overflow-wrap:anywhere; }
+.nxa-web-tools-status.ok { color:#7cc9ba; }
+.nxa-web-tools-status.warn { color:#f2c879; }
+.nxa-web-tools-status.error { color:#fca5a5; }
 `;
   documentRef.head.appendChild(style);
 }

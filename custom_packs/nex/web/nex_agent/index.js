@@ -1574,6 +1574,7 @@ async function refreshModal(state, options = {}) {
       fetchJSON("/api/nex_agent/prompt/sessions"),
     ]);
     state.providers = providers;
+    state.chatAtelier?.refreshWebTools?.();
     syncModalTabs(state);
     state.sessions = sessions.sessions || [];
     state.sessionId = getActiveSession(state.nodeId, "prompt");
