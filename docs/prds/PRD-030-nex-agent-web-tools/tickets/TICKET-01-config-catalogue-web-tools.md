@@ -57,8 +57,8 @@ registre/runtime (T02), UI (T05).
 ## Critères d'acceptation
 
 - [x] PRD-030 validé par l'utilisateur le 2027-01-01 avant exécution.
-- [ ] `web_tools.toml` validé fail-fast + exemple fourni ; config absente gérée
-      explicitement (`unconfigured`), sans crash.
+- [x] Section `[web_tools]` de `settings.toml` validée fail-fast + exemple
+      fourni ; config absente gérée explicitement (`unconfigured`), sans crash.
 - [x] Catalogue résout default_search/default_fetch + fallback par capacité ;
       adapters enregistrables par kind.
 - [x] Payload statut en lecture seule, `key_present` uniquement, aucun secret ;
