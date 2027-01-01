@@ -27,7 +27,7 @@ const json = (value, status = 200) => new Response(JSON.stringify(value), { stat
 window.fetch = async (url, options = {}) => {
   const u = String(url);
   if (u.endsWith("/api/nex_agent/web_tools")) return json({ state: "unconfigured", providers: [] });
-  if (u.endsWith("/api/nex_agent/chat/sessions")) return json({ sessions: [{ id: "s1", provider: "ollama", model: "m", preview: "" }] });
+  if (u.includes("/api/nex_agent/chat/sessions")) return json({ sessions: [{ id: "s1", provider: "ollama", model: "m", title: "Session", preview: "" }], total: 1, has_more: false });
   if (u.endsWith("/api/nex_agent/chat/session/new")) {
     sessionRecord = { ...sessionRecord, messages: [], entries: [], compactions: [], resources: [] };
     return json(sessionRecord);

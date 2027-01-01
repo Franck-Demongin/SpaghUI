@@ -14,6 +14,8 @@ import { compactionMarkerText, parseCompactCommand } from "../../shared/compacti
 
 const POLL_MS = 220;
 const MAX_ATTACHMENTS = 4;
+const SESSION_PAGE_SIZE = 30;
+const SESSION_SEARCH_DEBOUNCE_MS = 200;
 let sessionModalSeq = 0;
 export const CHAT_CAPABILITIES = {
   sessions: true,
@@ -135,6 +137,8 @@ export function mountChatAtelier(container, {
     webTools: null, webToolsError: "", webToolsNoticeKey: "", webToolWarnKey: "",
     pendingUser: null, draft: false, openMenuId: "", modal: null,
     sessionsLoading: false, sessionsError: "",
+    sessionsTotal: 0, sessionsHasMore: false, sessionsQuery: "",
+    sessionsLoadingMore: false, sessionsRequestSeq: 0, sessionsSearchTimer: null,
   };
   let els = null;
   const template = createAtelierTemplate({
@@ -261,6 +265,82 @@ export function mountChatAtelier(container, {
       },
       onClick: () => newSession(),
     });
+  }
+  if (sessionsSection) {
+    const search = document.createElement("div");
+    search.className = "nxa-session-search";
+    const searchIcon = document.createElement("span");
+    searchIcon.className = "nxa-session-search-icon";
+    searchIcon.setAttribute("aria-hidden", "true");
+    const searchSvgNs = "http://www.w3.org/2000/svg";
+    const searchSvg = document.createElementNS(searchSvgNs, "svg");
+    searchSvg.setAttribute("viewBox", "0 0 24 24");
+    searchSvg.setAttribute("fill", "none");
+    searchSvg.setAttribute("stroke", "currentColor");
+    searchSvg.setAttribute("stroke-width", "2");
+    searchSvg.setAttribute("stroke-linecap", "round");
+    searchSvg.setAttribute("stroke-linejoin", "round");
+    const searchCircle = document.createElementNS(searchSvgNs, "circle");
+    searchCircle.setAttribute("cx", "11"); searchCircle.setAttribute("cy", "11"); searchCircle.setAttribute("r", "6.5");
+    const searchLine = document.createElementNS(searchSvgNs, "path");
+    searchLine.setAttribute("d", "M16 16l5 5");
+    searchSvg.append(searchCircle, searchLine);
+    searchIcon.appendChild(searchSvg);
+    const searchInput = document.createElement("input");
+    searchInput.type = "text";
+    searchInput.className = "nxa-session-search-input";
+    searchInput.placeholder = "Search sessions…";
+    searchInput.setAttribute("aria-label", "Search sessions");
+    searchInput.autocomplete = "off";
+    searchInput.spellcheck = false;
+    const searchClear = document.createElement("button");
+    searchClear.type = "button";
+    searchClear.className = "nxa-session-search-clear";
+    searchClear.textContent = "×";
+    searchClear.title = "Clear search";
+    searchClear.setAttribute("aria-label", "Clear search");
+    searchClear.hidden = true;
+    const cancelSearchTimer = () => {
+      if (state.sessionsSearchTimer) {
+        clearTimeout(state.sessionsSearchTimer);
+        state.sessionsSearchTimer = null;
+      }
+    };
+    const applySearchQuery = value => {
+      const query = String(value || "").trim();
+      if (query === state.sessionsQuery && !state.sessionsError) return;
+      refreshSessions({ query }).catch(error => {
+        setStatus(error.message || String(error), true);
+      });
+    };
+    const clearSearch = () => {
+      cancelSearchTimer();
+      searchInput.value = "";
+      searchClear.hidden = true;
+      applySearchQuery("");
+      searchInput.focus();
+    };
+    searchInput.addEventListener("input", () => {
+      searchClear.hidden = !searchInput.value.trim();
+      cancelSearchTimer();
+      const value = searchInput.value;
+      state.sessionsSearchTimer = setTimeout(() => {
+        state.sessionsSearchTimer = null;
+        if (disposed) return;
+        applySearchQuery(value);
+      }, SESSION_SEARCH_DEBOUNCE_MS);
+    });
+    searchInput.addEventListener("keydown", event => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      if (searchInput.value) clearSearch();
+      else searchInput.blur();
+    });
+    searchClear.addEventListener("click", clearSearch);
+    search.append(searchIcon, searchInput, searchClear);
+    sessionsSection.root.insertBefore(search, sessionsSection.body);
+    state.sessionSearchInput = searchInput;
+    state.sessionSearchClear = searchClear;
   }
   template.slots.register("composer-extra", host => {
     const imageInput = document.createElement("input");
@@ -651,7 +731,8 @@ export function mountChatAtelier(container, {
     } else if (!sessions.length) {
       const empty = document.createElement("div");
       empty.className = "nxa-empty";
-      empty.textContent = "No sessions yet.";
+      empty.setAttribute("role", "status");
+      empty.textContent = state.sessionsQuery ? "No matching sessions." : "No sessions yet.";
       els.sidebarList.appendChild(empty);
     }
     const actionsDisabled = sessionActionsBusy();
@@ -1065,38 +1146,57 @@ export function mountChatAtelier(container, {
     else els.messages.scrollTop = els.messages.scrollHeight;
   }
 
-  async function refreshSessions() {
+  async function refreshSessions({ query = state.sessionsQuery } = {}) {
+    const cleanQuery = String(query || "").trim();
+    const seq = ++state.sessionsRequestSeq;
     state.sessionsLoading = true;
     state.sessionsError = "";
+    if (state.sessionSearchClear && state.sessionSearchInput) {
+      state.sessionSearchClear.hidden = !state.sessionSearchInput.value.trim();
+    }
     renderSidebar();
     try {
-      const data = await fetchJSON("/api/nex_agent/chat/sessions");
+      const params = new URLSearchParams({
+        limit: String(SESSION_PAGE_SIZE), offset: "0",
+      });
+      if (cleanQuery) params.set("q", cleanQuery);
+      const data = await fetchJSON(`/api/nex_agent/chat/sessions?${params.toString()}`);
+      if (seq !== state.sessionsRequestSeq) return;
+      state.sessionsQuery = cleanQuery;
       state.sessions = data.sessions || [];
-      if (state.sessionId && !state.sessions.some(item => item.id === state.sessionId)) {
-        state.sessionId = "";
-        setActiveSession(nodeId, "chat", "");
-      }
+      state.sessionsTotal = Number.isFinite(data.total) ? data.total : state.sessions.length;
+      state.sessionsHasMore = Boolean(data.has_more);
       if (!state.draft && !state.sessionId && state.sessions.length) {
         state.sessionId = state.sessions[0].id;
         setActiveSession(nodeId, "chat", state.sessionId);
       }
-      if (state.draft) return;
-      if (state.sessionId) await loadSession(state.sessionId);
-      else {
+      if (state.draft) {
+        renderSidebar();
+        return;
+      }
+      if (state.sessionId) {
+        if (!state.session || state.session.id !== state.sessionId) {
+          await loadSession(state.sessionId);
+        } else {
+          renderSidebar();
+        }
+      } else {
         state.session = null;
         state.historySig = "";
         renderMessages();
         onSessionChange?.(null);
       }
     } catch (error) {
+      if (seq !== state.sessionsRequestSeq) return;
       state.sessionsError = error?.message || String(error);
       throw error;
     } finally {
-      state.sessionsLoading = false;
-      renderSidebar();
+      if (seq === state.sessionsRequestSeq) {
+        state.sessionsLoading = false;
+        renderSidebar();
+      }
     }
   }
-
   async function loadSession(id) {
     if (!id) {
       state.session = null;
@@ -1586,6 +1686,7 @@ export function mountChatAtelier(container, {
       state.disposed = true;
       disposed = true;
       if (state.polling) { clearTimeout(state.polling); state.polling = null; }
+      if (state.sessionsSearchTimer) { clearTimeout(state.sessionsSearchTimer); state.sessionsSearchTimer = null; }
       document.removeEventListener("click", onDocumentClick);
       closeSessionModal();
       template.dispose();

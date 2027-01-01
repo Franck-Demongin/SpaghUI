@@ -1,7 +1,7 @@
 # TICKET-02 — UI : barre de recherche et filtrage serveur des sessions
 
 - PRD : `PRD-033-nex-agent-chat-sessions-search`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01
 - Dernière maj : 2027-01-01
 
@@ -51,13 +51,34 @@ lignes/menu PRD-031.
 
 ## Critères d'acceptation
 
-- [ ] PRD-033 validé par l'utilisateur avant exécution.
-- [ ] Barre de recherche fixe sous l'en-tête (masquée repliée), debounce,
+- [x] PRD-033 validé par l'utilisateur avant exécution.
+- [x] Barre de recherche fixe sous l'en-tête (masquée repliée), debounce,
       clear/Échap, sequence guard, états sans résultat/erreur, session active
       et brouillon préservés.
-- [ ] Tests headless/statiques ajoutés ou mis à jour ; gates au vert.
-- [ ] Traces mises à jour ; commit atomique `[PRD-033/TICKET-02]`.
+- [x] Tests headless/statiques ajoutés ou mis à jour ; gates au vert.
+- [x] Traces mises à jour ; commit atomique `[PRD-033/TICKET-02]`.
 
 ## Notes / décisions
 
 - Anglais-first ; aucune recherche côté client sur une liste partielle.
+
+## Notes / décisions (exécution)
+
+- Barre `.nxa-session-search` insérée entre l'en-tête et la liste (hors zone
+  scrollable, masquée sidebar repliée) : loupe SVG, input
+  `Search sessions…` (`aria-label=Search sessions`), bouton `×`
+  (`Clear search`) masqué à vide, Échap efface ou blur.
+- Debounce 200 ms ; `refreshSessions({query})` appelle
+  `/api/nex_agent/chat/sessions?limit=30&offset=0[&q=…]` avec sequence guard
+  (`sessionsRequestSeq`) ; état `No matching sessions.` distinct de
+  `No sessions yet.` ; erreur existante conservée.
+- Session active non désélectionnée si absente d'une page filtrée (contenu
+  conservé) ; brouillon PRD-031 préservé ; `sessionsQuery`/timer nettoyés au
+  dispose.
+- Mocks headless existants mis à jour pour les URLs `/sessions?...` avec
+  `total`/`has_more`.
+- Tests : `test_nex_agent_ui_session_search.py` +
+  `nex_agent_chat_search_check.mjs` (Playwright : barre fixe, debounce/filtre,
+  provider/aperçu, no-match, clear/Échap, sequence guard réponse lente,
+  session active/brouillon, sidebar repliée) + suites sessions/draft/a11y/
+  optimistic (13 tests OK).

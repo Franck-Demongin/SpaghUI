@@ -134,7 +134,7 @@ save/delete/prune) pour éviter de parser tous les JSON à chaque requête.
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
 | T01 | [Backend : recherche, pagination et cache de résumés](tickets/TICKET-01-backend-recherche-pagination.md) | — | validé |
-| T02 | [UI : barre de recherche et filtrage serveur des sessions](tickets/TICKET-02-ui-recherche-sessions.md) | T01 | à faire |
+| T02 | [UI : barre de recherche et filtrage serveur des sessions](tickets/TICKET-02-ui-recherche-sessions.md) | T01 | validé |
 | T03 | [UI : pagination, chargement incrémental et compteur](tickets/TICKET-03-ui-pagination-chargement.md) | T01, T02 | à faire |
 | T04 | [Docs, tests, runtime et validation IRL](tickets/TICKET-04-docs-tests-irl.md) | T01→T03 | à faire |
 

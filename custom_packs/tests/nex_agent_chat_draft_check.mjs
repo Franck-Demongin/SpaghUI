@@ -36,7 +36,7 @@ window.fetch = async (url, options = {}) => {
   const u = String(url);
   const body = options.body ? JSON.parse(options.body) : {};
   if (u.endsWith("/api/nex_agent/web_tools")) return json({ state: "unconfigured", providers: [] });
-  if (u.endsWith("/api/nex_agent/chat/sessions")) return json({ sessions });
+  if (u.includes("/api/nex_agent/chat/sessions")) return json({ sessions, total: sessions.length, has_more: false });
   if (u.endsWith("/api/nex_agent/chat/session/new")) {
     window.__calls.sessionNew.push(body);
     const id = "s_new_" + (++seq);

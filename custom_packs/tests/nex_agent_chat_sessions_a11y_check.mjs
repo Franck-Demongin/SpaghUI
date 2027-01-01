@@ -38,10 +38,10 @@ window.fetch = async (url, options = {}) => {
   const u = String(url);
   const body = options.body ? JSON.parse(options.body) : {};
   if (u.endsWith("/api/nex_agent/web_tools")) return json({ state: "unconfigured", providers: [] });
-  if (u.endsWith("/api/nex_agent/chat/sessions")) {
+  if (u.includes("/api/nex_agent/chat/sessions")) {
     if (window.__sessionsRespond === "loading") return new Promise(() => {});
     if (window.__sessionsRespond === "error") return json({ error: "sessions offline" }, 500);
-    return json({ sessions });
+    return json({ sessions, total: sessions.length, has_more: false });
   }
   if (u.includes("/api/nex_agent/chat/session?id=")) {
     const record = records[decodeURIComponent(u.split("id=")[1])];
