@@ -58,6 +58,8 @@ Natures : `feat` | `process` | `tech` | `docs`.
 | 2027-01-01 | ETUDE-006 | `nexAgent` : refonte des ateliers, socle commun et atelier Chat | `docs/etudes/ETUDE-006-nex-agent-ateliers-refonte/` (demande directe) |
 | 2027-01-01 | PRD-029 | `nexAgent` : socle d'ateliers partagé et atelier Chat v1 | `docs/prds/PRD-029-nex-agent-ateliers-socle-chat/` (issu ETUDE-006, lot 1) |
 | 2027-01-01 | PRD-030 | `nexAgent` : outils web du Chat (Ollama/Tavily) | `docs/prds/PRD-030-nex-agent-web-tools/` (issu ETUDE-006, lot 2) |
+| 2027-01-01 | PRD-031 | `nexAgent` Chat : finaliser la section Sessions et l'historique | `docs/prds/PRD-031-nex-agent-chat-sessions-ui/` (demande directe, UI post-PRD-029/030) |
+| 2027-01-01 | PRD-032 | `nexAgent` UI : providers/modèles, réglages et zones d'information | `docs/prds/PRD-032-nex-agent-ui-providers-zones/` (demande directe, UI post-PRD-029/030) |
 
 ## Entrées
 
