@@ -163,4 +163,22 @@ function fakeButton() {
   ctrl.dispose();
 }
 
+// PRD-034: programmatic offset scroll preserves requested sticky state.
+{
+  const scroller = new FakeScroller({ scrollHeight: 1000, clientHeight: 300, scrollTop: 700 });
+  const button = fakeButton();
+  const ctrl = createAutoScrollController({ scroller, button });
+  ctrl.scrollToOffset(200, { stick: false });
+  assert.equal(scroller.scrollTop, 200);
+  assert.equal(ctrl.isSticky(), false);
+  scroller.dispatch("scroll");
+  assert.equal(ctrl.isSticky(), false);
+  ctrl.scrollToOffset(700, { stick: true });
+  assert.equal(scroller.scrollTop, 700);
+  assert.equal(ctrl.isSticky(), true);
+  scroller.dispatch("scroll");
+  assert.equal(ctrl.isSticky(), true);
+  ctrl.dispose();
+}
+
 console.log("autoscroll helper tests OK");
