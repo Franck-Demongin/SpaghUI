@@ -74,6 +74,13 @@ function formatSessionDate(value) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+function titleFromMessage(text, maxChars = 60) {
+  const normalized = String(text || "").trim().replace(/\s+/g, " ");
+  if (!normalized) return "New session";
+  if (normalized.length <= maxChars) return normalized;
+  return normalized.slice(0, maxChars - 1).trimEnd() + "…";
+}
+
 function statsLine(stats) {
   if (!stats || typeof stats !== "object") return "";
   const parts = [];
@@ -125,7 +132,7 @@ export function mountChatAtelier(container, {
     toolFlashKey: "", scrollSession: "", pollErrors: 0, lastBusy: null,
     active: false, loaded: false, noticeKey: "",
     webTools: null, webToolsError: "", webToolsNoticeKey: "", webToolWarnKey: "",
-    pendingUser: null, openMenuId: "", modal: null,
+    pendingUser: null, draft: false, openMenuId: "", modal: null,
   };
   let els = null;
   const template = createAtelierTemplate({
@@ -967,11 +974,12 @@ export function mountChatAtelier(container, {
       state.sessionId = "";
       setActiveSession(nodeId, "chat", "");
     }
-    if (!state.sessionId && state.sessions.length) {
+    if (!state.draft && !state.sessionId && state.sessions.length) {
       state.sessionId = state.sessions[0].id;
       setActiveSession(nodeId, "chat", state.sessionId);
     }
     renderSidebar();
+    if (state.draft) return;
     if (state.sessionId) await loadSession(state.sessionId);
     else {
       state.session = null;
@@ -992,6 +1000,7 @@ export function mountChatAtelier(container, {
       return;
     }
     if (id !== state.sessionId) state.pendingUser = null;
+    state.draft = false;
     if (state.scrollSession !== id) {
       template.scroll?.reset();
       state.scrollSession = id;
@@ -1021,13 +1030,15 @@ export function mountChatAtelier(container, {
     }
   }
 
-  async function createSession() {
+  async function createSession(title = "") {
     const config = getConfig?.() || {};
     if (!config.provider) throw new Error("Configure providers in data/nex_agent/settings.toml first.");
     if (!config.model) throw new Error("No eligible model selected for this provider.");
     const record = await postJSON("/api/nex_agent/chat/session/new", {
-      provider: config.provider, model: config.model || "", thinking: config.thinking || "",
+      provider: config.provider, model: config.model || "",
+      thinking: config.thinking || "", title,
     });
+    state.draft = false;
     state.sessionId = record.id;
     setActiveSession(nodeId, "chat", record.id);
     state.session = record;
@@ -1041,12 +1052,12 @@ export function mountChatAtelier(container, {
     return record;
   }
 
-  async function ensureSession() {
+  async function ensureSession(message = "") {
     if (state.sessionId) {
       if (!state.session) await loadSession(state.sessionId);
       if (state.session) return state.session;
     }
-    const record = await createSession();
+    const record = await createSession(titleFromMessage(message));
     await refreshSessions().catch(() => {});
     return state.session || record;
   }
@@ -1054,14 +1065,23 @@ export function mountChatAtelier(container, {
   async function newSession() {
     if (turnBusy() || state.starting || state.compacting) return;
     state.pendingUser = null;
-    try {
-      await createSession();
-      await refreshSessions();
-      setStatus("New Chat session.");
-    } catch (error) {
-      setStatus(error.message || String(error), true);
-      notify("error", error.message || String(error));
-    }
+    state.sessionId = "";
+    state.session = null;
+    state.turn = null;
+    state.draft = true;
+    state.attachments = [];
+    state.historySig = "";
+    state.scrollSession = "";
+    setActiveSession(nodeId, "chat", "");
+    template.scroll?.reset();
+    if (els.input) els.input.value = "";
+    template.autoGrow();
+    renderAttachments();
+    renderMessages();
+    renderSidebar();
+    onSessionChange?.(null);
+    syncControls();
+    setStatus("New Chat session.");
   }
 
   async function deleteSession(id = state.sessionId) {
@@ -1080,6 +1100,11 @@ export function mountChatAtelier(container, {
         state.historySig = "";
         renderMessages();
         await refreshSessions();
+        if (!state.sessionId && !state.sessions.length) {
+          state.draft = true;
+          renderSidebar();
+          syncControls();
+        }
         onSessionChange?.(state.session || null);
       } else {
         state.sessions = state.sessions.filter(item => item.id !== targetId);
@@ -1260,8 +1285,11 @@ export function mountChatAtelier(container, {
     syncControls();
     renderMessages();
     setStatus("Sending…", false, true);
+    const wasDraft = !state.sessionId;
+    let createdSessionId = "";
     try {
-      const session = await ensureSession();
+      const session = await ensureSession(text);
+      if (wasDraft) createdSessionId = session.id;
       const started = await postJSON("/api/nex_agent/chat/chat", {
         session_id: session.id, message: text, attachments: attachmentPayload(),
       });
@@ -1287,6 +1315,20 @@ export function mountChatAtelier(container, {
     } catch (error) {
       state.starting = false;
       state.pendingUser = null;
+      if (createdSessionId) {
+        await postJSON("/api/nex_agent/chat/session/delete", { session_id: createdSessionId })
+          .catch(() => {});
+        state.sessionId = "";
+        state.session = null;
+        state.turn = null;
+        state.draft = true;
+        state.sessions = state.sessions.filter(item => item.id !== createdSessionId);
+        setActiveSession(nodeId, "chat", "");
+        state.historySig = "";
+        renderMessages();
+        renderSidebar();
+        onSessionChange?.(null);
+      }
       syncControls();
       renderMessages();
       setStatus(error.message || String(error), true);

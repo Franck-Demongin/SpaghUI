@@ -1,7 +1,7 @@
 # TICKET-03 — Cycle de vie différé : brouillon local et création au premier message
 
 - PRD : `PRD-031-nex-agent-chat-sessions-ui`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01, T02
 - Dernière maj : 2027-01-01
 
@@ -55,15 +55,30 @@ modal (T02), états/accessibilité (T04), providers/modèles (PRD-032).
 
 ## Critères d'acceptation
 
-- [ ] PRD-031 validé par l'utilisateur avant exécution.
-- [ ] Nouvelle session = brouillon local sans session backend ; premier
+- [x] PRD-031 validé par l'utilisateur avant exécution.
+- [x] Nouvelle session = brouillon local sans session backend ; premier
       message → création avec titre auto + envoi ; aucune session vide.
-- [ ] Abandon/changement/erreur gérés ; sessions existantes/PRD-026 intactes.
-- [ ] Tests headless ajoutés ; gates au vert.
-- [ ] Traces mises à jour ; commit atomique `[PRD-031/TICKET-03]`.
+- [x] Abandon/changement/erreur gérés ; sessions existantes/PRD-026 intactes.
+- [x] Tests headless ajoutés ; gates au vert.
+- [x] Traces mises à jour ; commit atomique `[PRD-031/TICKET-03]`.
 
 ## Notes / décisions
 
 - Règle de titre auto v1 validée : normaliser le premier message (première
   ligne non vide, espaces compactés, ~60 chars + `…`), fallback `New session`
   uniquement si le texte normalisé est vide ; génération LLM = backlog.
+
+## Notes / décisions (exécution)
+
+- `newSession()` = brouillon local (`state.draft=true`, session active effacée,
+  messages/composer/pièces jointes vidés, aucun appel réseau) ; `setActiveSession`
+  vidé pour ne pas persister le brouillon.
+- `titleFromMessage()` JS (normalisation/espacement, borne 60 chars, `…`,
+  `New session` si vide) ; `ensureSession(text)` crée au premier envoi via
+  `/session/new` avec `title` ; `refreshSessions` ne remplace pas un brouillon.
+- Erreur après création : suppression de la session vide créée, retour au
+  brouillon, message conservé dans le composer ; `/compact` sans session ne crée
+  rien ; abandon par changement de session sans persistance.
+- Tests : `test_nex_agent_chat_draft.py` + `nex_agent_chat_draft_check.mjs`
+  (Playwright headless : brouillon sans session/new, abandon, /compact, premier
+  message titré, échec nettoyé + retry) et suites UI existantes.
