@@ -65,10 +65,11 @@ bornes réseau/taille/sécurité, tests offline mockés et recette IRL bornée �
      valeurs lues via le chargeur `.env`/environnement existant
      (`providers/env.py`, précédence inchangée) ; payload/statut n'expose que
      `key_present` (booléen), jamais la clé ; aucune clé dans sessions/logs.
-   - Payload de statut en lecture seule (route `/api/nex_agent/web_tools` ou
-     section additive du payload providers, à trancher) : fournisseurs,
-     capacités, `key_present`, état (`ready`/`missing_key`/`invalid`/
-     `unavailable`/`unconfigured`) et erreur éventuelle.
+   - Payload de statut en lecture seule via **route dédiée
+     `GET /api/nex_agent/web_tools`** (isolée des providers LLM, rafraîchissable
+     indépendamment) : fournisseurs, capacités, `key_present`, état
+     (`ready`/`missing_key`/`invalid`/`unavailable`/`unconfigured`) et erreur
+     éventuelle.
    - Interface `WebToolAdapter` + factory + registre par `kind` (extension
      future sans modifier le cœur) ; adapters réels en T03/T04.
 2. **Outils `web_search` et `web_fetch` dans le registre runtime (T02)**
@@ -116,7 +117,9 @@ bornes réseau/taille/sécurité, tests offline mockés et recette IRL bornée �
    - Afficher dans Chat un état synthétique des outils web (disponibles /
      non configurés / clé manquante / erreur) sans exposer de secret, via le
      slot `sidebar-extra` ou une zone discrète de l'atelier + notifications
-     (toasts) pour les indisponibilités/erreurs.
+     (toasts) pour les indisponibilités/erreurs ; statut lu depuis
+     `GET /api/nex_agent/web_tools` (chargé en parallèle dans `refreshModal`,
+     rafraîchi quand Chat est actif).
    - Pendant un tour : la ligne éphémère `tool_call: <nom>` existante couvre
      `web_search`/`web_fetch` ; pas de nouvelle carte de résultats en v1 (les
      résultats restent dans le contexte/audit).
@@ -192,14 +195,14 @@ Les propositions ci-dessous restent à confirmer à la validation de ce PRD.
 | 3 | Contrat fournisseurs/outils | proposition | `WebToolAdapter` + factory + registre par kind (`ollama`, `tavily`) ; capacités `search`/`fetch` explicites ; `base_url`, `api_key_env`, `timeout_s`, `max_results` ; défauts `default_search`/`default_fetch` avec fallback premier fournisseur compatible. | 2027-01-01 |
 | 4 | Noms et exposition des outils | proposition | Outils neutres `web_search`/`web_fetch`, réservés à Chat (allowlist + capacités `web.search`/`web.fetch` à `True`) ; exposés au modèle seulement si un fournisseur prêt ; sinon Chat continue avec notice non bloquante ; Prompt/Code inchangés (`False`). | 2027-01-01 |
 | 5 | Sécurité et bornes | proposition | `http`/`https` seulement, refus identifiants/privé/loopback/link-local/redirections internes, timeout, tailles max, `max_results` borné, résultat traité comme donnée non fiable, troncature existante. | 2027-01-01 |
-| 6 | États et UI | ouvert (explication demandée) | Payload statut lecture seule : proposition **route dédiée `GET /api/nex_agent/web_tools`** (isolée des providers LLM, rafraîchissable indépendamment) vs section additive dans `/api/nex_agent/providers` ; état synthétique Chat + toasts d'erreur/indisponibilité ; pas de clé exposée ; pas de nouvelle carte de résultats. | 2027-01-01 |
+| 6 | États et UI | tranché (utilisateur) | Route dédiée **`GET /api/nex_agent/web_tools`** (isolée des providers LLM, rafraîchissable indépendamment) ; état synthétique Chat + toasts d'erreur/indisponibilité ; pas de clé exposée ; pas de nouvelle carte de résultats. | 2027-01-01 |
 | 7 | Secrets | tranché (ETUDE-006) | Uniquement `api_key_env` ; lecture via l'environnement/`.env` existant ; aucune clé dans TOML/sessions/logs/payload. | 2027-01-01 |
 | 8 | Endpoints/clés Ollama | ouvert (à vérifier en T03) | Contrat exact Ollama web (`web_search`/`web_fetch`, base URL, nécessité d'une clé `OLLAMA_API_KEY`) à confirmer et consigner avant implémentation réelle ; endpoints configurables. | — |
 | 9 | Endpoints Tavily | proposition | `base_url` défaut `https://api.tavily.com`, clé requise `TAVILY_API_KEY` (variable configurable), endpoints search/extract à confirmer avec la documentation au moment de T04. | 2027-01-01 |
-| 10 | Validation et séquencement | ouvert | PRD-030 `brouillon` au 2027-01-01 : aucun ticket exécuté, aucune branche, aucun code avant validation explicite ; mode d'exécution à accorder séparément. | — |
+| 10 | Validation et séquencement | ouvert | PRD-030 `brouillon` au 2027-01-01 : choisir **A/B tranché (A)** ; validation explicite du PRD global et mode d'exécution (ticket par ticket ou autonome) encore à confirmer avant toute branche/code/commit. | — |
 
-**Points bloquants avant exécution** : validation explicite du PRD, du point 6
-(route dédiée vs payload providers) et du point 9. **Non bloquants** : valeurs exactes des timeouts/limites,
+**Points bloquants avant exécution** : validation explicite du PRD global, du
+point 9 et du mode d'exécution. **Non bloquants** : valeurs exactes des timeouts/limites,
 libellé UI de l'état des outils, choix route dédiée vs section additive du
 payload providers.
 

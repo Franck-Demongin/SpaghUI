@@ -51,6 +51,6 @@ Prompt/Code, cœur SpaghUI.
 
 ## Notes / décisions
 
-- Si le payload statut est intégré aux providers (option T01), Chat le lit
-  depuis `state.providers` sans appel supplémentaire ; sinon il interroge la
-  route dédiée.
+- Décision utilisateur 2027-01-01 : Chat lit le statut via la route dédiée
+  `GET /api/nex_agent/web_tools` (chargée en parallèle dans `refreshModal`),
+  sans coupler ce statut à l'inventaire des providers LLM.

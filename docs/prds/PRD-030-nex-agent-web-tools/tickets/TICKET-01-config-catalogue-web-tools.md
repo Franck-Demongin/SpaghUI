@@ -33,8 +33,8 @@ le payload d'état en lecture seule, sans réseau ni secret exposé.
   T03/T04, stubs de test offline).
 - Statut : fonction `web_tools_payload()` (fournisseurs, capacités,
   `key_present`, état `ready`/`missing_key`/`invalid`/`unavailable`/
-  `unconfigured`, erreur) ; route de lecture seule `/api/nex_agent/web_tools`
-  (ou section additive providers à trancher en début de ticket) ; aucune clé.
+  `unconfigured`, erreur) ; route dédiée de lecture seule
+  `GET /api/nex_agent/web_tools` ; aucune clé.
 - Tests offline : validation config `[web_tools]`, défauts/fallback,
   `key_present`, payload sans secret, adapter registry, section absente/invalide
   (sans casser `[providers]`), rechargement sur mtime.
@@ -69,5 +69,5 @@ registre/runtime (T02), UI (T05).
 
 ## Notes / décisions
 
-- Décision utilisateur 2027-01-01 : section `[web_tools]` dans `settings.toml`.
-- Point à confirmer : route dédiée vs section additive providers (point 6 PRD).
+- Décision utilisateur 2027-01-01 : section `[web_tools]` dans `settings.toml`
+  et route dédiée `GET /api/nex_agent/web_tools` (point 6 PRD).
