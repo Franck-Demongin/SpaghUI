@@ -955,6 +955,7 @@ import { loadInputs, paintBuffer, loadImage } from "./images.js";
   saveBtn.addEventListener('click',async()=>{
     if(!readyToExport()) return;
     aiBusy=true;saveBtn.disabled=true;
+    statusEl.removeAttribute("role");
     try{
       if(!session || window.opener.closed) throw new Error("Reopen MaskPro from the original node.");
       const paint=maskCanvas(visibleMask()).toDataURL("image/png");
@@ -964,7 +965,17 @@ import { loadInputs, paintBuffer, loadImage } from "./images.js";
       const response=await fetch("/api/maskpro/projects",{method:"POST",headers:{"Content-Type":"application/json"},body});
       const result=await response.json();
       if(!response.ok || !result.id) throw new Error(result.error || "MaskPro save failed");
-      session.apply(result.id);
+      const submission=session.apply(result.id);
+      if(submission){
+        message(statusEl,"Mask saved. Submitting workflow…");
+        try{
+          await submission;
+        }catch(error){
+          statusEl.setAttribute("role","alert");
+          message(statusEl,"Mask saved. Workflow submission failed · {0}",String(error.message||error));
+          return;
+        }
+      }
       message(statusEl,"Mask and layers saved.");
       window.close();
     }catch(error){message(statusEl,String(error.message||error));}

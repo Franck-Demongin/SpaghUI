@@ -27,6 +27,7 @@ from tempfile import NamedTemporaryFile
 from uuid import uuid4
 
 import model_paths
+from spaghui_app.https_client import https_context
 
 CATALOG_DIR = Path(__file__).with_name("model_catalog")
 CHUNK = 1024 * 1024
@@ -132,8 +133,9 @@ def open_download(url, token, offset=0, validator=None, method="GET"):
         headers.update(Range=f"bytes={offset}-", **{"If-Range": validator})
     # A proxy can resolve the hostname again and defeat address validation.
     # Keep normal TLS hostname/certificate verification on the original host.
-    return urllib.request.build_opener(urllib.request.ProxyHandler({}), PublicHTTPSHandler(), SafeRedirect()).open(
-        urllib.request.Request(url, headers=headers, method=method), timeout=20)
+    opener = urllib.request.build_opener(
+        urllib.request.ProxyHandler({}), PublicHTTPSHandler(context=https_context()), SafeRedirect())
+    return opener.open(urllib.request.Request(url, headers=headers, method=method), timeout=20)
 
 
 def load_catalog(directory=CATALOG_DIR, *, errors=None):

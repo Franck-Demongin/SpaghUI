@@ -627,6 +627,184 @@ def metaprompt(page, root):
     print("MetaPrompt TXT/CSV, seed queue, override, Ollama presets and execution OK")
 
 
+def mask_editor_submission(page):
+    # Use a real local project and a demo preview as the only run target.
+    # The selection editor needs an image, but the queue test needs no SAM weights.
+    page.wait_for_function("!activeRun && !queuedJobs.size")
+    page.evaluate("""() => {
+        const input = newNode("source", 0, 0, "input");
+        input.params.asset = "demo";
+        const mask = newNode("orion4d_maskpro", 360, 0, "mask");
+        const sam = newNode("sam31_interactive", 740, 0, "sam");
+        const preview = newNode("output", 1100, 0, "preview");
+        for (const node of [mask, sam, preview]) node.inputs.image = {node: "input", port: "out"};
+        showWorkflow({version: 1, nodes: [input, mask, sam, preview]}, "Mask editors");
+    }""")
+    requests = []
+
+    def queue(route):
+        requests.append(route.request.post_data_json)
+        if len(requests) in (1, 3):
+            route.fulfill(status=400, json={"error": "Test queue rejection"})
+        else:
+            route.continue_()
+
+    def open_mask():
+        with page.expect_popup() as opened:
+            page.click('[data-action="edit-mask"]')
+        popup = opened.value
+        popup.set_default_timeout(12000)
+        popup.wait_for_selector("#layerList .layer-row", state="attached")
+        return popup
+
+    page.route("**/api/runs", queue)
+    try:
+        popup = open_mask()
+        with popup.expect_event("close"):
+            popup.click("#saveClose")
+        initial = page.evaluate('nodeById("mask").params.project')
+        assert not requests and initial
+        page.get_by_label("Run after save", exact=True).check()
+        popup = open_mask()
+        popup.set_viewport_size({"width": 1080, "height": 780})
+        popup.select_option("#language", "fr")
+        popup.click("#invert")
+        popup.click("#saveClose")
+        popup.wait_for_function('document.querySelector("#status").textContent.includes("Test queue rejection")')
+        project = page.evaluate('nodeById("mask").params.project')
+        assert project and project != initial and len(requests) == 1
+        assert popup.locator("#status").evaluate(
+            'el => el.textContent.includes("Masque enregistré") && el.scrollWidth <= el.clientWidth && el.clientWidth > 0')
+        with popup.expect_event("close"):
+            popup.click("#saveClose")
+        assert page.evaluate('nodeById("mask").params.project') == project
+        page.wait_for_function("!activeRun && !queuedJobs.size")
+        assert len(requests) == 2
+
+        page.click(".sam31-panel button")
+        page.wait_for_selector(".sam31-editor [data-apply]:enabled")
+        page.click(".sam31-editor canvas")
+        page.click(".sam31-editor [data-apply]")
+        assert len(requests) == 2 and page.evaluate('!!nodeById("sam").params.selection')
+        page.click(".sam31-panel button")
+        page.wait_for_selector(".sam31-editor [data-run]:enabled")
+        canvas = page.locator(".sam31-editor canvas")
+        bounds = canvas.bounding_box()
+        canvas.click(position={"x": bounds["width"] / 2 + 60, "y": bounds["height"] / 2})
+        page.click(".sam31-editor [data-run]")
+        page.wait_for_selector('.sam31-editor [role=status]:has-text("Test queue rejection")')
+        selection = page.evaluate('nodeById("sam").params.selection')
+        assert len(json.loads(selection)["points"]) == 2 and len(requests) == 3
+        page.click(".sam31-editor [data-run]")
+        page.wait_for_selector(".sam31-editor", state="detached")
+        assert page.evaluate('nodeById("sam").params.selection') == selection
+        page.wait_for_function("!activeRun && !queuedJobs.size")
+        assert len(requests) == 4
+        for index, request in enumerate(requests):
+            params = {node["id"]: node["params"] for node in request["workflow"]["nodes"]}
+            assert params["mask"]["project"] == project
+            if index >= 2:
+                assert params["sam"]["selection"] == selection
+    finally:
+        page.unroute("**/api/runs", queue)
+    print("MaskPro and SAM 3.1 apply, submission failure and retry OK")
+
+
+def extension_submission(page):
+    page.wait_for_function("!activeRun && !queuedJobs.size")
+    page.evaluate("""async () => {
+        const input = newNode("source", 0, 0, "input");
+        input.params.asset = "demo";
+        const preview = newNode("output", 480, 0, "preview");
+        preview.inputs.image = {node: "input", port: "out"};
+        showWorkflow({version: 1, nodes: [input, preview]}, "Submission test");
+        const owner = nodeById("input");
+        let api;
+        const previous = nodeWeb.get(owner.type);
+        nodeWeb.set(owner.type, {render: (_, context) => { api = context; }});
+        try {
+            renderNodeWeb(owner, {...nodeDefinition(owner), fields: {command: {default: ""}}});
+        } finally {
+            if (previous) nodeWeb.set(owner.type, previous);
+            else nodeWeb.delete(owner.type);
+        }
+        const original = window.fetch;
+        const requests = [];
+        window.fetch = (url, options) => url !== "/api/runs" ? original(url, options)
+            : new Promise(resolve => requests.push({body: JSON.parse(options.body), reply(data, status = 201) {
+                resolve(new Response(JSON.stringify(data), {status}));
+            }}));
+        async function expectFailure(promise, message) {
+            try {
+                await promise;
+            } catch (error) {
+                if (error.message.includes(message)) return;
+                throw error;
+            }
+            throw Error("Expected submission error: " + message);
+        }
+        try {
+            nodes.push({id: "gone", type: "missing_fixture"});
+            await expectFailure(api.submitWorkflow(), "missing_fixture");
+            nodes.pop();
+            if (requests.length) throw Error("Invalid graph was submitted");
+
+            const refused = api.submitWorkflow();
+            requests.shift().reply({error: "Rejected by test server"}, 400);
+            await expectFailure(refused, "Rejected by test server");
+            if (queuedJobs.size) throw Error("Rejected job was registered");
+            const invalid = api.submitWorkflow();
+            requests.shift().reply({});
+            await expectFailure(invalid, "job ID");
+
+            api.setParam("command", "A");
+            const first = api.submitWorkflow();
+            api.setParam("command", "B");
+            const second = api.submitWorkflow();
+            const [a, b] = requests.splice(0);
+            if (a.body.workflow.nodes[0].params.command !== "A" || b.body.workflow.nodes[0].params.command !== "B")
+                throw Error("Wrong submission snapshot");
+            a.reply({id: "test-a", queuedParams: {input: {command: "", cursor: 1}}});
+            const receipt = await Promise.race([first, new Promise(resolve => setTimeout(resolve, 2000))]);
+            if (receipt?.id !== "test-a" || receipt.state !== "queued" || !queuedJobs.has(receipt.id))
+                throw Error("Expected receipt before job completion");
+            if (api.getParams().command !== "B" || owner.params.cursor !== 1)
+                throw Error("Delayed update should only change fields that were not edited");
+            b.reply({id: "test-b", state: "running", queuedParams: {input: {command: ""}}});
+            if ((await second).state !== "running" || api.getParams().command !== "")
+                throw Error("Unchanged command was not consumed");
+
+            api.setParam("command", {items: ["one"]});
+            const batch = submitWorkflowRun({batch: {count: 2}});
+            owner.params.command.items.push("two");
+            requests.shift().reply({jobs: [2, 3].map(cursor => ({
+                id: "batch-" + cursor, queuedParams: {input: {command: "", cursor}},
+            }))});
+            await batch;
+            if (owner.params.cursor !== 3 || owner.params.command?.items?.length !== 2)
+                throw Error("Batch updates or nested edits were lost");
+
+            if (api.runWorkflow() !== true) throw Error("Legacy dispatch must be synchronous");
+            requests.shift().reply({error: "Legacy rejection"}, 400);
+            const detached = api.submitWorkflow();
+            closeTab(activeTab);
+            requests.shift().reply({id: "detached", queuedParams: {input: {cursor: 0}}});
+            await detached;
+            if (owner.params.cursor !== 3) throw Error("Closed tab was modified");
+            if (api.runWorkflow() !== false) throw Error("Legacy dispatch after close");
+            await expectFailure(api.submitWorkflow(), "active workflow");
+            if (requests.length) throw Error("Closed tab submitted a job");
+        } finally {
+            window.fetch = original;
+            for (const id of ["test-a", "test-b", "batch-2", "batch-3", "detached"]) {
+                queuedJobs.get(id)?.resolve({state: "cancelled"});
+                queuedJobs.delete(id);
+            }
+        }
+    }""")
+    print("Extension submission, HTTP errors, delayed controls and batch updates OK")
+
+
 def mcp(page, server):
     page.click("#mcp-toggle")
     page.check("#mcp-enabled")
@@ -678,6 +856,8 @@ def exercise(server, url):
             mcp(page, server)
             examples(page)
             workflow_round_trip(page)
+            extension_submission(page)
+            mask_editor_submission(page)
         finally:
             browser.close()
             if errors:

@@ -48,11 +48,15 @@ async function edit(context, status) {
       }
     }
     check();
-    sessions.set(id, { ...session, apply: project => {
+    session.apply = project => {
       check();
       if (!context.setParam("project", project)) throw new Error("The original node is no longer available.");
-      if (context.getParams().auto_run) context.runWorkflow();
-    } });
+      // A rejected submission leaves the saved project in place. Allow this
+      // editor to retry, but keep detecting changes from another editor.
+      session.project = project;
+      if (context.getParams().auto_run) return context.submitWorkflow();
+    };
+    sessions.set(id, session);
     const timer = setInterval(() => {
       if (popup.closed) { sessions.delete(id); clearInterval(timer); }
     }, 1000);

@@ -1,9 +1,12 @@
 # Installer SpaghUI — Windows x64
 
-Un clone Git suit la branche `main`, actuellement en **0.1.9-dev**, et permet
-de recevoir les nouveautés entre deux versions. Pour installer la version
-stable **0.1.8**, utiliser
-[l’archive Windows x64](https://github.com/orion4d/SpaghUI/releases/tag/0.1.8).
+Un clone Git suit la branche `main` et permet de recevoir les nouveautés
+entre deux versions. Pour installer la version stable **0.1.9**, utiliser
+[l’archive Windows x64](https://github.com/orion4d/SpaghUI/releases/tag/0.1.9).
+
+Si une installation depuis un ZIP affiche une erreur de certificat, télécharger
+l’archive dans le navigateur, vérifier sa somme SHA-256 puis choisir
+**Settings → Updates → Choose local ZIP**.
 
 Pour mettre à jour une installation existante, ouvrir **Settings → Updates**.
 Consulter le [guide des mises à jour et du retour de version](docs/UPDATES.md)
@@ -44,14 +47,14 @@ que le retour à un tag de version. Garder ce dossier pour les mises à jour sui
 
 ## Alternative : archive ZIP d'une version
 
-Télécharger **SpaghUI-0.1.8-Windows-x64.zip** et
-**SpaghUI-0.1.8-SHA256SUMS.txt** depuis la même publication.
+Télécharger **SpaghUI-0.1.9-Windows-x64.zip** et
+**SpaghUI-0.1.9-SHA256SUMS.txt** depuis la même publication.
 Dans PowerShell, ouvrir le dossier contenant les deux fichiers et vérifier
 que la somme SHA-256 correspond avant de décompresser l'archive.
 
 ~~~powershell
-$expected = ((Get-Content .\SpaghUI-0.1.8-SHA256SUMS.txt -Raw).Trim() -split '\s+')[0]
-$actual = (Get-FileHash .\SpaghUI-0.1.8-Windows-x64.zip -Algorithm SHA256).Hash
+$expected = ((Get-Content .\SpaghUI-0.1.9-SHA256SUMS.txt -Raw).Trim() -split '\s+')[0]
+$actual = (Get-FileHash .\SpaghUI-0.1.9-Windows-x64.zip -Algorithm SHA256).Hash
 if ($actual -ne $expected) { throw 'Archive incorrecte ou incomplète.' }
 ~~~
 
@@ -116,7 +119,7 @@ Install **Python 3.13 x64** and **Git for Windows**. From your chosen installati
 location, clone
 https://github.com/orion4d/SpaghUI.git, enter the SpaghUI folder, run
 **installer_windows.bat**, then **lancer_windows.bat** after installation succeeds.
-For a fixed version, use the Windows x64 ZIP from the 0.1.8 release.
+For a fixed version, use the Windows x64 ZIP from the 0.1.9 release.
 
 The installer creates an isolated .venv and installs pinned dependencies.
 NVIDIA CUDA 13.2 is selected when nvidia-smi succeeds; otherwise CPU wheels are used.

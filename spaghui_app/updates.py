@@ -19,6 +19,7 @@ from urllib.request import Request, urlopen
 from uuid import uuid4
 
 from . import update_archive as archives
+from .https_client import https_context
 
 REPOSITORY = "orion4d/SpaghUI"
 TAG = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,79}")
@@ -48,7 +49,7 @@ def release_listing(repository=REPOSITORY):
     request = Request(f"https://api.github.com/repos/{repository}/releases?per_page=50",
                       headers={"Accept": "application/vnd.github+json", "User-Agent": "SpaghUI-Updater"})
     try:
-        with urlopen(request, timeout=20) as response:
+        with urlopen(request, timeout=20, context=https_context()) as response:
             raw = response.read(2 * 1024 * 1024 + 1)
     except HTTPError as exc:
         if exc.code == 404:
@@ -82,7 +83,7 @@ def release_listing(repository=REPOSITORY):
 def repository_head():
     request = Request(f"https://api.github.com/repos/{REPOSITORY}/commits/main",
                       headers={"Accept": "application/vnd.github.sha", "User-Agent": "SpaghUI-Updater"})
-    with urlopen(request, timeout=20) as response:
+    with urlopen(request, timeout=20, context=https_context()) as response:
         revision = response.read(128).decode("ascii").strip()
     if not SHA.fullmatch(revision):
         raise ValueError("Invalid main branch revision.")
@@ -110,7 +111,7 @@ def same_source(a, b):
 def download_release(release, target):
     request = Request(release["url"], headers={"User-Agent": "SpaghUI-Updater"})
     total = 0
-    with urlopen(request, timeout=45) as response, target.open("wb") as output:
+    with urlopen(request, timeout=45, context=https_context()) as response, target.open("wb") as output:
         while chunk := response.read(256 * 1024):
             total += len(chunk)
             if total > archives.MAX_ARCHIVE:

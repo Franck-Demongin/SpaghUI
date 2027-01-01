@@ -259,6 +259,8 @@ AI cutout in progress|Détourage IA en cours|KI-Freistellung läuft|Recorte con 
 AI cutout complete|Détourage IA terminé|KI-Freistellung abgeschlossen|Recorte con IA completado|Scontorno IA completato
 Merge with current mask|Fusion avec le masque actuel|Mit aktueller Maske zusammenführen|Combinar con máscara actual|Unisci alla maschera attuale
 Finish the current action before saving.|Terminez le geste en cours avant de sauvegarder.|Beende die aktuelle Aktion vor dem Speichern.|Termina la acción antes de guardar.|Termina l’azione prima di salvare.
+Mask saved. Submitting workflow…|Masque enregistré. Envoi du workflow…|Maske gespeichert. Workflow wird übermittelt…|Máscara guardada. Enviando el flujo de trabajo…|Maschera salvata. Invio del flusso di lavoro…
+Mask saved. Workflow submission failed · {0}|Masque enregistré. Échec de l’envoi du workflow · {0}|Maske gespeichert. Workflow konnte nicht übermittelt werden · {0}|Máscara guardada. Error al enviar el flujo de trabajo · {0}|Maschera salvata. Invio del flusso di lavoro non riuscito · {0}
 Mask and layers saved.|Masque et calques sauvegardés.|Maske und Ebenen gespeichert.|Máscara y capas guardadas.|Maschera e livelli salvati.
 Could not open the project.|Impossible d’ouvrir le projet.|Projekt konnte nicht geöffnet werden.|No se pudo abrir el proyecto.|Impossibile aprire il progetto.
 Missing image.png. Use Edit Mask on the node.|image.png introuvable. Utilisez Edit Mask sur le node.|image.png fehlt. Nutze Edit Mask im Node.|Falta image.png. Usa Edit Mask en el nodo.|image.png mancante. Usa Edit Mask sul nodo.

@@ -1,4 +1,4 @@
-# SpaghUI · 0.1.9-dev
+# SpaghUI · 0.1.9
 
 <img width="2536" height="1300" alt="image" src="https://github.com/user-attachments/assets/e92cda1c-8145-4840-b02e-17090445ad7e" />
 
@@ -8,11 +8,22 @@ workflows locally. TensorRT is optional.
 
 [Install on Windows](#install-on-windows) · [Install on Linux](#install-on-linux) · [Try an upscale workflow](#using-pytorch-upscale-models) · [Set up MCP Live](docs/MCP.md) · [Releases](https://github.com/orion4d/SpaghUI/releases)
 
-## New in 0.1.9-dev
+## New in 0.1.9
 
-Follow `main` to try the development version. The latest stable release is
-[SpaghUI 0.1.8](https://github.com/orion4d/SpaghUI/releases/tag/0.1.8).
+[Release notes](docs/RELEASE_NOTES_0.1.9.md) · [Windows x64 ZIP and SHA-256 checksum](https://github.com/orion4d/SpaghUI/releases/tag/0.1.9)
 
+- **Windows HTTPS** now uses native certificate validation for the custom node
+  registry, pack installation, model downloads and updates. If an older ZIP
+  installation reports an expired certificate, download the release ZIP in
+  your browser, verify its checksum and use **Settings → Updates → Choose local ZIP**.
+- **[Custom node submissions](#submitting-a-workflow)** can now await queue
+  acceptance and get the job ID. A late queue response preserves edits made
+  after submission. Thanks to [@tritant](https://github.com/tritant) for
+  reporting [#39](https://github.com/orion4d/SpaghUI/issues/39).
+- **[MaskPro](#maskpro) and [SAM 3.1 Interactive](#segmentation)** now use
+  [`submitWorkflow()`](#submitting-a-workflow) when you request a run. The editor
+  closes once the queue accepts the job. If submission fails, the editor stays
+  open and shows the reason so you can retry without losing your edits.
 - **[Krea 2 FP8 and FP8 Scaled](#krea-2-fp8-and-fp8-scaled)** checkpoints for
   Turbo and Raw work with the existing KSampler workflow. Thanks to [@tritant](https://github.com/tritant)
   for [#38](https://github.com/orion4d/SpaghUI/pull/38).
@@ -256,7 +267,11 @@ a cutout. The guides are never included in the exported mask.
 - **Save & Close** applies visible layers at the original resolution. Painted areas
   become transparent. White on the **Mask** output keeps pixels. **Image** passes
   through the original, and **Image RGBA** uses the mask as alpha. **Invert mask**
-  reverses the output. **Run after save** optionally queues the active workflow.
+  reverses the output.
+- Enable **Run after save** on the MaskPro node to queue the active workflow
+  when you click **Save & Close**. This option is off by default. MaskPro saves
+  the mask and layers first, so if submission fails you can fix the problem
+  and click **Save & Close** again without repainting.
 - Output wires now stay aligned as the preview loads. ([#23](https://github.com/orion4d/SpaghUI/issues/23))
 - **Clear Mask** returns to the connected mask or a fully opaque mask. Without
   an image the canvas uses the mask dimensions, or 512 × 512 if both inputs are empty.
@@ -461,9 +476,9 @@ from **requirements.txt**, and checks the installation. After it succeeds, run:
 The browser opens at the address printed in the console, normally
 http://127.0.0.1:8189. Keep the cloned folder for future updates.
 
-**Windows ZIP.** For a fixed version, download **SpaghUI-0.1.8-Windows-x64.zip**
-and **SpaghUI-0.1.8-SHA256SUMS.txt** from the
-[0.1.8 release](https://github.com/orion4d/SpaghUI/releases/tag/0.1.8).
+**Windows ZIP.** For a fixed version, download **SpaghUI-0.1.9-Windows-x64.zip**
+and **SpaghUI-0.1.9-SHA256SUMS.txt** from the
+[0.1.9 release](https://github.com/orion4d/SpaghUI/releases/tag/0.1.9).
 Verify the checksum, extract the ZIP into a new writable folder and run
 **installer_windows.bat**. When installation finishes, run **lancer_windows.bat**.
 Choose the Windows x64 archive for in-app updates. It includes a release manifest.
@@ -889,6 +904,10 @@ Multiplex checkpoint. SegFormer uses a separate face parsing model.
   position. Outputs include a mask, cutout, preview and bounding box.
 - [SAM 3.1 Interactive](workflow/Segmentation/SAM%203.1%20Interactive.json)
   lets you draw rectangles and add inclusion or exclusion points on the image.
+  Click **Edit selection** on the standalone node. Choose **Apply** to update
+  the node without running the workflow, or **Apply & run** to queue it too.
+  If submission fails, the node keeps your points and rectangles. Click
+  **Apply & run** again to retry.
 - [SAM 3.1 Video](workflow/Segmentation/SAM%203.1%20Video.json) tracks subjects
   from a prompt or a first-frame mask. A connected mask takes priority.
   The example sends preview frames and FPS to **Build Video**. Connect
@@ -1310,6 +1329,31 @@ Updates remain associated with the owning node after a redraw or tab change,
 and connected fields keep their upstream value. `getEditorState()` reads cached
 input images and package UI metadata without re-running the graph. These
 snapshots are stored under the root `cache/node-editors/` directory.
+
+#### Submitting a workflow
+
+Use `await context.submitWorkflow()` when your extension needs confirmation
+from the queue. The promise resolves with `{ id, state }` as soon as the server
+accepts the job. Execution continues in the background and can still fail.
+The promise rejects if the node is no longer in the active tab, validation
+fails, or the request fails.
+
+```js
+async function start(context) {
+  try {
+    const { id, state } = await context.submitWorkflow();
+    console.log("Job", id, state);
+  } catch (error) {
+    console.error("Could not submit workflow", error.message);
+  }
+}
+```
+
+Existing extensions can keep calling `context.runWorkflow()`. Its synchronous
+boolean only indicates whether the editor attempted to start a run.
+For one-shot commands, SpaghUI applies each field returned in `queuedParams`
+only if its current JSON value still matches the submitted value. For a batch,
+the last update to each unchanged field wins.
 
 #### Reading the workflow and changing node modes
 
