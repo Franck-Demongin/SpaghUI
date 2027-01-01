@@ -187,7 +187,7 @@ existantes ni Prompt/Code.
 | T01 | [Titre de session additif et renommage backend](tickets/TICKET-01-titre-session-backend.md) | — | validé |
 | T02 | [Section Sessions : bouton icône, liste aérée et menu Renommer/Supprimer](tickets/TICKET-02-section-sessions-ui.md) | T01 | validé |
 | T03 | [Cycle de vie différé : brouillon local et création au premier message](tickets/TICKET-03-brouillon-cycle-vie.md) | T01, T02 | validé |
-| T04 | [États, accessibilité, responsive et tests headless](tickets/TICKET-04-etats-accessibilite-headless.md) | T02, T03 | à faire |
+| T04 | [États, accessibilité, responsive et tests headless](tickets/TICKET-04-etats-accessibilite-headless.md) | T02, T03 | validé |
 | T05 | [Docs, runtime et validation IRL](tickets/TICKET-05-docs-tests-irl.md) | T01→T04 | à faire |
 
 ### Vérification finale du PRD

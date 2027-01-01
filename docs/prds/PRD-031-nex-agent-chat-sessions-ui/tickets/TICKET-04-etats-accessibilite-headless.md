@@ -1,7 +1,7 @@
 # TICKET-04 — États, accessibilité, responsive et tests headless
 
 - PRD : `PRD-031-nex-agent-chat-sessions-ui`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T02, T03
 - Dernière maj : 2027-01-01
 
@@ -45,12 +45,31 @@ Hors périmètre : nouvelles fonctionnalités (T01–T03), providers/modèles
 
 ## Critères d'acceptation
 
-- [ ] PRD-031 validé par l'utilisateur avant exécution.
-- [ ] États + accessibilité clavier/modales + responsive validés ; style sobre
+- [x] PRD-031 validé par l'utilisateur avant exécution.
+- [x] États + accessibilité clavier/modales + responsive validés ; style sobre
       et aéré conservé.
-- [ ] Tests headless/statiques ajoutés ; gates au vert.
-- [ ] Traces mises à jour ; commit atomique `[PRD-031/TICKET-04]`.
+- [x] Tests headless/statiques ajoutés ; gates au vert.
+- [x] Traces mises à jour ; commit atomique `[PRD-031/TICKET-04]`.
 
 ## Notes / décisions
 
 - Réutiliser les helpers/harnais headless du pack sans dépendance projet.
+
+## Notes / décisions (exécution)
+
+- États : chargement (`Loading sessions…`), erreur (`Unable to load sessions: …`,
+  `role=alert`), indice brouillon sans entrée fictive, tour actif désactivant
+  dynamiquement tous les contrôles de session (`syncControls` + garde dans les
+  handlers).
+- Accessibilité : menu `⋯` clavier (flèches/Home/End/Échap, focus restitué),
+  `tabindex=-1` sur items, modales `role=dialog`/`aria-modal`/`aria-describedby`,
+  focus trap Tab/Shift+Tab, focus initial (input renommage, Cancel suppression),
+  restauration du focus à la fermeture, Échap annule sans action.
+- Responsive : titres/meta tronqués, menu contenu dans la sidebar, actions de
+  section masquées sidebar repliée, aucun débordement horizontal, modale bornée
+  à la hauteur du viewport.
+- Tests : `test_nex_agent_chat_sessions_a11y.py` +
+  `nex_agent_chat_sessions_a11y_check.mjs` (Playwright : clavier menu/modales,
+  focus trap/restauration, draft hint, géométrie ouverte/repliée, états
+  chargement/erreur) ; les tests headless T02/T03 et la géométrie existante
+  restent au vert.

@@ -223,6 +223,12 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-session-modal-error { margin:0; font-size:11px; color:#fca5a5; min-height:14px; }
 .nxa-session-modal-actions { display:flex; justify-content:flex-end; gap:6px; }
 .nxa-pane-toolbar[hidden] { display:none; }
+.nxa-session-draft-hint { margin:2px 4px 6px; padding:6px 8px; border:1px dashed #3c4d63;
+  border-radius:5px; font-size:10px; line-height:1.35; color:#93a4b8; }
+.nxa-session-row .nxa-session-open:focus-visible, .nxa-session-row .nxa-session-menu-btn:focus-visible { z-index:1; }
+.nxa-empty.error { color:#fca5a5; }
+.nxa-session-modal { max-height:calc(100vh - 36px); overflow:auto; }
+.nxa-session-modal-actions .nxa-btn.danger { border-color:#7f4343; color:#fca5a5; }
 `;
   documentRef.head.appendChild(style);
 }
