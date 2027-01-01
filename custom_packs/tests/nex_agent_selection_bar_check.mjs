@@ -25,7 +25,12 @@ const shell = createModalShell();
 shell.backdrop.style.display = "flex";
 document.getElementById("mount").appendChild(shell.backdrop);
 renderShellTabs(shell.tabs, [{id:"chat",label:"Chat"},{id:"prompt",label:"Prompt"},{id:"code",label:"Code"}], "chat");
-const bar = createSelectionBar();
+const events = [];
+const bar = createSelectionBar({
+  onSelectProviderModel: selection => events.push({ type: "pair", ...selection }),
+  onSelectThinking: value => events.push({ type: "thinking", value }),
+});
+window.__events = events;
 shell.tabsStatus.appendChild(bar.root);
 bar.update({
   providers: [
@@ -38,6 +43,30 @@ bar.update({
 window.__bar = bar;
 window.__status = selectionStatus;
 window.__updateBar = payload => { bar.update(payload); return window.__inspect(); };
+window.__menu = () => {
+  const providerMenu = document.querySelector(".nxa-provider-menu");
+  const thinkingMenu = document.querySelector(".nxa-thinking-menu");
+  const providerBadge = document.querySelector(".nxa-provider-badge");
+  const thinkingBadge = document.querySelector(".nxa-thinking-badge");
+  const texts = sel => [...document.querySelectorAll(sel)].map(el => el.textContent);
+  const selectedProviders = [...document.querySelectorAll(".nxa-provider-option.selected")].map(el => el.dataset.provider);
+  const selectedModels = [...document.querySelectorAll(".nxa-model-option.selected")].map(el => el.dataset.model);
+  const disabledModels = [...document.querySelectorAll(".nxa-model-option:disabled")].map(el => el.dataset.model);
+  const thinkingOptions = [...document.querySelectorAll(".nxa-thinking-option")].map(el => ({ value: el.dataset.thinking, selected: el.getAttribute("aria-checked") === "true" }));
+  return {
+    providerHidden: providerMenu?.hidden,
+    thinkingHidden: thinkingMenu?.hidden,
+    providerExpanded: providerBadge?.getAttribute("aria-expanded"),
+    thinkingExpanded: thinkingBadge?.getAttribute("aria-expanded"),
+    providerOptions: texts(".nxa-provider-option"),
+    modelOptions: texts(".nxa-model-option"),
+    selectedProviders, selectedModels, disabledModels,
+    thinkingOptions,
+    activeClass: document.activeElement?.className || "",
+    activeTag: document.activeElement?.tagName || "",
+    events: JSON.parse(JSON.stringify(events)),
+  };
+};
 window.__inspect = () => {
   const rect = sel => { const el = document.querySelector(sel); const r = el?.getBoundingClientRect(); return r ? { left:r.left, right:r.right, top:r.top, bottom:r.bottom, width:r.width, height:r.height } : null; };
   const barEl = document.querySelector(".nxa-selection-bar");
@@ -159,8 +188,94 @@ try {
   if (dynamic.first.providerLabel !== "ollama / gemma:e4b" || dynamic.first.thinkingLabel !== "Thinking: high" || dynamic.first.dotState !== "active") failures.push(`dynamic active badge wrong: ${JSON.stringify(dynamic.first)}`);
   if (!dynamic.disabledBadge.second || dynamic.disabledBadge.second.thinkingLabel !== "Thinking: n/a" || !dynamic.disabledBadge.thinkingDisabled) failures.push(`dynamic non-thinking badge wrong: ${JSON.stringify(dynamic.disabledBadge)}`);
   if (!dynamic.disabledProvider || !dynamic.disabledThinking) failures.push(`disabled flag did not disable badges: ${JSON.stringify({ provider: dynamic.disabledProvider, thinking: dynamic.disabledThinking })}`);
+  // T03: linked menus, selection callbacks, close rules, keyboard, mock options.
+  const setMenuData = async () => {
+    await page.evaluate(() => window.__updateBar({
+      providers: [
+        { id: "ollama", inventory_state: "ok", models: [
+          { id: "gemma:e4b", label: "Gemma", state: "ready", thinking: { supported: true, values: ["off", "low", "high"], default: "low" } },
+          { id: "failing", state: "failed", error: "boom" },
+        ]},
+        { id: "basalt", inventory_state: "ok", models: [{ id: "qwen4-stq4", state: "unloaded" }] },
+      ],
+      provider: "ollama", model: "gemma:e4b", thinking: "high",
+      status: { state: "active", title: "ready" }, disabled: false,
+    }));
+    await page.evaluate(() => { window.__events.length = 0; });
+  };
+  await setMenuData();
+  await page.locator("#mount .nxa-provider-badge").click();
+  await page.waitForSelector(".nxa-provider-menu:not([hidden])", { timeout: 1000 });
+  let menu = await page.evaluate(() => window.__menu());
+  if (menu.providerHidden || menu.providerExpanded !== "true") failures.push(`provider menu did not open: ${JSON.stringify(menu)}`);
+  if (JSON.stringify(menu.providerOptions) !== JSON.stringify(["ollama", "basalt"])) failures.push(`provider options wrong: ${JSON.stringify(menu.providerOptions)}`);
+  if (JSON.stringify(menu.selectedProviders) !== JSON.stringify(["ollama"])) failures.push(`selected provider wrong: ${JSON.stringify(menu)}`);
+  if (!menu.modelOptions.some(text => text.includes("gemma:e4b")) || !menu.modelOptions.some(text => text.includes("failing")) || menu.modelOptions.some(text => text.includes("qwen4-stq4"))) failures.push(`model column not linked to ollama: ${JSON.stringify(menu.modelOptions)}`);
+  if (JSON.stringify(menu.disabledModels) !== JSON.stringify(["failing"])) failures.push(`failed model not disabled: ${JSON.stringify(menu.disabledModels)}`);
+  if (!menu.activeClass.includes("nxa-provider-option")) failures.push(`menu open should focus provider option: ${JSON.stringify(menu)}`);
+  await page.locator('.nxa-provider-option[data-provider="basalt"]').click();
+  await page.waitForTimeout(40);
+  menu = await page.evaluate(() => window.__menu());
+  if (menu.providerHidden || menu.providerExpanded !== "true") failures.push(`provider switch closed menu: ${JSON.stringify(menu)}`);
+  if (JSON.stringify(menu.selectedProviders) !== JSON.stringify(["basalt"])) failures.push(`provider selection did not update: ${JSON.stringify(menu)}`);
+  if (menu.modelOptions.length !== 1 || !menu.modelOptions[0].includes("qwen4-stq4")) failures.push(`model column not relinked to basalt: ${JSON.stringify(menu.modelOptions)}`);
+  if (menu.events.length !== 0) failures.push(`provider switch should not emit selection yet: ${JSON.stringify(menu.events)}`);
+  await page.locator('.nxa-model-option[data-model="qwen4-stq4"]').click();
+  await page.waitForTimeout(40);
+  menu = await page.evaluate(() => window.__menu());
+  if (!menu.providerHidden || menu.providerExpanded !== "false") failures.push(`pair selection did not close menu: ${JSON.stringify(menu)}`);
+  if (JSON.stringify(menu.events) !== JSON.stringify([{ type: "pair", provider: "basalt", model: "qwen4-stq4" }])) failures.push(`pair selection callback wrong: ${JSON.stringify(menu.events)}`);
+  if (!menu.activeClass.includes("nxa-provider-badge")) failures.push(`pair selection did not restore focus to badge: ${JSON.stringify(menu)}`);
+  // Escape + outside click close rules.
+  await setMenuData();
+  await page.locator("#mount .nxa-provider-badge").click();
+  await page.waitForSelector(".nxa-provider-menu:not([hidden])", { timeout: 1000 });
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(30);
+  menu = await page.evaluate(() => window.__menu());
+  if (!menu.providerHidden || menu.providerExpanded !== "false" || !menu.activeClass.includes("nxa-provider-badge")) failures.push(`Escape close/restore failed: ${JSON.stringify(menu)}`);
+  await page.locator("#mount .nxa-provider-badge").click();
+  await page.waitForSelector(".nxa-provider-menu:not([hidden])", { timeout: 1000 });
+  await page.locator("#mount .nxa-pane-host").click({ position: { x: 10, y: 10 } });
+  await page.waitForTimeout(40);
+  menu = await page.evaluate(() => window.__menu());
+  if (!menu.providerHidden || menu.providerExpanded !== "false") failures.push(`outside click did not close menu: ${JSON.stringify(menu)}`);
+  // Keyboard open + ArrowRight moves from provider to models column.
+  await page.locator("#mount .nxa-provider-badge").focus();
+  await page.keyboard.press("ArrowDown");
+  await page.waitForSelector(".nxa-provider-menu:not([hidden])", { timeout: 1000 });
+  await page.keyboard.press("ArrowRight");
+  menu = await page.evaluate(() => window.__menu());
+  if (!menu.activeClass.includes("nxa-model-option")) failures.push(`ArrowRight did not move focus to models: ${JSON.stringify(menu)}`);
+  await page.keyboard.press("Escape");
+  // Thinking menu dynamic and selection callback.
+  await setMenuData();
+  await page.locator("#mount .nxa-thinking-badge").click();
+  await page.waitForSelector(".nxa-thinking-menu:not([hidden])", { timeout: 1000 });
+  menu = await page.evaluate(() => window.__menu());
+  if (menu.thinkingHidden || menu.thinkingExpanded !== "true") failures.push(`thinking menu did not open: ${JSON.stringify(menu)}`);
+  if (JSON.stringify(menu.thinkingOptions.map(o => o.value)) !== JSON.stringify(["", "off", "low", "high"])) failures.push(`thinking options wrong: ${JSON.stringify(menu.thinkingOptions)}`);
+  if (!menu.thinkingOptions.find(o => o.value === "high")?.selected) failures.push(`thinking current value not selected: ${JSON.stringify(menu.thinkingOptions)}`);
+  await page.locator('.nxa-thinking-option[data-thinking="low"]').click();
+  await page.waitForTimeout(40);
+  menu = await page.evaluate(() => window.__menu());
+  if (!menu.thinkingHidden || menu.thinkingExpanded !== "false") failures.push(`thinking selection did not close menu: ${JSON.stringify(menu)}`);
+  if (JSON.stringify(menu.events) !== JSON.stringify([{ type: "thinking", value: "low" }])) failures.push(`thinking callback wrong: ${JSON.stringify(menu.events)}`);
+  if (!menu.activeClass.includes("nxa-thinking-badge")) failures.push(`thinking selection did not restore focus: ${JSON.stringify(menu)}`);
+  // Mock options placeholder disabled; disabled state prevents opening.
+  const mockOptions = await page.evaluate(() => ({
+    disabled: document.querySelector(".nxa-options-menu-btn")?.getAttribute("aria-disabled"),
+    glyph: document.querySelector(".nxa-options-menu-btn")?.textContent.trim(),
+    providerDisabled: document.querySelector(".nxa-provider-badge")?.disabled,
+  }));
+  if (mockOptions.disabled !== "true" || mockOptions.glyph !== "⋮") failures.push(`mock options button wrong: ${JSON.stringify(mockOptions)}`);
+  await page.evaluate(() => window.__updateBar({ disabled: true }));
+  await page.locator("#mount .nxa-provider-badge").click({ force: true });
+  await page.waitForTimeout(30);
+  menu = await page.evaluate(() => window.__menu());
+  if (!menu.providerHidden || menu.providerExpanded !== "false") failures.push(`disabled badge opened menu: ${JSON.stringify(menu)}`);
   if (failures.length) { console.error("SELECTION BAR FAILURES:\n- " + failures.join("\n- ")); process.exitCode = 1; }
-  else console.log("Selection bar T01 check OK / wiring OK", JSON.stringify({ height: info.badgeHeight, tabsBar: info.tabsBar.height, statuses: 10 }));
+  else console.log("Selection bar T01 check OK / wiring OK", JSON.stringify({ height: info.badgeHeight, tabsBar: info.tabsBar.height, statuses: 10, menus: true }));
 } catch (error) {
   if (String(error).includes("Executable doesn't exist") || String(error).includes("No such file")) console.log("SKIP: Playwright browser not installed");
   else { console.error(error); process.exitCode = 2; }

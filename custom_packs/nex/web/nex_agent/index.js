@@ -954,6 +954,11 @@ function modelEntry(state) {
   return (provider?.models || []).find(m => m.id === els.model.value) || null;
 }
 
+function modelEntryForConfig(state, config) {
+  const provider = providerList(state).find(item => item.id === String(config?.provider || "")) || null;
+  return (provider?.models || []).find(item => item.id === String(config?.model || "")) || null;
+}
+
 function providerList(state) {
   return state.providers?.providers || [];
 }
@@ -2000,20 +2005,24 @@ function setAtelierTab(state, atelier, { persist = true } = {}) {
   syncControls(state);
 }
 
-async function handleSelectorChange(state, kind) {
+async function handleSelectorChange(state, kind, override = null) {
   if (state.configBusy) return;
   const els = modalEls(state);
   if (!els) return;
   const before = configFromSession(state, activeAtelierSession(state));
-  let next = readConfigFromControls(state);
+  let next = override && typeof override === "object"
+    ? { ...before, ...override }
+    : readConfigFromControls(state);
   if (kind === "provider") {
     const fallback = defaultsForProvider(state, next.provider, "");
     next = { ...next, provider: next.provider, model: fallback.model, thinking: "" };
     paintConfig(state, next);
-  } else if (kind === "model") {
-    const model = modelEntry(state);
+  } else if (kind === "model" || kind === "pair") {
+    const model = override ? modelEntryForConfig(state, next) : modelEntry(state);
     const values = Array.isArray(model?.thinking?.values) ? model.thinking.values : [];
     if (next.thinking && !values.includes(next.thinking)) next.thinking = "";
+    paintConfig(state, next);
+  } else {
     paintConfig(state, next);
   }
   const session = activeAtelierSession(state);
@@ -2059,6 +2068,13 @@ async function handleSelectorChange(state, kind) {
     state.configBusy = false;
     syncControls(state);
   }
+}
+
+function applySelectionBarConfig(state, changes) {
+  if (state.configBusy) return;
+  const isThinkingOnly = Object.hasOwn(changes, "thinking")
+    && !Object.hasOwn(changes, "provider") && !Object.hasOwn(changes, "model");
+  handleSelectorChange(state, isThinkingOnly ? "thinking" : "pair", changes);
 }
 
 function createLegacyPromptPane() {
@@ -2189,7 +2205,12 @@ function createModal(state) {
     releaseBtn: backdrop.querySelector(".nxa-release"),
     closeBtn: backdrop.querySelector(".nxa-close"),
   };
-  const selectionBar = createSelectionBar();
+  const selectionBar = createSelectionBar({
+    onSelectProviderModel: selection => applySelectionBarConfig(state, {
+      provider: selection.provider, model: selection.model,
+    }),
+    onSelectThinking: value => applySelectionBarConfig(state, { thinking: value }),
+  });
   shell.tabsStatus?.appendChild(selectionBar.root);
   state.selectionBar = selectionBar;
   state.modal = { backdrop, els, shell, selectionBar };

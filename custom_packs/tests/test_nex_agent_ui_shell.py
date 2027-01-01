@@ -63,7 +63,7 @@ class ShellAndRegistryTests(unittest.TestCase):
             "renderShellTabs",
             "registerAtelier({",
             "legacy: true",
-            "const selectionBar = createSelectionBar();",
+            "const selectionBar = createSelectionBar({",
             "shell.tabsStatus?.appendChild(selectionBar.root);",
             "state.selectionBar = selectionBar;",
             "state.modal = { backdrop, els, shell, selectionBar };",

@@ -1,7 +1,7 @@
 # TICKET-03 — Menu deux colonnes liées et sélection du couple provider/modèle
 
 - PRD : `PRD-032-nex-agent-ui-providers-zones`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T02
 - Dernière maj : 2027-01-01
 
@@ -40,7 +40,24 @@ docs/runtime/IRL (T05).
 
 ## Critères d'acceptation
 
-- [ ] PRD-032 révisé validé par l'utilisateur avant exécution.
-- [ ] Menu deux colonnes liées fonctionnel, fermeture couple/Échap/clic dehors,
+- [x] PRD-032 révisé validé par l'utilisateur avant exécution.
+- [x] Menu deux colonnes liées fonctionnel, fermeture couple/Échap/clic dehors,
       sélection couple met à jour la session active, clavier/a11y/tests OK ;
       commit atomique `[PRD-032/TICKET-03]`.
+
+## Notes / décisions (exécution)
+
+- `index.js` : `applySelectionBarConfig(state, changes)` route Thinking seul
+  (`kind="thinking"`) ou couple provider/modèle (`kind="pair"`) vers
+  `handleSelectorChange(state, kind, override)` (override fusionné avec la
+  config de session, reset thinking si hors `model.thinking.values`, mise à jour
+  Chat/Prompt/Code via PRD-026, restauration en cas d'erreur).
+- Callbacks `onSelectProviderModel`/`onSelectThinking` branchés sur
+  `createSelectionBar` ; menus liés (clic provider → colonne modèles mise à jour
+  sans fermer, clic modèle → émet puis ferme et focus badge), Thinking
+  (`Server default` + valeurs, désactivé si non supporté), `Échap`/clic dehors,
+  clavier (ArrowDown/Right/Esc), modèles `failed` désactivés, option `disabled`
+  ferme/empêche l'ouverture, bouton `⋮` mock `aria-disabled`.
+- Tests : `nex_agent_selection_bar_check.mjs` étendu (ouverture/fermeture,
+  liaison colonnes, callbacks pair/thinking, focus, clavier, mock options,
+  disabled) + contrats statiques index (callbacks, override pair/thinking).

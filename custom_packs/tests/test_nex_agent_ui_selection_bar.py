@@ -62,7 +62,7 @@ class SelectionBarUiTests(unittest.TestCase):
                 self.assertIn(needle, shell)
         for needle in (
             'from "./selection-bar.js"',
-            "createSelectionBar()",
+            "createSelectionBar({",
             "selectionStatus",
             "function updateSelectionBar(state, config = null)",
             "updateSelectionBar(state, config);",
@@ -71,6 +71,12 @@ class SelectionBarUiTests(unittest.TestCase):
             "shell.tabsStatus?.appendChild(selectionBar.root)",
             "state.selectionBar = selectionBar",
             "selectionBar.dispose()",
+            "onSelectProviderModel: selection => applySelectionBarConfig",
+            "onSelectThinking: value => applySelectionBarConfig",
+            "function applySelectionBarConfig",
+            "handleSelectorChange(state, isThinkingOnly ? \"thinking\" : \"pair\", changes);",
+            "kind === \"model\" || kind === \"pair\"",
+            "function modelEntryForConfig",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, index)

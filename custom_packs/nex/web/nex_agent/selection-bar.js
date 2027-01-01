@@ -266,6 +266,7 @@ export function createSelectionBar({
       button.dataset.provider = id;
       button.classList.toggle("selected", id === menuProvider);
       button.classList.toggle("active", id === String(data.provider || ""));
+      button.disabled = Boolean(data.disabled);
       if (provider.error) button.classList.add("error");
       button.textContent = provider.error ? `${id} — error` : id;
       button.title = provider.error || provider.warning || provider.id;
@@ -490,6 +491,7 @@ export function createSelectionBar({
         status: next.status && typeof next.status === "object" ? { ...next.status } : data.status,
         disabled: next.disabled !== undefined ? Boolean(next.disabled) : data.disabled,
       };
+      if (data.disabled) closeMenus(false);
       renderBadges();
     },
     openProviderMenu: () => openMenu("provider", providerBadge),
