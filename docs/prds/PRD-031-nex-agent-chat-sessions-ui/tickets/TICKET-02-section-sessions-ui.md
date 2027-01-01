@@ -1,7 +1,7 @@
 # TICKET-02 — Section Sessions : bouton icône, liste aérée et menu Renommer/Supprimer
 
 - PRD : `PRD-031-nex-agent-chat-sessions-ui`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01
 - Dernière maj : 2027-01-01
 
@@ -52,15 +52,29 @@ providers/modèles (PRD-032), suppression directe sans confirmation.
 
 ## Critères d'acceptation
 
-- [ ] PRD-031 validé par l'utilisateur avant exécution.
-- [ ] Bouton Nouvelle session icône+tooltip dans la sidebar ; Delete global
+- [x] PRD-031 validé par l'utilisateur avant exécution.
+- [x] Bouton Nouvelle session icône+tooltip dans la sidebar ; Delete global
       supprimé ; liste deux lignes aérée avec titre/métadonnées.
-- [ ] Menu `⋯` Renommer/Supprimer fonctionnel ; modal de confirmation
+- [x] Menu `⋯` Renommer/Supprimer fonctionnel ; modal de confirmation
       suppression ; renommage persistant ; fallback après suppression.
-- [ ] Tests ajoutés ; gates au vert ; Prompt/Code intacts.
-- [ ] Traces mises à jour ; commit atomique `[PRD-031/TICKET-02]`.
+- [x] Tests ajoutés ; gates au vert ; Prompt/Code intacts.
+- [x] Traces mises à jour ; commit atomique `[PRD-031/TICKET-02]`.
 
 ## Notes / décisions
 
 - Le brouillon local (T03) remplacera la création immédiate ; coordonner
   `newSession` avec T03.
+
+## Notes / décisions (exécution)
+
+- Gabarit : en-tête de section avec zone d'actions (`addAction`), toolbar
+  masquée automatiquement quand vide, styles liste sobre deux lignes + menu +
+  modale ajoutés dans le style du gabarit.
+- Chat : bouton `+` icône + tooltip `New session` dans l'en-tête de section
+  `Sessions` ; suppression du slot toolbar et du bouton Delete ; liste en
+  lignes `.nxa-session-row` (titre + méta date/nb messages, tooltip
+  provider/model), menu `⋯` Rename/Delete, modales Renommer/Supprimer avec
+  confirmation, `deleteSession(id)` avec sélection de remplacement.
+- Tests : `test_nex_agent_ui_sessions.py` + `nex_agent_chat_sessions_check.mjs`
+  (Playwright headless : action sidebar, lignes, menu, rename, modal
+  delete annuler/confirmer/fallback) et tests UI existants mis à jour.

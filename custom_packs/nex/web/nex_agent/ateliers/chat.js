@@ -60,6 +60,20 @@ function formatDuration(seconds) {
   return `${s}.${ms} s`;
 }
 
+function formatSessionDate(value) {
+  const seconds = Number(value || 0);
+  if (!Number.isFinite(seconds) || seconds <= 0) return "";
+  const date = new Date(seconds * 1000);
+  const now = new Date();
+  const pad = number => String(number).padStart(2, "0");
+  const time = `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  const dayKey = item => `${item.getFullYear()}-${item.getMonth()}-${item.getDate()}`;
+  if (dayKey(date) === dayKey(now)) return `Today ${time}`;
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  if (dayKey(date) === dayKey(yesterday)) return `Yesterday ${time}`;
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 function statsLine(stats) {
   if (!stats || typeof stats !== "object") return "";
   const parts = [];
@@ -111,7 +125,7 @@ export function mountChatAtelier(container, {
     toolFlashKey: "", scrollSession: "", pollErrors: 0, lastBusy: null,
     active: false, loaded: false, noticeKey: "",
     webTools: null, webToolsError: "", webToolsNoticeKey: "", webToolWarnKey: "",
-    pendingUser: null,
+    pendingUser: null, openMenuId: "", modal: null,
   };
   let els = null;
   const template = createAtelierTemplate({
@@ -215,23 +229,30 @@ export function mountChatAtelier(container, {
     },
   });
   els.sidebarList = sessionsSection?.body || null;
-  template.slots.register("toolbar", host => {
-    const newBtn = document.createElement("button");
-    newBtn.type = "button";
-    newBtn.className = "nxa-btn nxa-chat-new";
-    newBtn.textContent = "New session";
-    newBtn.title = "Create a new Chat session";
-    newBtn.addEventListener("click", () => newSession());
-    const deleteBtn = document.createElement("button");
-    deleteBtn.type = "button";
-    deleteBtn.className = "nxa-btn nxa-chat-delete";
-    deleteBtn.textContent = "Delete";
-    deleteBtn.title = "Delete the active Chat session";
-    deleteBtn.addEventListener("click", () => deleteSession());
-    host.append(newBtn, deleteBtn);
-    state.newBtn = newBtn;
-    state.deleteBtn = deleteBtn;
-  });
+  if (sessionsSection) {
+    state.newBtn = sessionsSection.addAction({
+      id: "new-session",
+      label: "New session",
+      title: "New session",
+      icon: host => {
+        const ns = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("viewBox", "0 0 24 24");
+        svg.setAttribute("fill", "none");
+        svg.setAttribute("stroke", "currentColor");
+        svg.setAttribute("stroke-width", "2");
+        svg.setAttribute("stroke-linecap", "round");
+        svg.setAttribute("aria-hidden", "true");
+        const horizontal = document.createElementNS(ns, "path");
+        horizontal.setAttribute("d", "M12 5v14");
+        const vertical = document.createElementNS(ns, "path");
+        vertical.setAttribute("d", "M5 12h14");
+        svg.append(horizontal, vertical);
+        host.appendChild(svg);
+      },
+      onClick: () => newSession(),
+    });
+  }
   template.slots.register("composer-extra", host => {
     const imageInput = document.createElement("input");
     imageInput.type = "file";
@@ -353,6 +374,12 @@ export function mountChatAtelier(container, {
     providers: getProviders?.(),
     capabilities: CHAT_CAPABILITIES,
   }));
+  const onDocumentClick = event => {
+    if (!state.openMenuId) return;
+    if (event.target?.closest?.(".nxa-session-menu, .nxa-session-menu-btn")) return;
+    closeSessionMenus();
+  };
+  document.addEventListener("click", onDocumentClick);
 
   function setStatus(text, error = false, busy = false) {
     template.setStatus(text, error, busy);
@@ -378,7 +405,6 @@ export function mountChatAtelier(container, {
     }
     if (els.input) els.input.disabled = Boolean(busy && !active ? true : (state.starting || state.compacting || state.uploading));
     if (state.newBtn) state.newBtn.disabled = busy;
-    if (state.deleteBtn) state.deleteBtn.disabled = busy || !state.sessionId;
     if (state.attachmentCount) {
       state.attachmentCount.textContent = state.attachments.length ? `${state.attachments.length}/${MAX_ATTACHMENTS}` : "";
     }
@@ -388,8 +414,169 @@ export function mountChatAtelier(container, {
     }
   }
 
+  function closeSessionMenus() {
+    state.openMenuId = "";
+    if (!els.sidebarList) return;
+    for (const menu of els.sidebarList.querySelectorAll(".nxa-session-menu")) {
+      menu.hidden = true;
+      const button = menu.closest(".nxa-session-row")?.querySelector(".nxa-session-menu-btn");
+      button?.setAttribute("aria-expanded", "false");
+    }
+  }
+
+  function toggleSessionMenu(id, button) {
+    const next = state.openMenuId !== id;
+    closeSessionMenus();
+    if (!next) return;
+    const row = button.closest(".nxa-session-row");
+    const menu = row?.querySelector(".nxa-session-menu");
+    if (!menu) return;
+    state.openMenuId = id;
+    menu.hidden = false;
+    button.setAttribute("aria-expanded", "true");
+  }
+
+  function closeSessionModal() {
+    if (state.modal?.backdrop) state.modal.backdrop.remove();
+    state.modal = null;
+  }
+
+  function openSessionModal({
+    title, message = "", input = null, confirmLabel = "Confirm", danger = false, onConfirm,
+  }) {
+    closeSessionModal();
+    closeSessionMenus();
+    const backdrop = document.createElement("div");
+    backdrop.className = "nxa-session-modal-backdrop";
+    const dialog = document.createElement("div");
+    dialog.className = "nxa-session-modal";
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-modal", "true");
+    dialog.setAttribute("aria-label", title);
+    const heading = document.createElement("h3");
+    heading.textContent = title;
+    dialog.appendChild(heading);
+    if (message) {
+      const paragraph = document.createElement("p");
+      paragraph.textContent = message;
+      dialog.appendChild(paragraph);
+    }
+    let inputEl = null;
+    if (input) {
+      inputEl = document.createElement("input");
+      inputEl.type = "text";
+      inputEl.value = String(input.value || "");
+      inputEl.placeholder = String(input.placeholder || "");
+      inputEl.maxLength = Number(input.maxLength || 120);
+      inputEl.setAttribute("aria-label", String(input.label || title));
+      dialog.appendChild(inputEl);
+    }
+    const errorEl = document.createElement("p");
+    errorEl.className = "nxa-session-modal-error";
+    errorEl.setAttribute("role", "alert");
+    dialog.appendChild(errorEl);
+    const actions = document.createElement("div");
+    actions.className = "nxa-session-modal-actions";
+    const cancelBtn = document.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.className = "nxa-btn";
+    cancelBtn.textContent = "Cancel";
+    const confirmBtn = document.createElement("button");
+    confirmBtn.type = "button";
+    confirmBtn.className = `nxa-btn${danger ? " danger" : " primary"}`;
+    confirmBtn.textContent = confirmLabel;
+    actions.append(cancelBtn, confirmBtn);
+    dialog.appendChild(actions);
+    backdrop.appendChild(dialog);
+    let busy = false;
+    const onKey = event => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!busy) close();
+      } else if (event.key === "Enter" && inputEl && event.target === inputEl) {
+        event.preventDefault();
+        submit();
+      }
+    };
+    const close = () => {
+      document.removeEventListener("keydown", onKey, true);
+      backdrop.remove();
+      if (state.modal?.backdrop === backdrop) state.modal = null;
+    };
+    const submit = async () => {
+      if (busy) return;
+      const value = inputEl ? inputEl.value.trim() : "";
+      if (inputEl && !value) {
+        errorEl.textContent = "Title is required.";
+        inputEl.focus();
+        return;
+      }
+      busy = true;
+      confirmBtn.disabled = true;
+      cancelBtn.disabled = true;
+      errorEl.textContent = "";
+      try {
+        await onConfirm?.(value);
+        close();
+      } catch (error) {
+        busy = false;
+        confirmBtn.disabled = false;
+        cancelBtn.disabled = false;
+        errorEl.textContent = error?.message || String(error);
+        inputEl?.focus();
+      }
+    };
+    cancelBtn.addEventListener("click", () => { if (!busy) close(); });
+    confirmBtn.addEventListener("click", () => submit());
+    backdrop.addEventListener("mousedown", event => {
+      if (event.target === backdrop && !busy) close();
+    });
+    document.addEventListener("keydown", onKey, true);
+    document.body.appendChild(backdrop);
+    state.modal = { backdrop, close };
+    if (inputEl) { inputEl.focus(); inputEl.select(); }
+    else confirmBtn.focus();
+    return { close, submit };
+  }
+
+  function openRenameModal(item) {
+    openSessionModal({
+      title: "Rename session",
+      input: { value: item.title || "", placeholder: "Session title", label: "Session title", maxLength: 120 },
+      confirmLabel: "Save",
+      onConfirm: async value => {
+        const record = await postJSON("/api/nex_agent/chat/session/rename", {
+          session_id: item.id, title: value,
+        });
+        const target = state.sessions.find(entry => entry.id === item.id);
+        if (target) target.title = record.title;
+        if (state.session?.id === item.id) {
+          state.session = { ...state.session, title: record.title };
+          onSessionChange?.(state.session);
+        }
+        renderSidebar();
+        setStatus("Session renamed.");
+      },
+    });
+  }
+
+  function openDeleteModal(item) {
+    const label = item.title || item.id;
+    openSessionModal({
+      title: "Delete session",
+      message: `Delete “${label}”? This cannot be undone.`,
+      confirmLabel: "Delete",
+      danger: true,
+      onConfirm: async () => {
+        await deleteSession(item.id);
+      },
+    });
+  }
+
   function renderSidebar() {
     if (!els.sidebarList) return;
+    closeSessionMenus();
     els.sidebarList.replaceChildren();
     const sessions = state.sessions || [];
     if (!sessions.length) {
@@ -398,25 +585,85 @@ export function mountChatAtelier(container, {
       empty.textContent = "No sessions yet.";
       els.sidebarList.appendChild(empty);
     }
+    const actionsDisabled = Boolean(turnBusy() || state.starting || state.compacting || state.uploading);
     for (const item of sessions) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "nxa-btn nxa-project-btn nxa-atelier-session";
-      button.classList.toggle("active", item.id === state.sessionId);
-      button.dataset.sessionId = item.id;
-      button.setAttribute("role", "listitem");
-      const preview = String(item.preview || "").slice(0, 42);
-      button.textContent = `${item.provider || "?"}/${item.model || "?"}${preview ? ` · ${preview}` : ""}`;
-      button.title = item.id;
-      button.addEventListener("click", () => {
-        if (turnBusy() || state.starting || state.compacting) return;
+      const row = document.createElement("div");
+      row.className = "nxa-session-row";
+      row.classList.toggle("active", item.id === state.sessionId);
+      row.dataset.sessionId = item.id;
+      row.setAttribute("role", "listitem");
+      const open = document.createElement("button");
+      open.type = "button";
+      open.className = "nxa-session-open";
+      open.disabled = actionsDisabled;
+      if (item.id === state.sessionId) open.setAttribute("aria-current", "true");
+      const title = document.createElement("span");
+      title.className = "nxa-session-title";
+      title.textContent = String(item.title || "");
+      const meta = document.createElement("span");
+      meta.className = "nxa-session-meta";
+      const parts = [];
+      const date = formatSessionDate(item.updated_at);
+      if (date) parts.push(date);
+      const count = Number(item.message_count || 0);
+      parts.push(`${count} message${count === 1 ? "" : "s"}`);
+      meta.textContent = parts.join(" · ");
+      const providerModel = `${item.provider || "?"}/${item.model || "?"}`;
+      meta.title = providerModel;
+      open.title = providerModel;
+      open.append(title, meta);
+      open.addEventListener("click", () => {
+        if (actionsDisabled) return;
+        closeSessionMenus();
         loadSession(item.id).catch(error => setStatus(error.message || String(error), true));
       });
-      els.sidebarList.appendChild(button);
+      const menuBtn = document.createElement("button");
+      menuBtn.type = "button";
+      menuBtn.className = "nxa-session-menu-btn";
+      menuBtn.textContent = "⋯";
+      menuBtn.title = "Session actions";
+      menuBtn.setAttribute("aria-label", `Session actions for ${item.title || item.id}`);
+      menuBtn.setAttribute("aria-haspopup", "menu");
+      menuBtn.setAttribute("aria-expanded", "false");
+      menuBtn.disabled = actionsDisabled;
+      const menu = document.createElement("div");
+      menu.className = "nxa-session-menu";
+      menu.setAttribute("role", "menu");
+      menu.hidden = true;
+      menu.setAttribute("aria-label", `Actions for ${item.title || item.id}`);
+      const renameBtn = document.createElement("button");
+      renameBtn.type = "button";
+      renameBtn.className = "nxa-session-menu-item";
+      renameBtn.setAttribute("role", "menuitem");
+      renameBtn.textContent = "Rename";
+      renameBtn.disabled = actionsDisabled;
+      renameBtn.addEventListener("click", event => {
+        event.stopPropagation();
+        if (actionsDisabled) return;
+        openRenameModal(item);
+      });
+      const deleteBtn = document.createElement("button");
+      deleteBtn.type = "button";
+      deleteBtn.className = "nxa-session-menu-item danger";
+      deleteBtn.setAttribute("role", "menuitem");
+      deleteBtn.textContent = "Delete";
+      deleteBtn.disabled = actionsDisabled;
+      deleteBtn.addEventListener("click", event => {
+        event.stopPropagation();
+        if (actionsDisabled) return;
+        openDeleteModal(item);
+      });
+      menu.append(renameBtn, deleteBtn);
+      menuBtn.addEventListener("click", event => {
+        event.stopPropagation();
+        if (actionsDisabled) return;
+        toggleSessionMenu(item.id, menuBtn);
+      });
+      row.append(open, menuBtn, menu);
+      els.sidebarList.appendChild(row);
     }
-    if (state.deleteBtn) state.deleteBtn.disabled = !state.sessionId || turnBusy();
+    if (state.newBtn) state.newBtn.disabled = actionsDisabled;
   }
-
   function renderAttachments() {
     if (!els.attachments) return;
     els.attachments.replaceChildren();
@@ -817,29 +1064,36 @@ export function mountChatAtelier(container, {
     }
   }
 
-  async function deleteSession() {
-    if (!state.sessionId || turnBusy() || state.starting || state.compacting) return;
-    if (typeof window !== "undefined" && !window.confirm("Delete this Chat session?")) return;
+  async function deleteSession(id = state.sessionId) {
+    const targetId = id || state.sessionId;
+    if (!targetId || turnBusy() || state.starting || state.compacting) return false;
     try {
-      await postJSON("/api/nex_agent/chat/session/delete", { session_id: state.sessionId });
-      state.sessionId = "";
-      state.session = null;
-      state.turn = null;
-      state.pendingUser = null;
-      setActiveSession(nodeId, "chat", "");
-      template.scroll?.reset();
-      state.scrollSession = "";
-      state.historySig = "";
-      renderMessages();
-      await refreshSessions();
+      await postJSON("/api/nex_agent/chat/session/delete", { session_id: targetId });
+      if (state.sessionId === targetId) {
+        state.sessionId = "";
+        state.session = null;
+        state.turn = null;
+        state.pendingUser = null;
+        setActiveSession(nodeId, "chat", "");
+        template.scroll?.reset();
+        state.scrollSession = "";
+        state.historySig = "";
+        renderMessages();
+        await refreshSessions();
+        onSessionChange?.(state.session || null);
+      } else {
+        state.sessions = state.sessions.filter(item => item.id !== targetId);
+        renderSidebar();
+      }
       setStatus("Chat session deleted.");
-      onSessionChange?.(null);
+      notify("success", "Chat session deleted.");
+      return true;
     } catch (error) {
       setStatus(error.message || String(error), true);
       notify("error", error.message || String(error));
+      throw error;
     }
   }
-
   async function updateConfig(config) {
     if (!state.sessionId || !state.session) return null;
     try {
@@ -1181,6 +1435,8 @@ export function mountChatAtelier(container, {
       state.disposed = true;
       disposed = true;
       if (state.polling) { clearTimeout(state.polling); state.polling = null; }
+      document.removeEventListener("click", onDocumentClick);
+      closeSessionModal();
       template.dispose();
     },
     setActive,
@@ -1198,6 +1454,6 @@ registerAtelier({
   label: "Chat",
   order: 0,
   capabilities: CHAT_CAPABILITIES,
-  slots: ["toolbar", "composer-extra", "notifications"],
+  slots: ["composer-extra", "notifications"],
   mount: (container, api) => mountChatAtelier(container, api),
 });

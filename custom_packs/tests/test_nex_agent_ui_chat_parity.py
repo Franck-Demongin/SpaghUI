@@ -57,7 +57,8 @@ class ChatVisualParityTests(unittest.TestCase):
     def test_chat_uses_legacy_buttons_chips_sidebar_and_message_attachments(self):
         source = CHAT.read_text(encoding="utf-8")
         for needle in (
-            'className = "nxa-btn nxa-project-btn nxa-atelier-session"',
+            'className = "nxa-session-row"',
+            'className = "nxa-session-open"',
             'className = "nxa-empty"',
             'className = "nxa-attachment"',
             'className = "nxa-attachment-name"',
@@ -71,8 +72,8 @@ class ChatVisualParityTests(unittest.TestCase):
             'link.target = "_blank"',
             'link.rel = "noopener"',
             "No sessions yet.",
-            'newBtn.title = "Create a new Chat session"',
-            'deleteBtn.title = "Delete the active Chat session"',
+            'label: "New session"',
+            'title: "New session"',
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, source)

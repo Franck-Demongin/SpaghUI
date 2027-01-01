@@ -1,0 +1,209 @@
+// Headless check (PRD-031 T02): sidebar new-session icon action, aerated
+// two-line session rows, per-row actions menu, rename and delete modal.
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+let playwright;
+try {
+  playwright = require("playwright");
+} catch {
+  console.log("SKIP: playwright module not available");
+  process.exit(0);
+}
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "nex", "web");
+const html = `<!doctype html><html><body style="margin:0;background:#141c27">
+<div id="mount" style="height:640px;display:flex"></div>
+<script type="module">
+import { mountChatAtelier } from "/nex_agent/ateliers/chat.js";
+const now = Date.now() / 1000;
+let sessions = [
+  { id: "s1", atelier: "chat", title: "Première session", provider: "ollama", model: "m1", updated_at: now - 3600, message_count: 3, preview: "salut" },
+  { id: "s2", atelier: "chat", title: "Deuxième session", provider: "ollama", model: "m2", updated_at: now - 86400 * 2, message_count: 1, preview: "hello" },
+];
+const records = {
+  s1: { id: "s1", atelier: "chat", title: "Première session", provider: "ollama", model: "m1", thinking: "", prompt_profile: "text", entries: [], messages: [], compactions: [], resources: [] },
+  s2: { id: "s2", atelier: "chat", title: "Deuxième session", provider: "ollama", model: "m2", thinking: "", prompt_profile: "text", entries: [], messages: [], compactions: [], resources: [] },
+};
+window.__calls = { sessionNew: 0, rename: [], deleted: [] };
+const json = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: { "Content-Type": "application/json" } });
+window.fetch = async (url, options = {}) => {
+  const u = String(url);
+  const body = options.body ? JSON.parse(options.body) : {};
+  if (u.endsWith("/api/nex_agent/web_tools")) return json({ state: "unconfigured", providers: [] });
+  if (u.endsWith("/api/nex_agent/chat/sessions")) return json({ sessions });
+  if (u.endsWith("/api/nex_agent/chat/session/new")) {
+    window.__calls.sessionNew += 1;
+    const id = "s" + (Object.keys(records).length + 1);
+    const record = { id, atelier: "chat", title: "", provider: body.provider || "ollama", model: body.model || "m1", thinking: body.thinking || "", prompt_profile: "text", entries: [], messages: [], compactions: [], resources: [] };
+    records[id] = record;
+    sessions = [{ id, atelier: "chat", title: "", provider: record.provider, model: record.model, updated_at: Date.now() / 1000, message_count: 0, preview: "" }, ...sessions];
+    return json(record);
+  }
+  if (u.includes("/api/nex_agent/chat/session?id=")) {
+    const id = decodeURIComponent(u.split("id=")[1]);
+    return json(records[id] || json({ error: "missing" }, 404));
+  }
+  if (u.endsWith("/api/nex_agent/chat/session/rename")) {
+    window.__calls.rename.push(body);
+    const item = sessions.find(s => s.id === body.session_id);
+    if (item) item.title = String(body.title || "").trim();
+    if (records[body.session_id]) records[body.session_id].title = item ? item.title : "";
+    return json(records[body.session_id] || { error: "missing" }, records[body.session_id] ? 200 : 404);
+  }
+  if (u.endsWith("/api/nex_agent/chat/session/delete")) {
+    window.__calls.deleted.push(body.session_id);
+    sessions = sessions.filter(s => s.id !== body.session_id);
+    delete records[body.session_id];
+    return json({ deleted: true });
+  }
+  if (u.endsWith("/api/nex_agent/chat/session/config")) return json(records[body.session_id] || {});
+  return json({});
+};
+const mount = document.getElementById("mount");
+const chat = mountChatAtelier(mount, {
+  nodeId: "n1",
+  getConfig: () => ({ provider: "ollama", model: "m1", thinking: "", local: false, vision: true }),
+  getProviders: () => ({ ateliers: [{ id: "chat", label: "Chat" }], providers: [] }),
+  notifications: { notify: () => {} },
+});
+chat.setActive(true);
+window.__inspect = () => {
+  const newBtn = mount.querySelector('.nxa-sidebar-section-actions [data-action="new-session"]');
+  const rows = [...mount.querySelectorAll(".nxa-session-row")].map(row => ({
+    id: row.dataset.sessionId,
+    title: row.querySelector(".nxa-session-title")?.textContent || "",
+    meta: row.querySelector(".nxa-session-meta")?.textContent || "",
+    metaTitle: row.querySelector(".nxa-session-meta")?.title || "",
+    active: row.querySelector(".nxa-session-open")?.getAttribute("aria-current") === "true",
+    menuButton: row.querySelector(".nxa-session-menu-btn")?.getAttribute("aria-expanded") || "",
+    menuHidden: row.querySelector(".nxa-session-menu")?.hidden,
+    menuItems: [...row.querySelectorAll(".nxa-session-menu-item")].map(el => el.textContent),
+  }));
+  return {
+    toolbarHidden: !mount.querySelector(".nxa-pane-toolbar") || mount.querySelector(".nxa-pane-toolbar").hidden,
+    legacyDeleteCount: mount.querySelectorAll(".nxa-chat-delete").length,
+    newBtn: newBtn ? {
+      tag: newBtn.tagName, title: newBtn.title, aria: newBtn.getAttribute("aria-label"),
+      text: newBtn.textContent.trim(), hasSvg: Boolean(newBtn.querySelector("svg")),
+      inSidebar: Boolean(newBtn.closest(".nxa-atelier-sidebar")),
+    } : null,
+    rows,
+  };
+};
+window.__clickMenu = id => {
+  const row = mount.querySelector('.nxa-session-row[data-session-id="' + id + '"]');
+  row.querySelector(".nxa-session-menu-btn").click();
+  return window.__inspect().rows.find(r => r.id === id);
+};
+window.__clickMenuAction = (id, label) => {
+  const row = mount.querySelector('.nxa-session-row[data-session-id="' + id + '"]');
+  [...row.querySelectorAll(".nxa-session-menu-item")].find(el => el.textContent === label).click();
+};
+window.__modal = () => {
+  const modal = document.querySelector(".nxa-session-modal");
+  if (!modal) return null;
+  return {
+    title: modal.querySelector("h3")?.textContent || "",
+    message: modal.querySelector("p")?.textContent || "",
+    input: modal.querySelector("input")?.value ?? null,
+    buttons: [...modal.querySelectorAll(".nxa-session-modal-actions button")].map(el => el.textContent),
+  };
+};
+window.__modalClick = label => {
+  const modal = document.querySelector(".nxa-session-modal");
+  [...modal.querySelectorAll(".nxa-session-modal-actions button")].find(el => el.textContent === label).click();
+};
+window.__modalInput = value => {
+  const input = document.querySelector(".nxa-session-modal input");
+  input.value = value;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+};
+window.__ready = true;
+</script></body></html>`;
+const server = http.createServer((req, res) => {
+  const urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
+  if (urlPath === "/" || urlPath === "/harness.html") {
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }); res.end(html); return;
+  }
+  const target = path.resolve(root, "." + urlPath);
+  if (!target.startsWith(root) || !fs.existsSync(target) || !fs.statSync(target).isFile()) {
+    res.writeHead(404); res.end("not found"); return;
+  }
+  res.writeHead(200, { "Content-Type": target.endsWith(".js") ? "text/javascript; charset=utf-8" : "text/plain; charset=utf-8" });
+  res.end(fs.readFileSync(target));
+});
+await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+const port = server.address().port;
+let browser;
+try {
+  browser = await playwright.firefox.launch({ headless: true });
+  const page = await browser.newPage({ viewport: { width: 1000, height: 800 } });
+  await page.goto(`http://127.0.0.1:${port}/harness.html`);
+  await page.waitForFunction(() => window.__ready === true, null, { timeout: 10000 });
+  await page.waitForFunction(() => document.querySelectorAll(".nxa-session-row").length === 2, null, { timeout: 3000 });
+  const initial = await page.evaluate(() => window.__inspect());
+  const failures = [];
+  if (!initial.toolbarHidden) failures.push("Chat toolbar is not hidden");
+  if (initial.legacyDeleteCount !== 0) failures.push("Delete button still present");
+  if (!initial.newBtn) failures.push("sidebar New session action missing");
+  else {
+    if (initial.newBtn.title !== "New session" || initial.newBtn.aria !== "New session") failures.push(`new session tooltip wrong: ${JSON.stringify(initial.newBtn)}`);
+    if (!initial.newBtn.hasSvg || initial.newBtn.text !== "") failures.push(`new session should be icon-only: ${JSON.stringify(initial.newBtn)}`);
+    if (!initial.newBtn.inSidebar) failures.push("new session action not in sidebar");
+  }
+  const first = initial.rows[0];
+  const second = initial.rows[1];
+  if (initial.rows.length !== 2) failures.push(`expected 2 rows, got ${initial.rows.length}`);
+  if (first.title !== "Première session" || second.title !== "Deuxième session") failures.push(`row titles wrong: ${JSON.stringify(initial.rows)}`);
+  if (!first.meta.includes("messages") || !first.meta.includes("Today")) failures.push(`first meta wrong: ${first.meta}`);
+  if (first.metaTitle !== "ollama/m1") failures.push(`meta tooltip wrong: ${first.metaTitle}`);
+  if (!first.active) failures.push("active session row not marked");
+  if (JSON.stringify(first.menuItems) !== JSON.stringify(["Rename", "Delete"])) failures.push(`menu items wrong: ${JSON.stringify(first.menuItems)}`);
+  const menuOpen = await page.evaluate(() => window.__clickMenu("s2"));
+  if (menuOpen.menuHidden !== false || menuOpen.menuButton !== "true") failures.push(`menu did not open: ${JSON.stringify(menuOpen)}`);
+  await page.evaluate(() => window.__clickMenuAction("s2", "Rename"));
+  const renameModal = await page.evaluate(() => window.__modal());
+  if (!renameModal || renameModal.title !== "Rename session" || renameModal.input !== "Deuxième session") failures.push(`rename modal wrong: ${JSON.stringify(renameModal)}`);
+  await page.evaluate(() => { window.__modalInput("Titre renommé"); window.__modalClick("Save"); });
+  await page.waitForFunction(() => !document.querySelector(".nxa-session-modal"), null, { timeout: 2000 });
+  await page.waitForFunction(() => [...document.querySelectorAll(".nxa-session-title")].some(el => el.textContent === "Titre renommé"), null, { timeout: 2000 });
+  const callsAfterRename = await page.evaluate(() => window.__calls);
+  if (!callsAfterRename.rename.length || callsAfterRename.rename[0].title !== "Titre renommé") failures.push(`rename call wrong: ${JSON.stringify(callsAfterRename.rename)}`);
+  await page.evaluate(() => window.__clickMenu("s1"));
+  await page.evaluate(() => window.__clickMenuAction("s1", "Delete"));
+  const deleteModal = await page.evaluate(() => window.__modal());
+  if (!deleteModal || deleteModal.title !== "Delete session" || !deleteModal.message.includes("Première session") || JSON.stringify(deleteModal.buttons) !== JSON.stringify(["Cancel", "Delete"])) {
+    failures.push(`delete modal wrong: ${JSON.stringify(deleteModal)}`);
+  }
+  await page.evaluate(() => window.__modalClick("Cancel"));
+  const afterCancel = await page.evaluate(() => ({ modal: !!document.querySelector(".nxa-session-modal"), calls: window.__calls }));
+  if (afterCancel.modal || afterCancel.calls.deleted.length) failures.push(`delete cancel failed: ${JSON.stringify(afterCancel)}`);
+  await page.evaluate(() => window.__clickMenu("s1"));
+  await page.evaluate(() => window.__clickMenuAction("s1", "Delete"));
+  await page.evaluate(() => window.__modalClick("Delete"));
+  await page.waitForFunction(() => !document.querySelector(".nxa-session-modal") && !document.querySelector('.nxa-session-row[data-session-id="s1"]'), null, { timeout: 2000 });
+  const afterDelete = await page.evaluate(() => ({ inspect: window.__inspect(), calls: window.__calls }));
+  if (JSON.stringify(afterDelete.calls.deleted) !== JSON.stringify(["s1"])) failures.push(`delete call wrong: ${JSON.stringify(afterDelete.calls)}`);
+  if (afterDelete.inspect.rows.length !== 1 || afterDelete.inspect.rows[0].id !== "s2") failures.push(`delete fallback wrong: ${JSON.stringify(afterDelete.inspect.rows)}`);
+  if (afterDelete.calls.sessionNew !== 0) failures.push("session/new should not be called by row actions");
+  if (failures.length) {
+    console.error("CHAT SESSIONS UI FAILURES:\n- " + failures.join("\n- "));
+    process.exitCode = 1;
+  } else {
+    console.log("Chat sessions UI check OK", JSON.stringify({ rows: initial.rows.length, renamed: true, deleted: true }));
+  }
+} catch (error) {
+  if (String(error).includes("Executable doesn't exist") || String(error).includes("No such file")) {
+    console.log("SKIP: Playwright browser not installed");
+  } else {
+    console.error(error);
+    process.exitCode = 2;
+  }
+} finally {
+  if (browser) await browser.close().catch(() => {});
+  server.close();
+}

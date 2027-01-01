@@ -1,0 +1,106 @@
+"""PRD-031 T02/T04 tests: Chat sessions section UI (sidebar action, rows, menu, modals)."""
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+WEB = ROOT / "custom_packs" / "nex" / "web" / "nex_agent"
+CHAT = WEB / "ateliers" / "chat.js"
+TEMPLATE = WEB / "atelier-template.js"
+SCRIPT = Path(__file__).with_name("nex_agent_chat_sessions_check.mjs")
+
+
+class ChatSessionsUiTests(unittest.TestCase):
+    def test_sidebar_action_rows_menu_and_modals_present(self):
+        chat = CHAT.read_text(encoding="utf-8")
+        template = TEMPLATE.read_text(encoding="utf-8")
+        for needle in (
+            "sessionsSection.addAction({",
+            'id: "new-session"',
+            'label: "New session"',
+            'title: "New session"',
+            "function renderSidebar()",
+            'className = "nxa-session-row"',
+            'className = "nxa-session-open"',
+            'className = "nxa-session-title"',
+            'className = "nxa-session-meta"',
+            'className = "nxa-session-menu-btn"',
+            'menuBtn.textContent = "⋯"',
+            'menuBtn.setAttribute("aria-haspopup", "menu")',
+            'menuBtn.setAttribute("aria-expanded", "false")',
+            'className = "nxa-session-menu"',
+            'renameBtn.textContent = "Rename"',
+            'deleteBtn.textContent = "Delete"',
+            "openRenameModal(item)",
+            "openDeleteModal(item)",
+            'postJSON("/api/nex_agent/chat/session/rename"',
+            "function openSessionModal(",
+            'dialog.setAttribute("role", "dialog")',
+            'dialog.setAttribute("aria-modal", "true")',
+            'confirmLabel: "Delete"',
+            "This cannot be undone.",
+            "function formatSessionDate(",
+            "message${count === 1 ? \"\" : \"s\"}",
+            'open.setAttribute("aria-current", "true")',
+            "closeSessionMenus()",
+            'document.addEventListener("click", onDocumentClick)',
+        ):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, chat)
+        for forbidden in ("state.deleteBtn", "nxa-chat-delete", "nxa-chat-new", 'newBtn.textContent = "New session"'):
+            with self.subTest(forbidden=forbidden):
+                self.assertNotIn(forbidden, chat)
+        for needle in (
+            "function addAction(",
+            'className = "nxa-sidebar-section-actions"',
+            'className = "nxa-sidebar-section-action"',
+            "button.title = String(actionTitle || accessible)",
+            "button.disabled = Boolean(disabled)",
+            "syncToolbarVisibility()",
+            "host.hidden = !hasEntry",
+            ".nxa-session-row {",
+            ".nxa-session-title {",
+            ".nxa-session-meta {",
+            ".nxa-session-menu {",
+            ".nxa-session-modal {",
+        ):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, template)
+
+    def test_headless_sessions_ui_when_playwright_is_available(self):
+        node = shutil.which("node")
+        npm = shutil.which("npm")
+        if not node or not npm:
+            self.skipTest("Node.js/npm is required")
+        global_root = subprocess.run(
+            [npm, "root", "-g"], capture_output=True, text=True, timeout=20, check=False,
+        ).stdout.strip()
+        env = dict(os.environ)
+        if global_root:
+            env["NODE_PATH"] = os.pathsep.join(filter(None, [global_root, env.get("NODE_PATH")]))
+        result = subprocess.run(
+            [node, "--no-warnings", str(SCRIPT)], cwd=str(ROOT), env=env,
+            capture_output=True, text=True, timeout=60, check=False,
+        )
+        if result.returncode == 0 and result.stdout.startswith("SKIP:"):
+            self.skipTest(result.stdout.strip())
+        self.assertEqual(result.returncode, 0,
+                         f"Chat sessions UI check failed:\n{result.stdout}\n{result.stderr}")
+        self.assertIn("Chat sessions UI check OK", result.stdout)
+
+    def test_javascript_syntax(self):
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("Node.js is required")
+        for path in (CHAT, TEMPLATE):
+            with self.subTest(path=path.name):
+                result = subprocess.run([node, "--check", str(path)], capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -33,7 +33,7 @@ class ChatUiTests(unittest.TestCase):
             "sandbox: false",
             "hitl: false",
             "validation: false",
-            'slots: ["toolbar", "composer-extra", "notifications"]',
+            'slots: ["composer-extra", "notifications"]',
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, source)

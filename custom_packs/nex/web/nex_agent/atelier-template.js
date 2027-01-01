@@ -121,11 +121,21 @@ function ensureTemplateStyle(documentRef = document) {
   gap:0; }
 .nxa-sidebar-section { display:flex; flex-direction:column; min-height:0; flex:0 0 auto; }
 .nxa-sidebar-section.expanded { flex:1 1 0; }
-.nxa-sidebar-section-head { box-sizing:border-box; width:100%; display:flex; align-items:center;
-  gap:6px; padding:6px 10px; border:0; border-bottom:1px solid #2a3849; background:transparent;
+.nxa-sidebar-section-header { display:flex; align-items:center; min-width:0; border-bottom:1px solid #2a3849; }
+.nxa-sidebar-section-head { box-sizing:border-box; flex:1 1 auto; min-width:0; display:flex; align-items:center;
+  gap:6px; padding:6px 10px; border:0; background:transparent;
   color:#dce6f2; cursor:pointer; font:inherit; font-size:11px; font-weight:600; text-align:left; }
 .nxa-sidebar-section-head:hover { background:rgba(255,255,255,.04); }
 .nxa-sidebar-section-head:focus-visible { outline:2px solid var(--accent,#84efd5); outline-offset:-2px; }
+.nxa-sidebar-section-actions { display:flex; align-items:center; gap:3px; padding-right:6px; flex:0 0 auto; }
+.nxa-sidebar-section-actions:empty { display:none; }
+.nxa-sidebar-section-action { box-sizing:border-box; width:22px; height:22px; padding:0; display:inline-flex;
+  align-items:center; justify-content:center; border:1px solid transparent; border-radius:4px;
+  background:transparent; color:#93a4b8; cursor:pointer; font:inherit; line-height:1; }
+.nxa-sidebar-section-action:hover { color:#e2e8f2; border-color:#3c4d63; background:rgba(255,255,255,.04); }
+.nxa-sidebar-section-action:focus-visible { outline:2px solid var(--accent,#84efd5); outline-offset:-2px; }
+.nxa-sidebar-section-action:disabled { opacity:.4; cursor:default; }
+.nxa-sidebar-section-action svg { width:15px; height:15px; display:block; }
 .nxa-sidebar-section-icon { width:18px; height:18px; display:inline-flex; align-items:center;
   justify-content:center; color:#93a4b8; flex:0 0 auto; }
 .nxa-sidebar-section-icon svg { width:16px; height:16px; display:block; }
@@ -146,8 +156,10 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-atelier-sidebar.collapsed .nxa-sidebar-sections { flex:0 0 auto; overflow:visible;
   align-items:center; padding-top:2px; }
 .nxa-atelier-sidebar.collapsed .nxa-sidebar-section { flex:0 0 auto; width:100%; }
-.nxa-atelier-sidebar.collapsed .nxa-sidebar-section-head { justify-content:flex-start;
-  padding:4px 10px; border-bottom:0; }
+.nxa-atelier-sidebar.collapsed .nxa-sidebar-section-header { justify-content:flex-start; border-bottom:0; }
+.nxa-atelier-sidebar.collapsed .nxa-sidebar-section-head { justify-content:flex-start; flex:0 0 auto;
+  padding:4px 10px; }
+.nxa-atelier-sidebar.collapsed .nxa-sidebar-section-actions { display:none; }
 .nxa-atelier-sidebar.collapsed .nxa-sidebar-section-label,
 .nxa-atelier-sidebar.collapsed .nxa-sidebar-section-chevron,
 .nxa-atelier-sidebar.collapsed .nxa-sidebar-section-body { display:none; }
@@ -168,6 +180,49 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-web-tools-icon svg, .nxa-footer-icon svg { width:16px; height:16px; display:block; }
 .nxa-web-tools-icon.active, .nxa-footer-icon.active { color:#7cc9ba; }
 .nxa-web-tools-icon.inactive, .nxa-footer-icon.inactive { color:#5c6c7f; }
+.nxa-session-row { position:relative; display:flex; align-items:stretch; min-width:0; border:1px solid transparent;
+  border-radius:5px; transition:background 120ms ease, border-color 120ms ease; }
+.nxa-session-row:hover { background:rgba(255,255,255,.035); }
+.nxa-session-row.active { background:rgba(132,239,213,.07); border-color:#2f6170; }
+.nxa-session-open { flex:1 1 auto; min-width:0; display:grid; gap:2px; padding:7px 6px 7px 8px;
+  border:0; background:transparent; color:inherit; cursor:pointer; font:inherit; text-align:left; }
+.nxa-session-open:focus-visible { outline:2px solid var(--accent,#84efd5); outline-offset:-2px; border-radius:4px; }
+.nxa-session-open:disabled { opacity:.55; cursor:default; }
+.nxa-session-title { min-width:0; font-size:11px; font-weight:600; color:#dce6f2; overflow:hidden;
+  text-overflow:ellipsis; white-space:nowrap; }
+.nxa-session-meta { min-width:0; font-size:10px; color:#7f90a3; overflow:hidden;
+  text-overflow:ellipsis; white-space:nowrap; }
+.nxa-session-menu-btn { flex:0 0 auto; align-self:center; box-sizing:border-box; width:22px; height:22px;
+  margin-right:4px; padding:0; display:inline-flex; align-items:center; justify-content:center;
+  border:1px solid transparent; border-radius:4px; background:transparent; color:#7f90a3;
+  cursor:pointer; font-size:14px; line-height:1; }
+.nxa-session-menu-btn:hover, .nxa-session-menu-btn[aria-expanded="true"] { color:#e2e8f2;
+  border-color:#3c4d63; background:rgba(255,255,255,.04); }
+.nxa-session-menu-btn:focus-visible { outline:2px solid var(--accent,#84efd5); outline-offset:-2px; }
+.nxa-session-menu-btn:disabled { opacity:.4; cursor:default; }
+.nxa-session-menu { position:absolute; z-index:5; top:100%; right:4px; min-width:118px; padding:4px;
+  display:grid; gap:2px; background:#192331; border:1px solid #3c4d63; border-radius:6px;
+  box-shadow:0 8px 20px rgba(0,0,0,.4); }
+.nxa-session-menu[hidden] { display:none; }
+.nxa-session-menu-item { width:100%; box-sizing:border-box; padding:5px 8px; border:0; border-radius:4px;
+  background:transparent; color:#dce6f2; cursor:pointer; font:inherit; font-size:11px; text-align:left; }
+.nxa-session-menu-item:hover { background:rgba(255,255,255,.06); }
+.nxa-session-menu-item:focus-visible { outline:2px solid var(--accent,#84efd5); outline-offset:-2px; }
+.nxa-session-menu-item.danger { color:#fca5a5; }
+.nxa-session-menu-item:disabled { opacity:.45; cursor:default; }
+.nxa-session-modal-backdrop { position:fixed; inset:0; z-index:9200; display:flex; align-items:center;
+  justify-content:center; padding:18px; background:rgba(4,8,14,.62); }
+.nxa-session-modal { width:min(420px,92vw); box-sizing:border-box; display:grid; gap:10px;
+  padding:14px 16px; background:#192331; color:#e2e8f2; border:1px solid #3c4d63;
+  border-radius:8px; box-shadow:0 18px 48px rgba(0,0,0,.55); }
+.nxa-session-modal h3 { margin:0; font-size:13px; font-weight:600; }
+.nxa-session-modal p { margin:0; font-size:12px; line-height:1.4; color:#b9c7d6; overflow-wrap:anywhere; }
+.nxa-session-modal input { width:100%; box-sizing:border-box; padding:6px 8px; border-radius:4px;
+  border:1px solid #3c4d63; background:#0f1620; color:#e2e8f2; font:inherit; font-size:12px; }
+.nxa-session-modal input:focus-visible { outline:2px solid var(--accent,#84efd5); outline-offset:1px; }
+.nxa-session-modal-error { margin:0; font-size:11px; color:#fca5a5; min-height:14px; }
+.nxa-session-modal-actions { display:flex; justify-content:flex-end; gap:6px; }
+.nxa-pane-toolbar[hidden] { display:none; }
 `;
   documentRef.head.appendChild(style);
 }
@@ -242,6 +297,7 @@ export function createAtelierTemplate({
     sidebar: root.querySelector(".nxa-atelier-sidebar"),
     sidebarToggle: root.querySelector(".nxa-sidebar-toggle"),
     sidebarSections: root.querySelector(".nxa-sidebar-sections"),
+    toolbar: root.querySelector(".nxa-pane-toolbar"),
     sidebarList: null,
     messages: root.querySelector(".nxa-atelier-messages"),
     jumpBottom: root.querySelector(".nxa-jump-bottom"),
@@ -277,6 +333,8 @@ export function createAtelierTemplate({
     const section = document.createElement("section");
     section.className = "nxa-sidebar-section";
     section.dataset.section = key;
+    const header = document.createElement("div");
+    header.className = "nxa-sidebar-section-header";
     const head = document.createElement("button");
     head.type = "button";
     head.className = "nxa-sidebar-section-head";
@@ -294,10 +352,13 @@ export function createAtelierTemplate({
     chevron.className = "nxa-sidebar-section-chevron";
     chevron.setAttribute("aria-hidden", "true");
     head.append(iconEl, labelEl, chevron);
+    const actions = document.createElement("div");
+    actions.className = "nxa-sidebar-section-actions";
+    header.append(head, actions);
     const body = document.createElement("div");
     body.className = "nxa-sidebar-section-body nxa-atelier-sidebar-list";
     body.setAttribute("role", "list");
-    section.append(head, body);
+    section.append(header, body);
     elements.sidebarSections.appendChild(section);
     let expanded = open !== false;
     function setExpanded(value, { exclusive = true, animate = true } = {}) {
@@ -334,8 +395,30 @@ export function createAtelierTemplate({
       }
       setExpanded(!expanded);
     });
+    function addAction({ id: actionId = "", label: actionLabel = "", title: actionTitle = "",
+                         icon: actionIcon = null, onClick = null, disabled = false } = {}) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "nxa-sidebar-section-action";
+      if (actionId) button.dataset.action = String(actionId);
+      const accessible = String(actionLabel || actionTitle || actionId || "Action");
+      button.title = String(actionTitle || accessible);
+      button.setAttribute("aria-label", accessible);
+      button.disabled = Boolean(disabled);
+      if (typeof actionIcon === "function") actionIcon(button);
+      else if (actionIcon) button.textContent = String(actionIcon);
+      if (typeof onClick === "function") {
+        button.addEventListener("click", event => {
+          event.stopPropagation();
+          if (!button.disabled) onClick(event);
+        });
+      }
+      actions.appendChild(button);
+      return button;
+    }
     const api = {
-      id: key, label: String(label || key), root: section, head, icon: iconEl, body,
+      id: key, label: String(label || key), root: section, header, head, icon: iconEl, body, actions,
+      addAction,
       setExpanded: (value, options) => setExpanded(value, options),
       isExpanded: () => expanded,
       toggle: () => setExpanded(!expanded),
@@ -462,6 +545,13 @@ export function createAtelierTemplate({
   autoGrow();
   setBusy(false);
 
+  function syncToolbarVisibility() {
+    const host = elements.toolbar;
+    if (!host) return;
+    const hasEntry = [...host.querySelectorAll(".nxa-slot-toolbar > *")].some(el => !el.hidden);
+    host.hidden = !hasEntry;
+  }
+
   return {
     id,
     capabilities: { ...capabilities },
@@ -478,7 +568,11 @@ export function createAtelierTemplate({
     setInputDisabled,
     setStatus,
     autoGrow,
-    mountSlots: contextFor => slots.mountAll(contextFor),
+    mountSlots: contextFor => {
+      const count = slots.mountAll(contextFor);
+      syncToolbarVisibility();
+      return count;
+    },
     dispose: () => {
       scroll.dispose?.();
       root.remove();
