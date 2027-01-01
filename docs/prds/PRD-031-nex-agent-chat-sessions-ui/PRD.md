@@ -2,19 +2,21 @@
 
 - Référence : PRD-031
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon
+- État : validé — en cours d'exécution
 - Date d'ouverture : 2027-01-01
-- Validé par l'utilisateur le : — (en attente de validation explicite)
+- Validé par l'utilisateur le : 2027-01-01
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
 - Point de reprise global : `STATUS.md`
 
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-031/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : ce PRD est une **proposition** (`brouillon`, tickets
-> `à faire`). L'agent s'arrête après sa rédaction et attend la validation
-> explicite de l'utilisateur avant toute branche, tout code ou tout commit de
-> ticket.
+> **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2027-01-01 avec les
+> options retenues (titre v1 déterministe sans fallback, métadonnées ligne 2
+> date/heure + nb de messages + provider/model en tooltip/compact, route rename
+> scopée, pas de rétrocompatibilité anciennes sessions). Exécution lancée le
+> 2027-01-01 (tickets T01→T05, un commit par ticket, gates au vert par ticket,
+> arrêt au dernier ticket et remise de la main pour validation IRL).
 
 ## 1. Contexte et objectif
 
@@ -172,18 +174,17 @@ existantes ni Prompt/Code.
 | 3 | Cycle de vie session | tranché (utilisateur) | Clic Nouvelle session = brouillon local (chat vidé, pas de session créée) ; session persistée seulement au premier message ; génération du titre à partir du premier message. | 2027-01-01 |
 | 4 | Titre : stockage/auto | tranché (utilisateur) | v1 **simple** : génération déterministe depuis le premier message (normalisé/tronqué ~60 chars, fallback `New session` si message vide impossible) ; génération LLM pour un titre plus signifiant = backlog/évolution. **Aucun fallback** pour anciennes sessions sans titre. | 2027-01-01 |
 | 5 | Renommage/Suppression backend | tranché (utilisateur) | Schéma proposé validé : route scopée `POST /api/nex_agent/<atelier>/session/rename` ; suppression via route existante ; refus pendant tour actif ; sélection de remplacement après suppression de l'active (session suivante ou brouillon). Pas de rétrocompatibilité sessions existantes. | 2027-01-01 |
-| 6 | Métadonnées exactes ligne 2 | proposition | Date/heure relative ou absolue + nombre de messages ; provider/model en tooltip ou compact si place ; pas de surcharge visuelle. | 2027-01-01 |
-| 7 | Validation et mode | ouvert | PRD `brouillon` : validation explicite requise avant ticket/code ; mode d'exécution à accorder séparément. | — |
+| 6 | Métadonnées exactes ligne 2 | tranché (utilisateur) | Date/heure relative ou absolue + nombre de messages ; provider/model en tooltip ou compact si place ; pas de surcharge visuelle. | 2027-01-01 |
+| 7 | Validation et mode | tranché (utilisateur) | PRD validé et lancé le 2027-01-01 avec les options retenues. | 2027-01-01 |
 
-**Points bloquants avant exécution** : validation restante du PRD, point 6
-(métadonnées ligne 2) et mode d'exécution. **Non bloquants** : format exact de
-date, libellé des actions de modal.
+**Points bloquants avant exécution** : aucun (PRD validé et lancé).
+**Non bloquants** : format exact de date, libellé des actions de modal.
 
 ## 6. Plan d'attaque
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Titre de session additif et renommage backend](tickets/TICKET-01-titre-session-backend.md) | — | à faire |
+| T01 | [Titre de session additif et renommage backend](tickets/TICKET-01-titre-session-backend.md) | — | validé |
 | T02 | [Section Sessions : bouton icône, liste aérée et menu Renommer/Supprimer](tickets/TICKET-02-section-sessions-ui.md) | T01 | à faire |
 | T03 | [Cycle de vie différé : brouillon local et création au premier message](tickets/TICKET-03-brouillon-cycle-vie.md) | T01, T02 | à faire |
 | T04 | [États, accessibilité, responsive et tests headless](tickets/TICKET-04-etats-accessibilite-headless.md) | T02, T03 | à faire |

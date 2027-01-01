@@ -26,6 +26,29 @@ SESSION_ID = re.compile(r"[a-zA-Z0-9_-]{1,64}")
 ATELIER_ID = re.compile(r"[a-z][a-z0-9_-]{0,31}")
 MAX_SESSIONS = 50
 MAX_AUDIT = 200
+MAX_TITLE_CHARS = 120
+AUTO_TITLE_CHARS = 60
+
+
+def normalize_title(value: Any, *, max_chars: int = MAX_TITLE_CHARS,
+                    allow_empty: bool = True) -> str:
+    """Normalize a session title to a single bounded line (no fallback)."""
+    if value is None:
+        value = ""
+    if not isinstance(value, str):
+        raise ValueError("title must be a string.")
+    text = " ".join(value.split())
+    if len(text) > max_chars:
+        text = text[:max(max_chars - 1, 1)].rstrip() + "…"
+    if not text and not allow_empty:
+        raise ValueError("Title is required.")
+    return text
+
+
+def title_from_message(message: Any) -> str:
+    """Deterministic v1 session title derived from the first user message."""
+    text = normalize_title(message, max_chars=AUTO_TITLE_CHARS)
+    return text or "New session"
 
 
 def agent_root() -> Path:
@@ -100,6 +123,7 @@ class SessionStore:
     @staticmethod
     def _decorate(data: dict[str, Any], session_id: str | None = None) -> dict[str, Any]:
         data["atelier"] = str(data.get("atelier") or DEFAULT_ATELIER)
+        data["title"] = normalize_title(data.get("title"))
         entries = data.get("entries")
         if not isinstance(entries, list):
             entries = _legacy_entries(data.get("messages"))
@@ -124,12 +148,13 @@ class SessionStore:
 
     def new_session(self, *, provider: str = "", model: str = "",
                     thinking: str = "", prompt_profile: str = "text",
-                    atelier: str = DEFAULT_ATELIER) -> dict[str, Any]:
+                    atelier: str = DEFAULT_ATELIER, title: str = "") -> dict[str, Any]:
         atelier = self._validate_atelier(atelier)
         now = time.time()
         record = {
             "id": self.new_id(),
             "atelier": atelier,
+            "title": normalize_title(title),
             "provider": str(provider or ""),
             "model": str(model or ""),
             "thinking": str(thinking or ""),
@@ -249,6 +274,7 @@ class SessionStore:
             items.append({
                 "id": path.stem,
                 "atelier": atelier,
+                "title": str(data.get("title", "")),
                 "provider": str(data.get("provider", "")),
                 "model": str(data.get("model", "")),
                 "prompt_profile": str(data.get("prompt_profile", "text")),

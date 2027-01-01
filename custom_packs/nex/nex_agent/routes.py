@@ -190,6 +190,20 @@ def _register_atelier_routes(atelier_id: str) -> None:
                 thinking=str(data.get("thinking") or ""),
                 prompt_profile=str(data.get("prompt_profile") or "text"),
                 atelier=_atelier,
+                title=str(data.get("title") or ""),
+            )
+            return web.json_response(record)
+        except _ERRORS as exc:
+            return _error(str(exc))
+
+    @ROUTES.post(f"{base}/session/rename")
+    async def scoped_session_rename(request, _atelier=atelier_id):
+        try:
+            data = await _body(request)
+            record = get_runtime().rename_session(
+                str(data.get("session_id") or ""),
+                data.get("title"),
+                atelier=_atelier,
             )
             return web.json_response(record)
         except _ERRORS as exc:

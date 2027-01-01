@@ -307,7 +307,8 @@ class AgentRuntime:
 
     def new_session(self, *, provider: str = "", model: str = "",
                     thinking: str = "", prompt_profile: str = "text",
-                    atelier: str = DEFAULT_ATELIER) -> dict[str, Any]:
+                    atelier: str = DEFAULT_ATELIER,
+                    title: str = "") -> dict[str, Any]:
         atelier = normalize_atelier(atelier)
         config = self._validate_session_config(
             {}, provider=provider, model=model, thinking=thinking,
@@ -316,7 +317,7 @@ class AgentRuntime:
         return self.store.new_session(
             provider=config["provider"], model=config["model"],
             thinking=config["thinking"], prompt_profile=config["prompt_profile"],
-            atelier=atelier,
+            atelier=atelier, title=title,
         )
 
     def get_session(self, session_id: str, atelier: str | None = None) -> dict[str, Any]:
@@ -390,6 +391,25 @@ class AgentRuntime:
             record.update(config)
             return self.store.save(record)
 
+    def rename_session(self, session_id: str, title: Any, *,
+                       atelier: str | None = None) -> dict[str, Any]:
+        """Persist a session title (owner atelier only, no active turn)."""
+        atelier_id = normalize_atelier(atelier)
+        from .sessions import normalize_title
+
+        clean = normalize_title(title, allow_empty=False)
+        with self._lock:
+            record = self.store.require(session_id, atelier_id)
+            if record.get("atelier", DEFAULT_ATELIER) != atelier_id:
+                raise ValueError("Session belongs to another atelier.")
+            for turn in self._turns.values():
+                if (turn.get("session_id") == session_id
+                        and turn.get("atelier", DEFAULT_ATELIER) == atelier_id
+                        and turn.get("status") in {"running", "stopping", "awaiting_confirmation"}):
+                    raise ValueError("Cannot rename a session while a turn is active.")
+            record["title"] = clean
+            return self.store.save(record)
+
     def reset_session(self, session_id: str, atelier: str | None = None) -> dict[str, Any]:
         if atelier is not None:
             atelier = normalize_atelier(atelier)
@@ -398,8 +418,9 @@ class AgentRuntime:
     def delete_session(self, session_id: str, atelier: str | None = None) -> bool:
         with self._lock:
             for turn in self._turns.values():
-                if turn.get("session_id") == session_id and turn.get("status") == "running":
-                    raise ValueError("Cannot delete a session with a running turn.")
+                if (turn.get("session_id") == session_id
+                        and turn.get("status") in {"running", "stopping", "awaiting_confirmation"}):
+                    raise ValueError("Cannot delete a session while a turn is active.")
         return self.store.delete(session_id, atelier)
 
     # --- tools / approvals ---

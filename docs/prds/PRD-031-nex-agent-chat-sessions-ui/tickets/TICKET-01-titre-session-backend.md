@@ -1,7 +1,7 @@
 # TICKET-01 — Titre de session additif et renommage backend
 
 - PRD : `PRD-031-nex-agent-chat-sessions-ui`
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2027-01-01
 
@@ -45,13 +45,24 @@ LLM de titre, autres ateliers si non concernés (route générique scopée).
 
 ## Critères d'acceptation
 
-- [ ] PRD-031 validé par l'utilisateur avant exécution.
-- [ ] Champ `title` persisté/relu, aucun fallback anciennes sessions ; route
+- [x] PRD-031 validé par l'utilisateur avant exécution.
+- [x] Champ `title` persisté/relu, aucun fallback anciennes sessions ; route
       rename scopée validée (dont tour actif).
-- [ ] Tests backend ajoutés ; gates au vert ; aucune régression sessions.
-- [ ] Traces mises à jour ; commit atomique `[PRD-031/TICKET-01]`.
+- [x] Tests backend ajoutés ; gates au vert ; aucune régression sessions.
+- [x] Traces mises à jour ; commit atomique `[PRD-031/TICKET-01]`.
 
 ## Notes / décisions
 
 - Décision utilisateur : pas de fallback/rétrocompatibilité pour les sessions
   existantes sans titre.
+
+## Notes / décisions (exécution)
+
+- Implémenté : `normalize_title`/`title_from_message`/`SessionStore.new_session(title=...)`
+  + `title` dans le record et la liste (`sessions.py`) ; `AgentRuntime.rename_session`
+  + `delete_session` refusant tout tour actif (`runtime.py`) ; route scopée
+  `POST /api/nex_agent/<atelier>/session/rename` (`routes.py`).
+- Décision utilisateur respectée : aucun fallback/dérivation pour les anciennes
+  sessions sans titre ; `title` vaut chaîne vide si absent.
+- Tests : `test_nex_agent_session_titles.py` + suites sessions/routes/ateliers
+  (33 tests OK).
