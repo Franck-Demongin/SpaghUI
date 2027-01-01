@@ -537,6 +537,13 @@ l'annulation sont respectés.
   composer + pièces jointes, statut, slots documentés ; helpers purs testés
   en Node). Prompt et Code restent des façades legacy (migration progressive
   ultérieure) ; les nouveaux modules UI sont en anglais (English-first).
+  **Parité visuelle (T11/T12)** : le gabarit et Chat réutilisent la structure et
+  les classes CSS des panneaux legacy (`.nxa-pane-toolbar`, `.nxa-msgs-wrap`,
+  `.nxa-msgs`, `.nxa-compose`, `.nxa-compose-main`, `.nxa-input`,
+  `.nxa-attachments`, `.nxa-status`, `.nxa-msg`, `.nxa-content-segment`,
+  `.nxa-attachment*`, `.nxa-project-btn`, `.nxa-empty`) et un layout sidebar
+  aligné sur `.nxa-code-layout`/`.nxa-code-side` ; les styles `.nxa-atelier-*`
+  divergents ont été retirés.
 - **Notifications** (`web/nex_agent/notifications.js`) : service pack-level
   niveaux `info/success/warning/error`, bus testable sans DOM, adaptateur DOM
   en toasts globaux accessibles (`role`/`aria-live`), repli `window.notice`

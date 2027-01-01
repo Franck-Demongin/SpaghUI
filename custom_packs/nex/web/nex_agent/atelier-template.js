@@ -111,6 +111,8 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-atelier-sidebar-list { flex:1; min-height:0; overflow:auto; padding:5px 6px; display:grid;
   gap:3px; align-content:start; }
 .nxa-atelier-session { text-align:left; }
+.nxa-atelier-template.sidebar-collapsed .nxa-atelier-sidebar .nxa-code-bar { justify-content:center; padding:8px 4px; }
+.nxa-atelier-template.sidebar-collapsed .nxa-sidebar-toggle { min-width:24px; padding:3px 4px; }
 .nxa-atelier-main { display:flex; flex-direction:column; min-width:0; min-height:0; position:relative; }
 .nxa-atelier-attachments { display:contents; }
 .nxa-slot-actions:empty { display:none; }
@@ -142,7 +144,7 @@ export function createAtelierTemplate({
     send: labels.send || "Send",
     stop: labels.stop || "Stop",
     jumpBottom: labels.jumpBottom || "Jump to latest message",
-    toggleSidebar: labels.toggleSidebar || "Toggle sessions sidebar",
+    toggleSidebar: labels.toggleSidebar || "Collapse sessions sidebar",
   };
   const root = document.createElement("div");
   root.className = `nxa-atelier-template${zones.sidebar ? " has-sidebar" : ""}`;
@@ -232,6 +234,7 @@ export function createAtelierTemplate({
     elements.sidebarToggle?.setAttribute("aria-expanded", sidebarCollapsed ? "false" : "true");
     elements.sidebarToggle?.setAttribute("aria-label", sidebarCollapsed ? "Expand sessions sidebar" : "Collapse sessions sidebar");
     elements.sidebarToggle?.setAttribute("title", sidebarCollapsed ? "Expand sessions sidebar" : "Collapse sessions sidebar");
+    if (elements.sidebarToggle) elements.sidebarToggle.textContent = sidebarCollapsed ? "⟩" : "⟨";
   }
 
   function setBusy(value) {

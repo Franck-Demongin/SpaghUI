@@ -1,7 +1,7 @@
 # TICKET-12 — Finitions Chat, tests de parité complémentaires, runtime et validation
 
 - PRD : `PRD-029-nex-agent-ateliers-socle-chat`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T11
 - Dernière maj : 2027-01-01
 
@@ -32,14 +32,22 @@ traduction legacy), push/PR sans accord.
 
 ## Critères d'acceptation
 
-- [ ] Finitions visuelles Chat/gabarit alignées sur les legacy, sans régression
+- [x] Finitions visuelles Chat/gabarit alignées sur les legacy, sans régression
       fonctionnelle.
-- [ ] Tests parité/finitions ajoutés/mis à jour ; gates complètes au vert.
-- [ ] Docs/PRD/tickets/STATUS à jour ; runtime recopié.
-- [ ] Tests IRL visuels remis à l'utilisateur ; commit
+- [x] Tests parité/finitions ajoutés/mis à jour ; gates complètes au vert.
+- [x] Docs/PRD/tickets/STATUS à jour ; runtime recopié.
+- [x] Tests IRL visuels remis à l'utilisateur ; commit
       `[PRD-029/TICKET-12]`.
 
 ## Notes / décisions
+
+- Finitions 2027-01-01 : toggle sidebar accessible (libellé/état `⟨`/`⟩`,
+  styles de repli alignés sur `.nxa-code-bar`), titres des boutons New/Delete,
+  tests de parité complétés. Gates : `custom_packs/tests` 417/417,
+  `spaghui_app/tests` 183/183, `node --check` OK, `check_install.py --mode cuda
+  --require-cuda` OK, lint brain 13 notes/0 erreur. Runtime recopié
+  `custom_packs/nex/` → `data/custom_nodes/nex/` (diff vide hors `__pycache__`).
+  Tests IRL visuels remis à l'utilisateur après redémarrage.
 
 - Retour IRL 2027-01-01 : Chat fonctionnel (texte/image OK) ; UI à réaligner
   intégralement sur le langage visuel des ateliers legacy (T11/T12, pas un

@@ -129,11 +129,13 @@ export function mountChatAtelier(container, {
     newBtn.type = "button";
     newBtn.className = "nxa-btn nxa-chat-new";
     newBtn.textContent = "New session";
+    newBtn.title = "Create a new Chat session";
     newBtn.addEventListener("click", () => newSession());
     const deleteBtn = document.createElement("button");
     deleteBtn.type = "button";
     deleteBtn.className = "nxa-btn nxa-chat-delete";
     deleteBtn.textContent = "Delete";
+    deleteBtn.title = "Delete the active Chat session";
     deleteBtn.addEventListener("click", () => deleteSession());
     host.append(newBtn, deleteBtn);
     state.newBtn = newBtn;

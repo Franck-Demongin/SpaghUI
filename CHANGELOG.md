@@ -35,6 +35,24 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   recopié dans `data/custom_nodes/nex/`. Tests IRL navigateur du nouvel atelier
   Chat remis à l'utilisateur (serveur à redémarrer).
 
+### Fixed
+
+- **`nexAgent` — parité visuelle du gabarit et de l'atelier Chat avec les
+  ateliers legacy (PRD-029 T11/T12)** : suite au retour IRL (Chat fonctionnel,
+  ajout texte/image OK, mais UI trop divergente de Prompt/Code), le gabarit et
+  Chat réutilisent désormais la structure et les classes CSS legacy
+  (`.nxa-pane-toolbar`, `.nxa-msgs-wrap`/`.nxa-msgs`, `.nxa-compose`/
+  `.nxa-compose-main`, `.nxa-input`, `.nxa-attachments`, `.nxa-status`,
+  `.nxa-msg`/`.nxa-content-segment`, chips `.nxa-attachment*`, boutons
+  `.nxa-add-image`/`.nxa-file-input`) ; sidebar alignée sur le panneau Code
+  (`.nxa-code-bar`, `.nxa-code-layout`, `.nxa-project-btn`, `.nxa-empty`) avec
+  repli accessible ; liens image `/api/assets/<asset>/image` en historique ;
+  styles `.nxa-atelier-*` divergents supprimés ; Prompt/Code et leur CSS
+  intacts. Tests de parité ajoutés (`test_nex_agent_ui_chat_parity.py`),
+  gates **417/417** + **183/183**, `node --check` OK, `check_install.py
+  --mode cuda --require-cuda` OK, lint brain OK ; runtime recopié. Tests IRL
+  visuels remis à l'utilisateur (redémarrage SpaghUI).
+
 - **Synchronisation amont SpaghUI 0.1.9 ([`403d780`](commit/403d780))** :
   merge du tag `0.1.9` (`b325c97`, 18 fichiers, +513/−86) sur `main` propre
   après consolidation des travaux locaux (`10df675`, tag de repli

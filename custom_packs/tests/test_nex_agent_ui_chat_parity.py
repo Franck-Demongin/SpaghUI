@@ -31,6 +31,9 @@ class ChatVisualParityTests(unittest.TestCase):
             ".nxa-pane-chat .nxa-compose { align-items:flex-start; }",
             ".nxa-atelier-attachments { display:contents; }",
             ".nxa-slot-actions:empty { display:none; }",
+            ".nxa-atelier-template.sidebar-collapsed .nxa-atelier-sidebar .nxa-code-bar",
+            "elements.sidebarToggle.textContent = sidebarCollapsed",
+            'textContent = sidebarCollapsed ? "⟩" : "⟨"',
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, source)
@@ -56,6 +59,8 @@ class ChatVisualParityTests(unittest.TestCase):
             'link.target = "_blank"',
             'link.rel = "noopener"',
             "No sessions yet.",
+            'newBtn.title = "Create a new Chat session"',
+            'deleteBtn.title = "Delete the active Chat session"',
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, source)
