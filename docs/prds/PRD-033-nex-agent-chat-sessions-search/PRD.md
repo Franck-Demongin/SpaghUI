@@ -214,7 +214,10 @@ header sans `border-bottom`, wrapper repliable
 `.nxa-sidebar-section-content` porteur du `border-top` header/contenu (et
 contenant la barre de recherche, masquage structurel par `hidden`), bordures
 inter-sections uniquement sur les sections suivantes et masquées en sidebar
-repliée ; `.nxa-sidebar-section:last-child` porte la bordure basse en sidebar
-ouverte (même section repliée), le footer reprend son `border-top` uniquement
-en sidebar repliée ; plus de double trait quand la section supérieure est
-repliée ni entre dernière section et footer. Push `origin` volontairement différé (accord explicite requis).
+repliée ; `.nxa-sidebar-section:last-child` porte la bordure basse quand aucune
+section n'est ouverte (dernière section repliée avec espace libre dessous), et
+la perd via `has-expanded-section` dès qu'une section est ouverte (dernière
+section repoussée au-dessus du footer) ; le footer garde son `border-top` ;
+plus de double trait quand la section supérieure est repliée, quand la
+dernière section est poussée en bas dessus le footer ou quand aucune section
+n'est ouverte. Push `origin` volontairement différé (accord explicite requis).

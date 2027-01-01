@@ -73,6 +73,8 @@ class ChatSessionsUiTests(unittest.TestCase):
             "overflow:hidden; border-top:1px solid #2a3849; }",
             ".nxa-sidebar-section-content[hidden] { display:none; }",
             ".nxa-sidebar-section:last-child { border-bottom:1px solid #2a3849; }",
+            ".nxa-sidebar-sections.has-expanded-section .nxa-sidebar-section:last-child { border-bottom:0; }",
+            "padding:6px 10px; border-top:1px solid #2a3849; min-width:0; flex-wrap:wrap;",
             ".nxa-atelier-sidebar.collapsed .nxa-sidebar-section + .nxa-sidebar-section { border-top:0; }",
             ".nxa-atelier-sidebar.collapsed .nxa-sidebar-section:last-child { border-bottom:0; }",
             "background:#111a24; transition:background 120ms ease; }",
