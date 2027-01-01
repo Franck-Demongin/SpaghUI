@@ -5,6 +5,30 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- **`nexAgent` — outils web du Chat Ollama/Tavily (PRD-030)** : section
+  `[web_tools]` dans `data/nex_agent/settings.toml` (validation fail-fast
+  isolée des providers LLM), catalogue/secrets via `api_key_env` (jamais dans
+  le TOML/sessions/logs/payload), route dédiée `GET /api/nex_agent/web_tools`
+  (états `unconfigured/invalid/ready/missing_key/unavailable`, `key_present`
+  seulement, aucune sonde réseau). Outils `web_search`/`web_fetch` réservés à
+  Chat (capacités `web.search`/`web.fetch` = true ; Prompt/Code inchangés),
+  exposés seulement si un fournisseur prêt, sinon dégradation non bloquante
+  avec `web_tools`/`web_tool_warning`. Adaptateurs `ollama`
+  (`/api/web_search`, `/api/web_fetch`, clé optionnelle) et `tavily`
+  (`/search`, `/extract`, clé requise) avec client HTTP stdlib borné
+  (redirections refusées, taille max, timeouts, erreurs structurées sans
+  secret). Sécurité `web_fetch` : http(s) public uniquement, refus
+  identifiants/localhost/privé/loopback/link-local/réservé via résolution DNS
+  contrôlée, contenu non fiable borné. UI Chat : état synthétique dans
+  `sidebar-extra` + toasts non bloquants, ligne `tool_call:` existante. Tests
+  offline (mocks HTTP, serveur local) : `custom_packs/tests` **444/444**,
+  `spaghui_app/tests` **183/183**, `node --check` OK,
+  `check_install.py --mode cuda --require-cuda` OK, lint brain OK ; runtime
+  recopié. Recette réseau réelle Ollama/Tavily et validation IRL Chat à faire
+  avec la config/clés de l'utilisateur.
+
 ### Changed
 
 - **`nexAgent` — contrat d'ateliers déclaratif et espace legacy (PRD-029 T01/T02)** :

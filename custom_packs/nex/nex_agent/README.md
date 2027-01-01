@@ -567,6 +567,53 @@ l'annulation sont respectés.
   notifications, pièces jointes, PoC, gabarit/shell/registre et UI Chat
   (statique + tests Node sans DOM).
 
+## Outils web du Chat (PRD-030, 2027-01-01)
+
+- **Configuration** : section optionnelle `[web_tools]` dans
+  `data/nex_agent/settings.toml` (même fichier et override
+  `NEX_AGENT_SETTINGS` que les providers LLM ; exemple commenté dans
+  `settings.example.toml`). Clés provider : `kind` (`ollama`/`tavily`),
+  `base_url`, `api_key_env` (obligatoire pour `tavily`), `timeout_s` (1–120,
+  défaut 20), `max_results` (1–10, défaut 5), `max_fetch_chars`
+  (1000–100000, défaut 12000), `search_path`/`fetch_path` et table
+  `[web_tools.<id>.capabilities]` `search`/`fetch` (au moins une vraie).
+  Défauts globaux `default_search`/`default_fetch` (fallback premier provider
+  compatible). Validation fail-fast **isolée** : une section absente/invalide
+  n'empêche pas le chat LLM (`unconfigured`/`invalid`).
+- **Secrets** : uniquement le nom de variable (`api_key_env`, ex.
+  `OLLAMA_API_KEY`, `TAVILY_API_KEY`) ; valeurs lues via l'environnement/les
+  fichiers `.env` existants (`providers/env.py`), jamais dans le TOML, les
+  sessions, les logs ou le payload (`key_present` booléen seulement).
+- **Outils Chat** : `web_search(query, max_results?)` et `web_fetch(url)`
+  (allowlist Chat uniquement ; Prompt/Code restent `web.search`/`web.fetch` =
+  false). Les schémas ne sont exposés au modèle que si un fournisseur est prêt
+  pour la capacité ; sinon Chat continue sans ces outils avec
+  `web_tools`/`web_tool_warning` et notice non bloquante (dégradation
+  `tools=false` conservée). La ligne éphémère `tool_call: <nom>` couvre
+  `web_search`/`web_fetch` ; pas de carte de résultats en v1.
+- **Sécurité/bornes** : `web_fetch` accepte `http`/`https` uniquement, refuse
+  identifiants, localhost, adresses privées/loopback/link-local/multicast/
+  réservées (résolution DNS contrôlée, redirections refusées côté client),
+  timeouts et tailles de réponse bornés, contenu traité comme donnée non
+  fiable, `max_results`/`max_fetch_chars` bornés, troncature d'outil
+  existante. Erreurs structurées (`missing_key`, `unauthorized`,
+  `rate_limited`, `timeout`, `http_error`, `invalid_response`,
+  `unsupported_capability`, `unavailable`, `invalid_url`, `blocked_target`)
+  sans secret.
+- **Statut** : route dédiée `GET /api/nex_agent/web_tools` (lecture seule,
+  aucune sonde réseau) → `state` global (`unconfigured`/`invalid`/`ready`/
+  `missing_key`/`unavailable`), providers, capacités, `key_present`,
+  `search_provider`/`fetch_provider`, erreurs. Chat affiche un état synthétique
+  dans le slot `sidebar-extra` + toasts non bloquants ; rafraîchi à
+  l'activation de Chat et après `Refresh providers`.
+- **Endpoints par défaut** (configurables `base_url` + `search_path`/
+  `fetch_path`) : Ollama `POST https://ollama.com/api/web_search` et
+  `/api/web_fetch` (auth Bearer si `api_key_env` déclarée, clé optionnelle) ;
+  Tavily `POST https://api.tavily.com/search` et `/extract` (clé requise,
+  extractions `failed_results` explicites). Contrats réels à confirmer en
+  recette IRL avec la config/clés utilisateur ; tests unitaires strictement
+  offline (HTTP injecté + serveur local mocké).
+
 ## Propriété des sessions et configuration (PRD-026, 2026-12-30)
 
 - **Un seul type de session, propriétaire unique : l'atelier.** Le champ

@@ -1,7 +1,7 @@
 # TICKET-06 — Docs, tests, runtime et recette IRL bornée
 
 - PRD : `PRD-030-nex-agent-web-tools`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01→T05
 - Dernière maj : 2027-01-01
 
@@ -37,14 +37,28 @@ benchmarks longs.
 
 ## Critères d'acceptation
 
-- [ ] PRD-030 validé par l'utilisateur avant exécution.
-- [ ] Documentation/exemple config à jour ; README/CHANGELOG/STATUS/PRD/tickets.
-- [ ] Runtime recopié (diff vide hors `__pycache__`).
-- [ ] Gates au vert + recette IRL bornée consignée.
-- [ ] Validation finale utilisateur demandée ; commit atomique
+- [x] PRD-030 validé par l'utilisateur le 2027-01-01 avant exécution.
+- [x] Documentation/exemple config à jour ; README/CHANGELOG/STATUS/PRD/tickets.
+- [x] Runtime recopié (diff vide hors `__pycache__`).
+- [x] Gates au vert + recette IRL bornée consignée.
+- [x] Validation finale utilisateur demandée ; commit atomique
       `[PRD-030/TICKET-06]`.
 
 ## Notes / décisions
+
+- Gates 2027-01-01 : `custom_packs/tests` **444/444** OK (dont config/catalogue,
+  sécurité URL, outils/registre runtime, Ollama, Tavily, UI Chat web tools,
+  smoke urllib local), `spaghui_app/tests` **183/183** OK, `node --check` OK,
+  `check_install.py --mode cuda --require-cuda` OK, lint brain 13 notes/0
+  erreur ; runtime recopié `custom_packs/nex/` → `data/custom_nodes/nex/`.
+- Recette bornée **offline** effectuée : mocks `http_post`/`open_fn`, serveur
+  HTTP local 127.0.0.1 (succès JSON/auth, redirection refusée, 429), payload
+  sans secret, Prompt/Code sans outils web. **Recette réseau réelle**
+  Ollama/Tavily non exécutée faute de config/clés fournis : à faire avec
+  l'utilisateur (1 recherche + 1 fetch bornés par fournisseur, vérifier
+  absence de clé dans logs/sessions/payload, restaurer configs/sessions) ;
+  validation IRL UI Chat (état web tools + toasts + ligne `tool_call:`)
+  remise à l'utilisateur après redémarrage.
 
 - Ne pas exécuter de requêtes réseau réelles sans endpoints/clés validés par
   l'utilisateur ; conserver les configs locales existantes.

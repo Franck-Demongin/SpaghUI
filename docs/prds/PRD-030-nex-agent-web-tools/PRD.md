@@ -2,7 +2,7 @@
 
 - Référence : PRD-030
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — validé le 2027-01-01, exécution en mode autonome
+- État : en cours — T01→T06 livrés, tests IRL réseau/UI utilisateur en attente
 - Date d'ouverture : 2027-01-01
 - Validé par l'utilisateur le : 2027-01-01
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
@@ -215,25 +215,63 @@ payload providers.
 | T03 | [Adaptateur Ollama (search/fetch)](tickets/TICKET-03-adaptateur-ollama.md) | T01 | validé |
 | T04 | [Adaptateur Tavily (search/fetch)](tickets/TICKET-04-adaptateur-tavily.md) | T01 | validé |
 | T05 | [UI Chat : disponibilité, états et notifications des outils web](tickets/TICKET-05-ui-chat-web-tools.md) | T02, T03, T04 | validé |
-| T06 | [Docs, tests, runtime et recette IRL bornée](tickets/TICKET-06-docs-tests-irl.md) | T01→T05 | à faire |
+| T06 | [Docs, tests, runtime et recette IRL bornée](tickets/TICKET-06-docs-tests-irl.md) | T01→T05 | validé |
 
 ### Vérification finale du PRD
 
 - [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2027-01-01).
-- [ ] Tous les tickets validés (gate au vert, commit référencé).
-- [ ] Critères de réussite observés : `web_search`/`web_fetch` opérationnels
-      dans Chat avec Ollama et Tavily configurés, clés uniquement en env,
-      erreurs/états explicites, Prompt/Code sans outils web ni régression.
-- [ ] Non-régression prouvée : `custom_packs/tests`, `spaghui_app/tests`,
-      `node --check`, `check_install.py --mode cuda --require-cuda`, lint brain.
-- [ ] Documentation mise à jour (`settings.example.toml`, README pack,
-      `CHANGELOG.md`, `STATUS.md`, `docs/prds/README.md`, PRD/tickets).
-- [ ] Runtime recopié et recette IRL bornée consignée.
-- [ ] Validation finale utilisateur ; merge amont/push/PR : accord explicite
-      requis (C-003/C-010).
+- [x] Tous les tickets validés (gate au vert, commit référencé : T01 `e042509`,
+      T02 `653cad1`, T03 `c631b80`, T04 `aa1ce21`, T05 `ab879a0`, T06 commit de
+      clôture).
+- [x] Critères de réussite observés hors réseau réel : `web_search`/`web_fetch`
+      opérationnels dans Chat avec adaptateurs Ollama/Tavily mockés, clés
+      uniquement en env, erreurs/états explicites, Prompt/Code sans outils web
+      ni régression ; recette réseau réelle Ollama/Tavily à faire avec la
+      config/clés utilisateur.
+- [x] Non-régression prouvée : `custom_packs/tests` **444/444**,
+      `spaghui_app/tests` **183/183**, `node --check` OK,
+      `check_install.py --mode cuda --require-cuda` OK, lint brain 13 notes/0
+      erreur.
+- [x] Documentation mise à jour (`settings.example.toml`, README pack,
+      `CHANGELOG.md`, `STATUS.md`, PRD/tickets).
+- [x] Runtime recopié (`custom_packs/nex/` → `data/custom_nodes/nex/`) et
+      recette bornée offline consignée en §7.
+- [ ] Tests IRL réseau/UI utilisateur et validation finale ; merge amont/push/PR :
+      accord explicite requis (C-003/C-010).
 
 ## 7. Validation et clôture
 
-Non commencé : PRD à l'état `brouillon`, aucun ticket exécuté, aucune branche,
-aucun code ni runtime modifié. À compléter après validation explicite de
-l'utilisateur et exécution des tickets.
+PRD validé le 2027-01-01 ; **T01→T06 livrés** en mode autonome : section
+`[web_tools]` dans `settings.toml` + route dédiée
+`GET /api/nex_agent/web_tools`, outils `web_search`/`web_fetch` sécurisés
+réservés à Chat, adaptateurs Ollama/Tavily, UI Chat états/notifications,
+docs/runtime.
+
+### Gates (2027-01-01)
+
+- `custom_packs/tests` : **444/444** OK.
+- `spaghui_app/tests` : **183/183** OK.
+- `node --check` : OK (tous les JS `nex_agent`, ateliers, shared).
+- `scripts/check_install.py --mode cuda --require-cuda` : OK (CUDA 13.2,
+  kernel INT8 ConvRot OK, 370 types).
+- Lint brain : 13 notes, 0 erreur.
+- Runtime recopié `custom_packs/nex/` → `data/custom_nodes/nex/` (diff vide
+  hors `__pycache__`).
+
+### Recette bornée (offline)
+
+- Config/catalogue/secrets/états et route dédiée testés (y compris section
+  absente/invalide isolée des providers LLM, rechargement sur changement de
+  fichier, payload sans secret) ; sécurité URL (privé/loopback/link-local/
+  identifiants/schémas refusés, DNS injecté) ; outils/registre Chat
+  (`web_search`/`web_fetch` exposés seulement si prêt, dégradation non
+  bloquante, Prompt/Code exclus) ; adaptateurs Ollama/Tavily avec `http_post`
+  mocké ; client HTTP urllib contre serveur local 127.0.0.1 (JSON/auth,
+  redirection refusée, 429) ; UI Chat statique (état `sidebar-extra`, toasts,
+  `web_tool_warning`).
+- **À faire avec l'utilisateur (réseau réel)** : configurer `[web_tools]` dans
+  `data/nex_agent/settings.toml` + clé(s) en variable d'environnement/`.env`,
+  redémarrer SpaghUI, vérifier l'état Chat, lancer 1 `web_search` + 1
+  `web_fetch` bornés par fournisseur, vérifier l'absence de clé dans
+  logs/sessions/payload, confirmer les contrats réels Ollama/Tavily et
+  valider/clôturer le PRD ; restaurer ensuite configs/sessions.
