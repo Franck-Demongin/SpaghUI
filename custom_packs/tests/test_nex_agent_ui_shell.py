@@ -20,7 +20,7 @@ class ShellAndRegistryTests(unittest.TestCase):
             "export function createModalShell()",
             'class="nxa-panel"',
             'class="nxa-head"',
-            'class="nxa-config"',
+            '<div class="nxa-config" hidden>',
             'class="nxa-tabs-bar"',
             'class="nxa-tabs"',
             'class="nxa-tabs-status"',

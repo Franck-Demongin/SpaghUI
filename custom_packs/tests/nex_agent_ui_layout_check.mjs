@@ -75,7 +75,7 @@ const footerIcon = document.createElement("span");
 footerIcon.className = "nxa-web-tools-icon active";
 footerIcon.textContent = "●";
 footerSlot.appendChild(footerIcon);
-for (const symbol of ["◆", "⚙"]) {
+for (const symbol of ["⚙"]) {
   const extra = document.createElement("span");
   extra.className = "nxa-footer-icon inactive";
   extra.textContent = symbol;
@@ -264,13 +264,13 @@ try {
       }
       const openIcons = m.footerIcons || [];
       const closedIcons = collapsed.footerIcons || [];
-      if (openIcons.length !== 3) failures.push(`expected 3 footer icons open, got ${openIcons.length}`);
-      else if (!(openIcons[0].left < openIcons[1].left && openIcons[1].left < openIcons[2].left)) {
+      if (openIcons.length !== 2) failures.push(`expected 2 footer icons open, got ${openIcons.length}`);
+      else if (!(openIcons[0].left < openIcons[1].left)) {
         failures.push(`footer icons not left-to-right open: ${JSON.stringify(openIcons)}`);
       }
-      if (closedIcons.length !== 3) failures.push(`expected 3 footer icons collapsed, got ${closedIcons.length}`);
+      if (closedIcons.length !== 2) failures.push(`expected 2 footer icons collapsed, got ${closedIcons.length}`);
       else {
-        if (!(closedIcons[0].top < closedIcons[1].top && closedIcons[1].top < closedIcons[2].top)) {
+        if (!(closedIcons[0].top < closedIcons[1].top)) {
           failures.push(`footer icons not stacked vertically collapsed: ${JSON.stringify(closedIcons)}`);
         }
         if (!closedIcons.every(item => Math.abs(item.left - closedIcons[0].left) <= 1)) {

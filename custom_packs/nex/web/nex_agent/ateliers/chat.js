@@ -365,23 +365,6 @@ export function mountChatAtelier(container, {
       host.appendChild(footerIcon);
       return footerIcon;
     };
-    state.providerFooterIcon = buildFooterIcon(
-      "nxa-footer-icon inactive",
-      "Provider / model (coming soon)",
-      svg => {
-        const chip = document.createElementNS(svgNs, "rect");
-        chip.setAttribute("x", "7"); chip.setAttribute("y", "7");
-        chip.setAttribute("width", "10"); chip.setAttribute("height", "10");
-        chip.setAttribute("rx", "1.5");
-        svg.appendChild(chip);
-        for (const d of ["M9 3v3", "M12 3v3", "M15 3v3", "M9 18v3", "M12 18v3", "M15 18v3",
-                         "M3 9h3", "M3 12h3", "M3 15h3", "M18 9h3", "M18 12h3", "M18 15h3"]) {
-          const pin = document.createElementNS(svgNs, "path");
-          pin.setAttribute("d", d);
-          svg.appendChild(pin);
-        }
-      },
-    );
     state.settingsFooterIcon = buildFooterIcon(
       "nxa-footer-icon inactive",
       "Settings (coming soon)",

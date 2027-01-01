@@ -114,6 +114,7 @@ function ensureStyle() {
     .nxa-spacer { flex:1; }
     .nxa-config { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:8px;
       padding:10px 12px; border-bottom:1px solid #2a3849; }
+    .nxa-config[hidden] { display:none; }
     .nxa-field { display:grid; gap:3px; font-size:11px; color:#a8b8ca; }
     .nxa-field select { background:#0f1620; color:#e2e8f2; border:1px solid #3c4d63;
       border-radius:4px; padding:5px 6px; font-size:12px; min-width:0; }

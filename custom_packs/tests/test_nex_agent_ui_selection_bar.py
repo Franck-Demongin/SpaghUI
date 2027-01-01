@@ -71,6 +71,7 @@ class SelectionBarUiTests(unittest.TestCase):
             "shell.tabsStatus?.appendChild(selectionBar.root)",
             "state.selectionBar = selectionBar",
             "selectionBar.dispose()",
+            ".nxa-config[hidden] { display:none; }",
             "onSelectProviderModel: selection => applySelectionBarConfig",
             "onSelectThinking: value => applySelectionBarConfig",
             "function applySelectionBarConfig",
@@ -83,6 +84,9 @@ class SelectionBarUiTests(unittest.TestCase):
         chat = (WEB / "ateliers" / "chat.js").read_text(encoding="utf-8")
         self.assertNotIn("Providers / Models", chat)
         self.assertNotIn("nxa-sidebar-mock", chat)
+        self.assertNotIn("providerFooterIcon", chat)
+        self.assertNotIn("Provider / model (coming soon)", chat)
+        self.assertIn("state.settingsFooterIcon = buildFooterIcon(", chat)
 
     def test_headless_selection_bar_when_playwright_is_available(self):
         node = shutil.which("node")

@@ -245,7 +245,7 @@ libellés/tooltips exacts.
 | T01 | [Structure + CSS : mock sidebar supprimé, barre mutualisée badge/menus](tickets/TICKET-01-structure-css-badge-menu.md) | — | validé |
 | T02 | [Câblage badge provider/modèle, état et badge Thinking dynamique](tickets/TICKET-02-badge-etat-provider-modele.md) | T01 | validé |
 | T03 | [Menus liés providers/modèles + Thinking et sélection session](tickets/TICKET-03-menu-deux-colonnes-selection.md) | T02 | validé |
-| T04 | [Bascule : retrait `.nxa-config`, footer et mutualisation](tickets/TICKET-04-retrait-barre-config-zones.md) | T03 | à faire |
+| T04 | [Bascule : retrait `.nxa-config`, footer et mutualisation](tickets/TICKET-04-retrait-barre-config-zones.md) | T03 | validé |
 | T05 | [Docs, tests, runtime et validation IRL](tickets/TICKET-05-docs-tests-irl.md) | T01→T04 | à faire |
 
 ### Vérification finale du PRD

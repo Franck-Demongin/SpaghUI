@@ -86,6 +86,8 @@ window.__inspect = () => {
     thinkingMenuHidden: document.querySelector(".nxa-thinking-menu")?.hidden,
     providerCols: document.querySelectorAll(".nxa-provider-menu-col").length,
     paneHost: rect(".nxa-pane-host"),
+    configHidden: document.querySelector(".nxa-config")?.hidden,
+    configDisplay: document.querySelector(".nxa-config") ? getComputedStyle(document.querySelector(".nxa-config")).display : "",
     dotRadius: getComputedStyle(document.querySelector(".nxa-provider-dot")).borderRadius,
     badgeHeight: getComputedStyle(document.querySelector(".nxa-provider-badge")).height,
   };
@@ -126,6 +128,7 @@ try {
   if (info.dotRadius !== "50%") failures.push(`status dot not round: ${info.dotRadius}`);
   if (Math.abs(parseFloat(info.badgeHeight) - 24) > 1) failures.push(`badge height not compact 24px: ${info.badgeHeight}`);
   if (info.paneHost.height < 300) failures.push(`pane host collapsed after tab-bar change: ${info.paneHost.height}`);
+  if (!info.configHidden || info.configDisplay !== "none") failures.push(`legacy .nxa-config bar not hidden: ${JSON.stringify({ hidden: info.configHidden, display: info.configDisplay })}`);
   // T02: status mapping + dynamic thinking badge/label.
   const statuses = await page.evaluate(() => {
     const payload = { providers: [

@@ -42,16 +42,16 @@ class ChatWebToolsUiTests(unittest.TestCase):
             'notify("info"',
             "turn.web_tool_warning",
             "refreshWebTools,",
-            'state.providerFooterIcon = buildFooterIcon(',
-            '"nxa-footer-icon inactive"',
-            '"Provider / model (coming soon)"',
             'state.settingsFooterIcon = buildFooterIcon(',
+            '"nxa-footer-icon inactive"',
             '"Settings (coming soon)"',
             'footerIcon.setAttribute("aria-disabled", "true")',
             "const buildFooterIcon = (className, label, draw) => {",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, source)
+        self.assertNotIn("providerFooterIcon", source)
+        self.assertNotIn("Provider / model (coming soon)", source)
         self.assertNotIn("textContent = summary.text", source)
         # No secret display and no legacy provider payload coupling.
         self.assertNotIn("state.providers?.web_tools", source)

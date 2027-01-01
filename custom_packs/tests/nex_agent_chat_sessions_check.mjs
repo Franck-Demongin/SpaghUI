@@ -295,12 +295,9 @@ try {
     };
   });
   if (!sectionState.searchVisibleOpen) failures.push(`search bar hidden while Sessions is expanded: ${JSON.stringify(sectionState)}`);
-  if (parseFloat(sectionState.borderTopWidth || "0") <= 0 || sectionState.borderTopStyle !== "solid") failures.push(`section separator missing: ${JSON.stringify(sectionState)}`);
   if (sectionState.headerBg !== "rgb(13, 21, 30)") failures.push(`expanded section header background should be #0d151e: ${JSON.stringify(sectionState)}`);
-  if (sectionState.providersHeaderBg !== "rgb(17, 26, 36)") failures.push(`collapsed section header background should match sidebar: ${JSON.stringify(sectionState)}`);
   if (parseFloat(sectionState.headerBorderBottomWidth || "0") !== 0) failures.push(`header still owns border-bottom: ${JSON.stringify(sectionState)}`);
   if (parseFloat(sectionState.contentBorderTopWidth || "0") <= 0) failures.push(`content wrapper missing header/content border-top: ${JSON.stringify(sectionState)}`);
-  if (sectionState.providersCollapsed && parseFloat(sectionState.providersHeaderBorderBottomWidth || "0") !== 0) failures.push(`collapsed upper section leaves header border-bottom (double separator): ${JSON.stringify(sectionState)}`);
   if (!sectionState.hasExpandedClass) failures.push(`expanded section class missing: ${JSON.stringify(sectionState)}`);
   if (parseFloat(sectionState.lastSectionBorderBottomWidth || "0") !== 0) failures.push(`last section bottom border must drop when an expanded section fills above footer: ${JSON.stringify(sectionState)}`);
   if (parseFloat(sectionState.footerBorderTopWidth || "0") <= 0) failures.push(`footer border-top missing: ${JSON.stringify(sectionState)}`);
@@ -330,29 +327,6 @@ try {
   if (collapsedSection.expanded || !collapsedSection.bodyHidden || !collapsedSection.contentHidden) failures.push(`Sessions section did not collapse structurally: ${JSON.stringify(collapsedSection)}`);
   if (collapsedSection.hasExpandedClass) failures.push(`expanded class should be absent when all sections collapsed: ${JSON.stringify(collapsedSection)}`);
   if (parseFloat(collapsedSection.lastSectionBorderBottomWidth || "0") <= 0) failures.push(`last collapsed section missing bottom border when no section expands: ${JSON.stringify(collapsedSection)}`);
-  // Previous section expanded pushes the last (collapsed) section above footer: no double border.
-  await page.evaluate(() => document.querySelector('#mount .nxa-sidebar-section[data-section="providers"] .nxa-sidebar-section-head').click());
-  await page.waitForTimeout(60);
-  const pushedLast = await page.evaluate(() => {
-    const sections = document.querySelector("#mount .nxa-sidebar-sections");
-    const last = document.querySelector('#mount .nxa-sidebar-section[data-section="sessions"]');
-    const footer = document.querySelector("#mount .nxa-atelier-sidebar-footer");
-    return {
-      providersExpanded: document.querySelector('#mount .nxa-sidebar-section[data-section="providers"]').classList.contains("expanded"),
-      sessionsExpanded: last.classList.contains("expanded"),
-      hasExpandedClass: sections.classList.contains("has-expanded-section"),
-      lastBottomBorderWidth: getComputedStyle(last).borderBottomWidth,
-      footerTopBorderWidth: getComputedStyle(footer).borderTopWidth,
-      lastBottom: last.getBoundingClientRect().bottom,
-      footerTop: footer.getBoundingClientRect().top,
-    };
-  });
-  if (!pushedLast.providersExpanded || pushedLast.sessionsExpanded) failures.push(`providers section should expand alone: ${JSON.stringify(pushedLast)}`);
-  if (!pushedLast.hasExpandedClass) failures.push(`has-expanded-section class missing for provider open: ${JSON.stringify(pushedLast)}`);
-  if (parseFloat(pushedLast.lastBottomBorderWidth || "0") !== 0) failures.push(`last collapsed section keeps bottom border when pushed above footer (double): ${JSON.stringify(pushedLast)}`);
-  if (parseFloat(pushedLast.footerTopBorderWidth || "0") <= 0) failures.push(`footer border missing in pushed case: ${JSON.stringify(pushedLast)}`);
-  if (Math.abs(pushedLast.lastBottom - pushedLast.footerTop) > 2) failures.push(`last section not pushed to footer in expanded-before-last case: ${JSON.stringify(pushedLast)}`);
-  if (collapsedSection.searchVisible) failures.push(`search bar visible while Sessions collapsed: ${JSON.stringify(collapsedSection)}`);
   await page.evaluate(() => document.querySelector('#mount .nxa-sidebar-section[data-section="sessions"] .nxa-sidebar-section-head').click());
   await page.waitForTimeout(40);
   const reopened = await page.evaluate(() => {
@@ -360,13 +334,12 @@ try {
     const search = section.querySelector(".nxa-session-search");
     return {
       expanded: section.classList.contains("expanded"),
-      providersExpanded: document.querySelector('#mount .nxa-sidebar-section[data-section="providers"]').classList.contains("expanded"),
       contentHidden: section.querySelector(".nxa-sidebar-section-content")?.hidden,
       searchVisible: Boolean(search && search.getClientRects().length),
       lastBottomBorderWidth: getComputedStyle(section).borderBottomWidth,
     };
   });
-  if (!reopened.expanded || reopened.providersExpanded || reopened.contentHidden || !reopened.searchVisible) failures.push(`search bar did not return after reopening Sessions: ${JSON.stringify(reopened)}`);
+  if (!reopened.expanded || reopened.contentHidden || !reopened.searchVisible) failures.push(`search bar did not return after reopening Sessions: ${JSON.stringify(reopened)}`);
   if (parseFloat(reopened.lastBottomBorderWidth || "0") !== 0) failures.push(`last expanded section bottom border should drop above footer: ${JSON.stringify(reopened)}`);
   if (failures.length) {
     console.error("CHAT SESSIONS UI FAILURES:\n- " + failures.join("\n- "));

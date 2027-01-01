@@ -14,7 +14,7 @@ export function createModalShell() {
         <button type="button" class="nxa-btn nxa-release" title="Unload all local models (servers stay up)">Release local models</button>
         <button type="button" class="nxa-btn nxa-close">Close</button>
       </div>
-      <div class="nxa-config">
+      <div class="nxa-config" hidden>
         <label class="nxa-field">Provider <span class="nxa-provider-row"><select class="nxa-provider"></select><button type="button" class="nxa-btn nxa-refresh-provider" title="Refresh this provider" aria-label="Refresh this provider">↻</button></span></label>
         <label class="nxa-field">Model <select class="nxa-model"></select></label>
         <label class="nxa-field">Thinking <select class="nxa-thinking"></select></label>
