@@ -2,7 +2,7 @@
 
 - Référence : PRD-029
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — T01→T12 livrés, tests IRL visuels utilisateur en attente
+- État : terminé — validé IRL le 2027-01-01
 - Date d'ouverture : 2027-01-01
 - Validé par l'utilisateur le : 2027-01-01
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
@@ -280,9 +280,10 @@ troncature du texte adapté.
       (`legacy/sessions/`, 75 fichiers migrés), Chat conversation + sessions +
       pièces jointes texte/images + PoC outil + notifications,
       Prompt/Code sans régression (façade legacy).
-- [~] Tests IRL visuels du Chat aligné (T11/T12) à faire par l'utilisateur
-      après redémarrage pour le runtime recopié ; le premier passage IRL
-      (2027-01-01) a validé le fonctionnement et signalé l'écart UI.
+- [x] Tests IRL visuels du Chat aligné (T11/T12) validés par l'utilisateur le
+      2027-01-01 (« Chat propre ») après redémarrage ; le premier passage IRL
+      (2027-01-01) a validé le fonctionnement et signalé l'écart UI, corrigé
+      par T11/T12 + amendement `.nxa-pane-host`.
 - [x] Non-régression prouvée : `custom_packs/tests` **419/419**,
       `spaghui_app/tests` **183/183**, `node --check` OK,
       `check_install.py --mode cuda --require-cuda` OK, lint brain 13 notes/0
@@ -291,8 +292,9 @@ troncature du texte adapté.
       `STATUS.md`, PRD/tickets ; PRD anglais séparé laissé au `BACKLOG.md`).
 - [x] Runtime recopié (`custom_packs/nex` → `data/custom_nodes/nex`, diff vide
       hors `__pycache__`) ; recette bornée hors navigateur consignée en §7.
-- [ ] Validation finale utilisateur et clôture ; merge vers branche
-      stable/amont, push ou PR : **accord explicite** requis (C-003/C-010).
+- [x] Validation finale utilisateur et clôture le 2027-01-01 (« Chat propre »).
+      Push `origin` volontairement différé (accord explicite ultérieur) ; aucun
+      merge amont/PR (C-003/C-010).
 
 ## 7. Validation et clôture
 

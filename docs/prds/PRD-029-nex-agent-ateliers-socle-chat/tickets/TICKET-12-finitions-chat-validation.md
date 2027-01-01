@@ -53,6 +53,8 @@ traduction legacy), push/PR sans accord.
   --require-cuda` OK, lint brain 13 notes/0 erreur. Runtime recopié
   `custom_packs/nex/` → `data/custom_nodes/nex/` (diff vide hors `__pycache__`).
   Tests IRL visuels remis à l'utilisateur après redémarrage.
+- **Validation IRL utilisateur 2027-01-01** : Chat propre et aligné (après
+  correctif `.nxa-pane-host`) ; T12 clôturé, PRD-029 passé à `terminé`.
 
 - Retour IRL 2027-01-01 : Chat fonctionnel (texte/image OK) ; UI à réaligner
   intégralement sur le langage visuel des ateliers legacy (T11/T12, pas un
