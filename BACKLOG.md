@@ -55,8 +55,26 @@ Natures : `feat` | `process` | `tech` | `docs`.
 | 2026-12-31 | ETUDE-005 | `nexAgent` : architecture providers, inventaire et cycle de vie des modèles | `docs/etudes/ETUDE-005-nex-agent-provider-architecture/` (demande directe, audit incident Basalt v0.12) |
 | 2026-12-31 | PRD-027 | `nexAgent` : socle providers, inventaire et capacités par modèle | `docs/prds/PRD-027-nex-agent-provider-inventory/` (issu ETUDE-005, lot 1) |
 | 2026-12-31 | PRD-028 | `nexAgent` : cycle de vie serveur, ressources et UI providers | `docs/prds/PRD-028-nex-agent-provider-lifecycle/` (issu ETUDE-005, lot 2) |
+| 2027-01-01 | ETUDE-006 | `nexAgent` : refonte des ateliers, socle commun et atelier Chat | `docs/etudes/ETUDE-006-nex-agent-ateliers-refonte/` (demande directe) |
+| 2027-01-01 | PRD-029 | `nexAgent` : socle d'ateliers partagé et atelier Chat v1 | `docs/prds/PRD-029-nex-agent-ateliers-socle-chat/` (issu ETUDE-006, lot 1) |
 
 ## Entrées
+
+### `nexAgent` : alignement de l'UI sur l'anglais du cœur (English-first) — feat — 2027-01-01
+
+SpaghUI n'a pas de mécanisme multilingue (pas de catalogue ni de sélecteur de
+locale, `<html lang="en">`) : le cœur est anglais-first avec quelques résidus
+FR, tandis que `nexAgent` mélange FR/EN (labels du nœud en français, modale
+moitié EN/FR, messages/erreurs user-facing en français). Objectif : aligner
+l'UI `nexAgent` sur la logique du cœur (anglais, sans switch de langue) via un
+petit module de libellés pack-local, traduire nœud/modale Prompt+Code/erreurs
+user-facing et adapter les tests statiques ; hors périmètre : prompts système
+(déjà EN), docs projet (FR), multilingue avec locale. PRD séparé recommandé,
+à lancer **avant les tickets UI de PRD-029** (T07–T09) pour figer la convention
+et éviter un double travail ou un mélange FR/EN dans la nouvelle modale ; si
+lancé avant les outils web, il prend le prochain `PRD-NNN` libre.
+Suite suggérée : PRD direct court (quelques tickets), après arbitrage sur le
+module de libellés.
 
 ### Support NVFP4 pour FIBO 2.0 — feat — 2026-12-23
 

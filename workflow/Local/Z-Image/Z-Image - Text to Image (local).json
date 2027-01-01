@@ -1,0 +1,417 @@
+{
+  "version": 1,
+  "nodes": [
+    {
+      "id": "seed",
+      "type": "seed",
+      "x": 594,
+      "y": 558,
+      "params": {
+        "seed": 7545158510552666,
+        "seed_mode": "random"
+      },
+      "inputs": {}
+    },
+    {
+      "id": "sampler",
+      "type": "ksampler",
+      "x": 576,
+      "y": 126,
+      "params": {
+        "seed": 415620,
+        "steps": 30,
+        "cfg": 4,
+        "sampler_name": "euler",
+        "scheduler": "simple",
+        "denoise": 1
+      },
+      "inputs": {
+        "model": {
+          "node": "a8cd9adb-a8a2-479e-a98c-2de51b58373e",
+          "port": "848e5f5d-fe09-4177-bb33-90555291a25d"
+        },
+        "positive": {
+          "node": "6ad1967f-02a7-4e39-8471-06b81a977505",
+          "port": "47886c25-756c-45ac-bc3d-c36b9e36f0ad"
+        },
+        "negative": {
+          "node": "6ad1967f-02a7-4e39-8471-06b81a977505",
+          "port": "79ad38bc-cd01-4d0e-a412-16801737250d"
+        },
+        "latent": {
+          "node": "a4486259-9119-47f4-8934-b8836dfcf8bb",
+          "port": "9b29a897-6d9e-4dfa-a59e-0578a63b1eeb"
+        },
+        "seed": "seed"
+      },
+      "width": 257,
+      "height": 392
+    },
+    {
+      "id": "decode",
+      "type": "qwen_vae_decode",
+      "x": 882,
+      "y": 36,
+      "params": {},
+      "inputs": {
+        "models": {
+          "node": "a8cd9adb-a8a2-479e-a98c-2de51b58373e",
+          "port": "15a79ff3-f4a3-43c2-ab51-9f5b35b82dfb"
+        },
+        "latent": "sampler"
+      },
+      "width": 280
+    },
+    {
+      "id": "preview",
+      "type": "output",
+      "x": 1206,
+      "y": 36,
+      "params": {},
+      "inputs": {
+        "image": "decode"
+      },
+      "width": 400,
+      "previewHeight": 430
+    },
+    {
+      "id": "a8cd9adb-a8a2-479e-a98c-2de51b58373e",
+      "type": "cluster",
+      "x": -270,
+      "y": -234,
+      "params": {
+        "title": "ModelLoader"
+      },
+      "inputs": {},
+      "graph": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "b772c836-41c1-4a4d-a4a7-79dcb4bf697d",
+            "type": "load_diffusion_model",
+            "x": 108,
+            "y": 36,
+            "params": {
+              "path": "z_image_bf16.safetensors",
+              "vram_budget": 0,
+              "ram_budget": 0,
+              "memory_mode": "dynamic",
+              "moss_fast": false
+            },
+            "inputs": {},
+            "exposedFields": [
+              "path"
+            ],
+            "width": 315
+          },
+          {
+            "id": "e9e4b3df-1ade-4e5d-bd84-be905d270407",
+            "type": "load_text_encoder",
+            "x": 108,
+            "y": 324,
+            "params": {
+              "path": "qwen_3_4b.safetensors",
+              "vram_budget": 0,
+              "ram_budget": 0,
+              "memory_mode": "dynamic"
+            },
+            "inputs": {},
+            "exposedFields": [
+              "path"
+            ],
+            "width": 315
+          },
+          {
+            "id": "a0e09ac3-3611-472b-b28a-e103a6930b56",
+            "type": "load_vae",
+            "x": 108,
+            "y": 612,
+            "params": {
+              "path": "ae.safetensors",
+              "vram_budget": 0,
+              "ram_budget": 0,
+              "memory_mode": "dynamic"
+            },
+            "inputs": {},
+            "exposedFields": [
+              "path"
+            ],
+            "width": 315
+          },
+          {
+            "id": "848e5f5d-fe09-4177-bb33-90555291a25d",
+            "type": "cluster_output",
+            "x": 0,
+            "y": 0,
+            "params": {
+              "name": "Model",
+              "kind": "diffusion_model"
+            },
+            "inputs": {
+              "value": "b772c836-41c1-4a4d-a4a7-79dcb4bf697d"
+            }
+          },
+          {
+            "id": "3207edfb-f982-4207-98dc-f454bf8af944",
+            "type": "cluster_output",
+            "x": 0,
+            "y": 0,
+            "params": {
+              "name": "Text Encoder",
+              "kind": "text_encoder"
+            },
+            "inputs": {
+              "value": "e9e4b3df-1ade-4e5d-bd84-be905d270407"
+            }
+          },
+          {
+            "id": "15a79ff3-f4a3-43c2-ab51-9f5b35b82dfb",
+            "type": "cluster_output",
+            "x": 0,
+            "y": 0,
+            "params": {
+              "name": "VAE",
+              "kind": "vae"
+            },
+            "inputs": {
+              "value": "a0e09ac3-3611-472b-b28a-e103a6930b56"
+            }
+          }
+        ],
+        "groups": [],
+        "rails": {
+          "cluster_output": {
+            "x": 522,
+            "y": 108
+          }
+        }
+      },
+      "values": {},
+      "width": 393,
+      "height": 320
+    },
+    {
+      "id": "a4486259-9119-47f4-8934-b8836dfcf8bb",
+      "type": "cluster",
+      "x": 234,
+      "y": 378,
+      "params": {
+        "title": "Qwen Latent Img"
+      },
+      "inputs": {},
+      "graph": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "f74b4dae-3a43-4f97-862b-9658a38a3914",
+            "type": "qwen_empty_latent",
+            "x": 687,
+            "y": 581,
+            "params": {
+              "width": 1024,
+              "height": 1024
+            },
+            "inputs": {
+              "width": {
+                "node": "799a15cc-34f7-4eee-a31b-979fc7d94659",
+                "port": "out_width"
+              },
+              "height": {
+                "node": "799a15cc-34f7-4eee-a31b-979fc7d94659",
+                "port": "out_height"
+              }
+            }
+          },
+          {
+            "id": "799a15cc-34f7-4eee-a31b-979fc7d94659",
+            "type": "resolution_calc",
+            "x": 614,
+            "y": 766,
+            "params": {
+              "megapixels": "2.0",
+              "aspect_ratio": "3:4",
+              "divisible_by": 64,
+              "custom_ratio": false,
+              "custom_aspect_ratio": "1:1"
+            },
+            "inputs": {},
+            "exposedFields": [
+              "megapixels",
+              "aspect_ratio",
+              "divisible_by",
+              "custom_ratio",
+              "custom_aspect_ratio"
+            ]
+          },
+          {
+            "id": "9b29a897-6d9e-4dfa-a59e-0578a63b1eeb",
+            "type": "cluster_output",
+            "x": 998,
+            "y": 581,
+            "params": {
+              "name": "Output",
+              "kind": "latent"
+            },
+            "inputs": {
+              "value": "f74b4dae-3a43-4f97-862b-9658a38a3914"
+            }
+          },
+          {
+            "id": "1d093d4d-a968-470d-9fd3-bf1a5a3728a5",
+            "type": "cluster_output",
+            "x": 998,
+            "y": 721,
+            "params": {
+              "name": "Output",
+              "kind": "text"
+            },
+            "inputs": {
+              "value": {
+                "node": "799a15cc-34f7-4eee-a31b-979fc7d94659",
+                "port": "out_resolution"
+              }
+            }
+          }
+        ],
+        "groups": []
+      },
+      "values": {}
+    },
+    {
+      "id": "6ad1967f-02a7-4e39-8471-06b81a977505",
+      "type": "cluster",
+      "x": 234,
+      "y": 108,
+      "params": {
+        "title": "Qwen Encoder"
+      },
+      "inputs": {
+        "308cf4a4-7011-49cb-be38-85356b851422": {
+          "node": "a8cd9adb-a8a2-479e-a98c-2de51b58373e",
+          "port": "3207edfb-f982-4207-98dc-f454bf8af944"
+        },
+        "58ac6d9e-636b-4a08-b481-2a2548a2cdd0": {
+          "node": "85b917ee-9d76-4458-a1bb-1dde41b84a59",
+          "port": "prompt"
+        }
+      },
+      "graph": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "308cf4a4-7011-49cb-be38-85356b851422",
+            "type": "cluster_input",
+            "x": -82,
+            "y": 54,
+            "params": {
+              "name": "Text Encoder",
+              "kind": "text_encoder"
+            },
+            "inputs": {}
+          },
+          {
+            "id": "positive",
+            "type": "qwen_text_encode",
+            "x": 198,
+            "y": 54,
+            "params": {
+              "prompt": ""
+            },
+            "inputs": {
+              "models": "308cf4a4-7011-49cb-be38-85356b851422",
+              "prompt": "58ac6d9e-636b-4a08-b481-2a2548a2cdd0"
+            },
+            "width": 350
+          },
+          {
+            "id": "negative",
+            "type": "qwen_text_encode",
+            "x": 198,
+            "y": 360,
+            "params": {
+              "prompt": ""
+            },
+            "inputs": {
+              "models": "308cf4a4-7011-49cb-be38-85356b851422",
+              "prompt": "81541c70-4626-4b9a-a286-19d2b5ee3255"
+            },
+            "width": 350
+          },
+          {
+            "id": "47886c25-756c-45ac-bc3d-c36b9e36f0ad",
+            "type": "cluster_output",
+            "x": 592,
+            "y": 54,
+            "params": {
+              "name": "Positive Conditioning",
+              "kind": "conditioning"
+            },
+            "inputs": {
+              "value": "positive"
+            }
+          },
+          {
+            "id": "79ad38bc-cd01-4d0e-a412-16801737250d",
+            "type": "cluster_output",
+            "x": 592,
+            "y": 194,
+            "params": {
+              "name": "Negative Conditioning",
+              "kind": "conditioning"
+            },
+            "inputs": {
+              "value": "negative"
+            }
+          },
+          {
+            "id": "58ac6d9e-636b-4a08-b481-2a2548a2cdd0",
+            "type": "cluster_input",
+            "x": 0,
+            "y": 0,
+            "params": {
+              "name": "Positive Prompt",
+              "kind": "text"
+            },
+            "inputs": {}
+          },
+          {
+            "id": "81541c70-4626-4b9a-a286-19d2b5ee3255",
+            "type": "cluster_input",
+            "x": 0,
+            "y": 0,
+            "params": {
+              "name": "Negative Prompt",
+              "kind": "text"
+            },
+            "inputs": {}
+          }
+        ],
+        "groups": [],
+        "rails": {
+          "cluster_input": {
+            "x": -18,
+            "y": 90
+          }
+        }
+      },
+      "values": {}
+    },
+    {
+      "id": "85b917ee-9d76-4458-a1bb-1dde41b84a59",
+      "type": "nex_agent",
+      "x": -270,
+      "y": 144,
+      "params": {
+        "prompt": "Generate a photorealistic vertical landscape image entirely from scratch, in a 4:5 aspect ratio. In the foreground, show a calm deep-blue mountain lake with gentle ripples and a rocky shoreline. On the right, include a steep rugged rocky slope with scattered pine trees and shrubs; on the left, dark shadowed cliffs. In the background, show jagged peaks with pale rock and subtle snow, illuminated by warm golden sunrise light beneath a clear soft-blue sky. Add an elegant magazine layout in the upper sky area with the exact title text: Nature. and, directly beneath it, the exact subtitle text: Un lac de montagne au lever du soleil. Use crisp, legible serif typography in dark ink, with sufficient size, spacing, and contrast, and no gibberish or extra characters. No people, buildings, other text, logos, or watermarks.",
+        "source_prompt": "",
+        "instructions": "",
+        "active_atelier": "prompt"
+      },
+      "inputs": {},
+      "width": 389,
+      "height": 286
+    }
+  ],
+  "groups": [],
+  "cacheId": "875b530443a6b474d8bb3600158426acdcce07d3fc1fde9877502fbb889ca09e"
+}

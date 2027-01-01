@@ -58,10 +58,10 @@
     {
       "id": "gen",
       "type": "fibo2_dev",
-      "x": 414,
+      "x": 270,
       "y": 216,
       "params": {
-        "prompt": "Change the background to a sunlit garden. Keep the main subject, its colors and the framing unchanged.",
+        "prompt": "Replace the glowing text on the front face of the matte white rounded cube with the word \"nexAI\", keeping the exact same luminous cyan neon glow, same thin modern sans-serif letter style, same brightness, same centered position and same scale relative to the panel. Everything else stays exactly as it is: the cube standing on the pale oval pedestal, the soft mint-green and cream gradient background, the vertical glass panels, the floating translucent green leaves on the left, the glowing translucent neural-network sphere on the right, the two glass spheres on the reflective surface, and the soft diffused lighting with gentle reflections.",
         "size_mode": "reference",
         "width": 1024,
         "height": 1024,
@@ -75,6 +75,10 @@
         "dit": "dit",
         "encoder": "text",
         "vae": "vae",
+        "prompt": {
+          "node": "ac3a7c05-9cbe-4767-a2d6-68b72ea3e378",
+          "port": "prompt"
+        },
         "seed": "seed"
       },
       "width": 520
@@ -82,7 +86,7 @@
     {
       "id": "preview",
       "type": "output",
-      "x": 990,
+      "x": 846,
       "y": 216,
       "params": {},
       "inputs": {
@@ -97,10 +101,29 @@
       "x": -576,
       "y": 18,
       "params": {
-        "source": "e00dd5f875cb11913b1df323135a9c467ab7882fe5dd2ab8bf393fbd4008fbae",
-        "label": "img_1.png"
+        "source": "6eaccb3adabd79f8419d2142eb421fc398783af3e912222bf44c89557da2a1b7",
+        "label": "spaghui-preview(4).png"
       },
       "inputs": {}
+    },
+    {
+      "id": "ac3a7c05-9cbe-4767-a2d6-68b72ea3e378",
+      "type": "nex_agent",
+      "x": -702,
+      "y": 414,
+      "params": {
+        "prompt": "{\"short_description\":\"Same bright screen-printed anti-war poster left completely untouched, except the word AGGRESSION in the first blue line re-rendered as ten clean, correctly formed capitals, letter by letter.\",\"edit_instruction\":\"Using <image_1> as reference, keep the entire poster identical everywhere: the flat screen-print illustration, light blue sky with white doves, large waving Cuban flag, joyful crowd on the sunlit Havana seawall, turquoise sea, palm trees, colonial architecture, paper grain, the vermilion headline 'NO TO WAR', the second blue line 'CUBA VIVE – SOLIDARIDAD CON EL PUEBLO CUBANO', and the small olive-green line 'LA HABANA — 28 DICIEMBRE' must all stay exactly as they are, same colors, same sizes, same positions. The ONLY change: repaint the single word 'AGGRESSION' in the first blue line so it is spelled exactly A-G-G-R-E-S-S-I-O-N, ten letters: capital A, then two identical capital G's, then capital R, then capital E, then two identical capital S's, then capital I, then capital O, then capital N. Render every glyph fully formed and closed: each G must be a complete round bowl with no open gap and no missing stroke, each S must have two full smooth curves, each letter must stand separate and upright with no merging, doubling, clipping or broken fragments. Correct spelling is mandatory; forbidden variants include AGRESSION, AGGRESION, AGGRESION with a split G, any malformed or half-drawn letter. Match the surrounding text exactly: same small geometric sans-serif capitals, same cobalt blue ink, same stroke weight, same cap height, same baseline, same letter spacing and same word spacing as the rest of the line, so the corrected word blends invisibly with 'STOP THE' before it and 'AGAINST THE CUBAN PEOPLE' after it. Do not retype, shift, resize or restyle any other text or any part of the image, and add no new text, logo or watermark.\",\"text_render\":[{\"text\":\"NO TO WAR\"},{\"text\":\"STOP THE AGGRESSION AGAINST THE CUBAN PEOPLE\"},{\"text\":\"CUBA VIVE – SOLIDARIDAD CON EL PUEBLO CUBANO\"},{\"text\":\"LA HABANA — 28 DICIEMBRE\"}]}",
+        "source_prompt": "",
+        "instructions": "",
+        "session_id": "s_3535ece2ba5f4580",
+        "provider": "basalt",
+        "model": "qwen4-stq4",
+        "thinking": "xhigh",
+        "prompt_profile": "fibo2_vgl"
+      },
+      "inputs": {},
+      "width": 366,
+      "height": 418
     }
   ],
   "groups": [],

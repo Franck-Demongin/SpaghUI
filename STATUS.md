@@ -2,7 +2,7 @@
 
 > **Point de reprise unique du projet** (C-005) : état courant + prochaine action.
 > Protocole : `AGENTS.md`, `docs/PROCESS.md`. Conventions : `CONVENTIONS.md`.
-> Vivier d'idées : `BACKLOG.md`. Dernière mise à jour : 2026-12-31.
+> Vivier d'idées : `BACKLOG.md`. Dernière mise à jour : 2027-01-01.
 >
 > **Règle de minceur** : ≤ ~150 lignes, pas d'historique (→ `git log`,
 > `CHANGELOG.md`, dossiers PRD/études, `brain/`).
@@ -35,7 +35,7 @@
   démarrage à la demande, unload avant image, rechargement auto, arrêt propre à
   la sortie sans orphelin). Incident v0.12 : `muse-stq30` invisible dans le
   sélecteur → audit providers et **ETUDE-005** ouverte (`brouillon`).
-- **Gates** : `unittest` cœur 179/179 ; `custom_packs/tests` 334/334 ;
+- **Gates** : `unittest` cœur 179/179 ; `custom_packs/tests` 383/383 ;
   `check_install.py --mode cuda --require-cuda` OK (CUDA 13.2, RTX 5080
   Laptop, kernel INT8 ConvRot OK, 370 types hors pack custom) ; lint brain
   13 notes, 0 erreur. `tesseract` absent du PATH (OCR indisponible, non
@@ -48,6 +48,7 @@
 
 ## Prochaine action
 
+1. **PRD-029 — `nexAgent` : socle d'ateliers partagé et atelier Chat v1** : `brouillon` (`docs/prds/PRD-029-nex-agent-ateliers-socle-chat/`, 10 tickets `à faire` T01→T10 : contrat capacités + Chat backend, espace `legacy` des sessions existantes, compat `active_atelier`, notifications, pièces jointes texte/images, PoC outil bidon, coquille modale + registre, gabarit d'atelier, Chat UI v1, docs/tests/IRL). Arbitrages utilisateur du 2027-01-01 : (2) conversations actuelles migrées dans `data/nex_agent/legacy/sessions/` invisibles du core (repli/réinjection ultérieure, aucune contrainte de compat), `chat` défaut nouveaux nœuds/core ; (5) pièces jointes via `/api/files` + adaptateurs ; (6) PoC `poc_echo` OK. **Validation explicite du PRD-029 en attente** (points 3, 4, 7, 8, 9, 10) avant toute branche, tout code ou tout commit ; PRD-030 (outils web Ollama/Tavily) non ouvert. Aucun ticket actif.
 1. **PRD-028 — `nexAgent` : cycle de vie serveur, ressources et UI providers** : validé le 2026-12-31, mode autonome après validation PRD-027 ; **T01→T06 livrés** (`650c4a9`, `b850fd0`, `9383c0d`, `33bbdb4`, `de663c8`, commit T06) : état serveur/modèle vérifiable + `ensure_ready(desired)`, reload settings/configs différé hors tour actif, release Basalt par modèle + refus des échecs silencieux, inventaire caché TTL 30 s hors event loop + refresh ciblé, UI provenance/alias/état/erreurs/refresh/blocage ; gates 383/383 + 179/179, `node --check`, `check_install --require-cuda` OK ; runtime recopié ; recette IRL Basalt v0.12 `--mock-engine` + service étranger consignée. **Tests finaux IRL utilisateur en attente** (redémarrer SpaghUI pour runtime recopié, contrôle visuel UI, run réel/release/switch, smokes providers) avant clôture.
 1. **PRD-027 — `nexAgent` : socle providers, inventaire et capacités par modèle** : **terminé et validé par l'utilisateur le 2026-12-31** (après IRL Basalt v0.12 `muse-stq30` visible/fonctionnel + long run Code avec tools/modifications sans problème) (`c1b46e0`, `e483a75`, `d1be234`, `797b4d6`, `9f73608`, `6b3fdfb`).
 1. **PRD-026 — `nexAgent` : propriété des sessions par atelier et configuration unique** : validé le 2026-12-30, mode autonome autorisé (`docs/prds/PRD-026-nex-agent-session-ownership/`) ; **T01→T05 livrés** (backend config session/atelier `c2eec64`, nœud/UI propriétaire unique `cd8727a`, runtime/API config unique `10684c3`, docs/runtime/IRL `b61c11b`, persistance atelier actif T05 dans le nœud `active_atelier`) ; gates 334/334 + 179/179, `node --check`, `check_install --require-cuda` OK ; runtime recopié, serveur redémarré ; recette IRL navigateur Prompt+Code OK (changement immédiat, réouverture, onglets isolés, atelier actif restauré après Close/Open et reload, nœud sans champs config/session) ; **validation finale utilisateur en attente** avant clôture. Objet : une session appartient à un seul atelier et possède sa config (`provider/model/thinking/prompt_profile`), le nœud ne porte que `source_prompt`/`instructions`/`prompt`, les sélecteurs projettent `state.session` et mettent à jour la session immédiatement.

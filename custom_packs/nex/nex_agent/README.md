@@ -284,19 +284,21 @@ par provider permet le refresh ciblé. Propriété de session PRD-026 inchangée
   tolérées, `text_render`, `edit_instruction` + `structured_caption` ; erreurs
   de schéma en avertissements non bloquants ; validable aussi via le skill
   `.agents/skills/fibo2-prompt/scripts/validate.py`).
-- **Ajouter le rendu** : bouton **« + Ajouter le rendu »** adjacent à
-  « + Ajouter une image » sous le champ de saisie ; actif dès qu'un résultat
-  image du dernier run du workflow actif est présent dans l'éditeur
+- **Ajouter la preview** : bouton **« + Ajouter la preview »** adjacent à
+  « + Ajouter une image » sous le champ de saisie ; actif dès qu'une preview
+  image est affichée dans l'éditeur du workflow actif — dernier rendu d'un run
+  ou rendu précédent/image affichée dans la preview via les nœuds du graphe
   (détection et import partagés dans `web/shared/render-source.js` avec
-  `nexLoader`) ;
-  (`activeTab.previews` image du graphe courant, priorité au nœud de
-  `activeTab.viewer`, sinon dernière preview, fallback `activeTab.viewer`) ;
+  `nexLoader`) : `activeTab.previews` image du graphe courant, priorité au nœud
+  de `activeTab.viewer`, sinon dernière preview, fallback `activeTab.viewer` ;
   désactivé sinon avec titre explicite, rafraîchi par poll léger tant que la
-  modale est ouverte. Clic : récupère le blob/URL de preview, l'importe dans
-  `/api/assets` et l'ajoute comme pièce jointe (`rendu.png` ou `rendu-<n>.png`,
-  déduplication par asset, limite 4/vision partagées). Réinjecte le rendu pour
-  une nouvelle génération ; aucun résultat d'un autre onglet, aucun backend
-  supplémentaire, `save_image` sans preview non capturé en v1.
+  modale est ouverte. Clic : récupère l'original pleine résolution du cache de
+  preview `/api/previews/.../image` pour un nœud en cache (fallback blob), pas la
+  vignette plafonnée à 1000 px, l'importe dans `/api/assets` et l'ajoute comme
+  pièce jointe (`preview.png` ou `preview-<n>.png`, déduplication par asset,
+  limite 4/vision partagées). Réinjecte la preview pour une nouvelle génération ;
+  aucun résultat d'un autre onglet, aucun backend supplémentaire, `save_image`
+  sans preview non capturé en v1.
 - **Images jointes et vision** : bouton **« + Ajouter une image »** + barre de
   vignettes sous le champ de saisie (dialogue fichier navigateur/OS
   `input[type=file]` PNG/JPEG/WebP ou glisser-déposer ; **pas** de sélecteur

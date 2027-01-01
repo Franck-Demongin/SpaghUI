@@ -1,0 +1,238 @@
+{
+  "version": 1,
+  "nodes": [
+    {
+      "id": "seed",
+      "type": "seed",
+      "x": 108,
+      "y": 882,
+      "params": {
+        "seed": 43,
+        "seed_mode": "fixed"
+      },
+      "inputs": {},
+      "width": 290
+    },
+    {
+      "id": "gen",
+      "type": "fibo2_edit_turbo",
+      "x": 468,
+      "y": 198,
+      "params": {
+        "prompt": "Donne plus d'impact au titre \"LA CAISSE À SAVON MÊNE LA COURSE\", remforce son contraste, augmente l'effet 3D. Ne modifie pas le reste.",
+        "size_mode": "reference",
+        "width": 1024,
+        "height": 1024,
+        "seed": 42
+      },
+      "inputs": {
+        "image1": "76efea72-0f5a-4a37-ad75-30d02b951d45",
+        "image2": "4274a7e1-4540-4ad8-9e23-7b7070d307b4",
+        "dit": {
+          "node": "822d57e0-e366-4a81-ac10-891270600421",
+          "port": "848e5f5d-fe09-4177-bb33-90555291a25d"
+        },
+        "encoder": {
+          "node": "822d57e0-e366-4a81-ac10-891270600421",
+          "port": "3207edfb-f982-4207-98dc-f454bf8af944"
+        },
+        "vae": {
+          "node": "822d57e0-e366-4a81-ac10-891270600421",
+          "port": "15a79ff3-f4a3-43c2-ab51-9f5b35b82dfb"
+        },
+        "prompt": {
+          "node": "16e188d0-a539-48a6-8e11-a1687e129735",
+          "port": "prompt"
+        },
+        "seed": "seed"
+      },
+      "width": 520
+    },
+    {
+      "id": "preview",
+      "type": "output",
+      "x": 1050,
+      "y": 210,
+      "params": {},
+      "inputs": {
+        "image": "gen"
+      },
+      "width": 474,
+      "previewHeight": 434
+    },
+    {
+      "id": "76efea72-0f5a-4a37-ad75-30d02b951d45",
+      "type": "nex_loader",
+      "x": -900,
+      "y": -504,
+      "params": {
+        "source": "6ecb1b89bd87f2987fd201eaee589acefd68a3645a08afe8c570f1a50f7d747f",
+        "label": "rendu-Preview Image.png"
+      },
+      "inputs": {},
+      "width": 385,
+      "previewHeight": 123
+    },
+    {
+      "id": "16e188d0-a539-48a6-8e11-a1687e129735",
+      "type": "nex_agent",
+      "x": -108,
+      "y": 432,
+      "params": {
+        "prompt": "{\"short_description\":\"Generative edit of the poster: reframe the composition by cropping out the large empty black ground area at the bottom, moving the pine treeline and fog down to fill the lower third, and shifting the whole scene so the title, wolf and forest fill the 16:9 frame with no dead black space.\",\"edit_instruction\":\"Edit <image_1> by reframing and cropping the composition to eliminate the large empty black ground area in the lower half of the image. Rebuild the framing so the scene fills the full 16:9 widescreen frame from edge to edge: move the content of the upper part of the image down and enlarge it, so the silhouetted pine treeline with fog and the dim string lights occupies roughly the lower third of the frame and the misty forest floor sits just below the wolf's feet near the bottom edge, with no empty black band remaining. Keep the STRANGER LUPUS neon title lockup exactly as it is — same hollow red neon-outline connected serif lettering, same horizontal connecting bars, same spelling on two lines, same glow — positioned in the upper-middle of the frame with the wolf's head visible above the top line, and keep the black night sky only as the area behind and above the title. Preserve the wolf creature, the red rim lighting, the fog, the warm string lights and the low-key dark atmosphere unchanged. The result must feel like a properly cropped cinematic poster with the horizon and treeline low in the frame and the title dominating the center, optimized for YouTube thumbnail legibility.\",\"objects\":[{\"description\":\"STRANGER LUPUS title lockup, unchanged: hollow red neon-outline connected serif letters, horizontal connecting bars, soft glow, two lines, correct spelling\",\"location\":\"Upper-middle of the frame, centered horizontally, wolf's head visible above the top line\",\"relative_size\":\"Very large, dominant\",\"pose\":\"Static typographic lockup\",\"shape_and_color\":\"Bright red neon outlines on black\",\"texture\":\"Clean glowing strokes with subtle bloom\"},{\"description\":\"Wolf creature, repositioned by the new framing so its feet land near the bottom edge\",\"location\":\"Center of the frame, standing in the misty clearing\",\"relative_size\":\"Large, full body visible from head to feet\",\"pose\":\"Standing upright facing the viewer\",\"shape_and_color\":\"Dark fur with red rim light\",\"texture\":\"Detailed fur fading into fog\"},{\"description\":\"Pine treeline with fog and dim warm string lights, now occupying the lower third\",\"location\":\"Lower third of the frame, behind and below the wolf\",\"relative_size\":\"Environmental band stretching edge to edge\",\"shape_and_color\":\"Dark silhouettes, warm bulb lights, grey mist\",\"texture\":\"Soft atmospheric haze\"}],\"background_setting\":\"Night forest scene cropped tighter: black sky behind the title, misty pine treeline filling the lower third edge to edge, wolf standing in a small misty clearing, no empty foreground\",\"lighting\":{\"conditions\":\"Low-key night dominated by the red glow of the title\",\"direction\":\"Neon halo from the lettering, faint rim light on the wolf\",\"shadows\":\"Deep blacks with high contrast around the glowing text\"},\"aesthetics\":{\"composition\":\"Tightly cropped 16:9 layout: title upper-middle, wolf centered, treeline low and full-width, horizon near the bottom edge, zero dead space\",\"color_scheme\":\"Black and bright red neon\",\"mood_atmosphere\":\"Iconic retro title-card look, thumbnail-optimized\"},\"photographic_characteristics\":{\"focus\":\"Title sharp, forest softly atmospheric\",\"depth_of_field\":\"Sharp text over recessed background\",\"camera_angle\":\"Straight-on poster view\"},\"style_medium\":\"Retro neon-serif title card graphic design\",\"context\":\"YouTube video thumbnail\",\"structured_caption\":\"A reframed 16:9 poster edit: the empty black ground area is cropped out and the scene rebuilt so the misty pine treeline with dim string lights fills the lower third edge to edge, the wolf stands centered with its feet near the bottom of the frame, and the STRANGER LUPUS neon-outline connected serif title with horizontal connecting bars glows in the upper-middle against the black sky, producing a balanced, dead-space-free composition optimized for a YouTube thumbnail.\"}",
+        "source_prompt": "",
+        "instructions": "",
+        "active_atelier": "prompt",
+        "session_id": "s_04208f4613124bc2",
+        "provider": "basalt",
+        "model": "qwen4-stq4",
+        "thinking": "high",
+        "prompt_profile": "fibo2_vgl"
+      },
+      "inputs": {},
+      "width": 512,
+      "height": 407
+    },
+    {
+      "id": "fdde63d6-2bb0-4bd7-a064-5a820c8dd21a",
+      "type": "sandbox_simple_text",
+      "x": -486,
+      "y": 432,
+      "params": {
+        "text": "{\"short_description\":\"A dramatically wide-angle shot of a solitary, tiny kitten traversing an immense, desolate sheet of ice under a vast, dramatic winter sky.\",\"objects\":[{\"description\":\"a very small, fluffy kitten\",\"location\":\"low center third of the frame\",\"relative_size\":\"very tiny compared to the surroundings\",\"pose\":\"sitting or meandering slowly, facing away from the camera towards the horizon\",\"expression\":\"calm, contemplative, slightly lost\",\"action\":\"wandering or resting\",\"clothing\":\"none\",\"orientation\":\"profile view\",\"shape_and_color\":\"soft pale cream and grey fur\",\"texture\":\"fluffy, cold, pristine\"},{\"description\":\"an immense sheet of fractured, reflective ice\",\"location\":\"filling the entire lower two-thirds of the frame\",\"relative_size\":\"massive, overwhelming\",\"shape_and_color\":\"icy blues, grays, and whites, with subtle crystalline fractures\",\"texture\":\"smooth, highly reflective, frosted with dust\"},{\"description\":\"the vast winter sky\",\"location\":\"upper third of the frame, extending to the horizon\",\"relative_size\":\"dominant\",\"shape_and_color\":\"pale gradients of dusty blue, soft lilac, and approaching twilight gray\",\"texture\":\"diffuse, cold, slightly misty\"}],\"background_setting\":\"An uninhabited, vast Arctic or sub-Arctic glacial plain. The only visible detail is the meeting line of the ice and the endless sky.\",\"lighting\":{\"conditions\":\"diffused winter light, soft glow\",\"direction\":\"overhead and slightly diffuse\",\"shadows\":\"minimal, soft transitions, contributing to the feeling of immense distance\"},\"aesthetics\":{\"composition\":\"extreme wide shot, utilizing the rule of thirds to divide the scene between the ice and the sky, maximizing negative space\",\"color_scheme\":\"monochromatic and ethereal palette: cold blues, grays, and whites, broken only by the warm life of the kitten\",\"mood_atmosphere\":\"sublime, profound, melancholic, poetic solitude\",\"scale_and_feeling\":\"emphasis on the overwhelming scale of nature vs. the smallness of life\"},\"photographic_characteristics\":{\"depth_of_field\":\"deep depth of field, everything is in sharp focus from foreground to background\",\"focus\":\"sharp and tack-focused across the entire scene, highlighting textures of ice and fur\",\"camera_angle\":\"ground level, very low perspective, emphasizing the sheer size of the ice field\",\"lens_focal_length\":\"ultra-wide angle lens (e.g., 14mm), enhancing the feeling of scale and distance\"},\"style_medium\":\"hyper-realistic cinematic photography, National Geographic quality, matte painting sensibility\",\"context\":\"A moment of profound solitude captured in the wilderness, making the kitten an iconic figure against the massive landscape.\",\"artistic_style\":\"sublime minimalism with an emphasis on natural scale\"}"
+      },
+      "inputs": {}
+    },
+    {
+      "id": "822d57e0-e366-4a81-ac10-891270600421",
+      "type": "cluster",
+      "x": -414,
+      "y": 72,
+      "params": {
+        "title": "ModelLoader"
+      },
+      "inputs": {},
+      "graph": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "b772c836-41c1-4a4d-a4a7-79dcb4bf697d",
+            "type": "load_diffusion_model",
+            "x": 108,
+            "y": 36,
+            "params": {
+              "path": "fibo2_edit_turbo_int8_convrot.safetensors",
+              "vram_budget": 0,
+              "ram_budget": 0,
+              "memory_mode": "dynamic",
+              "moss_fast": false
+            },
+            "inputs": {},
+            "exposedFields": [
+              "path"
+            ],
+            "width": 315
+          },
+          {
+            "id": "e9e4b3df-1ade-4e5d-bd84-be905d270407",
+            "type": "load_text_encoder",
+            "x": 108,
+            "y": 324,
+            "params": {
+              "path": "qwen3vl_4b_int8_convrot.safetensors",
+              "vram_budget": 0,
+              "ram_budget": 0,
+              "memory_mode": "dynamic"
+            },
+            "inputs": {},
+            "exposedFields": [
+              "path"
+            ],
+            "width": 315
+          },
+          {
+            "id": "a0e09ac3-3611-472b-b28a-e103a6930b56",
+            "type": "load_vae",
+            "x": 108,
+            "y": 612,
+            "params": {
+              "path": "fibo2_flux2_vae.safetensors",
+              "vram_budget": 0,
+              "ram_budget": 0,
+              "memory_mode": "dynamic"
+            },
+            "inputs": {},
+            "exposedFields": [
+              "path"
+            ],
+            "width": 315
+          },
+          {
+            "id": "848e5f5d-fe09-4177-bb33-90555291a25d",
+            "type": "cluster_output",
+            "x": 0,
+            "y": 0,
+            "params": {
+              "name": "Model",
+              "kind": "diffusion_model"
+            },
+            "inputs": {
+              "value": "b772c836-41c1-4a4d-a4a7-79dcb4bf697d"
+            }
+          },
+          {
+            "id": "3207edfb-f982-4207-98dc-f454bf8af944",
+            "type": "cluster_output",
+            "x": 0,
+            "y": 0,
+            "params": {
+              "name": "Text Encoder",
+              "kind": "text_encoder"
+            },
+            "inputs": {
+              "value": "e9e4b3df-1ade-4e5d-bd84-be905d270407"
+            }
+          },
+          {
+            "id": "15a79ff3-f4a3-43c2-ab51-9f5b35b82dfb",
+            "type": "cluster_output",
+            "x": 0,
+            "y": 0,
+            "params": {
+              "name": "VAE",
+              "kind": "vae"
+            },
+            "inputs": {
+              "value": "a0e09ac3-3611-472b-b28a-e103a6930b56"
+            }
+          }
+        ],
+        "groups": [],
+        "rails": {
+          "cluster_output": {
+            "x": 522,
+            "y": 108
+          }
+        }
+      },
+      "values": {},
+      "width": 393,
+      "height": 320
+    },
+    {
+      "id": "4274a7e1-4540-4ad8-9e23-7b7070d307b4",
+      "type": "nex_loader",
+      "x": -900,
+      "y": -90,
+      "params": {
+        "source": "73c57485a6ce2b64e1b032e933860c350f0c4687a53f2e359732c2f32563c8c4",
+        "label": "Stranger_Things_logo.png"
+      },
+      "inputs": {},
+      "width": 385,
+      "previewHeight": 123
+    }
+  ],
+  "groups": [],
+  "cacheId": "8b7f41a8969a2c35b98feba5530268beb012728a193df73aedc60abd4d0e1958"
+}

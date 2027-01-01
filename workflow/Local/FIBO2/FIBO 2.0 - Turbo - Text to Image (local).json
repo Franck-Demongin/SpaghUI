@@ -1,0 +1,250 @@
+{
+  "version": 1,
+  "nodes": [
+    {
+      "id": "seed",
+      "type": "seed",
+      "x": 54,
+      "y": 792,
+      "params": {
+        "seed": 43,
+        "seed_mode": "fixed"
+      },
+      "inputs": {},
+      "width": 290
+    },
+    {
+      "id": "gen",
+      "type": "fibo2_edit_turbo",
+      "x": 465,
+      "y": 220,
+      "params": {
+        "prompt": "{\"short_description\": \"A small red vintage radio on a wooden kitchen table beside a blue ceramic mug.\", \"lighting\": {\"conditions\": \"Soft morning light from a window on the left\"}, \"style_medium\": \"photograph\"}",
+        "size_mode": "manual",
+        "width": 1024,
+        "height": 1024,
+        "seed": 42
+      },
+      "inputs": {
+        "dit": {
+          "node": "392bb326-17c4-487c-9062-d2ad10fad959",
+          "port": "848e5f5d-fe09-4177-bb33-90555291a25d"
+        },
+        "encoder": {
+          "node": "392bb326-17c4-487c-9062-d2ad10fad959",
+          "port": "3207edfb-f982-4207-98dc-f454bf8af944"
+        },
+        "vae": {
+          "node": "392bb326-17c4-487c-9062-d2ad10fad959",
+          "port": "15a79ff3-f4a3-43c2-ab51-9f5b35b82dfb"
+        },
+        "prompt": {
+          "node": "2a1fa2f2-0433-413f-bef2-3a9723425f7a",
+          "port": "prompt"
+        },
+        "seed": "seed",
+        "width": {
+          "node": "b15e13d1-8199-4e05-ac95-e022e9caf980",
+          "port": "out_width"
+        },
+        "height": {
+          "node": "b15e13d1-8199-4e05-ac95-e022e9caf980",
+          "port": "out_height"
+        }
+      },
+      "width": 520
+    },
+    {
+      "id": "preview",
+      "type": "output",
+      "x": 1050,
+      "y": 210,
+      "params": {},
+      "inputs": {
+        "image": "gen"
+      },
+      "width": 468,
+      "previewHeight": 415
+    },
+    {
+      "id": "e784225c-5304-4056-bd2a-fff0b9b433b2",
+      "type": "sandbox_simple_text",
+      "x": -1602,
+      "y": 342,
+      "params": {
+        "text": "{\"short_description\":\"Un petit dragon pastel dormant sur une montagne de cristaux scintillants, entouré de fleurs lumineuses, illustré dans un style conte de fées.\",\"objects\":[{\"description\":\"Dragon amical et petit\",\"location\":\"Au centre\",\"relative_size\":\"Petit\",\"pose\":\"Dormant\",\"action\":\"Dormir\",\"shape_and_color\":\"Forme reptilienne, tons pastel (bleu menthe et lavande)\",\"relationship\":\"Sur les cristaux\"}],\"background_setting\":{\"description\":\"Montagne de cristaux scintillants avec des fleurs lumineuses et surdimensionnées\",\"elements\":[\"Cristaux\",\"Fleurs lumineuses\"]},\"lighting\":{\"conditions\":\"Diffus\",\"direction\":\"Douce\",\"shadows\":\"Douces\"},\"aesthetics\":{\"composition\":\"Centrée et enchantée\",\"color_scheme\":\"Tons pastel, bleu, lavande, couleurs vives\",\"mood_atmosphere\":\"Magique, doux, apaisant\"},\"photographic_characteristics\":{\"depth_of_field\":\"Faible (bokeh)\",\"focus\":\"Aiguisé sur le dragon et les fleurs immédiates\",\"camera_angle\":\"Niveau des yeux du dragon (angle rapproché)\"},\"style_medium\":\"Illustration de livre pour enfants, mélange de style Disney et d'enluminures médiévales\",\"context\":\"Scène féerique et éducative\",\"artistic_style\":\"Fantastique, haute qualité d'illustration\"}"
+      },
+      "inputs": {}
+    },
+    {
+      "id": "2a1fa2f2-0433-413f-bef2-3a9723425f7a",
+      "type": "nex_agent",
+      "x": -486,
+      "y": 72,
+      "params": {
+        "prompt": "{\"short_description\":\"Flat vector logo for « nexAgent »: a stylized little robot-agent fused with a network node (nexus), set inside a modern hexagon, violet-to-cyan palette on a white background.\",\"objects\":[{\"description\":\"Minimalist robot-agent mascot\",\"location\":\"Center, dominating the composition\",\"relative_size\":\"Large\",\"pose\":\"Frontal, one arm raised in a friendly welcoming gesture\",\"expression\":\"Two round glowing eyes shaped like smiling arcs\",\"action\":\"Posing as a brand mark\",\"shape_and_color\":\"Rounded geometric head and body, deep violet (#6C3CE9) with a cyan (#22D3EE) visor\",\"texture\":\"Flat solid colors, no texture, crisp clean edges\",\"relationship\":\"Integrated inside a network hexagon\"},{\"description\":\"Stylized network hexagon\",\"location\":\"Surrounding the mascot\",\"relative_size\":\"Medium\",\"shape_and_color\":\"Thick violet outline with three small circular cyan nodes connected by thin lines\",\"relationship\":\"Symbolic frame of the logo, evoking nexus and connections\"},{\"description\":\"Spark or neon dot\",\"location\":\"On the tip of one network node\",\"relative_size\":\"Very small\",\"shape_and_color\":\"Glowing cyan\",\"relationship\":\"Signature detail, evokes the agent's activity\"}],\"background_setting\":{\"description\":\"Pure white, uniform and clean background\",\"elements\":[]},\"lighting\":{\"conditions\":\"Flat lighting, no directional source\",\"direction\":\"None\",\"shadows\":\"No shadows, 100% flat design rendering\"},\"aesthetics\":{\"composition\":\"Centered, symmetrical, very airy, legible at very small sizes\",\"color_scheme\":\"Two-tone deep violet and cyan, with white\",\"mood_atmosphere\":\"Modern, technological, reassuring and friendly\"},\"photographic_characteristics\":{\"depth_of_field\":\"None, flat vector illustration\",\"focus\":\"Sharp everywhere\",\"camera_angle\":\"Frontal, straight-on flat view\",\"lens_focal_length\":\"N/A, 2D vector rendering\"},\"style_medium\":\"Flat design vector logo\",\"context\":\"Visual identity for a software tool called Harness\",\"artistic_style\":\"Geometric flat design, solid color fills, rounded corners, modern SaaS minimalism, inspired by recent tech logos\",\"text_render\":[{\"text\":\"nexAgent\"}]}",
+        "source_prompt": "A little cat dancing on ice",
+        "instructions": "",
+        "active_atelier": "prompt",
+        "session_id": "s_735257cf48094453",
+        "provider": "ollama",
+        "model": "gemma4:e4b",
+        "thinking": "on",
+        "prompt_profile": "text"
+      },
+      "inputs": {},
+      "width": 400,
+      "height": 363
+    },
+    {
+      "id": "2c033cfb-6636-44d1-8c1e-dabeede29410",
+      "type": "sandbox_cluster_library",
+      "x": -1602,
+      "y": 612,
+      "params": {},
+      "inputs": {}
+    },
+    {
+      "id": "11465d4a-baa7-41f4-8711-6df35b107dd7",
+      "type": "sandbox_simple_text",
+      "x": -432,
+      "y": 468,
+      "params": {
+        "text": "A bioluminescent forest at golden hour: shafts of warm amber sunlight pierce through a dense canopy of ancient gnarled oaks, their leaves shimmering in teal, violet and soft magenta hues. Low-lying mist drifts between the roots, partially obscuring clusters of glowing mushrooms and ferns with luminous edges. In the middle distance stand half-collapsed moss-covered stone ruins, ivy threading through cracked arches. A calm river winds through the scene, mirroring the pastel peach, rose and lavender sky, its surface catching scattered points of light from floating spores. Fine dew droplets cling to spiderwebs strung between branches. Shot on a full-frame camera, 35mm lens, shallow depth of field, volumetric god rays, rim lighting on the foliage, ultra-detailed, photorealistic, cinematic fantasy landscape, 8k resolution."
+      },
+      "inputs": {}
+    },
+    {
+      "id": "392bb326-17c4-487c-9062-d2ad10fad959",
+      "type": "cluster",
+      "x": -54,
+      "y": 36,
+      "params": {
+        "title": "ModelLoader"
+      },
+      "inputs": {},
+      "graph": {
+        "version": 1,
+        "nodes": [
+          {
+            "id": "b772c836-41c1-4a4d-a4a7-79dcb4bf697d",
+            "type": "load_diffusion_model",
+            "x": 108,
+            "y": 36,
+            "params": {
+              "path": "fibo2_edit_turbo_int8_convrot.safetensors",
+              "vram_budget": 0,
+              "ram_budget": 0,
+              "memory_mode": "dynamic",
+              "moss_fast": false
+            },
+            "inputs": {},
+            "exposedFields": [
+              "path"
+            ],
+            "width": 315
+          },
+          {
+            "id": "e9e4b3df-1ade-4e5d-bd84-be905d270407",
+            "type": "load_text_encoder",
+            "x": 108,
+            "y": 324,
+            "params": {
+              "path": "qwen3vl_4b_int8_convrot.safetensors",
+              "vram_budget": 0,
+              "ram_budget": 0,
+              "memory_mode": "dynamic"
+            },
+            "inputs": {},
+            "exposedFields": [
+              "path"
+            ],
+            "width": 315
+          },
+          {
+            "id": "a0e09ac3-3611-472b-b28a-e103a6930b56",
+            "type": "load_vae",
+            "x": 108,
+            "y": 612,
+            "params": {
+              "path": "fibo2_flux2_vae.safetensors",
+              "vram_budget": 0,
+              "ram_budget": 0,
+              "memory_mode": "dynamic"
+            },
+            "inputs": {},
+            "exposedFields": [
+              "path"
+            ],
+            "width": 315
+          },
+          {
+            "id": "848e5f5d-fe09-4177-bb33-90555291a25d",
+            "type": "cluster_output",
+            "x": 0,
+            "y": 0,
+            "params": {
+              "name": "Model",
+              "kind": "diffusion_model"
+            },
+            "inputs": {
+              "value": "b772c836-41c1-4a4d-a4a7-79dcb4bf697d"
+            }
+          },
+          {
+            "id": "3207edfb-f982-4207-98dc-f454bf8af944",
+            "type": "cluster_output",
+            "x": 0,
+            "y": 0,
+            "params": {
+              "name": "Text Encoder",
+              "kind": "text_encoder"
+            },
+            "inputs": {
+              "value": "e9e4b3df-1ade-4e5d-bd84-be905d270407"
+            }
+          },
+          {
+            "id": "15a79ff3-f4a3-43c2-ab51-9f5b35b82dfb",
+            "type": "cluster_output",
+            "x": 0,
+            "y": 0,
+            "params": {
+              "name": "VAE",
+              "kind": "vae"
+            },
+            "inputs": {
+              "value": "a0e09ac3-3611-472b-b28a-e103a6930b56"
+            }
+          }
+        ],
+        "groups": [],
+        "rails": {
+          "cluster_output": {
+            "x": 522,
+            "y": 108
+          }
+        }
+      },
+      "values": {},
+      "width": 393,
+      "height": 320
+    },
+    {
+      "id": "b15e13d1-8199-4e05-ac95-e022e9caf980",
+      "type": "resolution_calc",
+      "x": 0,
+      "y": 450,
+      "params": {
+        "megapixels": "2.0",
+        "aspect_ratio": "1:1",
+        "divisible_by": 64,
+        "custom_ratio": false,
+        "custom_aspect_ratio": "1:1"
+      },
+      "inputs": {}
+    }
+  ],
+  "groups": [],
+  "cacheId": "e74b6b63a3f92158056a9c4b98aa07de20ac8932ed63a0e02942117ca655f9d6"
+}

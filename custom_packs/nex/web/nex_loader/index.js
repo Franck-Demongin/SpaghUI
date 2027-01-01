@@ -129,7 +129,7 @@ export function render(panel, context) {
     "nex-loader-gallery",
   );
   const renderButton = iconButton(
-    "Charger le dernier rendu image du workflow actif",
+    "Charger la preview active du workflow actif",
     "M3 8V5h18v14H3v-3m0-4h10m-4-4 4 4-4 4",
     importRender,
     "nex-loader-render",
@@ -179,8 +179,8 @@ export function render(panel, context) {
     renderButton.disabled = Boolean(busy || !render);
     const title = busy
       ? "Import en cours…"
-      : (!render ? "Aucun rendu image disponible — lancez le workflow"
-        : "Charger le dernier rendu image du workflow actif");
+      : (!render ? "Aucune preview image disponible — lancez le workflow"
+        : "Charger la preview active du workflow actif");
     renderButton.title = title;
     renderButton.setAttribute("aria-label", title);
   }
@@ -191,17 +191,17 @@ export function render(panel, context) {
     if (!render) { updateRenderButton(); return; }
     busy = true;
     updateRenderButton();
-    status.textContent = "Importing render…";
+    status.textContent = "Importing preview…";
     try {
       const data = await uploadRenderAsset(render);
       if (disposed) return;
       if (source === data.asset) {
-        status.textContent = "Ce rendu est déjà chargé.";
+        status.textContent = "Cette preview est déjà chargée.";
         return;
       }
-      context.setParams({ source: data.asset, label: "rendu.png" });
+      context.setParams({ source: data.asset, label: "preview.png" });
     } catch (error) {
-      if (!disposed) status.textContent = error?.message || "Could not import the render.";
+      if (!disposed) status.textContent = error?.message || "Could not import the preview.";
     } finally {
       busy = false;
       if (!disposed) updateRenderButton();

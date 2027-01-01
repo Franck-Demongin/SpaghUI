@@ -7,6 +7,18 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Fixed
 
+- **`nexLoader` / `nexAgent` — import de la preview active en pleine résolution** :
+  le helper partagé `web/shared/render-source.js` récupère désormais l'original
+  du cache `/api/previews/.../image` (index/révision de la frame batch courante)
+  pour les nœuds de preview en cache au lieu de la vignette plafonnée à 1000 px
+  (fallback blob pour les previews non cachées) ; les dimensions du rendu sont
+  conservées dans l'asset importé (`1392×816` et non `1000×586`). Libellés
+  précisés : bouton nexAgent « + Ajouter la preview », tooltip nexLoader
+  « Charger la preview active du workflow actif » (la preview active peut être
+  le dernier rendu ou un rendu/image affiché dans l'éditeur), pièces jointes
+  `preview.png`/`preview-<n>.png`, docs du pack et tests mis à jour ; runtime
+  `data/custom_nodes/nex` recopié.
+
 - **`nexAgent` — cycle de vie serveur, ressources et UI providers (PRD-028)** :
   état serveur vérifiable (`ProviderRuntime.state`, modèle chargé, identité,
   modèles servis) remplaçant le booléen `ensured` ; `ensure_ready(desired)`

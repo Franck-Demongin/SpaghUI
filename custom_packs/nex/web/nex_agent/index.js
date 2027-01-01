@@ -619,12 +619,12 @@ function sessionHasImages(state) {
     message && message.role === "user" && Array.isArray(message.attachments) && message.attachments.length);
 }
 
-function nextRenderLabel(state) {
+function nextPreviewLabel(state) {
   const labels = new Set(state.attachments.map(item => item.label));
-  if (!labels.has("rendu.png")) return "rendu.png";
+  if (!labels.has("preview.png")) return "preview.png";
   let index = 2;
-  while (labels.has(`rendu-${index}.png`)) index += 1;
-  return `rendu-${index}.png`;
+  while (labels.has(`preview-${index}.png`)) index += 1;
+  return `preview-${index}.png`;
 }
 
 function startRenderPolling(state) {
@@ -654,25 +654,25 @@ async function addRenderAttachment(state) {
   }
   const render = currentRender(state.context);
   if (!render) {
-    setModalStatus(state, "Aucun rendu image disponible — lancez le workflow.", true);
+    setModalStatus(state, "Aucune preview image disponible — lancez le workflow.", true);
     syncControls(state);
     return;
   }
   state.uploading = true;
   syncControls(state);
   try {
-    setModalStatus(state, "Ajout du rendu…");
+    setModalStatus(state, "Ajout de la preview…");
     const data = await uploadRenderAsset(render);
     if (state.attachments.some(item => item.asset === data.asset)) {
-      setModalStatus(state, "Ce rendu est déjà joint.");
+      setModalStatus(state, "Cette preview est déjà jointe.");
       return;
     }
     state.attachments.push({
-      asset: data.asset, label: nextRenderLabel(state),
+      asset: data.asset, label: nextPreviewLabel(state),
       width: data.width || 0, height: data.height || 0,
     });
     renderAttachments(state);
-    setModalStatus(state, "Rendu ajouté aux pièces jointes.");
+    setModalStatus(state, "Preview ajoutée aux pièces jointes.");
   } catch (error) {
     setModalStatus(state, error.message || String(error), true);
   } finally {
@@ -736,10 +736,10 @@ function syncControls(state) {
     state.currentRender = render;
     els.addRender.disabled = Boolean(addDisabled || !render);
     els.addRender.title = !render
-      ? "Aucun rendu image disponible — lancez le workflow"
-      : (!vision ? "Modèle sans vision : rendu non pris en charge"
+      ? "Aucune preview image disponible — lancez le workflow"
+      : (!vision ? "Modèle sans vision : preview non prise en charge"
         : (state.attachments.length >= 4 ? "Maximum 4 images par message"
-          : "Ajouter le résultat image du dernier run du workflow actif"));
+          : "Ajouter la preview active du workflow actif"));
   }
   if (els.attachmentList) {
     els.attachmentList.querySelectorAll(".nxa-attachment-remove").forEach(button => {
@@ -2043,7 +2043,7 @@ function createModal(state) {
           <textarea class="nxa-input" rows="3" placeholder="Ask nexAgent… (Ctrl+Enter to send)"></textarea>
           <div class="nxa-attachments">
             <button type="button" class="nxa-btn nxa-add-image" title="Ajouter une image (PNG, JPEG, WebP)">+ Ajouter une image</button>
-            <button type="button" class="nxa-btn nxa-add-render" title="Aucun rendu image disponible — lancez le workflow">+ Ajouter le rendu</button>
+            <button type="button" class="nxa-btn nxa-add-render" title="Aucune preview image disponible — lancez le workflow">+ Ajouter la preview</button>
             <input type="file" class="nxa-file-input" accept="image/png,image/jpeg,image/webp" multiple>
             <span class="nxa-muted nxa-attachments-count"></span>
             <div class="nxa-attachment-list" style="display:contents"></div>

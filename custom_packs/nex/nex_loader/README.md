@@ -28,17 +28,23 @@ au nœud cœur `Load Image`. Doc du pack : [`../README.md`](../README.md).
   cas l'image est copiée dans le store d'assets et `source` reçoit son hash.
   Plus aucun appel `/api/assets/pick` (dialogue Tkinter serveur) depuis
   `nex_loader`.
-- **Bouton-icône « dernier rendu »** (`web/nex_loader/index.js`, module partagé
+- **Bouton-icône « preview active »** (`web/nex_loader/index.js`, module partagé
   `web/shared/render-source.js` avec `nexAgent`) : icône SVG du cœur « Ouvrir un
-  cluster » (sans label, tooltip/`aria-label`), charge le dernier rendu image
-  du workflow actif (même règle que « Ajouter le rendu » de `nexAgent` : onglet
-  et graphe courants, `previews` image + `viewer`, priorité viewer, fallback
-  viewer/dernière preview) comme `source` du nœud : fetch du blob/URL de preview,
-  upload `POST /api/assets`, `source` = hash et `label = "rendu.png"`. Désactivé
-  avec tooltip explicite sans rendu accessible (aucun nœud d'aperçu exécuté ou
-  aucun run image) ; état rafraîchi par poll léger (~700 ms) nettoyé au dispose ;
-  si le hash est déjà le `source` courant, message « déjà chargé » sans
-  réécriture. Le rendu devient un asset normal `data/assets/<hash>`. Un second
+  cluster » (sans label, tooltip/`aria-label` « Charger la preview active du
+  workflow actif »), charge la preview active du workflow actif — image
+  actuellement affichée dans la preview/le viewer de l'éditeur (dernier rendu
+  après un run, ou rendu précédent/image affichée depuis un nœud du workflow) —
+  même règle que « Ajouter la preview » de `nexAgent` : onglet et graphe
+  courants, `previews` image + `viewer`, priorité viewer, fallback
+  viewer/dernière preview. Pour un nœud de preview en cache, récupère l'original
+  pleine résolution `/api/previews/.../image` (index et révision de la frame
+  batch courante), pas la vignette plafonnée à 1000 px ; fallback sur le blob de
+  preview sinon. Upload `POST /api/assets`, `source` = hash et
+  `label = "preview.png"`. Désactivé avec tooltip explicite sans preview
+  accessible (aucun nœud d'aperçu exécuté ou aucun run image) ; état rafraîchi
+  par poll léger (~700 ms) nettoyé au dispose ; si le hash est déjà le `source`
+  courant, message « déjà chargée » sans réécriture. La preview devient un asset
+  normal `data/assets/<hash>`. Un second
   bouton-icône « Upload depuis le navigateur » (icône SVG du cœur, sans label)
   ouvre le même sélecteur natif que le clic sur l'aperçu (comportement du clic
   conservé).

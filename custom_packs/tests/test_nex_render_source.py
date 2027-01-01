@@ -23,6 +23,9 @@ class RenderSourceStaticTests(unittest.TestCase):
         self.assertIn("preview.audio", shared)
         self.assertIn("preview.empty", shared)
         self.assertIn('"value" in preview', shared)
+        self.assertIn("cachedPreviewUrl", shared)
+        self.assertIn('/image?', shared)
+        self.assertIn("preview.batch.revision", shared)
         self.assertIn('fetch("/api/assets"', shared)
         self.assertIn("cache: \"no-store\"", shared)
         agent = NEX_AGENT.read_text(encoding="utf-8")
@@ -52,6 +55,27 @@ globalThis.activeTab = {
   previews: new Map([["n1", { url: "/p1" }]]),
 };
 assert(currentRender(context("other")) === null, "cacheId mismatch must yield null");
+
+globalThis.activeTab = {
+  root: { cacheId: "w1" },
+  previews: new Map([
+    ["n1", { url: "blob:thumb", cached: true }],
+    ["n2", { url: "blob:batch", cached: true, batch: { index: 2, revision: "abc123", length: 3 } }],
+  ]),
+  viewer: null,
+};
+assert(JSON.stringify(currentRender(context())) === JSON.stringify({
+    nodeId: "n2", url: "/api/previews/w1/n2/image?index=2&revision=abc123",
+  }), "cached batch preview uses original full-resolution frame");
+globalThis.activeTab.previews = new Map([["n1", { url: "blob:thumb", cached: true }]]);
+assert(JSON.stringify(currentRender(context())) === JSON.stringify({
+    nodeId: "n1", url: "/api/previews/w1/n1/image?index=-1",
+  }), "cached single preview uses original full-resolution image");
+globalThis.activeTab.viewer = { image: true, url: "blob:thumb", node: "n1" };
+assert(JSON.stringify(currentRender(context())) === JSON.stringify({
+    nodeId: "n1", url: "/api/previews/w1/n1/image?index=-1",
+  }), "viewer matching a cached preview keeps the full-resolution URL");
+globalThis.activeTab.viewer = null;
 
 globalThis.activeTab = {
   root: { cacheId: "w1" },
