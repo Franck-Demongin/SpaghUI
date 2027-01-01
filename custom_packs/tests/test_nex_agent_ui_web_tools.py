@@ -66,7 +66,7 @@ class ChatWebToolsUiTests(unittest.TestCase):
             ".nxa-atelier-sidebar-footer { display:flex; flex-direction:row; align-items:center;",
             "padding:6px 10px;",
             "margin-top:auto; flex-shrink:0;",
-            ".nxa-atelier-sidebar.collapsed .nxa-atelier-sidebar-footer { flex-direction:column; align-items:center;",
+            ".nxa-atelier-sidebar.collapsed .nxa-atelier-sidebar-footer { flex-direction:column; align-items:flex-start;",
             ".nxa-sidebar-toggle { box-sizing:border-box; width:24px; height:24px; min-width:24px; min-height:24px;",
             ".nxa-web-tools-icon, .nxa-footer-icon { display:inline-flex; align-items:center; justify-content:center;",
             ".nxa-web-tools-icon.active, .nxa-footer-icon.active { color:#7cc9ba; }",

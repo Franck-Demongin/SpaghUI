@@ -34,7 +34,7 @@ class SidebarSectionsTests(unittest.TestCase):
             "addSidebarSection,",
             ".nxa-sidebar-section.expanded",
             ".nxa-atelier-sidebar.collapsed .nxa-sidebar-sections { flex:0 0 auto; overflow:visible;",
-            ".nxa-atelier-sidebar.collapsed .nxa-sidebar-section-head { justify-content:center;",
+            ".nxa-atelier-sidebar.collapsed .nxa-sidebar-section-head { justify-content:flex-start;",
             ".nxa-atelier-sidebar.collapsed .nxa-sidebar-section-label,",
             ".nxa-atelier-sidebar.collapsed .nxa-sidebar-section-body { display:none; }",
             ".nxa-atelier-sidebar .nxa-code-bar { justify-content:flex-end; }",
