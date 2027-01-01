@@ -23,6 +23,11 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   `custom_packs/tests` **475/475**, `spaghui_app/tests` **183/183**,
   `node --check` OK, `check_install --require-cuda` OK, lint brain OK ; runtime
   recopié ; validation IRL utilisateur en attente (redémarrage + reload).
+  Correction IRL : sélection optimiste d'un couple local/Thinking — le menu se
+  ferme immédiatement, le badge affiche la nouvelle sélection et un spinner
+  remplace la pastille pendant l'opération (serveur démarrage/chargement modèle)
+  jusqu'à la fin de la mise à jour de session ; restauration de l'ancienne
+  sélection en cas d'erreur.
 - **`nexAgent` — recherche et pagination des sessions du Chat (PRD-033)** :
   `GET /api/nex_agent/<atelier>/sessions` accepte `q`/`limit`/`offset` et
   renvoie une réponse additive `{sessions, total, has_more, limit, offset,

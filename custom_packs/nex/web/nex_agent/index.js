@@ -1185,6 +1185,12 @@ function paintConfig(state, config) {
   }
   els.profile.innerHTML = profileOptions.join("");
   els.profile.value = desiredProfile;
+  state.selectionBarConfig = {
+    provider: config?.provider || "",
+    model: config?.model || "",
+    thinking: config?.thinking || "",
+    prompt_profile: config?.prompt_profile || desiredProfile,
+  };
   renderBadges(state);
   updateMini(state);
   updateSelectionBar(state, config);
@@ -1193,14 +1199,21 @@ function paintConfig(state, config) {
 function updateSelectionBar(state, config = null) {
   const bar = state.selectionBar;
   if (!bar) return;
-  const activeConfig = config || configFromSession(state, activeAtelierSession(state));
+  const pending = Boolean(state.selectionPending && state.selectionPendingConfig);
+  const activeConfig = pending
+    ? state.selectionPendingConfig
+    : (config || state.selectionBarConfig || configFromSession(state, activeAtelierSession(state)));
   const providers = Array.isArray(state.providers?.providers) ? state.providers.providers : [];
+  const status = pending
+    ? { state: "waiting", title: state.selectionPendingTitle || "Applying selection…" }
+    : selectionStatus(state.providers, activeConfig);
   bar.update({
     providers,
     provider: activeConfig.provider || "",
     model: activeConfig.model || "",
     thinking: activeConfig.thinking || "",
-    status: selectionStatus(state.providers, activeConfig),
+    status,
+    pending,
     disabled: Boolean(state.selectionBarDisabled),
   });
 }
@@ -2042,25 +2055,38 @@ async function handleSelectorChange(state, kind, override = null) {
       thinking: next.thinking || "",
       prompt_profile: next.prompt_profile || defaultProfileId(state),
     };
+  state.selectionPending = true;
+  state.selectionPendingConfig = { ...next };
+  state.selectionPendingTitle = next.model
+    ? `Switching to ${next.provider}/${next.model}…`
+    : "Applying selection…";
   state.configBusy = true;
   syncControls(state);
   try {
     if (codeMode) {
       await state.codeAtelier?.updateConfig?.(payload);
+      state.selectionPending = false;
+      state.selectionPendingConfig = null;
       paintConfigFromActive(state);
     } else if (chatMode) {
       await state.chatAtelier?.updateConfig?.(payload);
+      state.selectionPending = false;
+      state.selectionPendingConfig = null;
       paintConfigFromActive(state);
     } else {
       const record = await postJSON("/api/nex_agent/prompt/session/config", {
         session_id: state.sessionId, ...payload,
       });
+      state.selectionPending = false;
+      state.selectionPendingConfig = null;
       state.session = record;
       paintConfigFromActive(state);
       refreshSessions(state).catch(() => {});
     }
     clearStaleError(state);
   } catch (error) {
+    state.selectionPending = false;
+    state.selectionPendingConfig = null;
     paintConfig(state, before);
     if (codeMode) state.codeAtelier?.showStatus?.(error.message || String(error), true);
     else if (chatMode) state.chatAtelier?.showStatus?.(error.message || String(error), true);

@@ -82,6 +82,10 @@ window.__inspect = () => {
     providerLabel: document.querySelector(".nxa-provider-label")?.textContent || "",
     thinkingLabel: document.querySelector(".nxa-thinking-label")?.textContent || "",
     dotState: document.querySelector(".nxa-provider-dot")?.dataset.state || "",
+    pendingAttr: document.querySelector(".nxa-provider-badge")?.dataset.pending || "",
+    ariaBusy: document.querySelector(".nxa-provider-badge")?.getAttribute("aria-busy") || "",
+    dotDisplay: document.querySelector(".nxa-provider-dot") ? getComputedStyle(document.querySelector(".nxa-provider-dot")).display : "",
+    spinnerDisplay: document.querySelector(".nxa-provider-spinner") ? getComputedStyle(document.querySelector(".nxa-provider-spinner")).display : "",
     providerMenuHidden: document.querySelector(".nxa-provider-menu")?.hidden,
     thinkingMenuHidden: document.querySelector(".nxa-thinking-menu")?.hidden,
     providerCols: document.querySelectorAll(".nxa-provider-menu-col").length,
@@ -191,6 +195,24 @@ try {
   if (dynamic.first.providerLabel !== "ollama / gemma:e4b" || dynamic.first.thinkingLabel !== "Thinking: high" || dynamic.first.dotState !== "active") failures.push(`dynamic active badge wrong: ${JSON.stringify(dynamic.first)}`);
   if (!dynamic.disabledBadge.second || dynamic.disabledBadge.second.thinkingLabel !== "Thinking: n/a" || !dynamic.disabledBadge.thinkingDisabled) failures.push(`dynamic non-thinking badge wrong: ${JSON.stringify(dynamic.disabledBadge)}`);
   if (!dynamic.disabledProvider || !dynamic.disabledThinking) failures.push(`disabled flag did not disable badges: ${JSON.stringify({ provider: dynamic.disabledProvider, thinking: dynamic.disabledThinking })}`);
+  // Pending selection: optimistic label + spinner replaces dot until done.
+  const pendingState = await page.evaluate(() => {
+    window.__updateBar({
+      provider: "basalt", model: "qwen4-stq4", thinking: "",
+      status: { state: "waiting", title: "Switching to basalt/qwen4-stq4…" },
+      pending: true, disabled: true,
+    });
+    const during = window.__inspect();
+    window.__updateBar({
+      provider: "basalt", model: "qwen4-stq4", thinking: "",
+      status: { state: "active", title: "basalt/qwen4-stq4 ready" },
+      pending: false, disabled: false,
+    });
+    const after = window.__inspect();
+    return { during, after };
+  });
+  if (pendingState.during.providerLabel !== "basalt / qwen4-stq4" || pendingState.during.pendingAttr !== "true" || pendingState.during.ariaBusy !== "true" || pendingState.during.spinnerDisplay === "none" || pendingState.during.dotDisplay !== "none") failures.push(`pending spinner state wrong: ${JSON.stringify(pendingState.during)}`);
+  if (pendingState.after.pendingAttr !== "false" || pendingState.after.ariaBusy !== "false" || pendingState.after.spinnerDisplay !== "none" || pendingState.after.dotDisplay === "none") failures.push(`pending spinner did not clear: ${JSON.stringify(pendingState.after)}`);
   // T03: linked menus, selection callbacks, close rules, keyboard, mock options.
   const setMenuData = async () => {
     await page.evaluate(() => window.__updateBar({

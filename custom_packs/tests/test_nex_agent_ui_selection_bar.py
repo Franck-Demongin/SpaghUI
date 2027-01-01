@@ -43,6 +43,12 @@ class SelectionBarUiTests(unittest.TestCase):
             'model.state === "loading"',
             'model.state === "unverified"',
             'model.error || model.state === "failed"',
+            'makeElement("span", "nxa-provider-spinner")',
+            "nxa-provider-spinner",
+            "nxa-selection-spin",
+            'providerBadge.dataset.pending = pending ? "true" : "false"',
+            'providerBadge.setAttribute("aria-busy", pending ? "true" : "false")',
+            "pending: next.pending !== undefined ? Boolean(next.pending) : data.pending",
             "closeMenus",
             "aria-haspopup",
             "aria-expanded",
@@ -78,6 +84,11 @@ class SelectionBarUiTests(unittest.TestCase):
             "handleSelectorChange(state, isThinkingOnly ? \"thinking\" : \"pair\", changes);",
             "kind === \"model\" || kind === \"pair\"",
             "function modelEntryForConfig",
+            "state.selectionPending = true;",
+            "state.selectionPendingConfig = { ...next };",
+            "state.selectionPendingTitle = next.model",
+            "const pending = Boolean(state.selectionPending && state.selectionPendingConfig);",
+            "state.selectionBarConfig = {",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, index)

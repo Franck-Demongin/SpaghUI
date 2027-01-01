@@ -26,6 +26,13 @@ function ensureSelectionBarStyle(documentRef = document) {
 .nxa-provider-dot[data-state="active"] { background:#7cc9ba; }
 .nxa-provider-dot[data-state="waiting"] { background:#f2c879; }
 .nxa-provider-dot[data-state="error"] { background:#fca5a5; }
+.nxa-provider-spinner { display:none; flex:0 0 auto; width:10px; height:10px; box-sizing:border-box;
+  border:1.5px solid #3c4d63; border-top-color:#7cc9ba; border-radius:50%;
+  animation:nxa-selection-spin .8s linear infinite; }
+.nxa-provider-badge[data-pending="true"] .nxa-provider-dot { display:none; }
+.nxa-provider-badge[data-pending="true"] .nxa-provider-spinner { display:inline-block; }
+.nxa-provider-badge[data-pending="true"]:disabled { opacity:1; cursor:progress; }
+@keyframes nxa-selection-spin { to { transform:rotate(360deg); } }
 .nxa-provider-label, .nxa-thinking-label { min-width:0; overflow:hidden; text-overflow:ellipsis;
   white-space:nowrap; }
 .nxa-thinking-badge { max-width:150px; }
@@ -66,6 +73,7 @@ function ensureSelectionBarStyle(documentRef = document) {
   border:1px solid #3c4d63; border-radius:6px; box-shadow:0 10px 26px rgba(0,0,0,.45); }
 @media (prefers-reduced-motion:reduce) {
   .nxa-selector-badge, .nxa-provider-option, .nxa-model-option, .nxa-thinking-option { transition:none; }
+  .nxa-provider-spinner { animation:none; border-top-color:#7cc9ba; }
 }
 `;
   documentRef.head.appendChild(style);
@@ -140,10 +148,12 @@ export function createSelectionBar({
   const dot = makeElement("span", "nxa-provider-dot");
   dot.dataset.state = "waiting";
   dot.setAttribute("aria-hidden", "true");
+  const spinner = makeElement("span", "nxa-provider-spinner");
+  spinner.setAttribute("aria-hidden", "true");
   const providerLabel = makeElement("span", "nxa-provider-label", "No provider");
   const providerChevron = makeElement("span", "nxa-selector-chevron", "▾");
   providerChevron.setAttribute("aria-hidden", "true");
-  providerBadge.append(dot, providerLabel, providerChevron);
+  providerBadge.append(spinner, dot, providerLabel, providerChevron);
 
   const thinkingBadge = makeElement("button", "nxa-thinking-badge nxa-selector-badge");
   thinkingBadge.type = "button";
@@ -188,7 +198,7 @@ export function createSelectionBar({
 
   let data = {
     providers: [], provider: "", model: "", thinking: "",
-    status: { state: "waiting", title: "" }, disabled: false,
+    status: { state: "waiting", title: "" }, disabled: false, pending: false,
   };
   let menuProvider = "";
   let openName = "";
@@ -218,8 +228,13 @@ export function createSelectionBar({
       ? data.status.state : "waiting";
     dot.dataset.state = stateName;
     const detail = String(data.status?.title || "");
-    providerBadge.title = detail ? `${label} — ${detail}` : label;
-    providerBadge.setAttribute("aria-label", `Provider and model: ${label}${detail ? ` (${detail})` : ""}`);
+    const pending = Boolean(data.pending);
+    providerBadge.dataset.pending = pending ? "true" : "false";
+    providerBadge.setAttribute("aria-busy", pending ? "true" : "false");
+    providerBadge.title = pending
+      ? `${label} — ${detail || "Applying selection…"}`
+      : (detail ? `${label} — ${detail}` : label);
+    providerBadge.setAttribute("aria-label", `Provider and model: ${label}${pending ? ` (${detail || "loading"})` : (detail ? ` (${detail})` : "")}`);
     const disabled = Boolean(data.disabled);
     providerBadge.disabled = disabled;
 
@@ -478,7 +493,7 @@ export function createSelectionBar({
   return {
     root,
     elements: {
-      providerBadge, providerDot: dot, providerLabel, providerChevron,
+      providerBadge, providerDot: dot, providerSpinner: spinner, providerLabel, providerChevron,
       thinkingBadge, thinkingLabel, thinkingChevron,
       optionsBtn, providerMenu, providersList, modelsList, thinkingMenu,
     },
@@ -490,6 +505,7 @@ export function createSelectionBar({
         thinking: next.thinking !== undefined ? String(next.thinking || "") : data.thinking,
         status: next.status && typeof next.status === "object" ? { ...next.status } : data.status,
         disabled: next.disabled !== undefined ? Boolean(next.disabled) : data.disabled,
+        pending: next.pending !== undefined ? Boolean(next.pending) : data.pending,
       };
       if (data.disabled) closeMenus(false);
       renderBadges();
