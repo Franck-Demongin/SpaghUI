@@ -180,6 +180,14 @@ try {
   if (hover.rowBg === "rgba(0, 0, 0, 0)" || hover.openBg !== "rgba(0, 0, 0, 0)") {
     failures.push(`hover background does not cover whole row transparently: ${JSON.stringify(hover)}`);
   }
+  const activeStyle = await page.evaluate(() => {
+    const row = document.querySelector('#mount .nxa-session-row[data-session-id="s1"]');
+    const style = getComputedStyle(row);
+    return { radius: style.borderRadius, bg: style.backgroundColor, border: style.borderColor, titleColor: getComputedStyle(row.querySelector(".nxa-session-title")).color };
+  });
+  if (activeStyle.radius !== "0px") failures.push(`session row still rounded: ${JSON.stringify(activeStyle)}`);
+  if (!["rgb(27, 42, 58)", "rgb(13, 21, 30)"].includes(activeStyle.bg)) failures.push(`active session row background not in sidebar tone: ${JSON.stringify(activeStyle)}`);
+  if (activeStyle.border.includes("47, 97, 112") || activeStyle.bg.includes("132")) failures.push(`active session row still green: ${JSON.stringify(activeStyle)}`);
   await page.locator('#mount .nxa-sidebar-section[data-section="sessions"] .nxa-sidebar-section-head').hover();
   await page.waitForTimeout(160);
   const sectionHover = await page.evaluate(() => {

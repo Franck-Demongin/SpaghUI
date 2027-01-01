@@ -148,7 +148,9 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   headless avec règle `button:hover` simulée, accordéon section, cas
   section précédente ouverte + dernière repliée poussée en bas, présence de la
   bordure basse quand aucune section n'est ouverte et absence de double
-  bordure supérieure repliée. Validation IRL PRD-033 le 2027-01-01 (« Validé »).
+  bordure supérieure repliée ; lignes de sessions sans `border-radius`, hover
+  et sélection harmonisés dans le ton ardoise de la sidebar (`#172230` /
+  `#1b2a3a`, bordures `#2a3a4c` / `#3a4d63`, plus de vert). Validation IRL PRD-033 le 2027-01-01 (« Validé »).
 - **`nexAgent` — parité visuelle du gabarit et de l'atelier Chat avec les
   ateliers legacy (PRD-029 T11/T12)** : suite au retour IRL (Chat fonctionnel,
   ajout texte/image OK, mais UI trop divergente de Prompt/Code), le gabarit et
