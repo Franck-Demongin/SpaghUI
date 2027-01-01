@@ -317,6 +317,11 @@ def derive_resources(entries: list[Any]) -> list[dict[str, Any]]:
                 asset_id = str(asset["asset"])
                 add(_ref("asset", asset_id, label=str(asset.get("label") or asset_id[:12]),
                          asset=asset_id), compaction_id=comp_id)
+        for attached in details.get("text_attachments") or []:
+            if isinstance(attached, dict) and attached.get("path"):
+                path = str(attached["path"])
+                add(_ref("text", path, label=str(attached.get("label") or path),
+                         path=path), compaction_id=comp_id)
         for path in list(details.get("read_files") or []) + list(details.get("modified_files") or []):
             path = str(path or "").strip()
             if path:

@@ -13,6 +13,7 @@ from . import context as context_usage
 from . import context_projection as projection
 from . import prompts as prompt_usage
 from .sessions import SessionStore
+from .attachments import attachment_context_text
 
 
 class CompactionError(RuntimeError):
@@ -23,7 +24,11 @@ def _attach_image_chars(entry: dict[str, Any]) -> int:
     attachments = entry.get("attachments")
     if not isinstance(attachments, list):
         return 0
-    return len([item for item in attachments if isinstance(item, dict) and item.get("asset")]) * context_usage.ESTIMATED_IMAGE_CHARS
+    total = len([item for item in attachments if isinstance(item, dict) and item.get("asset")]) * context_usage.ESTIMATED_IMAGE_CHARS
+    for item in attachments:
+        if isinstance(item, dict) and (item.get("store_key") or item.get("kind") == "text"):
+            total += int(item.get("context_chars") or 0)
+    return total
 
 
 def estimate_entry_tokens(entry: Any) -> int:
@@ -66,6 +71,16 @@ def estimate_projection_payload(messages: list[Any], *,
         if isinstance(attachments, list) and attachments:
             payload["images"] = [1 for item in attachments
                                  if isinstance(item, dict) and item.get("asset")]
+            text_chars = sum(
+                int(item.get("context_chars") or 0) for item in attachments
+                if isinstance(item, dict) and (item.get("store_key") or item.get("kind") == "text")
+            )
+            if text_chars:
+                payload["attachments_chars"] = text_chars
+                payload_messages.append({
+                    "role": "user",
+                    "content": "x" * min(text_chars, 200000),
+                })
         payload_messages.append(payload)
     return context_usage.estimate_payload_tokens(payload_messages, tools=tools)
 
@@ -98,22 +113,31 @@ def _extract_ops_from_entries(entries: list[Any], details: dict[str, Any]) -> di
     read_files = list(details.get("read_files") or [])
     modified_files = list(details.get("modified_files") or [])
     image_assets = [dict(item) for item in details.get("image_assets") or [] if isinstance(item, dict)]
+    text_attachments = [dict(item) for item in details.get("text_attachments") or [] if isinstance(item, dict)]
     steps = [dict(item) for item in details.get("steps") or [] if isinstance(item, dict)]
     seen_steps = {(item.get("tool"), item.get("path")) for item in steps}
     seen_images = {(item.get("asset"), item.get("label")) for item in image_assets}
+    seen_texts = {(item.get("path"), item.get("label")) for item in text_attachments}
     for entry in entries or []:
         if not isinstance(entry, dict):
             continue
         role = entry.get("role")
         if role == "user":
             for attachment in entry.get("attachments") or []:
-                if not isinstance(attachment, dict) or not attachment.get("asset"):
+                if not isinstance(attachment, dict):
                     continue
-                asset = str(attachment["asset"])
-                label = str(attachment.get("label") or "")
-                if (asset, label) not in seen_images:
-                    seen_images.add((asset, label))
-                    image_assets.append({"asset": asset, "label": label})
+                if attachment.get("asset"):
+                    asset = str(attachment["asset"])
+                    label = str(attachment.get("label") or "")
+                    if (asset, label) not in seen_images:
+                        seen_images.add((asset, label))
+                        image_assets.append({"asset": asset, "label": label})
+                elif attachment.get("store_key") or attachment.get("kind") == "text":
+                    path = str(attachment.get("path") or f"data/files/{attachment.get('store_key') or ''}")
+                    label = str(attachment.get("label") or "")
+                    if path and (path, label) not in seen_texts:
+                        seen_texts.add((path, label))
+                        text_attachments.append({"path": path, "label": label})
             continue
         if role != "assistant":
             continue
@@ -151,6 +175,7 @@ def _extract_ops_from_entries(entries: list[Any], details: dict[str, Any]) -> di
         "read_files": read_only,
         "modified_files": sorted(modified_set),
         "image_assets": image_assets[-200:],
+        "text_attachments": text_attachments[-200:],
         "steps": steps,
     }
 
@@ -171,6 +196,10 @@ def format_details_blocks(details: dict[str, Any]) -> str:
     if images:
         lines = [f"{item.get('label') or 'image'} | asset={item.get('asset')}" for item in images]
         sections.append("<image-assets>\n" + "\n".join(lines) + "\n</image-assets>")
+    texts = [item for item in details.get("text_attachments") or [] if isinstance(item, dict)]
+    if texts:
+        lines = [f"{item.get('label') or 'file'} | {item.get('path')}" for item in texts]
+        sections.append("<attached-files>\n" + "\n".join(lines) + "\n</attached-files>")
     steps = [item for item in details.get("steps") or [] if isinstance(item, dict)]
     if steps:
         lines = [f"{item.get('tool')} {item.get('path') or ''}".rstrip() for item in steps]
@@ -202,6 +231,8 @@ def serialize_conversation(entries: list[Any]) -> str:
                 if isinstance(attachment, dict) and attachment.get("asset"):
                     label = attachment.get("label") or "image"
                     lines.append(f"[Image: {label} (asset {attachment['asset']})]")
+                elif isinstance(attachment, dict) and (attachment.get("store_key") or attachment.get("kind") == "text"):
+                    lines.append(_truncate_for_summary(attachment_context_text(attachment)))
             if content:
                 lines.append(content)
             if lines:

@@ -324,10 +324,14 @@ class SessionStore:
         if context is not None:
             entry["context"] = context
         if attachments:
-            allowed = ("asset", "label", "width", "height", "mime")
+            allowed = (
+                "asset", "label", "width", "height", "mime",
+                "kind", "store_key", "size", "path", "context_chars", "truncated",
+            )
             entry["attachments"] = [
                 {key: item[key] for key in allowed if key in item}
-                for item in attachments if isinstance(item, dict) and item.get("asset")
+                for item in attachments
+                if isinstance(item, dict) and (item.get("asset") or item.get("store_key"))
             ]
         if tool_name:
             entry["tool_name"] = str(tool_name)

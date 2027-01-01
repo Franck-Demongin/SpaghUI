@@ -30,7 +30,12 @@ from . import context as context_usage
 from . import context_projection
 from . import compaction as compaction_engine
 from .providers.context_window import build_context_capacity
-from .images import MAX_IMAGES_PER_MESSAGE, normalize_asset, validate_asset_id
+from .images import normalize_asset
+from .attachments import (
+    attachment_context_text,
+    attachment_factory,
+    context_text_blocks,
+)
 from .sessions import SessionStore, agent_root
 from .ateliers import DEFAULT_ATELIER, get_atelier, list_ateliers_payload, normalize_atelier
 from .tools import ToolError, ToolRegistry, build_filesystem_registry
@@ -78,34 +83,9 @@ def context_call_record(stats: Any, *, step: int | None = None) -> dict[str, Any
     )
 
 
-def validate_attachments(value: Any) -> list[dict[str, str]]:
-    """Validate chat attachment descriptors (metadata only, 1..4 assets)."""
-    if value is None:
-        return []
-    if not isinstance(value, list):
-        raise ValueError("attachments must be a list of image objects {asset, label?}.")
-    if len(value) > MAX_IMAGES_PER_MESSAGE:
-        raise ValueError(f"At most {MAX_IMAGES_PER_MESSAGE} images are allowed per message.")
-    cleaned: list[dict[str, str]] = []
-    for item in value:
-        if not isinstance(item, dict):
-            raise ValueError("Each attachment must be an object {asset, label?}.")
-        asset = validate_asset_id(item.get("asset"))
-        label = item.get("label")
-        if label is not None and not isinstance(label, str):
-            raise ValueError("Attachment label must be a string.")
-        if isinstance(label, str) and len(label) > 240:
-            raise ValueError("Attachment label is limited to 240 characters.")
-        cleaned.append({"asset": asset, "label": str(label or "").strip()})
-    return cleaned
-
-
-def _attachment_metadata(normalized: list[Any]) -> list[dict[str, Any]]:
-    return [
-        {"asset": item.asset, "label": item.label, "width": item.width,
-         "height": item.height, "mime": item.mime}
-        for item in normalized
-    ]
+def validate_attachments(value: Any) -> list[dict[str, Any]]:
+    """Validate chat attachment descriptors (images or text files, max 4)."""
+    return attachment_factory().validate_all(value)
 
 
 def bounded_input(value: Any, name: str) -> str:
@@ -724,7 +704,7 @@ class AgentRuntime:
             raise ValueError("A session_id is required; create a session first.")
         source_prompt = bounded_input(source_prompt, "source_prompt")
         instructions = bounded_input(instructions, "instructions")
-        attachment_specs = validate_attachments(attachments)
+        adapted_attachments = attachment_factory().adapt_all(attachments)
         factory = self.factory()
         record = self.store.require(session_id, atelier_id)
         if record.get("atelier", DEFAULT_ATELIER) != atelier_id:
@@ -737,19 +717,20 @@ class AgentRuntime:
             validator(provider_id, model_id)
         capable = getattr(factory, "vision_capable", None)
         vision_capable_flag = bool(capable(provider_id, model_id)) if callable(capable) else True
-        if attachment_specs and not vision_capable_flag:
+        adapted_images = [item for item in adapted_attachments if item.kind == "image"]
+        adapted_texts = [item for item in adapted_attachments if item.kind == "text"]
+        if adapted_images and not vision_capable_flag:
             raise ValueError(
                 f"Model {provider_id}/{model_id} does not support vision; "
                 "select a vision-capable model or remove the images."
             )
         history_has_images = bool(record and any(
-            isinstance(item, dict) and item.get("role") == "user"
-            and isinstance(item.get("attachments"), list) and item.get("attachments")
+            isinstance(attachment, dict) and attachment.get("asset")
             for item in context_projection.projected_messages(record.get("entries", []))
+            if isinstance(item, dict) and item.get("role") == "user"
+            for attachment in (item.get("attachments") or [])
         ))
-        normalized_current = [
-            normalize_asset(item["asset"], label=item["label"]) for item in attachment_specs
-        ]
+        normalized_current = [item.image for item in adapted_images]
         spec = factory.catalog.get(provider_id)
         is_local = resolve_local(spec, model_id)
         if is_local:
@@ -804,8 +785,13 @@ class AgentRuntime:
                 if (history_has_images and not vision_capable_flag) else None
             ),
             "context_entries": [],
-            "attachments": _attachment_metadata(normalized_current),
+            "attachments": [item.metadata for item in adapted_attachments],
             "images": current_images,
+            "user_context_text": (
+                message + ("\n\n" + "\n\n".join(
+                    item.context_text for item in adapted_texts if item.context_text
+                ) if adapted_texts else "")
+            ),
         }
         cancel = threading.Event()
         with self._lock:
@@ -1157,23 +1143,28 @@ class AgentRuntime:
             content = str(item.get("content") or "")
             if role == "user":
                 history_images: list[str] = []
+                text_blocks: list[str] = []
+                placeholders: list[str] = []
                 attachments = item.get("attachments") if item.get("type") != "summary" else None
                 if isinstance(attachments, list) and attachments:
-                    if vision:
-                        for attachment in attachments:
-                            if isinstance(attachment, dict) and attachment.get("asset"):
+                    for attachment in attachments:
+                        if not isinstance(attachment, dict):
+                            continue
+                        if attachment.get("asset"):
+                            if vision:
                                 history_images.append(
                                     normalize_asset(str(attachment["asset"]),
                                                     label=str(attachment.get("label") or "")).data_uri
                                 )
-                    else:
-                        placeholders = []
-                        for attachment in attachments:
-                            if isinstance(attachment, dict) and attachment.get("asset"):
+                            else:
                                 label = str(attachment.get("label") or attachment["asset"])
                                 placeholders.append(f"[image — asset {label}]")
-                        if placeholders:
-                            content = (content + "\n" if content else "") + "\n".join(placeholders)
+                        elif attachment.get("store_key") or attachment.get("kind") == "text":
+                            text_blocks.append(attachment_context_text(attachment))
+                if placeholders:
+                    content = (content + "\n" if content else "") + "\n".join(placeholders)
+                if text_blocks:
+                    content = (content + "\n\n" if content else "") + "\n\n".join(text_blocks)
                 chat.history.append(ChatMessage("user", content, images=history_images))
             elif role == "assistant":
                 chat.history.append(ChatMessage(
@@ -1434,7 +1425,7 @@ class AgentRuntime:
                 "attachments": turn.get("attachments") or [],
             })
             stream_fn = factory.stream_fn(provider_id)
-            user_text: str | None = message
+            user_text: str | None = turn.get("user_context_text", message)
             images = turn.get("images") or []
             max_rounds = getattr(atelier_spec, "max_tool_rounds", 8)
             for step in range(max_rounds + 1):

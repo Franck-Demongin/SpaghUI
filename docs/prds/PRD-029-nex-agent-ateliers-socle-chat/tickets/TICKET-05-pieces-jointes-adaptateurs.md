@@ -1,7 +1,7 @@
 # TICKET-05 — Pièces jointes : pipeline commun et adaptateurs texte
 
 - PRD : `PRD-029-nex-agent-ateliers-socle-chat`
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2027-01-01
 
@@ -57,18 +57,18 @@ audio/vidéo, modification de `spaghui_app/media_files.py`.
 
 ## Critères d'acceptation
 
-- [ ] PRD-029 validé par l'utilisateur avant exécution.
-- [ ] `AttachmentAdapter` + factory + registre opérationnels ; ajouter un
+- [x] PRD-029 validé par l'utilisateur le 2027-01-01 avant exécution.
+- [x] `AttachmentAdapter` + factory + registre opérationnels ; ajouter un
       format = nouvel adaptateur sans modifier le pipeline.
-- [ ] Texte v1 et images fonctionnent via le même pipeline ; PDF/binaires/trop
+- [x] Texte v1 et images fonctionnent via le même pipeline ; PDF/binaires/trop
       gros refusés explicitement.
-- [ ] Stockage réutilise `POST /api/files`/`data/files` sans modification du
+- [x] Stockage réutilise `POST /api/files`/`data/files` sans modification du
       cœur ; aucune clé/secret écrit dans sessions/logs.
-- [ ] Métadonnées de session additives, sessions legacy et pipeline image
+- [x] Métadonnées de session additives, sessions legacy et pipeline image
       existant sans régression ; contexte/compaction cohérents.
-- [ ] Tests ajoutés ; gates `custom_packs/tests`, `spaghui_app/tests` au vert.
-- [ ] Traces mises à jour : `STATUS.md`, PRD-029/ticket.
-- [ ] Commit atomique référencé `[PRD-029/TICKET-05]`.
+- [x] Tests ajoutés ; gates `custom_packs/tests`, `spaghui_app/tests` au vert.
+- [x] Traces mises à jour : `STATUS.md`, PRD-029/ticket.
+- [x] Commit atomique référencé `[PRD-029/TICKET-05]`.
 
 ## Notes / décisions
 
