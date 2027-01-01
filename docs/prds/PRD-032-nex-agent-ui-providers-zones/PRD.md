@@ -2,21 +2,22 @@
 
 - Référence : PRD-032
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon (révisé)
+- État : validé — en cours d'exécution
 - Date d'ouverture : 2027-01-01
-- Validé par l'utilisateur le : — (en attente de validation explicite du cadrage révisé)
+- Validé par l'utilisateur le : 2027-01-01
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
 - Point de reprise global : `STATUS.md`
 
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-032/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : ce PRD révisé est une **proposition** (`brouillon`,
-> tickets `à faire`). L'agent s'arrête après sa rédaction et attend la validation
-> explicite de l'utilisateur avant toute branche, tout code ou tout commit de
-> ticket. Le portage suit la consigne utilisateur : **garder le système actuel
-> (barre `.nxa-config`) le temps du portage ; commencer par la structure + CSS
-> avant de câbler les données**.
+> **Gate PRD (C-003)** : PRD révisé validé par l'utilisateur le 2027-01-01
+> (Thinking dans son propre badge + menu des niveaux acceptés, menu `⋮` mock en
+> fin de ligne pour les options futures, footer sans icône Provider/model,
+> couleurs d'état validées, **mode autonome accordé**). Exécution T01→T05, un
+> commit par ticket, gates au vert par ticket, arrêt au dernier ticket et remise
+> de la main pour validation IRL. Le portage garde `.nxa-config` le temps du
+> portage et commence par structure + CSS avant câblage des données.
 
 ## 1. Contexte et objectif
 
@@ -33,9 +34,15 @@ Décisions utilisateur de révision :
   voir d'un coup d'œil le couple provider/modèle sélectionné ;
 - **utiliser la zone à droite des onglets** pour afficher l'état de l'atelier
   actif et la sélection/affichage des réglages providers/modèles ;
-- afficher un **badge** : pastille ronde colorée d'état + nom
+- afficher un **badge provider/modèle** : pastille ronde colorée d'état + nom
   `provider/modèle` sélectionné + chevron final indiquant que le badge est
   cliquable ;
+- **badge Thinking séparé** à côté : niveau de thinking visible et modifiable,
+  dynamique selon les capacités du modèle, avec menu des niveaux acceptés ;
+- **menu d'options mock `⋮`** (trois points verticaux) en fin de ligne,
+  emplacement réservé aux options futures (seed, température, contexte, etc.) ;
+- **barre de sélection mutualisée** (module réutilisable) destinée aux autres
+  ateliers ;
 - pastille : **active** (serveur/modèle utilisable), **en attente**
   (démarrage, chargement d'un modèle), **kapout** (erreur réseau, problème de
   config, tout ce qui empêche l'utilisation) ;
@@ -63,16 +70,21 @@ trancher, §5).
      principale de la sidebar Chat.
    - Coquille modale (`shell.js` + CSS/shell index.js) : introduire une barre
      d'onglets `.nxa-tabs-bar` contenant `.nxa-tabs` (onglets existants,
-     `role=tablist`) à gauche et `.nxa-tabs-status` à droite ; à l'intérieur,
-     **structure statique** du badge :
+     `role=tablist`) à gauche et `.nxa-tabs-status` à droite ; créer un module
+     **mutualisé** `selection-bar.js` (réutilisable par tous les ateliers)
+     avec :
      - `.nxa-provider-badge` (`button`, `aria-haspopup="menu"`,
        `aria-expanded="false"`) avec `.nxa-provider-dot` (pastille ronde
        `data-state="active|waiting|error"`), `.nxa-provider-label`
        (provider/model), `.nxa-provider-chevron` (chevron final) ;
-     - menu `.nxa-provider-menu` masqué (`hidden`, `role="menu"`) ancré sous le
-       badge : deux colonnes liées `.nxa-provider-menu-providers` (gauche) et
-       `.nxa-provider-menu-models` (droite), en-têtes/labels et états vides
-       statiques.
+     - `.nxa-thinking-badge` (`button`, `aria-haspopup="menu"`,
+       `aria-expanded="false"`) avec label dynamique du niveau courant et
+       chevron, état désactivé si le modèle n'expose pas de thinking ;
+     - `.nxa-options-menu-btn` mock en fin de ligne (`⋮` vertical, tooltip
+       « More options (coming soon) », `aria-disabled`) ;
+     - menus masqués (`hidden`, `role="menu"`) : `.nxa-provider-menu` à deux
+       colonnes liées providers/modèles + `.nxa-thinking-menu` (niveaux
+       acceptés), en-têtes/labels et états vides statiques.
    - CSS complet (badge compact aligné à droite des onglets, pastille
      3 états, chevron, menu deux colonnes, largeurs/hauteurs bornées, scroll
      interne des colonnes, responsive sidebar/fermeture, focus visible,
@@ -82,10 +94,15 @@ trancher, §5).
      casser l'alignement des onglets/panneaux, menu deux colonnes dans la
      modale, non-régression layout/sessions/Prompt/Code) ; `node --check`.
 2. **Câblage badge : état + provider/modèle sélectionné (T02)**
-   - Brancher le badge sur l'atelier actif et la session active (PRD-026) :
-     label `provider/model` (ou défaut payload sans session), changement de
-     badge au changement d'onglet/session/config ; ancienne barre `.nxa-config`
-     conservée et synchronisée pendant le portage.
+   - Brancher le badge provider/modèle sur l'atelier actif et la session
+     active (PRD-026) : label `provider/model` (ou défaut payload sans session),
+     changement de badge au changement d'onglet/session/config ; ancienne barre
+     `.nxa-config` conservée et synchronisée pendant le portage.
+   - Brancher le badge **Thinking** : niveau courant visible (`default`/`off`/
+     valeurs acceptées), dynamique selon `model.thinking` (valeurs acceptées,
+     support, valeur indisponible) ; badge désactivé/`n/a` si le modèle
+     n'expose pas de thinking ; mise à jour au changement provider/modèle/
+     session.
    - Pastille d'état : dériver `active` / `waiting` / `error` (« kapout ») des
      données réelles (`/api/nex_agent/providers`, état provider/modèle,
      erreurs/config, tour actif) ; couleurs sémantiques proposées
@@ -105,6 +122,11 @@ trancher, §5).
      via le flux PRD-026 (Chat et ateliers portés, verrou tour actif, retour
      à la valeur de session en cas d'erreur, sans secret) puis ferme le menu et
      restitue le focus au badge.
+   - Menu **Thinking** : niveaux acceptés par le modèle courant (`Server
+     default` + `model.thinking.values`, valeur indisponible si hors liste) ;
+     sélection → applique `thinking` à la session active via PRD-026, ferme le
+     menu et restitue le focus au badge ; badge absent/désactivé si non
+     supporté ; ouverture/fermeture clic, `Échap`, clic dehors, clavier.
    - Navigation clavier complète (flèches/Home/End/Entrée/Échap, focus trap
      léger dans le menu), états provider vide/erreur/dégradé, modèle
      indisponible/failed, menu dynamique à deux colonnes liées (pas de modèles
@@ -121,11 +143,12 @@ trancher, §5).
      ou autre emplacement validé) et vérifier la projection de config pour tous
      les ateliers (Chat/Prompt/Code) sans régression legacy (profil Prompt
      reste dans la toolbar legacy).
-   - Nettoyage des zones : icône footer placeholder `Provider / model`
-     (proposée supprimée, redondante avec le badge) ; icône `Settings` laissée
-     en l'état (placeholder inactif) sauf décision Option A ; suppression des
-     styles/champs mock restants ; zones header/onglets/sidebar/panneau
-     cohérentes et compactes.
+   - Nettoyage des zones : suppression de l'icône footer placeholder
+     `Provider / model` (validée) ; icône `Settings` laissée en l'état
+     (placeholder inactif) ; suppression des styles/champs mock restants ;
+     barre de sélection mutualisée réutilisable (API module documentée) ;
+     menu `⋮` mock conservé ; zones header/onglets/sidebar/panneau cohérentes
+     et compactes.
    - Tests headless : hauteur gagnée/alignement onglets-badge, absence de
      `.nxa-config`, Thinking accessible, Prompt/Code non régressés, sidebar
      `Sessions`/web tools/footer intacts.
@@ -205,29 +228,29 @@ trancher, §5).
 | 2 | Emplacement badge/menu | tranché (utilisateur) | Zone **à droite des onglets** ; badge pastille + provider/model + chevron ; menu deux colonnes liées providers/modèles. | 2027-01-01 |
 | 3 | Fermeture du menu | tranché (utilisateur) | Sélection d'un couple provider/modèle, `Échap`, clic en dehors. | 2027-01-01 |
 | 4 | Portage | tranché (utilisateur) | Conserver la barre `.nxa-config` le temps du portage ; commencer par structure + CSS avant de câbler les données. | 2027-01-01 |
-| 5 | Pastille d'état | proposition | 3 états : `active` (`#7cc9ba`), `waiting` (`#f2c879`, démarrage/chargement), `error`/kapout (`#fca5a5`, réseau/config/modèle inutilisable) ; priorité erreur > attente > actif ; `unverified`/`degraded`/tour actif à préciser en T02. | 2027-01-01 |
-| 6 | Thinking après retrait `.nxa-config` | ouvert | Proposition : ligne compacte « Thinking » en pied de colonne droite du menu (sans 3e colonne), ou autre emplacement à valider avant T04. | — |
-| 7 | Footer `Provider / model` placeholder | proposition | Supprimer l'icône placeholder redondante avec le badge ; conserver l'icône `Settings` en placeholder (Option A d'un PRD Settings dédié non lancée). | 2027-01-01 |
-| 8 | Portée ateliers | proposition | Badge/menu reflètent l'atelier actif et sa session pour Chat/Prompt/Code (config session PRD-026) ; Prompt/Code legacy gardent leur toolbar/profil. | 2027-01-01 |
-| 9 | Validation et mode | ouvert | PRD révisé `brouillon` : validation explicite requise avant code/tickets ; mode d'exécution à accorder séparément (T01 structure/CSS peut être lancé en premier). | — |
+| 5 | Pastille d'état | tranché (utilisateur) | 3 états : `active` (`#7cc9ba`), `waiting` (`#f2c879`, démarrage/chargement), `error`/kapout (`#fca5a5`, réseau/config/modèle/clé inutilisable) ; priorité erreur > attente > actif ; `unverified`/`degraded` → attente, `failed`/erreur/absent → erreur. | 2027-01-01 |
+| 6 | Thinking | tranché (utilisateur) | Badge séparé à côté de provider/modèle, niveau visible et modifiable, dynamique selon les capacités du modèle, menu des niveaux acceptés ; désactivé/`n/a` si non supporté. | 2027-01-01 |
+| 7 | Options futures | tranché (utilisateur) | Menu mock `⋮` vertical en fin de ligne (seed, température, contexte, etc. plus tard) — placeholder inactif. | 2027-01-01 |
+| 8 | Footer `Provider / model` placeholder | tranché (utilisateur) | Supprimer l'icône placeholder `Provider / model` ; conserver `Settings` placeholder inactif. | 2027-01-01 |
+| 9 | Portée ateliers / mutualisation | tranché (utilisateur) | Barre de sélection **mutualisée** (`selection-bar.js`) réutilisée par les autres ateliers ; badge/menu reflètent l'atelier actif et sa session (Chat/Prompt/Code). | 2027-01-01 |
+| 10 | Validation et mode | tranché (utilisateur) | PRD révisé validé le 2027-01-01 ; implémentation en **mode autonome** T01→T05. | 2027-01-01 |
 
-**Points bloquants avant exécution** : validation du PRD révisé ; point 6
-(Thinking) à trancher avant T04. **Non bloquants** : couleurs exactes de la
-pastille, libellés/tooltips.
+**Points bloquants avant exécution** : aucun. **Non bloquants** :
+libellés/tooltips exacts.
 
 ## 6. Plan d'attaque
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Structure + CSS : retrait du mock sidebar, badge et menu deux colonnes](tickets/TICKET-01-structure-css-badge-menu.md) | — | à faire |
-| T02 | [Câblage badge : état atelier/provider et label provider/modèle](tickets/TICKET-02-badge-etat-provider-modele.md) | T01 | à faire |
-| T03 | [Menu deux colonnes liées et sélection du couple provider/modèle](tickets/TICKET-03-menu-deux-colonnes-selection.md) | T02 | à faire |
-| T04 | [Bascule : retrait de la barre config, Thinking, zones et footer](tickets/TICKET-04-retrait-barre-config-zones.md) | T03 | à faire |
+| T01 | [Structure + CSS : mock sidebar supprimé, barre mutualisée badge/menus](tickets/TICKET-01-structure-css-badge-menu.md) | — | à faire |
+| T02 | [Câblage badge provider/modèle, état et badge Thinking dynamique](tickets/TICKET-02-badge-etat-provider-modele.md) | T01 | à faire |
+| T03 | [Menus liés providers/modèles + Thinking et sélection session](tickets/TICKET-03-menu-deux-colonnes-selection.md) | T02 | à faire |
+| T04 | [Bascule : retrait `.nxa-config`, footer et mutualisation](tickets/TICKET-04-retrait-barre-config-zones.md) | T03 | à faire |
 | T05 | [Docs, tests, runtime et validation IRL](tickets/TICKET-05-docs-tests-irl.md) | T01→T04 | à faire |
 
 ### Vérification finale du PRD
 
-- [ ] PRD révisé validé par l'utilisateur avant l'exécution des tickets (date : …).
+- [x] PRD révisé validé par l'utilisateur le 2027-01-01 (options Thinking/overflow/footer/couleurs, mode autonome).
 - [ ] Tous les tickets validés (gate au vert, commit référencé).
 - [ ] Mock sidebar supprimé ; badge pastille + provider/model + chevron à droite
       des onglets ; menu deux colonnes liées avec fermeture couple/Échap/clic
@@ -239,6 +262,5 @@ pastille, libellés/tooltips.
 
 ## 7. Validation et clôture
 
-PRD révisé en `brouillon` le 2027-01-01 (design utilisateur intégré ; aucun
-code écrit, aucune branche). À compléter après validation explicite du cadrage
-révisé et exécution des tickets T01→T05.
+PRD révisé validé le 2027-01-01 (design utilisateur intégré, mode autonome).
+Exécution T01→T05 en cours ; à compléter après livraison et validation IRL.

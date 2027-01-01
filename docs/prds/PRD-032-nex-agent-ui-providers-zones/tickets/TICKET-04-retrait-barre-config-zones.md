@@ -5,8 +5,7 @@
 - Dépend de : T03
 - Dernière maj : 2027-01-01
 
-> **Prérequis (C-003)** : PRD-032 révisé validé avant exécution ; décision
-> Thinking (PRD §5 point 6) tranchée avant ce ticket.
+> **Prérequis (C-003)** : PRD-032 révisé validé le 2027-01-01 (mode autonome).
 
 ## Objectif (atomique)
 
@@ -17,13 +16,12 @@ et garantir la non-régression Prompt/Code legacy.
 ## Périmètre
 
 - Masquer/retirer `.nxa-config` (gain de hauteur) ; conserver le flux de
-  configuration session PRD-026 pour Chat/Prompt/Code ; gérer **Thinking** :
-  proposition ligne compacte en pied de colonne droite du menu (ou autre
-  décision validée) avec projection/synchronisation session et verrou tour
-  actif.
+  configuration session PRD-026 pour Chat/Prompt/Code ; Thinking déjà porté
+  par son badge/menu (T02/T03) ; vérifier la barre mutualisée
+  `selection-bar.js` réutilisable et documenter son API.
 - Nettoyage : supprimer l'icône footer placeholder `Provider / model`
-  (proposition validée) ; conserver `Settings` placeholder inactif (sauf
-  décision Option A) ; supprimer styles/mock restants ; vérifier alignement
+  (validée) ; conserver `Settings` placeholder inactif ; menu mock `⋮`
+  conservé ; supprimer styles/mock restants ; vérifier alignement
   onglets/badge, hauteur gagnée, sidebar `Sessions`/web tools/footer.
 - Prompt/Code legacy : profil Prompt conservé dans sa toolbar, contrôleurs
   config legacy retirés/synchronisés sans régression ; Prompt/Code non

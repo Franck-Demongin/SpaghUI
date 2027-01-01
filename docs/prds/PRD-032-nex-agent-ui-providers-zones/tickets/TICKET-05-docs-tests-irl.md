@@ -5,7 +5,7 @@
 - Dépend de : T01→T04
 - Dernière maj : 2027-01-01
 
-> **Prérequis (C-003)** : PRD-032 révisé validé avant exécution.
+> **Prérequis (C-003)** : PRD-032 révisé validé le 2027-01-01 (mode autonome).
 
 ## Objectif (atomique)
 
@@ -14,8 +14,9 @@ runtime, passer les gates et remettre la validation IRL à l'utilisateur.
 
 ## Périmètre
 
-- Docs : README pack/`nex_agent` (badge, pastille, menu deux colonnes, Thinking,
-  suppression mock sidebar/barre config, footer), `CHANGELOG.md`, `STATUS.md`,
+- Docs : README pack/`nex_agent` (barre `selection-bar.js` mutualisée, badge
+  provider/modèle + pastille, badge/menu Thinking, menu `⋮` mock, suppression
+  mock sidebar/barre config, footer), `CHANGELOG.md`, `STATUS.md`,
   `docs/prds/README.md`, PRD-032/tickets.
 - Runtime : recopier `custom_packs/nex/` → `data/custom_nodes/nex/` (diff vide
   hors `__pycache__`).

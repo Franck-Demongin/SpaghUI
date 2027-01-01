@@ -5,7 +5,7 @@
 - Dépend de : T02
 - Dernière maj : 2027-01-01
 
-> **Prérequis (C-003)** : PRD-032 révisé validé avant exécution.
+> **Prérequis (C-003)** : PRD-032 révisé validé le 2027-01-01 (mode autonome).
 
 ## Objectif (atomique)
 
@@ -27,10 +27,13 @@ et ferme le menu.
   à la session active via le flux PRD-026 (Chat + ateliers portés), verrou
   tour actif, restauration en cas d'erreur, sans secret, puis ferme et rend le
   focus ; synchronisation avec `.nxa-config` conservée.
+- Menu Thinking : niveaux acceptés du modèle (Server default + valeurs),
+  sélection → applique `thinking` à la session active, ferme et rend le focus ;
+  badge désactivé si non supporté ; clic/Échap/clic dehors/clavier.
 - Tests headless/offline : ouverture/3 fermetures, liaison colonnes sans
-  fermeture, sélection couple → session mise à jour + fermeture + focus,
-  modèle indisponible/failed, verrou tour actif, clavier/a11y, non-régression
-  Prompt/Code ; `node --check`.
+  fermeture, sélection couple + thinking → session mise à jour + fermeture +
+  focus, modèle indisponible/failed, verrou tour actif, clavier/a11y,
+  non-régression Prompt/Code ; `node --check`.
 
 Hors périmètre : retrait `.nxa-config`/Thinking (T04), footer/Settings (T04),
 docs/runtime/IRL (T05).

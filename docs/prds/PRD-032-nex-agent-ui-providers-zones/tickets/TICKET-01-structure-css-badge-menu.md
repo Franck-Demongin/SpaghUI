@@ -5,7 +5,7 @@
 - Dépend de : —
 - Dernière maj : 2027-01-01
 
-> **Prérequis (C-003)** : PRD-032 révisé validé avant exécution.
+> **Prérequis (C-003)** : PRD-032 révisé validé le 2027-01-01 (mode autonome).
 
 ## Objectif (atomique)
 

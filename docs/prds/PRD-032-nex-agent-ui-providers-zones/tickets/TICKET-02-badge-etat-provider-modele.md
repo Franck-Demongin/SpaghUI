@@ -5,7 +5,7 @@
 - Dépend de : T01
 - Dernière maj : 2027-01-01
 
-> **Prérequis (C-003)** : PRD-032 révisé validé avant exécution.
+> **Prérequis (C-003)** : PRD-032 révisé validé le 2027-01-01 (mode autonome).
 
 ## Objectif (atomique)
 
@@ -25,9 +25,11 @@ active/waiting/error et label provider/modèle, en conservant la barre
     `aria-label`/tooltip explicite sans secret.
 - Label `provider/model` projeté sur la session active de l'atelier actif
   (défauts payload sans session) ; mise à jour au changement d'onglet, de
-  session ou de config ; chevron/`aria-expanded` + ouverture/fermeture
-  provisoire ? (ouverture gérée en T03 ; ici badge état/label + clic
-  inactif/placeholder tant que T03 n'est pas livré).
+  session ou de config.
+- Badge Thinking : label du niveau courant (`default`/`off`/valeur), dynamique
+  selon `model.thinking` (supported/values/default), état indisponible si hors
+  liste ou modèle sans thinking (badge désactivé/`n/a`) ; mise à jour au
+  changement provider/modèle/session.
 - Barre `.nxa-config` conservée et synchronisée ; aucun retrait de zone.
 - Tests statiques/headless : états actif/attente/erreur, changement
   d'onglet/session, provider absent/config invalide, tour actif, non-régression
