@@ -88,7 +88,7 @@ window.__inspect = () => {
     value: input?.value || "",
     clearHidden: Boolean(clear?.hidden),
     searchDisplay: search ? getComputedStyle(search).display : "",
-    icon: (() => { const el = mount.querySelector(".nxa-session-search-icon"); const r = el?.getBoundingClientRect(); return r ? { left: r.left, right: r.right } : null; })(),
+    icon: (() => { const el = mount.querySelector(".nxa-session-search-icon"); const r = el?.getBoundingClientRect(); return r ? { left: r.left, right: r.right, top: r.top, bottom: r.bottom, height: r.height } : null; })(),
     inputBox: (() => { const r = input?.getBoundingClientRect(); const style = input ? getComputedStyle(input) : null; return r ? { left: r.left, right: r.right, width: r.width, height: r.height, paddingLeft: style.paddingLeft, paddingRight: style.paddingRight, background: style.backgroundColor, borderRadius: style.borderRadius } : null; })(),
     clearBox: (() => { const r = clear && !clear.hidden ? clear.getBoundingClientRect() : null; const style = clear ? getComputedStyle(clear) : null; return r ? { left: r.left, right: r.right, width: r.width, height: r.height, backgroundColor: style.backgroundColor, borderWidth: style.borderTopWidth, borderStyle: style.borderTopStyle } : null; })(),
     rows: [...mount.querySelectorAll(".nxa-session-row")].map(row => ({
@@ -134,8 +134,14 @@ try {
   if (!initial.searchOutsideScrollingList || !initial.searchBeforeBody || !initial.searchInCollapsibleContent) failures.push(`search bar not fixed above list inside collapsible content: ${JSON.stringify(initial)}`);
   if (initial.placeholder !== "Search sessions…" || initial.ariaLabel !== "Search sessions") failures.push(`search labels wrong: ${JSON.stringify(initial)}`);
   if (!initial.clearHidden) failures.push("clear button should be hidden initially");
-  if (!initial.icon || !initial.inputBox || initial.icon.right > initial.inputBox.left + 0.5) failures.push(`search icon overlaps input: ${JSON.stringify({ icon: initial.icon, input: initial.inputBox })}`);
-  if (parseFloat(initial.inputBox?.paddingLeft || "99") > 8) failures.push(`search input left padding should be small in flex layout: ${initial.inputBox?.paddingLeft}`);
+  if (!initial.icon || !initial.inputBox) failures.push(`search icon/input missing: ${JSON.stringify(initial)}`);
+  else {
+    if (initial.icon.left < initial.inputBox.left - 0.5 || initial.icon.right > initial.inputBox.right + 0.5) failures.push(`search icon not inside input field: ${JSON.stringify({ icon: initial.icon, input: initial.inputBox })}`);
+    if (initial.icon.top < initial.inputBox.top - 0.5 || initial.icon.bottom > initial.inputBox.bottom + 0.5) failures.push(`search icon not vertically inside input field: ${JSON.stringify({ icon: initial.icon, input: initial.inputBox })}`);
+    const textLeft = initial.inputBox.left + 1 + parseFloat(initial.inputBox.paddingLeft || "0");
+    if (initial.icon.right > textLeft - 1) failures.push(`search icon overlaps input text area: ${JSON.stringify({ iconRight: initial.icon.right, textLeft })}`);
+  }
+  if (parseFloat(initial.inputBox?.paddingLeft || "0") < 24) failures.push(`search input left padding too small for icon: ${initial.inputBox?.paddingLeft}`);
   if (initial.inputBox?.background !== "rgb(15, 22, 32)" || initial.inputBox?.borderRadius !== "4px" || Math.abs((initial.inputBox?.height || 0) - 28) > 1) failures.push(`search input core rule override failed: ${JSON.stringify(initial.inputBox)}`);
   if (parseFloat(initial.inputBox?.paddingRight || "0") < 32) failures.push(`search input right padding too small for overlay clear button: ${initial.inputBox?.paddingRight}`);
   if (initial.calls[0]?.limit !== 30 || initial.calls[0]?.offset !== 0) failures.push(`initial sessions request not paginated: ${JSON.stringify(initial.calls[0])}`);
@@ -156,7 +162,7 @@ try {
   if (byTitle.clearBox && (Math.abs(byTitle.clearBox.width - 18) > 0.5 || Math.abs(byTitle.clearBox.height - 18) > 0.5)) failures.push(`clear button click zone not square 18 despite core button min-height: ${JSON.stringify(byTitle.clearBox)}`);
   const textSafeRight = (byTitle.inputBox?.right || 0) - parseFloat(byTitle.inputBox?.paddingRight || "0") - 1;
   if (byTitle.clearBox && textSafeRight > byTitle.clearBox.left + 0.5) failures.push(`input text padding-right does not clear overlay button: ${JSON.stringify({ textSafeRight, clearLeft: byTitle.clearBox.left })}`);
-  if (byTitle.icon.right > byTitle.inputBox.left + 0.5) failures.push(`icon overlaps input with query: ${JSON.stringify({ icon: byTitle.icon, input: byTitle.inputBox })}`);
+  if (byTitle.icon.right > byTitle.inputBox.left + 1 + parseFloat(byTitle.inputBox.paddingLeft || "0") - 1) failures.push(`icon overlaps text area with query: ${JSON.stringify({ icon: byTitle.icon, input: byTitle.inputBox })}`);
   if (!byTitle.messages.some(text => text.includes("Message de s1"))) failures.push(`active session content lost during search: ${JSON.stringify(byTitle.messages)}`);
   if (byTitle.activeCount !== 1 || byTitle.rows.find(row => row.id === "s1")?.active !== true) failures.push(`filtered page changed active session: ${JSON.stringify(byTitle.rows)}`);
   // 2. Provider/model search + preview search + no result.

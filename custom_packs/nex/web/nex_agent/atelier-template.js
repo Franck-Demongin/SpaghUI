@@ -246,11 +246,12 @@ function ensureTemplateStyle(documentRef = document) {
   border-radius:5px; font-size:10px; line-height:1.35; color:#93a4b8; }
 .nxa-session-search { position:relative; display:flex; align-items:center; gap:5px; padding:6px 8px;
   border-bottom:1px solid #1f2c3b; background:#111a24; flex:0 0 auto; }
-.nxa-session-search-icon { flex:0 0 13px; width:13px; height:13px; display:inline-flex;
-  align-items:center; justify-content:center; color:#7f90a3; pointer-events:none; }
+.nxa-session-search-icon { position:absolute; left:16px; top:50%; transform:translateY(-50%); z-index:2;
+  width:13px; height:13px; display:inline-flex; align-items:center; justify-content:center;
+  color:#7f90a3; pointer-events:none; }
 .nxa-session-search-icon svg { width:13px; height:13px; display:block; }
 .nxa-session-search .nxa-session-search-input { flex:1; min-width:0; box-sizing:border-box;
-  height:28px; min-height:0; padding:4px 32px 4px 6px; background:#0f1620; border:1px solid #3c4d63;
+  height:28px; min-height:0; padding:4px 32px 4px 26px; background:#0f1620; border:1px solid #3c4d63;
   border-radius:4px; color:#dce6f2; font:inherit; font-size:11px; }
 .nxa-session-search-input::placeholder { color:#7f90a3; }
 .nxa-session-search-input:focus-visible { outline:2px solid var(--accent,#84efd5); outline-offset:1px; }
