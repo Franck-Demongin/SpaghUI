@@ -238,7 +238,8 @@ function ensureStyle() {
     .nxa-tab { padding:5px 12px; border:1px solid #2a3849; border-bottom:0; border-radius:5px 5px 0 0;
       background:#111a24; color:#93a4b8; cursor:pointer; font-size:12px; }
     .nxa-tab.active { background:#1b2634; color:#e2e8f2; border-color:#3c4d63; }
-    .nxa-pane { display:flex; flex-direction:column; flex:1; min-height:0; }
+    .nxa-pane-host { display:flex; flex-direction:column; flex:1 1 auto; min-height:0; min-width:0; overflow:hidden; }
+    .nxa-pane { display:flex; flex-direction:column; flex:1; min-height:0; min-width:0; }
     .nxa-pane[hidden] { display:none; }
     .nxa-pane-toolbar { display:flex; gap:6px; align-items:center; flex-wrap:wrap; padding:8px 12px;
       border-bottom:1px solid #2a3849; }

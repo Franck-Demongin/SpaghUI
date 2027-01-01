@@ -41,6 +41,11 @@ traduction legacy), push/PR sans accord.
 
 ## Notes / décisions
 
+- **Amendement 2027-01-01 (capture IRL)** : défaut de hauteur `.nxa-pane-host`
+  corrigé dans la coquille + `grid-template-rows:minmax(0,1fr)` dans le
+  gabarit ; tests de régression ajoutés (`test_nex_agent_ui_shell.py`,
+  `test_nex_agent_ui_chat_parity.py`) ; contrôle IRL visuel des trois onglets
+  (Chat/Prompt/Code) à refaire après redémarrage.
 - Finitions 2027-01-01 : toggle sidebar accessible (libellé/état `⟨`/`⟩`,
   styles de repli alignés sur `.nxa-code-bar`), titres des boutons New/Delete,
   tests de parité complétés. Gates : `custom_packs/tests` 417/417,

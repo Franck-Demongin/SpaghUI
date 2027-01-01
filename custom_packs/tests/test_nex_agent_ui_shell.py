@@ -64,11 +64,24 @@ class ShellAndRegistryTests(unittest.TestCase):
             'getAtelierModule("code")',
             'getAtelierModule("chat")',
             "syncModalTabs(state)",
+            "shell.paneHost.append(promptPane, codePane)",
+            "shell.paneHost.append(chatPane)",
             "activeAtelierSession",
             "paintConfigFromActive(state)",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, source)
+
+    def test_pane_host_sizes_panes_and_keeps_their_scroll(self):
+        source = INDEX.read_text(encoding="utf-8")
+        self.assertIn(
+            ".nxa-pane-host { display:flex; flex-direction:column; flex:1 1 auto; min-height:0; min-width:0; overflow:hidden; }",
+            source,
+        )
+        self.assertIn(
+            ".nxa-pane { display:flex; flex-direction:column; flex:1; min-height:0; min-width:0; }",
+            source,
+        )
 
     def test_javascript_syntax(self):
         node = shutil.which("node")

@@ -244,7 +244,7 @@ PRD ; ils ne sont pas des ordres d'exécution.
 | 10 | Découpage PRD | tranché (utilisateur) | PRD-029 (socle + Chat v1) puis PRD-030 (outils web) ; migration Prompt/Code ultérieure. | 2027-01-01 |
 | 11 | Validation et séquencement | tranché (utilisateur) | PRD-029 validé le 2027-01-01 avec les propositions 3, 4, 7, 8, 9 ; exécution en **mode autonome** sur T01→T10, arrêt au dernier ticket et remise de la main pour tests IRL. | 2027-01-01 |
 | 12 | Langue des nouveaux modules UI | tranché (utilisateur) | Anglais direct (English-first) pour les nouveaux modules/chaînes T07–T09 ; Prompt/Code legacy inchangés, traduction ultérieure via le PRD séparé inscrit au `BACKLOG.md`. | 2027-01-01 |
-| 13 | Retour IRL Chat : parité visuelle legacy | tranché (utilisateur) | Tests IRL 2027-01-01 : Chat présent et fonctionnel (ajout texte/image OK) mais UI pas alignée sur les ateliers legacy → correction dans PRD-029 via **T11** (gabarit/Chat réutilisent structure+classes legacy) et **T12** (finitions, tests, runtime, revue IRL) ; ce n'est pas un report. **T11→T12 livrés le 2027-01-01**. | 2027-01-01 |
+| 13 | Retour IRL Chat : parité visuelle legacy | tranché (utilisateur) | Tests IRL 2027-01-01 : Chat présent et fonctionnel (ajout texte/image OK) mais UI pas alignée sur les ateliers legacy → correction dans PRD-029 via **T11** (gabarit/Chat réutilisent structure+classes legacy) et **T12** (finitions, tests, runtime, revue IRL) ; ce n'est pas un report. **T11→T12 livrés le 2027-01-01**. Amendement post-capture : régression `.nxa-pane-host` sans CSS flex/hauteur (T07) corrigée, `grid-template-rows:minmax(0,1fr)` ajouté au gabarit, tests de régression ajoutés ; contrôle IRL visuel des 3 onglets à refaire. | 2027-01-01 |
 
 **Points bloquants avant exécution** : aucun (PRD validé). **Non bloquants** :
 libellé/nom exact du PoC (`poc_echo` proposé), styles précis des toasts, seuil de
@@ -283,7 +283,7 @@ troncature du texte adapté.
 - [~] Tests IRL visuels du Chat aligné (T11/T12) à faire par l'utilisateur
       après redémarrage pour le runtime recopié ; le premier passage IRL
       (2027-01-01) a validé le fonctionnement et signalé l'écart UI.
-- [x] Non-régression prouvée : `custom_packs/tests` **417/417**,
+- [x] Non-régression prouvée : `custom_packs/tests` **419/419**,
       `spaghui_app/tests` **183/183**, `node --check` OK,
       `check_install.py --mode cuda --require-cuda` OK, lint brain 13 notes/0
       erreur.
@@ -305,7 +305,7 @@ Chat UI v1 anglaise, docs/runtime.
 
 ### Gates (2027-01-01, après T11/T12)
 
-- `custom_packs/tests` : **417/417** OK.
+- `custom_packs/tests` : **419/419** OK.
 - `spaghui_app/tests` : **183/183** OK.
 - `node --check` : OK (tous les JS `nex_agent`, ateliers, shared).
 - `scripts/check_install.py --mode cuda --require-cuda` : OK (CUDA 13.2,
@@ -326,5 +326,10 @@ Chat UI v1 anglaise, docs/runtime.
   ajout texte/image et fonctions OK ; **écart UI signalé par l'utilisateur**
   (Chat trop différent des ateliers legacy) → correction T11/T12 (structure et
   classes CSS legacy réutilisées, sidebar style Code, chips/boutons/messages
-  alignés). Tests IRL visuels du rendu corrigé **remis à l'utilisateur**
-  (redémarrage SpaghUI requis pour le runtime recopié) pour validation finale.
+  alignés). **Amendement 2027-01-01** : capture IRL montrant la zone messages
+  à 0 px → cause `.nxa-pane-host` sans CSS de hauteur (T07) ; correctif CSS
+  coquille + `grid-template-rows:minmax(0,1fr)` gabarit + test de géométrie
+  réelle headless `test_nex_agent_ui_layout.py` (paneHost 638 px, messages
+  472 px, composer/status en bas, sidebar étirée, Prompt non régressé).
+  Tests IRL visuels du rendu corrigé **remis à l'utilisateur** (redémarrage
+  SpaghUI requis pour le runtime recopié) pour validation finale.

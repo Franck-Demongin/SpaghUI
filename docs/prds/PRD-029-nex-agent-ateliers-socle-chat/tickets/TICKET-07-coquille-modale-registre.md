@@ -69,5 +69,20 @@ visuel de Prompt/Code, modification du cœur (`node-extensions.js`).
 
 ## Notes / décisions
 
+- **Amendement 2027-01-01 (retour IRL capture d'écran)** : l'extraction de la
+  coquille a introduit `.nxa-pane-host` sans règle CSS de dimensionnement
+  (`display:flex; flex-direction:column; flex:1; min-height:0`). Les panneaux
+  n'étaient plus des enfants flex directs de `.nxa-panel` : `.nxa-msgs-wrap`
+  s'écrasait à 0 px, composer/statut remontaient en haut et un grand vide
+  occupait le bas de la modale (Chat, et Prompt/Code virtuellement concernés).
+  Correctif : règles `.nxa-pane-host`/`.nxa-pane` (height/overflow) +
+  `grid-template-rows:minmax(0,1fr)` sur le gabarit + tests de régression
+  statiques (`test_nex_agent_ui_shell.py`, `test_nex_agent_ui_chat_parity.py`)
+  + test de géométrie DOM réelle en navigateur headless
+  (`test_nex_agent_ui_layout.py`, `nex_agent_ui_layout_check.mjs`) ;
+  leçon : toute nouvelle enveloppe DOM doit préserver la chaîne de hauteur
+  flex/min-height:0 et être vérifiée par un test de rendu (pas seulement par
+  des chaînes statiques).
+
 - Les slots sont déclarés/définis ici ; leur rendu effectif est porté par le
   gabarit d'atelier (T08).

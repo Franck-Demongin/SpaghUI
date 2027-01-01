@@ -48,10 +48,16 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   (`.nxa-code-bar`, `.nxa-code-layout`, `.nxa-project-btn`, `.nxa-empty`) avec
   repli accessible ; liens image `/api/assets/<asset>/image` en historique ;
   styles `.nxa-atelier-*` divergents supprimés ; Prompt/Code et leur CSS
-  intacts. Tests de parité ajoutés (`test_nex_agent_ui_chat_parity.py`),
-  gates **417/417** + **183/183**, `node --check` OK, `check_install.py
-  --mode cuda --require-cuda` OK, lint brain OK ; runtime recopié. Tests IRL
-  visuels remis à l'utilisateur (redémarrage SpaghUI).
+  intacts. Amendement post-capture IRL : la coquille avait introduit
+  `.nxa-pane-host` sans CSS de dimensionnement, écrasant la zone messages à
+  0 px (Chat et potentiellement Prompt/Code) ; règles `.nxa-pane-host`/
+  `.nxa-pane` + `grid-template-rows:minmax(0,1fr)` ajoutées, test de géométrie
+  DOM réelle en navigateur headless (`nex_agent_ui_layout_check.mjs`,
+  `test_nex_agent_ui_layout.py`, skip si Playwright absent) et tests de parité
+  (`test_nex_agent_ui_chat_parity.py`). Gates **419/419** + **183/183**,
+  `node --check` OK, `check_install.py --mode cuda --require-cuda` OK, lint
+  brain OK ; runtime recopié. Tests IRL visuels remis à l'utilisateur
+  (redémarrage SpaghUI).
 
 - **Synchronisation amont SpaghUI 0.1.9 ([`403d780`](commit/403d780))** :
   merge du tag `0.1.9` (`b325c97`, 18 fichiers, +513/−86) sur `main` propre

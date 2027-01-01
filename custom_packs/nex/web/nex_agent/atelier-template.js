@@ -100,10 +100,10 @@ function ensureTemplateStyle(documentRef = document) {
   const style = documentRef.createElement("style");
   style.id = "nxa-atelier-template-style";
   style.textContent = `
-.nxa-atelier-template { display:flex; flex:1; min-height:0; }
-.nxa-atelier-template.has-sidebar { display:grid; grid-template-columns:minmax(190px,250px) minmax(0,1fr); }
+.nxa-atelier-template { display:flex; flex:1; min-height:0; min-width:0; }
+.nxa-atelier-template.has-sidebar { display:grid; grid-template-columns:minmax(190px,250px) minmax(0,1fr); grid-template-rows:minmax(0,1fr); }
 .nxa-atelier-template.has-sidebar.sidebar-collapsed { grid-template-columns:38px minmax(0,1fr); }
-.nxa-atelier-sidebar { display:flex; flex-direction:column; min-height:0; background:#111a24;
+.nxa-atelier-sidebar { display:flex; flex-direction:column; min-height:0; min-width:0; background:#111a24;
   border-right:1px solid #2a3849; }
 .nxa-atelier-sidebar.collapsed .nxa-atelier-sidebar-list,
 .nxa-atelier-sidebar.collapsed .nxa-slot,

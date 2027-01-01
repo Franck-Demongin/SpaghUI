@@ -34,6 +34,14 @@ des panneaux legacy (Prompt/Code) au lieu des styles `.nxa-atelier-*` ad hoc.
 Hors périmètre : refonte de Prompt/Code, modification du cœur, migration des
 legacy vers le gabarit, traduction anglaise des legacy.
 
+## Notes / décisions
+
+- **Amendement 2027-01-01** : la parité de classes ne suffisait pas ; la
+  régression `.nxa-pane-host` (T07) cassait la hauteur utile des panneaux
+  (zone messages à 0 px). Correctif CSS coquille + gabarit, tests de parité
+  renforcés et test de géométrie réelle en headless (`test_nex_agent_ui_layout.py`) ;
+  vérification visuelle IRL requise sur les trois onglets après redémarrage.
+
 ## Critères d'acceptation
 
 - [x] Retour IRL utilisateur du 2027-01-01 pris en compte (fonctionnel OK, UI
