@@ -72,5 +72,14 @@ nouvelles fonctionnalités dans Prompt/Code, modification du cœur.
 
 ## Notes / décisions
 
+- **Amendement UI 2027-01-01** : sections de sidebar génériques
+  (`template.addSidebarSection({id,label,icon,open})`) avec icône, accordéon
+  sur le label (`aria-expanded`, corps masquable) et zone d'entrées ; Chat
+  enregistre la première section « Sessions » (icône historique SVG) ;
+  sidebar repliée : l'icône de section s'affiche sous le bouton de
+  fermeture/ouverture (et le clic rouvre la sidebar) tandis que le footer reste
+  réservé aux icônes d'état (web tools en bas). Test de géométrie headless
+  étendu (icône sous le toggle, alignement footer, accordéon, zone messages).
+
 - Les slots sont additifs : un futur atelier peut en ajouter sans modifier le
   gabarit (backlog PRD §4).

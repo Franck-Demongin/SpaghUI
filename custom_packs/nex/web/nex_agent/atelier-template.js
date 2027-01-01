@@ -108,21 +108,46 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-atelier-template.has-sidebar.sidebar-collapsed .nxa-atelier-sidebar {
   flex-basis:39px; width:39px; }
 @media (prefers-reduced-motion:reduce) { .nxa-atelier-sidebar { transition:none; } }
-.nxa-atelier-sidebar.collapsed .nxa-code-bar strong { display:none; }
-.nxa-atelier-sidebar.collapsed .nxa-atelier-sidebar-list { opacity:0; visibility:hidden; pointer-events:none; }
-.nxa-atelier-sidebar-list { transition:opacity 120ms ease; }
+.nxa-atelier-sidebar .nxa-code-bar { justify-content:flex-end; }
+.nxa-atelier-template.sidebar-collapsed .nxa-atelier-sidebar .nxa-code-bar {
+  justify-content:center; padding:8px 7px; }
+.nxa-sidebar-toggle { width:24px; height:24px; padding:0; display:inline-flex; align-items:center;
+  justify-content:center; line-height:1; flex:0 0 auto; font-size:12px; }
+.nxa-sidebar-sections { flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden;
+  gap:0; }
+.nxa-sidebar-section { display:flex; flex-direction:column; min-height:0; flex:0 0 auto; }
+.nxa-sidebar-section.expanded { flex:1 1 0; }
+.nxa-sidebar-section-head { box-sizing:border-box; width:100%; display:flex; align-items:center;
+  gap:6px; padding:6px 10px; border:0; border-bottom:1px solid #2a3849; background:transparent;
+  color:#dce6f2; cursor:pointer; font:inherit; font-size:11px; font-weight:600; text-align:left; }
+.nxa-sidebar-section-head:hover { background:rgba(255,255,255,.04); }
+.nxa-sidebar-section-head:focus-visible { outline:2px solid var(--accent,#84efd5); outline-offset:-2px; }
+.nxa-sidebar-section-icon { width:18px; height:18px; display:inline-flex; align-items:center;
+  justify-content:center; color:#93a4b8; flex:0 0 auto; }
+.nxa-sidebar-section-icon svg { width:16px; height:16px; display:block; }
+.nxa-sidebar-section-label { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis;
+  white-space:nowrap; }
+.nxa-sidebar-section-chevron { color:#7f90a3; font-size:10px; flex:0 0 auto; }
+.nxa-sidebar-section-body { flex:1; min-height:0; display:flex; flex-direction:column;
+  overflow:hidden; }
+.nxa-sidebar-section-body[hidden] { display:none; }
 .nxa-atelier-sidebar-list { flex:1; min-height:0; overflow:auto; padding:5px 6px; display:grid;
-  gap:3px; align-content:start; }
+  gap:3px; align-content:start; transition:opacity 120ms ease; }
+.nxa-atelier-sidebar.collapsed .nxa-sidebar-sections { flex:0 0 auto; overflow:visible;
+  align-items:center; padding-top:2px; }
+.nxa-atelier-sidebar.collapsed .nxa-sidebar-section { flex:0 0 auto; width:100%; }
+.nxa-atelier-sidebar.collapsed .nxa-sidebar-section-head { justify-content:center;
+  padding:4px 10px; border-bottom:0; }
+.nxa-atelier-sidebar.collapsed .nxa-sidebar-section-label,
+.nxa-atelier-sidebar.collapsed .nxa-sidebar-section-chevron,
+.nxa-atelier-sidebar.collapsed .nxa-sidebar-section-body { display:none; }
 .nxa-atelier-sidebar-footer { display:flex; flex-direction:row; align-items:center; gap:6px;
   padding:6px 10px; border-top:1px solid #2a3849; min-width:0; flex-wrap:wrap;
   margin-top:auto; flex-shrink:0; }
 .nxa-atelier-sidebar-footer .nxa-slot, .nxa-atelier-sidebar-footer .nxa-slot-entry { display:contents; }
 .nxa-atelier-sidebar.collapsed .nxa-atelier-sidebar-footer { flex-direction:column; align-items:center;
   padding:6px 10px; gap:4px; }
-.nxa-sidebar-toggle { width:24px; height:24px; padding:0; display:inline-flex; align-items:center;
-  justify-content:center; line-height:1; flex:0 0 auto; font-size:12px; }
 .nxa-atelier-session { text-align:left; }
-.nxa-atelier-template.sidebar-collapsed .nxa-atelier-sidebar .nxa-code-bar { justify-content:center; padding:8px 7px; }
 .nxa-atelier-main { display:flex; flex-direction:column; min-width:0; min-height:0; position:relative; flex:1 1 auto; }
 .nxa-atelier-attachments { display:contents; }
 .nxa-slot-actions:empty { display:none; }
@@ -168,10 +193,9 @@ export function createAtelierTemplate({
     ${zones.sidebar ? `
     <aside class="nxa-atelier-sidebar" aria-label="${text.sessions}">
       <div class="nxa-code-bar">
-        <strong>${text.sessions}</strong>
         <button type="button" class="nxa-btn nxa-sidebar-toggle" aria-label="${text.toggleSidebar}" aria-expanded="true" title="${text.toggleSidebar}">⟨</button>
       </div>
-      <div class="nxa-atelier-sidebar-list" role="list"></div>
+      <div class="nxa-sidebar-sections"></div>
       <div class="nxa-atelier-sidebar-footer">
         <div class="nxa-slot nxa-slot-sidebar-extra"></div>
       </div>
@@ -205,7 +229,8 @@ export function createAtelierTemplate({
     root,
     sidebar: root.querySelector(".nxa-atelier-sidebar"),
     sidebarToggle: root.querySelector(".nxa-sidebar-toggle"),
-    sidebarList: root.querySelector(".nxa-atelier-sidebar-list"),
+    sidebarSections: root.querySelector(".nxa-sidebar-sections"),
+    sidebarList: null,
     messages: root.querySelector(".nxa-atelier-messages"),
     jumpBottom: root.querySelector(".nxa-jump-bottom"),
     input: root.querySelector(".nxa-atelier-input"),
@@ -231,6 +256,62 @@ export function createAtelierTemplate({
   const scroll = createAutoScrollController({ scroller: elements.messages, button: elements.jumpBottom });
   let busy = false;
   let sidebarCollapsed = false;
+  const sidebarSections = new Map();
+
+  function addSidebarSection({ id, label, icon = null, open = true } = {}) {
+    const key = String(id || "").trim();
+    if (!key || sidebarSections.has(key)) throw new TypeError(`Invalid or duplicate sidebar section: ${key}`);
+    if (!elements.sidebarSections) return null;
+    const section = document.createElement("section");
+    section.className = "nxa-sidebar-section";
+    section.dataset.section = key;
+    const head = document.createElement("button");
+    head.type = "button";
+    head.className = "nxa-sidebar-section-head";
+    head.title = String(label || key);
+    head.setAttribute("aria-label", String(label || key));
+    const iconEl = document.createElement("span");
+    iconEl.className = "nxa-sidebar-section-icon";
+    iconEl.setAttribute("aria-hidden", "true");
+    if (typeof icon === "function") icon(iconEl);
+    else if (icon) iconEl.appendChild(icon);
+    const labelEl = document.createElement("span");
+    labelEl.className = "nxa-sidebar-section-label";
+    labelEl.textContent = String(label || key);
+    const chevron = document.createElement("span");
+    chevron.className = "nxa-sidebar-section-chevron";
+    chevron.setAttribute("aria-hidden", "true");
+    head.append(iconEl, labelEl, chevron);
+    const body = document.createElement("div");
+    body.className = "nxa-sidebar-section-body nxa-atelier-sidebar-list";
+    body.setAttribute("role", "list");
+    section.append(head, body);
+    elements.sidebarSections.appendChild(section);
+    let expanded = open !== false;
+    function setExpanded(value) {
+      expanded = Boolean(value);
+      section.classList.toggle("expanded", expanded);
+      head.setAttribute("aria-expanded", expanded ? "true" : "false");
+      body.hidden = !expanded;
+      chevron.textContent = expanded ? "▾" : "▸";
+    }
+    head.addEventListener("click", () => {
+      if (sidebarCollapsed) {
+        setSidebarCollapsed(false);
+        setExpanded(true);
+        return;
+      }
+      setExpanded(!expanded);
+    });
+    const api = {
+      id: key, label: String(label || key), root: section, head, icon: iconEl, body,
+      setExpanded, isExpanded: () => expanded, toggle: () => setExpanded(!expanded),
+    };
+    sidebarSections.set(key, api);
+    if (!elements.sidebarList) elements.sidebarList = body;
+    setExpanded(expanded);
+    return api;
+  }
 
   function autoGrow() {
     const input = elements.input;
@@ -299,6 +380,8 @@ export function createAtelierTemplate({
     elements,
     slots,
     scroll,
+    addSidebarSection,
+    sidebarSections,
     setSidebarCollapsed,
     isSidebarCollapsed: () => sidebarCollapsed,
     setBusy,

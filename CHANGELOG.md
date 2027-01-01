@@ -25,7 +25,9 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   active/inactive dans le footer de la sidebar (`sidebar-extra`), tooltip
   simplifié `search: <provider> · fetch: <provider>`, sidebar animée, bouton
   toggle carré 24×24 et footer ancré en bas sans déplacement de l’icône au
-  repli, toasts non bloquants, ligne `tool_call:` existante. Tests
+  repli, sections de sidebar génériques avec accordéon « Sessions » et icône
+  historique (icône sous le toggle quand la barre est fermée), toasts non
+  bloquants, ligne `tool_call:` existante. Tests
   offline (mocks HTTP, serveur local) : `custom_packs/tests` **444/444**,
   `spaghui_app/tests` **183/183**, `node --check` OK,
   `check_install.py --mode cuda --require-cuda` OK, lint brain OK ; runtime

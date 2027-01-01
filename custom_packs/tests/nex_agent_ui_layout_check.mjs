@@ -50,11 +50,31 @@ const template = createAtelierTemplate({
     "attachments.text": true, tools: true, compaction: true,
   },
 });
+const sessionsSection = template.addSidebarSection({
+  id: "sessions",
+  label: "Sessions",
+  open: true,
+  icon: host => {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    host.appendChild(svg);
+  },
+});
 const footerSlot = chatPane.querySelector(".nxa-slot-sidebar-extra");
 const footerIcon = document.createElement("span");
 footerIcon.className = "nxa-web-tools-icon active";
 footerIcon.textContent = "●";
 footerSlot.appendChild(footerIcon);
+window.__toggleSection = () => {
+  sessionsSection.toggle();
+  const out = {
+    hidden: sessionsSection.body.hidden,
+    expanded: sessionsSection.head.getAttribute("aria-expanded"),
+    chevron: sessionsSection.head.querySelector(".nxa-sidebar-section-chevron").textContent,
+  };
+  sessionsSection.setExpanded(true);
+  return out;
+};
 const rect = selector => {
   const el = document.querySelector(selector);
   if (!el) return null;
@@ -74,6 +94,10 @@ window.__measure = async collapsed => {
     footer: rect(".nxa-pane-chat .nxa-atelier-sidebar-footer"),
     footerIcon: rect(".nxa-pane-chat .nxa-web-tools-icon"),
     toggle: rect(".nxa-pane-chat .nxa-sidebar-toggle"),
+    sectionHead: rect(".nxa-pane-chat .nxa-sidebar-section-head"),
+    sectionIcon: rect(".nxa-pane-chat .nxa-sidebar-section-icon"),
+    sectionBody: rect(".nxa-pane-chat .nxa-sidebar-section-body"),
+    sectionLabel: document.querySelector(".nxa-sidebar-section-label")?.textContent || "",
     msgsWrap: rect(".nxa-pane-chat .nxa-msgs-wrap"),
     msgs: rect(".nxa-pane-chat .nxa-msgs"),
     compose: rect(".nxa-pane-chat .nxa-compose"),
@@ -121,6 +145,7 @@ try {
   await page.goto(`http://127.0.0.1:${port}/harness.html`);
   await page.waitForFunction(() => window.__ready === true, null, { timeout: 10000 });
   const m = await page.evaluate(() => window.__measure(false));
+  const accordion = await page.evaluate(() => window.__toggleSection());
   const collapsed = await page.evaluate(() => window.__measure(true));
   const failures = [];
   const close = (a, b, tol = 2) => Math.abs(a - b) <= tol;
@@ -155,6 +180,39 @@ try {
         failures.push(`collapsed toggle not square: ${collapsed.toggle.width}x${collapsed.toggle.height}`);
       }
       if (collapsed.msgsWrap.height < 120) failures.push("messages area collapsed when sidebar collapsed");
+      // Sidebar section: accordion on "Sessions", icon under toggle when collapsed.
+      if (m.sectionLabel !== "Sessions") failures.push(`section label mismatch: ${m.sectionLabel}`);
+      if (!m.sectionHead || !m.sectionIcon || !m.sectionBody) {
+        failures.push("missing sidebar section measurements");
+      } else {
+        if (m.sectionBody.height < 120) failures.push(`section body too short: ${m.sectionBody.height}`);
+        if (accordion.hidden !== true || accordion.expanded !== "false" || accordion.chevron !== "▸") {
+          failures.push(`section accordion collapse failed: ${JSON.stringify(accordion)}`);
+        }
+        const openIconCenter = m.sectionIcon.left + m.sectionIcon.width / 2;
+        const footerIconCenter = m.footerIcon.left + m.footerIcon.width / 2;
+        if (!close(openIconCenter, footerIconCenter, 2)) {
+          failures.push(`section icon not aligned with footer icon: ${openIconCenter} vs ${footerIconCenter}`);
+        }
+        if (!collapsed.sectionIcon || !collapsed.sectionHead) {
+          failures.push("collapsed section icon missing");
+        } else {
+          if (collapsed.sectionIcon.top < m.toggle.bottom - 1) {
+            failures.push("collapsed section icon overlaps toggle");
+          }
+          if (collapsed.footer && collapsed.sectionIcon.bottom > collapsed.footer.top) {
+            failures.push("collapsed section icon should stay in the upper sidebar, not the footer");
+          }
+          const collapsedIconCenter = collapsed.sectionIcon.left + collapsed.sectionIcon.width / 2;
+          const collapsedToggleCenter = collapsed.toggle.left + collapsed.toggle.width / 2;
+          if (!close(collapsedIconCenter, collapsedToggleCenter, 2)) {
+            failures.push(`collapsed section icon not centered under toggle: ${collapsedIconCenter} vs ${collapsedToggleCenter}`);
+          }
+          if (!close(collapsedIconCenter, collapsed.footerIcon.left + collapsed.footerIcon.width / 2, 2)) {
+            failures.push("collapsed section icon not aligned with footer icon");
+          }
+        }
+      }
     }
   }
   if (failures.length) {
