@@ -127,6 +127,8 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-sidebar-section-header { display:flex; align-items:center; min-width:0; padding-right:6px;
   background:#111a24; transition:background 120ms ease; }
 .nxa-sidebar-section-header:hover { background:rgba(255,255,255,.045); }
+.nxa-sidebar-section.expanded .nxa-sidebar-section-header { background:#0d151e; }
+.nxa-sidebar-section.expanded .nxa-sidebar-section-header:hover { background:#16212e; }
 .nxa-sidebar-section-head { box-sizing:border-box; flex:1 1 auto; min-width:0; display:flex; align-items:center;
   gap:7px; padding:8px 4px 8px 10px; border:0; background:transparent;
   color:#dce6f2; cursor:pointer; font:inherit; font-size:11px; font-weight:600; text-align:left; }
@@ -194,12 +196,12 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-web-tools-icon.active, .nxa-footer-icon.active { color:#7cc9ba; }
 .nxa-web-tools-icon.inactive, .nxa-footer-icon.inactive { color:#5c6c7f; }
 .nxa-session-row { position:relative; display:flex; align-items:stretch; min-width:0; width:100%;
-  box-sizing:border-box; border:0; background:#0d151e; transition:background 120ms ease; }
+  box-sizing:border-box; border:0; background:#111a24; transition:background 120ms ease; }
 .nxa-session-row + .nxa-session-row { border-top:1px solid #233244; }
 .nxa-session-row:hover { background:#172230; }
 .nxa-session-row:hover .nxa-session-open,
 .nxa-session-row .nxa-session-open:hover { background:transparent; }
-.nxa-session-row.active { background:#24384b; }
+.nxa-session-row.active { background:#1b2a3a; }
 .nxa-session-row.active .nxa-session-title { color:#f0f6fc; }
 .nxa-session-open { flex:1 1 auto; min-width:0; display:grid; gap:2px; padding:7px 6px 7px 8px;
   border:0; background:transparent; color:inherit; cursor:pointer; font:inherit; text-align:left; }

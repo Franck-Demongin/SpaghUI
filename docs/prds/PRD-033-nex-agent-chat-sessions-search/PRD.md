@@ -208,8 +208,9 @@ l'en-tête (`.nxa-sidebar-section-header:hover`, `+` et chevron inclus) ; le
 `.nxa-sidebar-section-head`, tests headless avec règle `button:hover` simulée
 + runtime recopié ; séparateur `border-top` ajouté au-dessus de chaque section
 suivante (`#3a4d63`), fond d'en-tête aligné sur la sidebar (`#111a24`, hover
-restauré `rgba(255,255,255,.045)`) et fond des lignes de sessions assombri
-(`#0d151e`) pour détacher le contenu. Architecture des bordures corrigée :
+`rgba(255,255,255,.045)`) et en-tête de section active/ouverte `#0d151e`
+(hover `#16212e`) ; lignes de sessions sur fond sidebar (`#111a24`, hover
+`#172230`, sélection `#1b2a3a`, titre actif `#f0f6fc`). Architecture des bordures corrigée :
 header sans `border-bottom`, wrapper repliable
 `.nxa-sidebar-section-content` porteur du `border-top` header/contenu (et
 contenant la barre de recherche, masquage structurel par `hidden`), bordures

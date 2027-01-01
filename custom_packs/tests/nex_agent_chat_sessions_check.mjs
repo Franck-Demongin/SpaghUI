@@ -206,7 +206,7 @@ try {
     };
   });
   if (activeStyle.radius !== "0px") failures.push(`session row still rounded: ${JSON.stringify(activeStyle)}`);
-  if (activeStyle.bg !== "rgb(36, 56, 75)") failures.push(`active session row background not distinctive: ${JSON.stringify(activeStyle)}`);
+  if (activeStyle.bg !== "rgb(27, 42, 58)") failures.push(`active session row background wrong: ${JSON.stringify(activeStyle)}`);
   if (activeStyle.borderWidth !== "0px" && activeStyle.borderWidth !== "1px") failures.push(`session row unexpected border width: ${JSON.stringify(activeStyle)}`);
   if (activeStyle.rowLeft > activeStyle.listLeft + 0.5 || activeStyle.rowRight < activeStyle.listRight - 0.5) failures.push(`session row does not span full list width: ${JSON.stringify(activeStyle)}`);
   if (Math.abs(activeStyle.rowRight - activeStyle.rowLeft - (activeStyle.listRight - activeStyle.listLeft)) > 1) failures.push(`session row width not full column: ${JSON.stringify(activeStyle)}`);
@@ -287,6 +287,7 @@ try {
       headerBorderBottomWidth: getComputedStyle(header).borderBottomWidth,
       contentBorderTopWidth: getComputedStyle(content).borderTopWidth,
       providersHeaderBorderBottomWidth: providersHeader ? getComputedStyle(providersHeader).borderBottomWidth : "",
+      providersHeaderBg: providersHeader ? getComputedStyle(providersHeader).backgroundColor : "",
       providersCollapsed: providers ? !providers.classList.contains("expanded") : false,
       lastSectionBorderBottomWidth: style.borderBottomWidth,
       hasExpandedClass: document.querySelector("#mount .nxa-sidebar-sections").classList.contains("has-expanded-section"),
@@ -295,7 +296,8 @@ try {
   });
   if (!sectionState.searchVisibleOpen) failures.push(`search bar hidden while Sessions is expanded: ${JSON.stringify(sectionState)}`);
   if (parseFloat(sectionState.borderTopWidth || "0") <= 0 || sectionState.borderTopStyle !== "solid") failures.push(`section separator missing: ${JSON.stringify(sectionState)}`);
-  if (sectionState.headerBg !== "rgb(17, 26, 36)") failures.push(`section header background should match sidebar: ${JSON.stringify(sectionState)}`);
+  if (sectionState.headerBg !== "rgb(13, 21, 30)") failures.push(`expanded section header background should be #0d151e: ${JSON.stringify(sectionState)}`);
+  if (sectionState.providersHeaderBg !== "rgb(17, 26, 36)") failures.push(`collapsed section header background should match sidebar: ${JSON.stringify(sectionState)}`);
   if (parseFloat(sectionState.headerBorderBottomWidth || "0") !== 0) failures.push(`header still owns border-bottom: ${JSON.stringify(sectionState)}`);
   if (parseFloat(sectionState.contentBorderTopWidth || "0") <= 0) failures.push(`content wrapper missing header/content border-top: ${JSON.stringify(sectionState)}`);
   if (sectionState.providersCollapsed && parseFloat(sectionState.providersHeaderBorderBottomWidth || "0") !== 0) failures.push(`collapsed upper section leaves header border-bottom (double separator): ${JSON.stringify(sectionState)}`);
@@ -309,8 +311,8 @@ try {
     const row = document.querySelector('#mount .nxa-session-row');
     return { headerHoverBg: getComputedStyle(header).backgroundColor, rowBg: row ? getComputedStyle(row).backgroundColor : "" };
   });
-  if (headerHover.headerHoverBg !== "rgba(255, 255, 255, 0.045)") failures.push(`section header hover value not restored: ${JSON.stringify(headerHover)}`);
-  if (headerHover.rowBg && headerHover.rowBg !== "rgb(13, 21, 30)") failures.push(`session row background not darker: ${JSON.stringify(headerHover)}`);
+  if (headerHover.headerHoverBg !== "rgb(22, 33, 46)") failures.push(`active section header hover wrong: ${JSON.stringify(headerHover)}`);
+  if (headerHover.rowBg && headerHover.rowBg !== "rgb(17, 26, 36)") failures.push(`session row background should match sidebar: ${JSON.stringify(headerHover)}`);
   await page.evaluate(() => document.querySelector('#mount .nxa-sidebar-section[data-section="sessions"] .nxa-sidebar-section-head').click());
   await page.waitForTimeout(40);
   const collapsedSection = await page.evaluate(() => {

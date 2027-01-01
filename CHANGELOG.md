@@ -131,8 +131,10 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   neutralisé sur `.nxa-session-open` et `.nxa-sidebar-section-head` ; ajout
   d'un séparateur `border-top` (`#3a4d63`) au-dessus de chaque section suivante ;
   fond des en-têtes de sections aligné sur la sidebar (`#111a24`, hover
-  restauré `rgba(255,255,255,.045)`) et fond des lignes de sessions assombri
-  (`#0d151e`) pour détacher le contenu. **Architecture des bordures corrigée** :
+  `rgba(255,255,255,.045)`) et en-tête de section active/ouverte distinct
+  (`#0d151e`, hover `#16212e`) ; fond des lignes de sessions aligné sur la
+  sidebar (`#111a24`, hover `#172230`, sélection `#1b2a3a`, titre actif
+  `#f0f6fc`). **Architecture des bordures corrigée** :
   propriétaire unique par frontière — la `border-bottom` du header est retirée,
   le contenu repliable `.nxa-sidebar-section-content` porte le `border-top`
   header/contenu et la `border-top` d'entre-section reste sur les sections ;
