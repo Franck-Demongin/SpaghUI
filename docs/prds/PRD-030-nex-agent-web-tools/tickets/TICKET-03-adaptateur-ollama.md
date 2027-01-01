@@ -61,8 +61,11 @@ les tests.
   base `https://ollama.com`, auth `Authorization: Bearer <api_key_env>` si
   `api_key_env` est déclarée (clé optionnelle si absente de la config).
   Normalisation tolérante aux variantes de réponse (`results`/`data`,
-  `content`/`text`/`markdown`/`raw_content`) ; contrat réel Ollama à confirmer
-  lors de la recette IRL T06 avec la config/clé utilisateur.
+  `content`/`text`/`markdown`/`raw_content`). Contrat réel confirmé IRL le
+  2027-01-01 : `/api/web_search` et `/api/web_fetch` avec
+  `Authorization: Bearer OLLAMA_API_KEY` ; clé requise en pratique par
+  l'endpoint (401 sur clé invalide, confirmé via le client officiel `ollama` ;
+  `api_key_env` reste optionnel côté config pour d'autres déploiements).
 
 - La nécessité d'une clé pour Ollama web et l'URL exacte sont à confirmer au
   début du ticket (point 8 du PRD) ; si l'endpoint est public sans clé, le

@@ -2,7 +2,7 @@
 
 - Référence : PRD-030
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — T01→T06 livrés, tests IRL réseau/UI utilisateur en attente
+- État : terminé — validé IRL le 2027-01-01
 - Date d'ouverture : 2027-01-01
 - Validé par l'utilisateur le : 2027-01-01
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
@@ -221,14 +221,14 @@ payload providers.
 
 - [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2027-01-01).
 - [x] Tous les tickets validés (gate au vert, commit référencé : T01 `e042509`,
-      T02 `653cad1`, T03 `c631b80`, T04 `aa1ce21`, T05 `ab879a0`, T06 commit de
-      clôture).
-- [x] Critères de réussite observés hors réseau réel : `web_search`/`web_fetch`
-      opérationnels dans Chat avec adaptateurs Ollama/Tavily mockés, clés
-      uniquement en env, erreurs/états explicites, Prompt/Code sans outils web
-      ni régression ; recette réseau réelle Ollama/Tavily à faire avec la
-      config/clés utilisateur.
-- [x] Non-régression prouvée : `custom_packs/tests` **444/444**,
+      T02 `653cad1`, T03 `c631b80`, T04 `aa1ce21`, T05 `ab879a0`, T06 `2c03684`).
+- [x] Critères de réussite observés en réseau réel : `web_search`/`web_fetch`
+      opérationnels avec Tavily (search ~0,7 s + fetch example.com ~0,3 s) et
+      Ollama après clé valide (search ~0,9 s + fetch ~0,7 s ; contrat
+      `/api/web_search`/`/api/web_fetch` Bearer confirmé via client officiel) ;
+      Chat validé IRL (« fonctionne nickel »), clés uniquement en env,
+      erreurs/états explicites, Prompt/Code sans outils web ni régression.
+- [x] Non-régression prouvée : `custom_packs/tests` **448/448**,
       `spaghui_app/tests` **183/183**, `node --check` OK,
       `check_install.py --mode cuda --require-cuda` OK, lint brain 13 notes/0
       erreur.
@@ -236,8 +236,8 @@ payload providers.
       `CHANGELOG.md`, `STATUS.md`, PRD/tickets).
 - [x] Runtime recopié (`custom_packs/nex/` → `data/custom_nodes/nex/`) et
       recette bornée offline consignée en §7.
-- [ ] Tests IRL réseau/UI utilisateur et validation finale ; merge amont/push/PR :
-      accord explicite requis (C-003/C-010).
+- [x] Tests IRL réseau/UI utilisateur et validation finale le 2027-01-01 ;
+      merge amont/push/PR non effectués (accord explicite requis, C-003/C-010).
 
 ## 7. Validation et clôture
 
@@ -249,7 +249,7 @@ docs/runtime.
 
 ### Gates (2027-01-01)
 
-- `custom_packs/tests` : **444/444** OK.
+- `custom_packs/tests` : **448/448** OK.
 - `spaghui_app/tests` : **183/183** OK.
 - `node --check` : OK (tous les JS `nex_agent`, ateliers, shared).
 - `scripts/check_install.py --mode cuda --require-cuda` : OK (CUDA 13.2,
@@ -269,9 +269,21 @@ docs/runtime.
   mocké ; client HTTP urllib contre serveur local 127.0.0.1 (JSON/auth,
   redirection refusée, 429) ; UI Chat statique (état `sidebar-extra`, toasts,
   `web_tool_warning`).
-- **À faire avec l'utilisateur (réseau réel)** : configurer `[web_tools]` dans
-  `data/nex_agent/settings.toml` + clé(s) en variable d'environnement/`.env`,
-  redémarrer SpaghUI, vérifier l'état Chat, lancer 1 `web_search` + 1
-  `web_fetch` bornés par fournisseur, vérifier l'absence de clé dans
-  logs/sessions/payload, confirmer les contrats réels Ollama/Tavily et
-  valider/clôturer le PRD ; restaurer ensuite configs/sessions.
+### Recette IRL (2027-01-01)
+
+- Config locale : `[web_tools]` dans `data/nex_agent/settings.toml` (providers
+  `ollama` + `tavily`, défauts `default_search = "tavily"` et
+  `default_fetch = "tavily"`), clés dans `data/nex_agent/.env`
+  (`OLLAMA_API_KEY`, `TAVILY_API_KEY`) ; noms uniquement exposés.
+- **Tavily** : `search` OK (~0,7 s, 1 résultat normalisé) + `fetch`
+  `https://example.com` OK (~0,3 s) ; via les outils `web_search`/`web_fetch`
+  OK.
+- **Ollama** : première clé en 401 (confirmé aussi via le client officiel
+  `ollama`), clé mise à jour → `search` OK (~0,9 s, `orion4d/SpaghUI`) +
+  `fetch` OK (~0,7 s) ; contrat `/api/web_search`/`/api/web_fetch` Bearer
+  confirmé.
+- Chat UI validé IRL : icône d'état web tools active/inactive, tooltip
+  providers par outil, toasts, ligne `tool_call`, sidebar/sections/footer
+  validés, message utilisateur optimiste validé.
+- **PRD-030 terminé et validé IRL le 2027-01-01.** Push `origin` non effectué
+  (accord explicite requis).

@@ -46,7 +46,7 @@ benchmarks longs.
 
 ## Notes / décisions
 
-- Gates 2027-01-01 : `custom_packs/tests` **444/444** OK (dont config/catalogue,
+- Gates 2027-01-01 : `custom_packs/tests` **448/448** OK (dont config/catalogue,
   sécurité URL, outils/registre runtime, Ollama, Tavily, UI Chat web tools,
   smoke urllib local), `spaghui_app/tests` **183/183** OK, `node --check` OK,
   `check_install.py --mode cuda --require-cuda` OK, lint brain 13 notes/0
@@ -54,11 +54,10 @@ benchmarks longs.
 - Recette bornée **offline** effectuée : mocks `http_post`/`open_fn`, serveur
   HTTP local 127.0.0.1 (succès JSON/auth, redirection refusée, 429), payload
   sans secret, Prompt/Code sans outils web. **Recette réseau réelle**
-  Ollama/Tavily non exécutée faute de config/clés fournis : à faire avec
-  l'utilisateur (1 recherche + 1 fetch bornés par fournisseur, vérifier
-  absence de clé dans logs/sessions/payload, restaurer configs/sessions) ;
-  validation IRL UI Chat (état web tools + toasts + ligne `tool_call:`)
-  remise à l'utilisateur après redémarrage.
+  Ollama/Tavily **exécutée le 2027-01-01** : Tavily search/fetch OK ; Ollama
+  search/fetch OK après mise à jour de clé (401 confirmé via client officiel
+  avant) ; clés dans `data/nex_agent/.env`, aucune fuite ; UI Chat, sidebar et
+  message optimiste validés IRL par l'utilisateur ; PRD-030 clôturé.
 
 - Ne pas exécuter de requêtes réseau réelles sans endpoints/clés validés par
   l'utilisateur ; conserver les configs locales existantes.

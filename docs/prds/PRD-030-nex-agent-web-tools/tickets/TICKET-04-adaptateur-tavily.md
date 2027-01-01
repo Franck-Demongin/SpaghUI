@@ -64,3 +64,6 @@ en config ou en session.
 
 - L'utilisateur fournit la clé Tavily par variable d'environnement ; ne jamais
   demander de la saisir dans la modale ni la stocker dans le dépôt.
+- Contrat confirmé IRL le 2027-01-01 : `POST /search` et `POST /extract` sur
+  `https://api.tavily.com` avec `Authorization: Bearer TAVILY_API_KEY` ;
+  recherche et extraction (`https://example.com`) OK, aucun secret exposé.

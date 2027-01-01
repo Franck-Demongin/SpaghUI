@@ -38,8 +38,9 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   offline (mocks HTTP, serveur local) : `custom_packs/tests` **444/444**,
   `spaghui_app/tests` **183/183**, `node --check` OK,
   `check_install.py --mode cuda --require-cuda` OK, lint brain OK ; runtime
-  recopié. Recette réseau réelle Ollama/Tavily et validation IRL Chat à faire
-  avec la config/clés de l'utilisateur.
+  recopié. Validation IRL 2027-01-01 : Tavily search/fetch OK et Ollama
+  search/fetch OK après clé valide (contrats confirmés), Chat validé, clés
+  isolées dans `data/nex_agent/.env`.
 
 ### Changed
 
