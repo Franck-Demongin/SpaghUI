@@ -530,6 +530,25 @@ class AgentRuntime:
             raise ValueError("Binary file refused.")
         return {"project": name, "path": text, "content": raw.decode("utf-8", "replace")}
 
+    @staticmethod
+    def _supports_tools(factory: Any, provider_id: str, model_id: str) -> bool:
+        resolver = getattr(factory, "supports_tools", None)
+        if callable(resolver):
+            try:
+                return bool(resolver(provider_id, model_id))
+            except Exception:
+                return True
+        catalog = getattr(factory, "catalog", None)
+        spec = catalog.get(provider_id) if catalog is not None else None
+        if spec is None:
+            return True
+        try:
+            from .providers.config import resolve_capabilities
+
+            return bool(resolve_capabilities(spec, model_id).tools)
+        except Exception:
+            return True
+
     def _tools_for(self, atelier_spec, record: dict[str, Any] | None = None) -> tuple[ToolRegistry, Any]:
         if not atelier_spec.tool_names:
             return ToolRegistry(), None
@@ -559,6 +578,10 @@ class AgentRuntime:
             from .tools.resources import build_resource_tool
 
             base_registry.register(build_resource_tool(self.project_root, record))
+        if "poc_echo" in atelier_spec.tool_names:
+            from .tools.poc import build_poc_tool
+
+            base_registry.register(build_poc_tool())
         allowed = [base_registry.get(name) for name in atelier_spec.tool_names]
         tools = [tool for tool in allowed if tool is not None]
         return ToolRegistry(tools, project_root=self.project_root), filesystem
@@ -742,7 +765,8 @@ class AgentRuntime:
             profile=profile, instructions=instructions, source_prompt=source_prompt
         )
         registry, filesystem = self._tools_for(atelier_spec, record=record)
-        schemas = registry.schemas()
+        tools_supported = self._supports_tools(factory, provider_id, model_id)
+        schemas = registry.schemas() if tools_supported else []
         chat = factory.build_session(
             record["id"], provider=provider_id, model=model_id,
             thinking=chosen_thinking, system_prompt=system_prompt,
@@ -779,6 +803,11 @@ class AgentRuntime:
             "context": None,
             "compaction": None,
             "vision_capable": vision_capable_flag,
+            "tools_capable": tools_supported,
+            "tool_warning": (
+                None if tools_supported
+                else f"Model {provider_id}/{model_id} does not support tools; chat continues without tools."
+            ),
             "image_placeholder_warning": (
                 "Modèle sans vision : les images historiques sont remplacées par un placeholder "
                 "[image — asset <label>]."
@@ -1527,6 +1556,8 @@ class AgentRuntime:
                     if call_record is not None:
                         context_calls.append(call_record)
                     tool_calls = list(getattr(chat, "last_tool_calls", None) or [])
+                    if not turn.get("tools_capable", True):
+                        tool_calls = []
                     step_entry = self._step_entry(
                         turn, content=str(turn.get("content") or "")[content_before:],
                         reasoning=str(turn.get("reasoning") or "")[reasoning_before:],

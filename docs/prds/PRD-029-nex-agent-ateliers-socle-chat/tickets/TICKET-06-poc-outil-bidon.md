@@ -1,7 +1,7 @@
 # TICKET-06 — PoC outil bidon et allowlist Chat
 
 - PRD : `PRD-029-nex-agent-ateliers-socle-chat`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01
 - Dernière maj : 2027-01-01
 
@@ -50,16 +50,16 @@ fournisseurs d'outils, UI de rendu des tools (T09), outils mutants/HITL.
 
 ## Critères d'acceptation
 
-- [ ] PRD-029 validé par l'utilisateur avant exécution.
-- [ ] `poc_echo` enregistré uniquement pour les ateliers qui l'autorisent
+- [x] PRD-029 validé par l'utilisateur le 2027-01-01 avant exécution.
+- [x] `poc_echo` enregistré uniquement pour les ateliers qui l'autorisent
       (Chat) ; appel hors allowlist refusé explicitement.
-- [ ] Boucle tool-calling bout-en-bout validée hors ligne avec un provider
+- [x] Boucle tool-calling bout-en-bout validée hors ligne avec un provider
       mocké ; aucun accès réseau/fichier dans le tool.
-- [ ] Modèle sans capacité `tools` : chat simple fonctionnel avec
+- [x] Modèle sans capacité `tools` : chat simple fonctionnel avec
       avertissement/notice non bloquant.
-- [ ] Tests ajoutés/mis à jour ; gates au vert.
-- [ ] Traces mises à jour : `STATUS.md`, PRD-029/ticket.
-- [ ] Commit atomique référencé `[PRD-029/TICKET-06]`.
+- [x] Tests ajoutés/mis à jour ; gates au vert.
+- [x] Traces mises à jour : `STATUS.md`, PRD-029/ticket.
+- [x] Commit atomique référencé `[PRD-029/TICKET-06]`.
 
 ## Notes / décisions
 

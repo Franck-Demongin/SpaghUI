@@ -6,7 +6,7 @@ from pathlib import Path
 from .base import Atelier
 
 CHAT_SYSTEM_PROMPT_FILE = Path(__file__).resolve().parents[1] / "prompts" / "ateliers" / "chat.md"
-CHAT_TOOLS = ("read_resource",)
+CHAT_TOOLS = ("read_resource", "poc_echo")
 
 
 class ChatAtelier(Atelier):
