@@ -6,7 +6,9 @@ import re
 import tempfile
 import threading
 import time
-from urllib.request import Request, build_opener, HTTPRedirectHandler
+from urllib.request import Request, build_opener, HTTPRedirectHandler, HTTPSHandler
+
+from spaghui_app.https_client import https_context
 
 URL = 'https://raw.githubusercontent.com/tritant/SpaghUI-Registry/catalog/registry.json'
 # Stable release tags of every pack, refreshed by the Registry's own workflow (no GitHub API call here).
@@ -103,9 +105,13 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
+def open_no_redirect(request, *, timeout):
+    return build_opener(NoRedirect(), HTTPSHandler(context=https_context())).open(request, timeout=timeout)
+
+
 def download_catalog():
     req = Request(URL, headers={'User-Agent': 'SpaghUI-Registry/1', 'Accept': 'application/json, text/plain'})
-    with build_opener(NoRedirect()).open(req, timeout=8) as response:
+    with open_no_redirect(req, timeout=8) as response:
         raw = response.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES:
         raise ValueError('Registry exceeds the download size limit.')
@@ -114,7 +120,7 @@ def download_catalog():
 
 def download_releases(catalog):
     req = Request(RELEASES_URL, headers={'User-Agent': 'SpaghUI-Registry/1', 'Accept': 'application/json, text/plain'})
-    with build_opener(NoRedirect()).open(req, timeout=8) as response:
+    with open_no_redirect(req, timeout=8) as response:
         raw = response.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES:
         raise ValueError('Release list exceeds the download size limit.')

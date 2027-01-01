@@ -13,10 +13,10 @@ import tempfile
 import threading
 from urllib.error import HTTPError
 from urllib.parse import quote
-from urllib.request import Request, build_opener
+from urllib.request import Request
 import zipfile
 
-from spaghui_app.registry_browser import NoRedirect, RESERVED, decode
+from spaghui_app.registry_browser import RESERVED, decode, open_no_redirect
 from studio_log import log
 from spaghui_app.pack_versions import metadata, pending, queue, check_pack_root, transaction_lock
 from packaging.requirements import Requirement
@@ -50,7 +50,7 @@ def pack_id(value):
 
 
 def open_url(url):
-    return build_opener(NoRedirect()).open(Request(url, headers={
+    return open_no_redirect(Request(url, headers={
         'User-Agent': 'SpaghUI-Custom-Nodes/1', 'Accept': 'application/vnd.github+json' if 'api.github.com/' in url else '*/*'}), timeout=30)
 
 
