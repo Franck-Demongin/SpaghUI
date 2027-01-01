@@ -16,7 +16,7 @@ try {
   process.exit(0);
 }
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "nex", "web");
-const html = `<!doctype html><html><head><style>/* simulate core input/button rules */ input[type=text] { color:inherit; background:#293344; border:1px solid #485970; border-radius:5px; min-height:32px; padding:4px 9px; } button:hover { background:#364458; }</style></head><body style="margin:0;background:#141c27">
+const html = `<!doctype html><html><head><style>/* simulate core input/button rules */ input[type=text] { color:inherit; background:#293344; border:1px solid #485970; border-radius:5px; min-height:32px; padding:4px 9px; } button { color:inherit; background:#293344; border:1px solid #485970; border-radius:5px; min-height:32px; padding:4px 9px; cursor:pointer; } button:hover { background:#364458; }</style></head><body style="margin:0;background:#141c27">
 <div id="mount" style="height:640px;display:flex"></div>
 <script type="module">
 import { mountChatAtelier } from "/nex_agent/ateliers/chat.js";
@@ -153,6 +153,7 @@ try {
   if (Math.abs((byTitle.inputBox?.width || 0) - (initial.inputBox?.width || 0)) > 1) failures.push(`search input shrinks when clear appears: ${JSON.stringify({ initial: initial.inputBox, withClear: byTitle.inputBox })}`);
   if (!byTitle.clearBox || !byTitle.inputBox || byTitle.clearBox.left < byTitle.inputBox.left || byTitle.clearBox.right > byTitle.inputBox.right) failures.push(`clear button not overlaid inside input: ${JSON.stringify({ input: byTitle.inputBox, clear: byTitle.clearBox })}`);
   if (byTitle.clearBox && (byTitle.clearBox.backgroundColor !== "rgba(0, 0, 0, 0)" || byTitle.clearBox.borderWidth !== "0px" || byTitle.clearBox.borderStyle !== "none")) failures.push(`clear button has background/border: ${JSON.stringify(byTitle.clearBox)}`);
+  if (byTitle.clearBox && (Math.abs(byTitle.clearBox.width - 18) > 0.5 || Math.abs(byTitle.clearBox.height - 18) > 0.5)) failures.push(`clear button click zone not square 18 despite core button min-height: ${JSON.stringify(byTitle.clearBox)}`);
   const textSafeRight = (byTitle.inputBox?.right || 0) - parseFloat(byTitle.inputBox?.paddingRight || "0") - 1;
   if (byTitle.clearBox && textSafeRight > byTitle.clearBox.left + 0.5) failures.push(`input text padding-right does not clear overlay button: ${JSON.stringify({ textSafeRight, clearLeft: byTitle.clearBox.left })}`);
   if (byTitle.icon.right > byTitle.inputBox.left + 0.5) failures.push(`icon overlaps input with query: ${JSON.stringify({ icon: byTitle.icon, input: byTitle.inputBox })}`);
