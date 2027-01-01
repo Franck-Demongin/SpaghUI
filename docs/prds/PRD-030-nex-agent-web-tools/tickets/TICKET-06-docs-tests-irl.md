@@ -15,8 +15,9 @@ prouver la non-régression + la recette IRL bornée Ollama/Tavily.
 
 ## Périmètre
 
-- Documentation : `custom_packs/nex/nex_agent/web_tools.example.toml` (exemples
-  Ollama/Tavily commentés), README `nex_agent` (fichier config, précédence
+- Documentation : section `[web_tools]` commentée dans
+  `custom_packs/nex/nex_agent/settings.example.toml` (exemples Ollama/Tavily),
+  README `nex_agent` (config, précédence
   env/secrets, capacités/outils, limites/sécurité, états/erreurs, exemples),
   `CHANGELOG.md`, `STATUS.md`, `docs/prds/README.md`, PRD-030 (§7).
 - Gates complètes : `custom_packs/tests`, `spaghui_app/tests`, `node --check`

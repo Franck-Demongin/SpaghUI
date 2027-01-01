@@ -48,10 +48,14 @@ bornes réseau/taille/sécurité, tests offline mockés et recette IRL bornée �
 ### Inclus
 
 1. **Config, catalogue et secrets des fournisseurs d'outils web (T01)**
-   - Fichier dédié `data/nex_agent/web_tools.toml` (override par variable
-     d'environnement, ex. `NEX_AGENT_WEB_TOOLS`, à confirmer) + exemple
-     `web_tools.example.toml` ; séparé de `settings.toml` (providers LLM) et
-     de `tools.toml` (blacklist de lecture).
+   - Section `[web_tools]` dans **`data/nex_agent/settings.toml`** (même fichier
+     et même override `NEX_AGENT_SETTINGS` que les providers LLM ; exemple
+     commenté dans `settings.example.toml`) ; section distincte de
+     `[providers]` et de `data/nex_agent/tools.toml` (blacklist de lecture).
+     Le parseur providers ignore les autres sections : une section `[web_tools]`
+     absente/invalide n'empêche pas le chat LLM et est signalée dans le statut
+     web tools ; rechargement sur changement du fichier cohérent avec
+     PRD-028.
    - Schéma : fournisseurs `kind = "ollama" | "tavily"`, `base_url`,
      `api_key_env`, `timeout_s`, `max_results`, capacités explicites
      `[web_tools.<id>.capabilities] search/fetch`, défauts globaux
@@ -119,7 +123,7 @@ bornes réseau/taille/sécurité, tests offline mockés et recette IRL bornée �
    - Chat continue de fonctionner si aucun fournisseur n'est configuré
      (avertissement non bloquant) ; Prompt/Code inchangés.
 6. **Documentation, tests, runtime et recette IRL (T06)**
-   - `web_tools.example.toml`, README `nex_agent` (config, secrets, endpoints,
+   - `settings.example.toml`, README `nex_agent` (config, secrets, endpoints,
      états/erreurs, limites/sécurité, exemples), `CHANGELOG.md`, `STATUS.md`,
      PRD/tickets, `docs/prds/README.md`.
    - Gates complètes (`custom_packs/tests`, `spaghui_app/tests`,
@@ -184,18 +188,18 @@ Les propositions ci-dessous restent à confirmer à la validation de ce PRD.
 | # | Sujet | Statut (tranché/ouvert) | Décision / proposition | Date |
 |---|---|---|---|---|
 | 1 | Base de conception | tranché (utilisateur) | ETUDE-006 §4.2/§5 point 14 ; PRD-029 livré (socle Chat + PoC outil). | 2027-01-01 |
-| 2 | Fichier de configuration | proposition | Fichier dédié `data/nex_agent/web_tools.toml` (override env ex. `NEX_AGENT_WEB_TOOLS`), exemple `web_tools.example.toml` ; séparé de `settings.toml` et `tools.toml`. | 2027-01-01 |
+| 2 | Fichier de configuration | tranché (utilisateur) | Section `[web_tools]` dans `data/nex_agent/settings.toml` (même override `NEX_AGENT_SETTINGS`), exemple dans `settings.example.toml` ; section distincte de `[providers]` et de `tools.toml`. Validation/erreur isolée du chat LLM. | 2027-01-01 |
 | 3 | Contrat fournisseurs/outils | proposition | `WebToolAdapter` + factory + registre par kind (`ollama`, `tavily`) ; capacités `search`/`fetch` explicites ; `base_url`, `api_key_env`, `timeout_s`, `max_results` ; défauts `default_search`/`default_fetch` avec fallback premier fournisseur compatible. | 2027-01-01 |
 | 4 | Noms et exposition des outils | proposition | Outils neutres `web_search`/`web_fetch`, réservés à Chat (allowlist + capacités `web.search`/`web.fetch` à `True`) ; exposés au modèle seulement si un fournisseur prêt ; sinon Chat continue avec notice non bloquante ; Prompt/Code inchangés (`False`). | 2027-01-01 |
 | 5 | Sécurité et bornes | proposition | `http`/`https` seulement, refus identifiants/privé/loopback/link-local/redirections internes, timeout, tailles max, `max_results` borné, résultat traité comme donnée non fiable, troncature existante. | 2027-01-01 |
-| 6 | États et UI | proposition | Payload statut lecture seule (route dédiée ou section additive providers à trancher) ; état synthétique Chat + toasts d'erreur/indisponibilité ; pas de clé exposée ; pas de nouvelle carte de résultats (ligne éphémère existante). | 2027-01-01 |
+| 6 | États et UI | ouvert (explication demandée) | Payload statut lecture seule : proposition **route dédiée `GET /api/nex_agent/web_tools`** (isolée des providers LLM, rafraîchissable indépendamment) vs section additive dans `/api/nex_agent/providers` ; état synthétique Chat + toasts d'erreur/indisponibilité ; pas de clé exposée ; pas de nouvelle carte de résultats. | 2027-01-01 |
 | 7 | Secrets | tranché (ETUDE-006) | Uniquement `api_key_env` ; lecture via l'environnement/`.env` existant ; aucune clé dans TOML/sessions/logs/payload. | 2027-01-01 |
 | 8 | Endpoints/clés Ollama | ouvert (à vérifier en T03) | Contrat exact Ollama web (`web_search`/`web_fetch`, base URL, nécessité d'une clé `OLLAMA_API_KEY`) à confirmer et consigner avant implémentation réelle ; endpoints configurables. | — |
 | 9 | Endpoints Tavily | proposition | `base_url` défaut `https://api.tavily.com`, clé requise `TAVILY_API_KEY` (variable configurable), endpoints search/extract à confirmer avec la documentation au moment de T04. | 2027-01-01 |
 | 10 | Validation et séquencement | ouvert | PRD-030 `brouillon` au 2027-01-01 : aucun ticket exécuté, aucune branche, aucun code avant validation explicite ; mode d'exécution à accorder séparément. | — |
 
-**Points bloquants avant exécution** : validation explicite du PRD et des
-propositions 2 à 6, 9. **Non bloquants** : valeurs exactes des timeouts/limites,
+**Points bloquants avant exécution** : validation explicite du PRD, du point 6
+(route dédiée vs payload providers) et du point 9. **Non bloquants** : valeurs exactes des timeouts/limites,
 libellé UI de l'état des outils, choix route dédiée vs section additive du
 payload providers.
 
@@ -219,7 +223,7 @@ payload providers.
       erreurs/états explicites, Prompt/Code sans outils web ni régression.
 - [ ] Non-régression prouvée : `custom_packs/tests`, `spaghui_app/tests`,
       `node --check`, `check_install.py --mode cuda --require-cuda`, lint brain.
-- [ ] Documentation mise à jour (`web_tools.example.toml`, README pack,
+- [ ] Documentation mise à jour (`settings.example.toml`, README pack,
       `CHANGELOG.md`, `STATUS.md`, `docs/prds/README.md`, PRD/tickets).
 - [ ] Runtime recopié et recette IRL bornée consignée.
 - [ ] Validation finale utilisateur ; merge amont/push/PR : accord explicite

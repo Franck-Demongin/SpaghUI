@@ -10,9 +10,9 @@
 
 ## Objectif (atomique)
 
-Poser le chargement validé de `web_tools.toml` (fournisseurs, capacités,
-`api_key_env`, endpoints, limites), le catalogue et le payload d'état en
-lecture seule, sans réseau ni secret exposé.
+Poser le chargement validé de la section `[web_tools]` de `settings.toml`
+(fournisseurs, capacités, `api_key_env`, endpoints, limites), le catalogue et
+le payload d'état en lecture seule, sans réseau ni secret exposé.
 
 ## Périmètre
 
@@ -20,10 +20,12 @@ lecture seule, sans réseau ni secret exposé.
   `WebToolProviderSpec` (`id`, `kind` `ollama|tavily`, `base_url`,
   `api_key_env`, `timeout_s`, `max_results`, capacités `search`/`fetch`),
   `WebToolCatalog` (défauts `default_search`/`default_fetch` + fallback),
-  chargement TOML fail-fast (clés inconnues, types, kind, base_url http(s),
-  capacités booléennes, défauts cohérents) ; override de chemin par variable
-  d'environnement (ex. `NEX_AGENT_WEB_TOOLS`) et exemple
-  `custom_packs/nex/nex_agent/web_tools.example.toml`.
+  chargement/validation fail-fast de la section `[web_tools]` de
+  `data/nex_agent/settings.toml` (même override `NEX_AGENT_SETTINGS`) :
+  clés inconnues, types, kind, base_url http(s), capacités booléennes, défauts
+  cohérents ; exemple commenté dans `settings.example.toml` ; section absente
+  = `unconfigured`, section invalide = erreur isolée sans casser le chat LLM ;
+  rechargement quand le mtime de `settings.toml` change (cohérent PRD-028).
 - Secrets : résolution via le chargeur d'environnement existant
   (`providers/env.py`) ; seule la présence booléenne (`key_present`) est
   exposée ; jamais la valeur ; aucune sonde réseau au chargement.
@@ -33,8 +35,9 @@ lecture seule, sans réseau ni secret exposé.
   `key_present`, état `ready`/`missing_key`/`invalid`/`unavailable`/
   `unconfigured`, erreur) ; route de lecture seule `/api/nex_agent/web_tools`
   (ou section additive providers à trancher en début de ticket) ; aucune clé.
-- Tests offline : validation config, défauts/fallback, `key_present`, payload
-  sans secret, adapter registry, config absente/invalide.
+- Tests offline : validation config `[web_tools]`, défauts/fallback,
+  `key_present`, payload sans secret, adapter registry, section absente/invalide
+  (sans casser `[providers]`), rechargement sur mtime.
 
 Hors périmètre : appels HTTP réels (T03/T04), enregistrement des outils dans le
 registre/runtime (T02), UI (T05).
@@ -66,5 +69,5 @@ registre/runtime (T02), UI (T05).
 
 ## Notes / décisions
 
-- Point à confirmer à la validation : fichier dédié `web_tools.toml` (proposé)
-  vs section dans `settings.toml` ; route dédiée vs section additive providers.
+- Décision utilisateur 2027-01-01 : section `[web_tools]` dans `settings.toml`.
+- Point à confirmer : route dédiée vs section additive providers (point 6 PRD).
