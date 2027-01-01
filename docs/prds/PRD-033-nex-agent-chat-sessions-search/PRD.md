@@ -126,7 +126,7 @@ save/delete/prune) pour éviter de parser tous les JSON à chaque requête.
 | 3 | Pagination / affichage | tranché (utilisateur) | Pages de 30, chargement incrémental (`IntersectionObserver` + `Load more` de repli), compteur `Showing X of Y`, liste scrollable à hauteur bornée, lignes/actions PRD-031 conservées. | 2027-01-01 |
 | 4 | Cache résumés | tranché (proposition validée) | Cache mémoire par fichier `(mtime_ns, size, summary)` invalidé sur save/delete/prune ; aucun format disque nouveau ni fallback spécifique. | 2027-01-01 |
 | 5 | Validation / mode | tranché (utilisateur) | Propositions validées le 2027-01-01 ; PRD validé et exécution en **mode autonome** T01→T04. | 2027-01-01 |
-| 6 | Amendement UI post-livraison : superposition loupe/texte | tranché (utilisateur) | Barre de recherche passée en layout flex sans chevauchement : icône `flex:0 0 13px` séparée de l'input (`padding:4px 6px`), bouton `×` frère flex à droite ; géométrie vérifiée en headless. | 2027-01-01 |
+| 6 | Amendement UI post-livraison : superposition loupe/texte | tranché (utilisateur) | Icône loupe et bouton `×` en surimpression dans le champ, sans fond/bordure : loupe `position:absolute; left:16px; top:50%; z-index:2; pointer-events:none`, input `padding:4px 32px 4px 26px`, `×` `right:10px` 18×18 `min-height:0` ; géométrie vérifiée en headless (icône/texte/clear sans chevauchement, largeur input constante). | 2027-01-01 |
 
 **Points bloquants** : aucun.
 

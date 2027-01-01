@@ -15,7 +15,8 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   termes multiples AND sur titre/provider/modèle/aperçu, tri `updated_at`
   desc ; cache mémoire de résumés par fichier `(mtime_ns, size)` invalidé sur
   save/delete/prune (aucun format disque nouveau). UI Chat : barre de recherche
-  fixe sous l'en-tête `Sessions` (loupe, `Search sessions…`, `× Clear search`,
+  fixe sous l'en-tête `Sessions` (loupe intégrée en surimpression dans le champ,
+  `Search sessions…`, `× Clear search`,
   Échap, masquée sidebar repliée), debounce 200 ms + sequence guard, état
   `No matching sessions.`, session active/brouillon préservés ; pagination par
   30, compteur `Showing X of Y`, bouton `Load more` + sentinelle
