@@ -2,7 +2,7 @@
 
 - Référence : PRD-032
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — implémentation livrée, validation IRL en attente
+- État : terminé — validé IRL le 2027-01-01
 - Date d'ouverture : 2027-01-01
 - Validé par l'utilisateur le : 2027-01-01
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
@@ -262,8 +262,9 @@ libellés/tooltips exacts.
       **183/183**, `node --check` OK, `check_install.py --mode cuda
       --require-cuda` OK, lint brain **13 notes / 0 erreur**.
 - [x] Docs/runtime/recette headless consignés ; **validation IRL utilisateur
-      en attente** (redémarrage + reload) ; push/PR : accord explicite requis
-      (non effectué).
+      OK le 2027-01-01** (« Validé pour moi ») après correctifs statut local,
+      brouillon/config session, spinner Chat et étapes démarrage serveur/
+      chargement modèle ; push/PR : accord explicite requis (non effectué).
 
 ## 7. Validation et clôture
 
@@ -290,11 +291,21 @@ PRD révisé validé le 2027-01-01 (design utilisateur intégré, mode autonome)
 - Runtime recopié `custom_packs/nex/` → `data/custom_nodes/nex/` (diff vide
   hors `__pycache__`).
 
-### Validation IRL (à faire par l'utilisateur)
+### Validation IRL (2027-01-01)
 
-Redémarrer SpaghUI et recharger complètement (`Ctrl+Shift+R`) : vérifier barre
-`.nxa-config` masquée, badge provider/modèle pastille + label + chevron à droite
-des onglets, badge Thinking dynamique et menu des niveaux, menu deux colonnes
-liées + Thinking (sélection appliquée à la session, fermeture couple/`Échap`/
-clic dehors), mock `⋮`, footer sans icône Provider/model, Prompt/Code intacts.
-Consigner le retour puis clore. Push `origin` volontairement différé.
+Validation IRL utilisateur **OK** (« Validé pour moi ») : barre `.nxa-config`
+masquée, badge provider/modèle (pastille + label + chevron) à droite des
+onglets, badge Thinking dynamique + menu, menu deux colonnes liées + Thinking
+(sélection appliquée à la session, fermeture couple/`Échap`/clic dehors), mock
+`⋮`, footer sans icône Provider/model, Prompt/Code intacts. Correctifs IRL
+intégrés et validés : sélection optimiste + spinner pendant la mise à jour
+(menu fermé immédiatement), menu idempotent (plus de double clic après
+changement de provider), statut local/managed `degraded`/`unverified` =
+accessible (orange réservé au chargement réel/pending, rouge = erreur), nouvelle
+discussion conserve la sélection utilisateur tandis que le chargement d'une
+session restaure ses réglages, spinner footer Chat visible pendant le chargement
+avec étapes distinctes `Starting server…` puis `Loading model…`, masqué dès la
+génération/à la fin. Gates finales : `custom_packs/tests` **479/479**,
+`spaghui_app/tests` **183/183**, `node --check` OK, `check_install --mode cuda
+--require-cuda` OK, lint brain 13 notes/0 erreur ; runtime recopié (diff vide).
+Push `origin` volontairement différé (accord explicite requis).

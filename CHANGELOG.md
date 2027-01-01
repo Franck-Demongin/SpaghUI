@@ -22,7 +22,12 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   Prompt/Code legacy ; footer `Settings` placeholder conservé. Tests
   `custom_packs/tests` **475/475**, `spaghui_app/tests` **183/183**,
   `node --check` OK, `check_install --require-cuda` OK, lint brain OK ; runtime
-  recopié ; validation IRL utilisateur en attente (redémarrage + reload).
+  recopié. **Validation IRL utilisateur OK le 2027-01-01** (« Validé pour
+  moi »), correctifs inclus : sélection optimiste/spinner, menu idempotent,
+  statut local/managed accessible, conservation config sur nouvelle discussion,
+  restauration config au chargement session, spinner footer avec étapes
+  `Starting server…`/`Loading model…`. Gates finales **479/479** +
+  **183/183**.
   Correction IRL : sélection optimiste d'un couple local/Thinking — le menu se
   ferme immédiatement, le badge affiche la nouvelle sélection et un spinner
   remplace la pastille pendant l'opération (serveur démarrage/chargement modèle)
