@@ -1,0 +1,102 @@
+"""PRD-032 T01 tests: mutualized selection bar structure/CSS (badge/menus)."""
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+WEB = ROOT / "custom_packs" / "nex" / "web" / "nex_agent"
+MODULE = WEB / "selection-bar.js"
+SHELL = WEB / "shell.js"
+INDEX = WEB / "index.js"
+SCRIPT = Path(__file__).with_name("nex_agent_selection_bar_check.mjs")
+
+
+class SelectionBarUiTests(unittest.TestCase):
+    def test_selection_bar_module_and_shell_contracts(self):
+        source = MODULE.read_text(encoding="utf-8")
+        shell = SHELL.read_text(encoding="utf-8")
+        index = INDEX.read_text(encoding="utf-8")
+        for needle in (
+            "export function createSelectionBar",
+            'makeElement("button", "nxa-provider-badge nxa-selector-badge")',
+            'makeElement("span", "nxa-provider-dot")',
+            'makeElement("span", "nxa-provider-label", "No provider")',
+            'makeElement("span", "nxa-selector-chevron", "▾")',
+            'makeElement("button", "nxa-thinking-badge nxa-selector-badge")',
+            'makeElement("span", "nxa-thinking-label", "Thinking: n/a")',
+            'makeElement("button", "nxa-options-menu-btn")',
+            'optionsGlyph = makeElement("span", "", "⋮")',
+            "More options (coming soon)",
+            'makeElement("div", "nxa-provider-menu")',
+            'makeElement("div", "nxa-provider-menu-col nxa-provider-menu-providers")',
+            'makeElement("div", "nxa-provider-menu-col nxa-provider-menu-models")',
+            'makeElement("div", "nxa-thinking-menu")',
+            "onSelectProviderModel",
+            "onSelectThinking",
+            "closeMenus",
+            "aria-haspopup",
+            "aria-expanded",
+            'nxa-provider-dot[data-state="active"] { background:#7cc9ba; }',
+            'nxa-provider-dot[data-state="waiting"] { background:#f2c879; }',
+            'nxa-provider-dot[data-state="error"] { background:#fca5a5; }',
+            "prefers-reduced-motion",
+        ):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, source)
+        for needle in (
+            'class="nxa-tabs-bar"',
+            'class="nxa-tabs-status"',
+            "tabsStatus",
+        ):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, shell)
+        for needle in (
+            'from "./selection-bar.js"',
+            "createSelectionBar()",
+            "shell.tabsStatus?.appendChild(selectionBar.root)",
+            "state.selectionBar = selectionBar",
+            "selectionBar.dispose()",
+        ):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, index)
+        chat = (WEB / "ateliers" / "chat.js").read_text(encoding="utf-8")
+        self.assertNotIn("Providers / Models", chat)
+        self.assertNotIn("nxa-sidebar-mock", chat)
+
+    def test_headless_selection_bar_when_playwright_is_available(self):
+        node = shutil.which("node")
+        npm = shutil.which("npm")
+        if not node or not npm:
+            self.skipTest("Node.js/npm is required")
+        global_root = subprocess.run(
+            [npm, "root", "-g"], capture_output=True, text=True, timeout=20, check=False,
+        ).stdout.strip()
+        env = dict(os.environ)
+        if global_root:
+            env["NODE_PATH"] = os.pathsep.join(filter(None, [global_root, env.get("NODE_PATH")]))
+        result = subprocess.run(
+            [node, "--no-warnings", str(SCRIPT)], cwd=str(ROOT), env=env,
+            capture_output=True, text=True, timeout=60, check=False,
+        )
+        if result.returncode == 0 and result.stdout.startswith("SKIP:"):
+            self.skipTest(result.stdout.strip())
+        self.assertEqual(result.returncode, 0,
+                         f"Selection bar check failed:\n{result.stdout}\n{result.stderr}")
+        self.assertIn("Selection bar T01 check OK", result.stdout)
+
+    def test_javascript_syntax(self):
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("Node.js is required")
+        for path in (MODULE, SHELL, INDEX):
+            with self.subTest(path=path.name):
+                result = subprocess.run([node, "--check", str(path)], capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

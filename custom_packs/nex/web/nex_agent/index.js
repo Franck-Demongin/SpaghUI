@@ -10,6 +10,7 @@
 import { currentRender, uploadRenderAsset } from "../shared/render-source.js";
 import { mountCodeAtelier } from "./ateliers/code.js";
 import { createModalShell, renderShellTabs } from "./shell.js";
+import { createSelectionBar } from "./selection-bar.js";
 import { getAtelierModule, listAtelierModules, registerAtelier } from "./ateliers/registry.js";
 import { createNotifier } from "./notifications.js";
 import "./ateliers/chat.js";
@@ -234,7 +235,10 @@ function ensureStyle() {
       padding:16px 18px; display:flex; gap:12px; align-items:flex-start; }
     .nxa-spinner { width:22px; height:22px; border:2px solid #3c4d63; border-top-color:var(--accent,#84efd5);
       border-radius:50%; animation:nxa-spin .8s linear infinite; flex:0 0 auto; margin-top:1px; }
-    .nxa-tabs { display:flex; gap:4px; padding:6px 12px 0; border-bottom:1px solid #2a3849; background:#141c27; }
+    .nxa-tabs-bar { display:flex; align-items:flex-end; gap:8px; padding:6px 12px 0;
+      border-bottom:1px solid #2a3849; background:#141c27; min-width:0; }
+    .nxa-tabs { display:flex; gap:4px; align-items:flex-end; padding:0; border-bottom:0;
+      background:transparent; min-width:0; overflow:hidden; }
     .nxa-tab { padding:5px 12px; border:1px solid #2a3849; border-bottom:0; border-radius:5px 5px 0 0;
       background:#111a24; color:#93a4b8; cursor:pointer; font-size:12px; }
     .nxa-tab.active { background:#1b2634; color:#e2e8f2; border-color:#3c4d63; }
@@ -475,6 +479,8 @@ function cleanupState(state) {
   if (state.isOpen) autoRelease(state);
   if (state.codeAtelier?.dispose) state.codeAtelier.dispose();
   if (state.chatAtelier?.dispose) state.chatAtelier.dispose();
+  if (state.selectionBar?.dispose) state.selectionBar.dispose();
+  state.selectionBar = null;
   if (state.notifier?.destroy) state.notifier.destroy();
   if (state.scroll?.dispose) state.scroll.dispose();
   state.scroll = null;
@@ -2165,8 +2171,18 @@ function createModal(state) {
     releaseBtn: backdrop.querySelector(".nxa-release"),
     closeBtn: backdrop.querySelector(".nxa-close"),
   };
-  state.modal = { backdrop, els, shell };
+  const selectionBar = createSelectionBar();
+  shell.tabsStatus?.appendChild(selectionBar.root);
+  state.selectionBar = selectionBar;
+  state.modal = { backdrop, els, shell, selectionBar };
   state.notifier = createNotifier({ document, window });
+  selectionBar.update({
+    providers: [],
+    provider: "",
+    model: "",
+    thinking: "",
+    status: { state: "waiting", title: "Providers not loaded" },
+  });
   state.scroll = createAutoScrollController({ scroller: els.msgs, button: els.jumpBottom });
   const codeLegacy = getAtelierModule("code");
   state.codeAtelier = codeLegacy?.mount

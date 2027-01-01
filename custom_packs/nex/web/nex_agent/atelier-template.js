@@ -158,12 +158,6 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-sidebar-section-body[hidden] { display:none; }
 .nxa-atelier-sidebar-list { flex:1; min-height:0; overflow:auto; padding:0; display:grid;
   gap:0; align-content:start; transition:opacity 120ms ease; }
-.nxa-sidebar-mock-form { display:grid; gap:7px; padding:8px 10px; }
-.nxa-sidebar-mock-form .nxa-field { display:grid; gap:3px; font-size:10px; color:#a8b8ca; }
-.nxa-sidebar-mock-form .nxa-field select { background:#0f1620; color:#b9c7d6; border:1px solid #3c4d63;
-  border-radius:4px; padding:4px 6px; font-size:11px; min-width:0; width:100%; }
-.nxa-sidebar-mock-form .nxa-field select:disabled { opacity:.65; cursor:not-allowed; }
-.nxa-sidebar-mock-hint { margin:0; font-size:10px; line-height:1.35; color:#7f90a3; }
 .nxa-atelier-sidebar.collapsed .nxa-sidebar-sections { flex:0 0 auto; overflow:visible;
   align-items:center; padding-top:2px; }
 .nxa-atelier-sidebar.collapsed .nxa-sidebar-section { flex:0 0 auto; width:100%; }

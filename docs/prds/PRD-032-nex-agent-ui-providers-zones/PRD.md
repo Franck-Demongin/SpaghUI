@@ -242,7 +242,7 @@ libellés/tooltips exacts.
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Structure + CSS : mock sidebar supprimé, barre mutualisée badge/menus](tickets/TICKET-01-structure-css-badge-menu.md) | — | à faire |
+| T01 | [Structure + CSS : mock sidebar supprimé, barre mutualisée badge/menus](tickets/TICKET-01-structure-css-badge-menu.md) | — | validé |
 | T02 | [Câblage badge provider/modèle, état et badge Thinking dynamique](tickets/TICKET-02-badge-etat-provider-modele.md) | T01 | à faire |
 | T03 | [Menus liés providers/modèles + Thinking et sélection session](tickets/TICKET-03-menu-deux-colonnes-selection.md) | T02 | à faire |
 | T04 | [Bascule : retrait `.nxa-config`, footer et mutualisation](tickets/TICKET-04-retrait-barre-config-zones.md) | T03 | à faire |

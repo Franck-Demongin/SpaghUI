@@ -19,7 +19,10 @@ export function createModalShell() {
         <label class="nxa-field">Model <select class="nxa-model"></select></label>
         <label class="nxa-field">Thinking <select class="nxa-thinking"></select></label>
       </div>
-      <div class="nxa-tabs" role="tablist" aria-label="nexAgent ateliers"></div>
+      <div class="nxa-tabs-bar">
+        <div class="nxa-tabs" role="tablist" aria-label="nexAgent ateliers"></div>
+        <div class="nxa-tabs-status"></div>
+      </div>
       <div class="nxa-pane-host"></div>
     </div>
     <div class="nxa-busy-backdrop" aria-live="assertive" aria-busy="true">
@@ -34,8 +37,9 @@ export function createModalShell() {
     </div>`;
   const panel = backdrop.querySelector(".nxa-panel");
   const tabs = backdrop.querySelector(".nxa-tabs");
+  const tabsStatus = backdrop.querySelector(".nxa-tabs-status");
   const paneHost = backdrop.querySelector(".nxa-pane-host");
-  return { backdrop, panel, tabs, paneHost };
+  return { backdrop, panel, tabs, tabsStatus, paneHost };
 }
 
 export function renderShellTabs(host, ateliers, activeId = "") {
