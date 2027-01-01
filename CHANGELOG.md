@@ -129,10 +129,11 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   `.nxa-sidebar-section-header:hover`, incluant `+` et chevron) au lieu du seul
   bouton interne ; le `button:hover` global du cœur (`background:#364458`) est
   neutralisé sur `.nxa-session-open` et `.nxa-sidebar-section-head` ; ajout
-  d'un séparateur `border-top` (`#3a4d63`) au-dessus de chaque section suivante
-  et fond d'en-tête légèrement éclairci (`#172331`, hover `#1c2a3a`) pour
-  différencier les titres des zones de contenu ; la barre de recherche est
-  masquée quand la section `Sessions` est repliée
+  d'un séparateur `border-top` (`#3a4d63`) au-dessus de chaque section suivante ;
+  fond des en-têtes de sections aligné sur la sidebar (`#111a24`, hover
+  restauré `rgba(255,255,255,.045)`) et fond des lignes de sessions assombri
+  (`#0d151e`) pour détacher le contenu ; la barre de recherche est masquée
+  quand la section `Sessions` est repliée
   (`.nxa-sidebar-section:not(.expanded) > .nxa-session-search`), tests headless
   avec règle `button:hover` simulée et accordéon section. Validation IRL PRD-033 le 2027-01-01 (« Validé »).
 - **`nexAgent` — parité visuelle du gabarit et de l'atelier Chat avec les

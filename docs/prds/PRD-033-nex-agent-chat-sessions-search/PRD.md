@@ -207,6 +207,7 @@ l'en-tête (`.nxa-sidebar-section-header:hover`, `+` et chevron inclus) ; le
 `button:hover` global du cœur est neutralisé sur `.nxa-session-open` et
 `.nxa-sidebar-section-head`, tests headless avec règle `button:hover` simulée
 + runtime recopié ; séparateur `border-top` ajouté au-dessus de chaque section
-suivante (`#3a4d63`) et fond d'en-tête éclairci (`#172331`, hover `#1c2a3a`)
-pour séparer visuellement les titres des zones de contenu ; la barre de
-recherche est masquée quand la section `Sessions` est repliée. Push `origin` volontairement différé (accord explicite requis).
+suivante (`#3a4d63`), fond d'en-tête aligné sur la sidebar (`#111a24`, hover
+restauré `rgba(255,255,255,.045)`) et fond des lignes de sessions assombri
+(`#0d151e`) pour détacher le contenu ; la barre de recherche est masquée quand
+la section `Sessions` est repliée. Push `origin` volontairement différé (accord explicite requis).

@@ -235,6 +235,8 @@ try {
   if (afterDelete.inspect.messages !== 0) failures.push(`deleted session left messages visible: ${JSON.stringify(afterDelete.inspect)}`);
   if (afterDelete.calls.sessionNew !== 0) failures.push("session/new should not be called by row actions");
   // Section accordion: collapsed Sessions must hide its search bar; separator visible.
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(160);
   const sectionState = await page.evaluate(() => {
     const section = document.querySelector('#mount .nxa-sidebar-section[data-section="sessions"]');
     const search = section.querySelector(".nxa-session-search");
@@ -249,7 +251,16 @@ try {
   });
   if (sectionState.searchDisplayOpen === "none") failures.push(`search bar hidden while Sessions is expanded: ${JSON.stringify(sectionState)}`);
   if (parseFloat(sectionState.borderTopWidth || "0") <= 0 || sectionState.borderTopStyle !== "solid") failures.push(`section separator missing: ${JSON.stringify(sectionState)}`);
-  if (sectionState.headerBg === "rgba(0, 0, 0, 0)") failures.push(`section header background not distinct: ${JSON.stringify(sectionState)}`);
+  if (sectionState.headerBg !== "rgb(17, 26, 36)") failures.push(`section header background should match sidebar: ${JSON.stringify(sectionState)}`);
+  await page.locator('#mount .nxa-sidebar-section[data-section="sessions"] .nxa-sidebar-section-head').hover();
+  await page.waitForTimeout(160);
+  const headerHover = await page.evaluate(() => {
+    const header = document.querySelector('#mount .nxa-sidebar-section[data-section="sessions"] .nxa-sidebar-section-header');
+    const row = document.querySelector('#mount .nxa-session-row');
+    return { headerHoverBg: getComputedStyle(header).backgroundColor, rowBg: row ? getComputedStyle(row).backgroundColor : "" };
+  });
+  if (headerHover.headerHoverBg !== "rgba(255, 255, 255, 0.045)") failures.push(`section header hover value not restored: ${JSON.stringify(headerHover)}`);
+  if (headerHover.rowBg && headerHover.rowBg !== "rgb(13, 21, 30)") failures.push(`session row background not darker: ${JSON.stringify(headerHover)}`);
   await page.evaluate(() => document.querySelector('#mount .nxa-sidebar-section[data-section="sessions"] .nxa-sidebar-section-head').click());
   await page.waitForTimeout(40);
   const collapsedSection = await page.evaluate(() => {
