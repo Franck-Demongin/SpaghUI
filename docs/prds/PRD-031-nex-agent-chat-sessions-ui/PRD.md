@@ -2,7 +2,7 @@
 
 - Référence : PRD-031
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — implémentation livrée, validation IRL en attente
+- État : terminé — validé IRL le 2027-01-01
 - Date d'ouverture : 2027-01-01
 - Validé par l'utilisateur le : 2027-01-01
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
@@ -175,7 +175,8 @@ existantes ni Prompt/Code.
 | 4 | Titre : stockage/auto | tranché (utilisateur) | v1 **simple** : génération déterministe depuis le premier message (normalisé/tronqué ~60 chars, fallback `New session` si message vide impossible) ; génération LLM pour un titre plus signifiant = backlog/évolution. **Aucun fallback** pour anciennes sessions sans titre. | 2027-01-01 |
 | 5 | Renommage/Suppression backend | tranché (utilisateur) | Schéma proposé validé : route scopée `POST /api/nex_agent/<atelier>/session/rename` ; suppression via route existante ; refus pendant tour actif ; sélection de remplacement après suppression de l'active (session suivante ou brouillon). Pas de rétrocompatibilité sessions existantes. | 2027-01-01 |
 | 6 | Métadonnées exactes ligne 2 | tranché (utilisateur) | Date/heure relative ou absolue + nombre de messages ; provider/model en tooltip ou compact si place ; pas de surcharge visuelle. | 2027-01-01 |
-| 7 | Validation et mode | tranché (utilisateur) | PRD validé et lancé le 2027-01-01 avec les options retenues. | 2027-01-01 |
+| 7 | Validation et mode | tranché (utilisateur) | PRD validé et lancé le 2027-01-01 avec les options retenues ; validé IRL le 2027-01-01, amendements UI appliqués. | 2027-01-01 |
+| 8 | Amendement UI post-IRL | tranché (utilisateur) | Trait discret entre sessions ; menu `⋮` vertical avec zone cliquable carrée 24×24 ; bouton `+` devant le chevron (chevrons alignés, padding des titres aéré, bouton au bord avant chevron). | 2027-01-01 |
 
 **Points bloquants avant exécution** : aucun (PRD validé et lancé).
 **Non bloquants** : format exact de date, libellé des actions de modal.
@@ -206,8 +207,11 @@ existantes ni Prompt/Code.
       --require-cuda` OK, lint brain **13 notes / 0 erreur**.
 - [x] Docs/runtime/recette hors navigateur consignés ; runtime recopié (diff
       vide hors `__pycache__`).
-- [ ] Validation IRL navigateur utilisateur (redémarrage SpaghUI requis) et
-      clôture finale ; push/PR : accord explicite requis (non effectué).
+- [x] Validation IRL navigateur utilisateur le 2027-01-01 : « C'est bien, ça
+      fonctionne comme attendu » ; amendements UI post-IRL appliqués (trait
+      entre sessions, `⋮` vertical carré 24×24, `+` devant le chevron avec
+      chevrons alignés et titres aérés) ; contrôle visuel des retouches remis
+      à l'utilisateur. push/PR : accord explicite requis (non effectué).
 
 ## 7. Validation et clôture
 
@@ -240,12 +244,16 @@ PRD validé et lancé le 2027-01-01 avec les options retenues. **T01→T05 livr�
 - Runtime recopié `custom_packs/nex/` → `data/custom_nodes/nex/` (diff vide
   hors `__pycache__`).
 
-### Validation IRL (à faire par l'utilisateur)
+### Validation IRL (2027-01-01)
 
-Redémarrer SpaghUI (runtime modifié), ouvrir Chat : cliquer **Nouvelle session**
-(aucune session vide dans la liste, brouillon), envoyer un premier message
-(session créée + titre auto), vérifier la liste deux lignes + date/messages,
-ouvrir le menu `⋯` (clavier), renommer (modale), supprimer (modale
-confirmation/annuler, fallback), sidebar ouverte/repliée, et vérifier que
-Prompt/Code legacy restent inchangés. Consigner le retour puis clore le PRD.
-Push `origin` volontairement différé (accord explicite requis).
+Validation IRL utilisateur **OK** (« C'est bien, ça fonctionne comme attendu ») :
+Nouvelle session/brouillon, premier message titré, liste, menu, renommage,
+suppression, sidebar et Prompt/Code conformes. **Retouches UI demandées et
+appliquées (amendement)** : trait de séparation discret entre sessions ; menu
+d'action en ellipse **verticale `⋮`** avec zone cliquable **carrée 24×24**
+(même correctif que le toggle) ; bouton **`+` placé devant le chevron** de
+section pour aligner les chevrons entre sections, padding des titres aéré et
+bouton au bord avant le chevron. Tests headless étendus (glyphe, zones
+carrées, ordre `+`/chevron, alignement des chevrons, séparateur) ; runtime
+recopié. Contrôle visuel final des retouches remis à l'utilisateur. Push
+`origin` volontairement différé (accord explicite requis).

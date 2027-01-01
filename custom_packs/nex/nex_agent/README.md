@@ -630,11 +630,14 @@ l'annulation sont respectés.
   tout tour actif (`running/stopping/awaiting_confirmation`). Création :
   `POST /session/new` accepte `title` optionnel.
 - **Section Sessions (sidebar Chat)** : bouton **Nouvelle session** icône `+`
-  + tooltip `New session` dans l'en-tête de la section (plus de bouton Delete
-  global ; toolbar principale masquée) ; liste sobre et aérée à deux lignes
+  + tooltip `New session` dans l'en-tête de la section, placé **devant le
+  chevron** d'ouverture (chevrons alignés entre sections, titre avec padding
+  aéré, zone cliquable carrée 24×24 ; plus de bouton Delete global ; toolbar
+  principale masquée) ; liste sobre et aérée à deux lignes
   (titre + méta date/heure relative/absolue, nombre de messages, tooltip
-  provider/modèle), session active `aria-current` ; menu `⋯` par entrée
-  (`Rename`/`Delete`, clavier flèches/Home/End/Échap) ; **Renommer** via
+  provider/modèle), trait de séparation discret entre entrées, session active
+  `aria-current` ; menu `⋮` (ellipse verticale, zone cliquable carrée 24×24)
+  par entrée (`Rename`/`Delete`, clavier flèches/Home/End/Échap) ; **Renommer** via
   modale/champ (validation 1–120), **Supprimer** via modale de confirmation
   (Annuler/Supprimer) ; suppression de l'active → session suivante ou
   brouillon ; actions désactivées pendant un tour actif.

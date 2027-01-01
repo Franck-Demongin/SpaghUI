@@ -101,14 +101,28 @@ window.__geometry = () => {
   const row = document.querySelector('.nxa-session-row[data-session-id="s1"]');
   const title = row?.querySelector(".nxa-session-title");
   const menu = row?.querySelector(".nxa-session-menu");
-  const rect = el => { const r = el?.getBoundingClientRect(); return r ? { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width } : null; };
+  const menuBtn = row?.querySelector(".nxa-session-menu-btn");
+  const providersChevron = document.querySelector('.nxa-sidebar-section[data-section="providers"] .nxa-sidebar-section-chevron');
+  const sessionsChevron = document.querySelector('.nxa-sidebar-section[data-section="sessions"] .nxa-sidebar-section-chevron');
+  const sessionsActions = document.querySelector('.nxa-sidebar-section[data-section="sessions"] .nxa-sidebar-section-actions');
+  const rect = el => { const r = el?.getBoundingClientRect(); return r ? { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height } : null; };
+  const rowBefore = row ? getComputedStyle(row, "::before") : null;
+  const secondRow = document.querySelectorAll(".nxa-session-row")[1];
+  const secondBefore = secondRow ? getComputedStyle(secondRow, "::before") : null;
   return {
     sidebar: rect(sidebar),
     action: rect(action),
     actionDisplay: action ? getComputedStyle(action).display : "",
     row: rect(row),
+    secondRowBeforeBorder: secondBefore ? secondBefore.borderTopStyle : "",
+    rowBeforeContent: rowBefore ? rowBefore.content : "",
     titleOverflow: title ? getComputedStyle(title).overflow : "",
     menu: rect(menu),
+    menuBtn: rect(menuBtn),
+    menuGlyph: menuBtn ? menuBtn.textContent : "",
+    providersChevron: rect(providersChevron),
+    sessionsChevron: rect(sessionsChevron),
+    sessionsActions: rect(sessionsActions),
     sidebarScrollWidth: sidebar?.scrollWidth || 0,
     sidebarClientWidth: sidebar?.clientWidth || 0,
   };
@@ -202,6 +216,12 @@ try {
   // Geometry open: long title truncated, row/menu inside sidebar, action visible.
   const open = await page.evaluate(() => window.__geometry());
   if (!open.action || open.action.width <= 0) failures.push(`new session action not visible: ${JSON.stringify(open.action)}`);
+  if (open.action && (Math.abs(open.action.width - open.action.height) > 0.5 || Math.abs(open.action.width - 24) > 0.5)) failures.push(`new session action click zone not square 24: ${JSON.stringify(open.action)}`);
+  if (open.menuGlyph !== "⋮") failures.push(`session menu glyph not vertical ellipsis: ${JSON.stringify(open.menuGlyph)}`);
+  if (!open.menuBtn || Math.abs(open.menuBtn.width - open.menuBtn.height) > 0.5 || Math.abs(open.menuBtn.width - 24) > 0.5) failures.push(`session menu click zone not square 24: ${JSON.stringify(open.menuBtn)}`);
+  if (!open.sessionsActions || !open.sessionsChevron || open.sessionsActions.right > open.sessionsChevron.left + 1) failures.push(`new session action not before chevron: ${JSON.stringify({ actions: open.sessionsActions, chevron: open.sessionsChevron })}`);
+  if (!open.providersChevron || !open.sessionsChevron || Math.abs(open.providersChevron.right - open.sessionsChevron.right) > 1) failures.push(`section chevrons not aligned: ${JSON.stringify({ providers: open.providersChevron, sessions: open.sessionsChevron })}`);
+  if (open.secondRowBeforeBorder !== "solid") failures.push(`session row separator missing: ${JSON.stringify({ style: open.secondRowBeforeBorder, content: open.rowBeforeContent })}`);
   if (open.titleOverflow !== "hidden") failures.push(`long title not truncated: ${JSON.stringify(open.titleOverflow)}`);
   if (open.row.right > open.sidebar.right + 1) failures.push(`row overflows sidebar: ${JSON.stringify(open)}`);
   if (open.sidebarScrollWidth > open.sidebarClientWidth + 1) failures.push(`sidebar horizontal overflow: ${JSON.stringify(open)}`);

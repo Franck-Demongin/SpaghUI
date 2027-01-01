@@ -689,7 +689,7 @@ export function mountChatAtelier(container, {
       const menuBtn = document.createElement("button");
       menuBtn.type = "button";
       menuBtn.className = "nxa-session-menu-btn";
-      menuBtn.textContent = "⋯";
+      menuBtn.textContent = "⋮";
       menuBtn.title = "Session actions";
       menuBtn.setAttribute("aria-label", `Session actions for ${item.title || item.id}`);
       menuBtn.setAttribute("aria-haspopup", "menu");

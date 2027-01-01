@@ -86,7 +86,7 @@ window.__toggleSection = () => {
   const out = {
     hidden: sessionsSection.body.hidden,
     expanded: sessionsSection.head.getAttribute("aria-expanded"),
-    chevron: sessionsSection.head.querySelector(".nxa-sidebar-section-chevron").textContent,
+    chevron: sessionsSection.root.querySelector(".nxa-sidebar-section-chevron").textContent,
   };
   sessionsSection.setExpanded(true);
   return out;
