@@ -60,6 +60,12 @@ Prompt/Code, cœur SpaghUI.
   centrées dans le footer collé en bas (`margin-top:auto`), l’espace haut
   restant réservé aux rubriques de la sidebar (slot `sidebar-extra` conservé,
   visible même replié). Toasts inchangés.
+- **Amendement UI 2027-01-01** : sidebar animée (transition `flex-basis`/`width`
+  180 ms, désactivée en `prefers-reduced-motion`), bouton toggle carré 24×24 px
+  (padding 0, centrage flex), padding gauche du footer identique ouvert/replié
+  (10 px) pour que l’icône web ne se déplace pas ; test de géométrie headless
+  étendu (footer en bas ouvert/replié, icône x stable à ±1 px, toggle carré,
+  zone messages conservée).
 
 - Implémenté : slot `sidebar-extra` de Chat avec `.nxa-web-tools-status`
   (`role=status`, `aria-live=polite`), résumé `ready/not configured/missing API

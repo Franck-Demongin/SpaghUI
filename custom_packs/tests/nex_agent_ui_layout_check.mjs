@@ -50,29 +50,42 @@ const template = createAtelierTemplate({
     "attachments.text": true, tools: true, compaction: true,
   },
 });
-window.__measure = () => {
-  const rect = selector => {
-    const el = document.querySelector(selector);
-    if (!el) return null;
-    const r = el.getBoundingClientRect();
-    return { top:r.top, bottom:r.bottom, left:r.left, right:r.right, width:r.width, height:r.height };
-  };
+const footerSlot = chatPane.querySelector(".nxa-slot-sidebar-extra");
+const footerIcon = document.createElement("span");
+footerIcon.className = "nxa-web-tools-icon active";
+footerIcon.textContent = "●";
+footerSlot.appendChild(footerIcon);
+const rect = selector => {
+  const el = document.querySelector(selector);
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return { top:r.top, bottom:r.bottom, left:r.left, right:r.right, width:r.width, height:r.height };
+};
+window.__measure = async collapsed => {
+  template.setSidebarCollapsed(Boolean(collapsed));
+  await new Promise(resolve => setTimeout(resolve, collapsed ? 280 : 30));
   const result = {
+    collapsed: Boolean(collapsed),
     panel: rect(".nxa-panel"),
     paneHost: rect(".nxa-pane-host"),
     chatPane: rect(".nxa-pane-chat"),
     template: rect(".nxa-pane-chat .nxa-atelier-template"),
     sidebar: rect(".nxa-pane-chat .nxa-atelier-sidebar"),
+    footer: rect(".nxa-pane-chat .nxa-atelier-sidebar-footer"),
+    footerIcon: rect(".nxa-pane-chat .nxa-web-tools-icon"),
+    toggle: rect(".nxa-pane-chat .nxa-sidebar-toggle"),
     msgsWrap: rect(".nxa-pane-chat .nxa-msgs-wrap"),
     msgs: rect(".nxa-pane-chat .nxa-msgs"),
     compose: rect(".nxa-pane-chat .nxa-compose"),
     status: rect(".nxa-pane-chat .nxa-status"),
   };
-  chatPane.hidden = true;
-  promptPane.hidden = false;
-  result.promptMsgsWrap = rect(".nxa-pane-prompt .nxa-msgs-wrap");
-  promptPane.hidden = true;
-  chatPane.hidden = false;
+  if (!collapsed) {
+    chatPane.hidden = true;
+    promptPane.hidden = false;
+    result.promptMsgsWrap = rect(".nxa-pane-prompt .nxa-msgs-wrap");
+    promptPane.hidden = true;
+    chatPane.hidden = false;
+  }
   return result;
 };
 window.__ready = true;
@@ -107,7 +120,8 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await page.goto(`http://127.0.0.1:${port}/harness.html`);
   await page.waitForFunction(() => window.__ready === true, null, { timeout: 10000 });
-  const m = await page.evaluate(() => window.__measure());
+  const m = await page.evaluate(() => window.__measure(false));
+  const collapsed = await page.evaluate(() => window.__measure(true));
   const failures = [];
   const close = (a, b, tol = 2) => Math.abs(a - b) <= tol;
   if (!m.panel || !m.paneHost || !m.chatPane || !m.template || !m.msgsWrap || !m.compose || !m.status) {
@@ -123,6 +137,25 @@ try {
     if (m.status.bottom > m.panel.bottom) failures.push("status overflows panel");
     if (m.sidebar.height < m.msgsWrap.height) failures.push("sidebar not stretched to template height");
     if (!m.promptMsgsWrap || m.promptMsgsWrap.height < 120) failures.push("legacy Prompt pane messages area collapsed");
+    // Sidebar footer/icon geometry: footer stays at the bottom and the web
+    // tools icon keeps the same left position when the sidebar collapses.
+    if (!m.footer || !m.footerIcon || !collapsed.footer || !collapsed.footerIcon) {
+      failures.push("missing sidebar footer/icon measurements");
+    } else {
+      if (!close(m.footer.bottom, m.sidebar.bottom, 2)) failures.push("footer not at sidebar bottom (open)");
+      if (!close(collapsed.footer.bottom, collapsed.sidebar.bottom, 2)) failures.push("footer not at sidebar bottom (collapsed)");
+      if (!close(m.footerIcon.left, collapsed.footerIcon.left, 1)) {
+        failures.push(`web tools icon moved when collapsing sidebar: ${m.footerIcon.left} -> ${collapsed.footerIcon.left}`);
+      }
+      if (collapsed.sidebar.width > 45) failures.push(`collapsed sidebar too wide: ${collapsed.sidebar.width}`);
+      if (m.toggle.width < 22 || m.toggle.height < 22 || !close(m.toggle.width, m.toggle.height, 1)) {
+        failures.push(`sidebar toggle not square 24px: ${m.toggle.width}x${m.toggle.height}`);
+      }
+      if (collapsed.toggle && !close(collapsed.toggle.width, collapsed.toggle.height, 1)) {
+        failures.push(`collapsed toggle not square: ${collapsed.toggle.width}x${collapsed.toggle.height}`);
+      }
+      if (collapsed.msgsWrap.height < 120) failures.push("messages area collapsed when sidebar collapsed");
+    }
   }
   if (failures.length) {
     console.error("LAYOUT FAILURES:\n- " + failures.join("\n- "));

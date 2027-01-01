@@ -23,8 +23,9 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   identifiants/localhost/privé/loopback/link-local/réservé via résolution DNS
   contrôlée, contenu non fiable borné. UI Chat : icône d'état
   active/inactive dans le footer de la sidebar (`sidebar-extra`), tooltip
-  simplifié `search: <provider> · fetch: <provider>`, toasts non bloquants,
-  ligne `tool_call:` existante. Tests
+  simplifié `search: <provider> · fetch: <provider>`, sidebar animée, bouton
+  toggle carré 24×24 et footer ancré en bas sans déplacement de l’icône au
+  repli, toasts non bloquants, ligne `tool_call:` existante. Tests
   offline (mocks HTTP, serveur local) : `custom_packs/tests` **444/444**,
   `spaghui_app/tests` **183/183**, `node --check` OK,
   `check_install.py --mode cuda --require-cuda` OK, lint brain OK ; runtime
