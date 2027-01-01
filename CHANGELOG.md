@@ -14,7 +14,8 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   tour actif. Sidebar Chat : bouton Nouvelle session icône `+` + tooltip dans
   l'en-tête `Sessions`, suppression du bouton Delete global et de la toolbar
   vide, liste aérée deux lignes (titre + date/heure + nombre de messages,
-  tooltip provider/modèle), session active `aria-current`, menu `⋯`
+  tooltip provider/modèle), trait de séparation discret entre entrées, session
+  active `aria-current`, menu `⋮` (vertical, zone cliquable carrée 24×24)
   Renommer/Supprimer clavier avec modales (confirmation suppression, champ
   renommage) et sélection de remplacement après suppression. Cycle de vie :
   clic Nouvelle session = brouillon local sans session backend ; premier
@@ -24,7 +25,11 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   brouillon, focus trap/Échap/restauration, responsive sidebar ouverte/repliée,
   tests statiques + headless Playwright ; gates **461/461** +
   **183/183**, `node --check` OK, `check_install --require-cuda` OK, lint brain
-  OK, runtime recopié.
+  OK, runtime recopié. Amendement UI post-IRL 2027-01-01 : trait de séparation
+  discret entre sessions, ellipse verticale `⋮` avec zone cliquable carrée
+  24×24, bouton `+` placé devant le chevron de section (chevrons alignés,
+  padding des titres aéré, bouton au bord avant le chevron) ; validation IRL
+  utilisateur OK (« C'est bien, ça fonctionne comme attendu »).
 - **`nexAgent` — outils web du Chat Ollama/Tavily (PRD-030)** : section
   `[web_tools]` dans `data/nex_agent/settings.toml` (validation fail-fast
   isolée des providers LLM), catalogue/secrets via `api_key_env` (jamais dans
