@@ -1,4 +1,4 @@
-# SpaghUI · 0.1.9-dev
+# SpaghUI · 0.1.9
 
 <img width="2536" height="1300" alt="image" src="https://github.com/user-attachments/assets/e92cda1c-8145-4840-b02e-17090445ad7e" />
 
@@ -8,11 +8,14 @@ workflows locally. TensorRT is optional.
 
 [Install on Windows](#install-on-windows) · [Install on Linux](#install-on-linux) · [Try an upscale workflow](#using-pytorch-upscale-models) · [Set up MCP Live](docs/MCP.md) · [Releases](https://github.com/orion4d/SpaghUI/releases)
 
-## New in 0.1.9-dev
+## New in 0.1.9
 
-Follow `main` to try the development version. The latest stable release is
-[SpaghUI 0.1.8](https://github.com/orion4d/SpaghUI/releases/tag/0.1.8).
+[Release notes](docs/RELEASE_NOTES_0.1.9.md) · [Windows x64 ZIP and SHA-256 checksum](https://github.com/orion4d/SpaghUI/releases/tag/0.1.9)
 
+- **Windows HTTPS** now uses native certificate validation for the custom node
+  registry, pack installation, model downloads and updates. If an older ZIP
+  installation reports an expired certificate, download the release ZIP in
+  your browser, verify its checksum and use **Settings → Updates → Choose local ZIP**.
 - **[Custom node submissions](#submitting-a-workflow)** can now await queue
   acceptance and get the job ID. A late queue response preserves edits made
   after submission. Thanks to [@tritant](https://github.com/tritant) for
@@ -473,9 +476,9 @@ from **requirements.txt**, and checks the installation. After it succeeds, run:
 The browser opens at the address printed in the console, normally
 http://127.0.0.1:8189. Keep the cloned folder for future updates.
 
-**Windows ZIP.** For a fixed version, download **SpaghUI-0.1.8-Windows-x64.zip**
-and **SpaghUI-0.1.8-SHA256SUMS.txt** from the
-[0.1.8 release](https://github.com/orion4d/SpaghUI/releases/tag/0.1.8).
+**Windows ZIP.** For a fixed version, download **SpaghUI-0.1.9-Windows-x64.zip**
+and **SpaghUI-0.1.9-SHA256SUMS.txt** from the
+[0.1.9 release](https://github.com/orion4d/SpaghUI/releases/tag/0.1.9).
 Verify the checksum, extract the ZIP into a new writable folder and run
 **installer_windows.bat**. When installation finishes, run **lancer_windows.bat**.
 Choose the Windows x64 archive for in-app updates. It includes a release manifest.
