@@ -1,7 +1,7 @@
 # TICKET-04 — Notifications pack-level : service, toasts et statut atelier
 
 - PRD : `PRD-029-nex-agent-ateliers-socle-chat`
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2027-01-01
 
@@ -47,15 +47,15 @@ de `nxa-status` pour Prompt/Code (migration ultérieure), modification de
 
 ## Critères d'acceptation
 
-- [ ] PRD-029 validé par l'utilisateur avant exécution.
-- [ ] Service notifications : 4 niveaux, émission/abonnement/désabonnement,
+- [x] PRD-029 validé par l'utilisateur le 2027-01-01 avant exécution.
+- [x] Service notifications : 4 niveaux, émission/abonnement/désabonnement,
       expiration/fermeture, zéro dépendance, importable en Node sans DOM.
-- [ ] Adaptateur DOM : toasts globaux accessibles, styles scopés, aucune erreur
+- [x] Adaptateur DOM : toasts globaux accessibles, styles scopés, aucune erreur
       si `window.notice` absent ou présent.
-- [ ] Aucune modification du cœur (`spaghui_app/web/app.js` inchangé).
-- [ ] Tests Node + tests statiques ajoutés ; gates au vert ; `node --check` OK.
-- [ ] Traces mises à jour : `STATUS.md`, PRD-029/ticket.
-- [ ] Commit atomique référencé `[PRD-029/TICKET-04]`.
+- [x] Aucune modification du cœur (`spaghui_app/web/app.js` inchangé).
+- [x] Tests Node + tests statiques ajoutés ; gates au vert ; `node --check` OK.
+- [x] Traces mises à jour : `STATUS.md`, PRD-029/ticket.
+- [x] Commit atomique référencé `[PRD-029/TICKET-04]`.
 
 ## Notes / décisions
 
