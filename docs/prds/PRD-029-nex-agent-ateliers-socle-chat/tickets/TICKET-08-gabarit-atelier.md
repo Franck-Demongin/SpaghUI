@@ -1,7 +1,7 @@
 # TICKET-08 — Gabarit commun d'atelier : sidebar, conversation, composer, slots
 
 - PRD : `PRD-029-nex-agent-ateliers-socle-chat`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T07
 - Dernière maj : 2027-01-01
 
@@ -60,15 +60,15 @@ nouvelles fonctionnalités dans Prompt/Code, modification du cœur.
 
 ## Critères d'acceptation
 
-- [ ] PRD-029 validé par l'utilisateur avant exécution.
-- [ ] Gabarit piloté par capacités : sidebar escamotable, toolbar, conversation,
+- [x] PRD-029 validé par l'utilisateur le 2027-01-01 avant exécution.
+- [x] Gabarit piloté par capacités : sidebar escamotable, toolbar, conversation,
       composer + pièces jointes, notifications et les 6 slots documentés.
-- [ ] Helpers purs testés en Node sans DOM ; rendu DOM accessible et sûr
+- [x] Helpers purs testés en Node sans DOM ; rendu DOM accessible et sûr
       (`textContent` pour le contenu modèle).
-- [ ] Prompt/Code inchangés (façade legacy) ; styles existants non régressés.
-- [ ] Tests statiques + Node ajoutés ; gates au vert ; `node --check` OK.
-- [ ] Traces mises à jour : `STATUS.md`, PRD-029/ticket.
-- [ ] Commit atomique référencé `[PRD-029/TICKET-08]`.
+- [x] Prompt/Code inchangés (façade legacy) ; styles existants non régressés.
+- [x] Tests statiques + Node ajoutés ; gates au vert ; `node --check` OK.
+- [x] Traces mises à jour : `STATUS.md`, PRD-029/ticket.
+- [x] Commit atomique référencé `[PRD-029/TICKET-08]`.
 
 ## Notes / décisions
 
