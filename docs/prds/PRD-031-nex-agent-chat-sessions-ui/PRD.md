@@ -19,128 +19,182 @@
 ## 1. Contexte et objectif
 
 PRD-029 a livré le socle d'ateliers, le gabarit et l'atelier Chat v1 ; les
-amendements IRL ont ajouté la sidebar à sections exclusives (`Sessions` +
-mock `Providers / Models`), l'icône historique, les animations et le footer
-d'icônes. La section **Sessions** reste inachevée :
+amendements IRL ont ajouté la sidebar à sections exclusives, les icônes, les
+animations et un message utilisateur optimiste. La section **Sessions** et le
+cycle de vie des sessions restent à finir :
 
-- elle affiche seulement une liste de boutons (provider/model + aperçu tronqué)
-  avec l'état actif ; les actions **New session** et **Delete** sont encore
-  dans la toolbar du panneau principal (slot `toolbar`), pas dans la section ;
-- pas de date/heure relative ou absolue, pas de compteur de messages, pas
-  d'état de chargement/erreur dédié, suppression sans état par entrée ni
-  fallback explicite après suppression de la session active ;
-- pas de recherche/filtre ni d'actions par entrée (hors périmètre v1 sauf
-  décision) ; le libellé/icône de section existe mais la mécanique complète
-  (actions, focus clavier, états, feedback) reste à faire ;
-- la toolbar principale de Chat n'a plus de rôle clair une fois les actions
-  déplacées (le nouvel atelier Chat doit garder des zones propres et non
-  redondantes).
+- les actions **New session** et **Delete** sont encore dans la toolbar du
+  panneau principal ; `Delete` n'a plus de sens comme action globale ;
+- la liste actuelle est une pile de boutons collés (provider/model + aperçu),
+  sans titre de session, sans métadonnées aérées ni menu d'actions par entrée ;
+- cliquer **New session** vide le chat mais **crée immédiatement une session
+  backend vide**, avant le premier message : paradoxal, pollue l'historique
+  avec des sessions vides et complique la génération du titre de session ;
+- aucune notion de **titre/renommage** de session n'existe côté stockage.
 
-Objectif vérifiable : faire de la section **Sessions** le point unique de
-gestion de l'historique de Chat (créer, sélectionner, supprimer, voir les
-métadonnées utiles et les états) sans changer le contrat backend des sessions
-(PRD-026/PRD-029) et sans régression Prompt/Code.
+Objectif vérifiable : une sidebar **Sessions** sobre et complète (bouton
+Nouvelle session icône + tooltip, liste aérée à deux lignes, menu `…` avec
+Renommer/Supprimer + modal de confirmation), et un **cycle de vie de session
+différé** : le clic Nouvelle session crée un **brouillon local** ; la session
+n'est persistée qu'au premier message, avec un titre généré à partir de ce
+premier message ; renommage/suppression persistés sans casser les sessions
+existantes ni Prompt/Code.
 
 ## 2. Périmètre
 
 ### Inclus
 
-1. **Actions et métadonnées de la section Sessions (T01)**
-   - Déplacer **New session** et **Delete** de la toolbar principale de Chat
-     dans la section `Sessions` (en-tête/zone d'actions de la section), et
-     vider/nettoyer la toolbar principale devenue sans contenu (ou la réserver
-     à un usage futur documenté).
-   - Liste : entrées avec provider/model, aperçu du dernier message, âge/date
-     de dernière activité (`updated_at`), nombre de messages (`message_count`),
-     état actif ; tri plus récent d'abord (déjà garanti par l'API) ; clic pour
-     charger ; état `turn actif` => actions désactivées.
-   - Sélection de la session active après création/suppression (fallback :
-     première session restante ou aucune) ; persistance `localStorage`
-     inchangée (`spaghui.nex-agent.session.chat.<nodeId>`).
-   - Suppression avec confirmation, gestion d'erreur (toast/statut), et
-     comportement explicite si suppression de la session active ou d'une autre
-     entrée.
-   - Aucune modification du contrat backend `/api/nex_agent/chat/sessions|session/new|session/delete`
-     (métadonnées déjà exposées) ; si un champ manque, l'ajouter de façon
-     additive et testée.
-2. **États, accessibilité et ergonomie de la section (T02)**
-   - États vides (`No sessions yet.`), chargement, erreur de lecture/suppression,
-     désactivation pendant un tour, focus clavier/`aria-current`/`aria-expanded`
-     cohérents avec l'accordéon exclusif existant.
-   - Comportement sidebar fermée : l'icône Sessions rouvre la sidebar et
-     déplie la section ; aucune action destructive depuis l'icône.
-   - Feedback via statut Composer et/ou toasts (création, suppression, erreur) ;
-     pas de doublon avec les notifications d'autres ateliers.
-   - Tests statiques + headless (Playwright si disponible) : liste, création,
-     suppression confirmée/annulée, session active, fallback, états vides/
-     erreur, tour actif désactivé, sidebar repliée.
-3. **Documentation, runtime et validation IRL (T03)**
-   - README pack (section Sessions, actions, états), `CHANGELOG.md`,
-     `STATUS.md`, PRD/tickets ; runtime recopié ; gates complètes ;
-     recette IRL bornée utilisateur (créer/supprimer/switch de sessions,
-     sidebar ouverte/fermée) et clôture.
+1. **Titre de session additif et renommage backend (T01)**
+   - Ajouter un champ **additif** `title` au record de session (schéma v2
+     compatible : sessions sans `title` lisibles, fallback d'affichage côté
+     API/UI) ; `SessionStore.new_session(..., title="")` ; titre normalisé
+     (trim, espaces compactés, longueur bornée ~120 chars, pas de secret).
+   - Route scopée de renommage `POST /api/nex_agent/<atelier>/session/rename`
+     (`{session_id, title}`), propriétaire atelier uniquement, validation,
+     refus pendant un tour actif, audit additif éventuel ; réponse = record
+     décoré.
+   - Payload `/api/nex_agent/<atelier>/sessions` expose `title` (fallback pour
+     anciennes sessions : titre dérivé de l'aperçu du premier message ou
+     provider/model) ; aucune migration destructive.
+   - Tests backend offline : création avec titre, titre vide/refusé, renommage
+     (scope atelier, session absente, tour actif), sessions existantes sans
+     titre lisibles, sérialisation additive.
+2. **Section Sessions : bouton, liste aérée et menu par entrée (T02)**
+   - **Bouton « Nouvelle session »** déplacé dans la **sidebar** (section
+     Sessions) : bouton **icône** (ex. `+`) avec **tooltip** (`New session`),
+     pas de texte redondant ; le bouton **Delete** est **supprimé** (plus de
+     sens au niveau global) et la toolbar principale de Chat est nettoyée.
+   - **Liste sobre et aérée** : chaque entrée sur **deux lignes** —
+     - ligne 1 : **nom/titre de la session** (tronqué proprement, `title`) ;
+     - ligne 2 : **métadonnées** (date/heure relative ou absolue, nombre de
+       messages ; provider/model éventuellement en tooltip/compact selon place).
+   - **Icône discrète à droite** (`⋯` / vertical ellipsis) ouvrant un **menu**
+     avec **Renommer** et **Supprimer** :
+     - **Renommer** : édition via petit champ/modal (prérempli, validation
+       1–120 chars) → route rename → mise à jour liste/titre/en-tête actif ;
+     - **Supprimer** : **modal de confirmation** (nom de la session, Annuler/
+       Supprimer) ; jamais de suppression directe sans confirmation ;
+     - actions désactivées pendant un tour actif ; clic sur la ligne charge la
+       session ; session active mise en évidence discrètement (sans bouton
+       massif) ; menu accessible clavier (Échap, focus).
+   - État vide/chargement/erreur, feedback création/renommage/suppression/erreur
+     via statut/toasts ; sidebar fermée : l'icône Sessions rouvre la sidebar et
+     déplie Sessions ; footer/icônes et accordéon exclusif préservés.
+3. **Cycle de vie différé : brouillon local puis création au premier message
+   (T03)**
+   - Clic **Nouvelle session** : vide la zone de chat/composer/pièces jointes
+     et passe en **état brouillon local** (`state.draft`/session non
+     persistée) — **aucun** `POST /session/new`, aucune session vide dans la
+     liste, aucun appel au backend.
+   - En état brouillon : les sélecteurs provider/model/thinking affichent les
+     défauts du payload providers (ou la config par défaut courante) sans
+     créer de session ; la configuration choisie est utilisée à la création.
+   - **Premier envoi** : crée la session (`/session/new`) avec la config
+     sélectionnée **et** le titre auto généré à partir du premier message
+     (déterministe v1 : première ligne/texte normalisé, tronqué ~60 chars,
+     fallback `New session` ; pas d'appel LLM supplémentaire en v1), puis envoie
+     le message (message optimiste déjà en place) ; la session apparaît dans
+     la liste avec son titre ; plus de session vide.
+   - Si l'utilisateur change de session, clique à nouveau Nouvelle session ou
+     ferme sans envoyer : le brouillon est abandonné, rien n'est persisté.
+   - `refreshSessions`/chargement initial ne remplacent pas un brouillon actif
+     par une session existante ; sélection d'une session existante quitte le
+     brouillon ; persistance `localStorage` PRD-026 inchangée (pas de clé pour
+     le brouillon).
+   - Compatibilité : sessions existantes inchangées, `Delete`/`New` utilisent
+     les routes existantes ; `/compact` sans session ne crée pas de session.
+   - Tests statiques + headless (aucun POST session/new avant le premier
+     message ; création+envoi+liste+titre au premier message ; abandon brouillon ;
+     nouvelle session suivante sans session vide ; reprise session existante).
+4. **États, accessibilité, responsive et tests headless (T04)**
+   - Menu `⋯` accessible (`aria-haspopup`, `aria-expanded`, rôles menu/
+     menuitem, navigation flèches/Échap, focus restitué), modales Renommer/
+     Supprimer (focus trap/Échap, `aria-modal`, labels), `aria-current` sur la
+     session active, contrastes/discrets, réduction de mouvement.
+   - Responsive sidebar ouverte/repliée : liste scrollable, titre/meta tronqués
+     sans casser le footer, icône Nouvelle session + tooltip alignés ; pas de
+     débordement à 250 px/39 px.
+   - Tests statiques + headless Playwright (skippable si absent) : liste deux
+     lignes + menu, rename, delete modal (annuler/confirmer), focus clavier,
+     sidebar repliée, brouillon ; aucune régression Prompt/Code/géométrie.
+5. **Documentation, runtime et validation IRL (T05)**
+   - README pack (section Sessions, cycle brouillon → premier message, titre/
+     renommage, menu/modal), `CHANGELOG.md`, `STATUS.md`, PRD/tickets.
+   - Runtime recopié `custom_packs/nex/` → `data/custom_nodes/nex/` ; gates
+     complètes ; recette IRL bornée (créer brouillon, vérifier absence de
+     session vide, premier message → session titrée, renommer, supprimer avec
+     modal, fallback, sidebar ouverte/fermée, Prompt/Code intacts).
 
 ### Exclus (hors périmètre)
 
-- Renommage de sessions, tags/recherche/filtre avancé, épinglage, export ;
-  archivage/legacy/réinjection (backlog ultérieur).
-- Modification du stockage/schéma des sessions, de la compaction ou des
-  routes backend existantes ; changement du comportement Prompt/Code.
-- Refonte des providers/modèles ou des zones d'information (→ PRD-032).
-- Cœur SpaghUI, dépendances, build JS, push/PR amont.
+- Recherche/filtre dans l'historique, épinglage, export/import, tags,
+  suppression multiple, glisser-déposer de sessions.
+- Génération de titre par LLM (v1 déterministe ; pourra être un backlog/ajout
+  ultérieur), édition de la config provider/model/thinking dans la sidebar
+  (→ PRD-032), refonte Prompt/Code legacy, cœur SpaghUI, push/PR amont.
 
 ## 3. Contraintes techniques
 
-- 100 % `custom_packs/nex/web/nex_agent/` (Chat/template) + `custom_packs/tests` ;
-  JS vanilla ES modules, pas de build, pas de nouvelle dépendance.
-- Pas de changement cassant des contrats backend/sessions ; propriété de
-  session et config PRD-026 inchangées ; Prompt/Code legacy inchangés.
-- Accessibilité : boutons réels, `aria-current` sur la session active,
-  confirmation de suppression, focus géré ; pas de contenu modèle en
-  `innerHTML` (DOM + `textContent`).
-- Sidebar : les actions de section ne doivent pas casser l'accordéon exclusif,
-  les animations réduites (`prefers-reduced-motion`) ni le footer.
+- Backend : ajouts **additifs** uniquement dans `sessions.py`/`routes.py`
+  (champ `title`, route `rename` scopée) ; sessions JSON v2 existantes
+  lisibles sans migration ; propriété atelier PRD-026 conservée ; aucun secret
+  dans les titres/sessions.
+- Frontend : `custom_packs/nex/web/nex_agent/` (Chat/template/notifications/
+  shell si toolbar), JS vanilla sans build, DOM + `textContent` (jamais
+  `innerHTML` de contenu session), pas de nouvelle dépendance.
+- Le brouillon ne doit **jamais** créer de session côté serveur avant le
+  premier message ; `/session/new` reste la seule création ; la conversation
+  optimiste et le streaming actuels restent compatibles.
+- `Delete` global retiré ; menu/modal remplacent l'action directe ; le cycle
+  suppression → fallback (session suivante ou brouillon) et le titre sont
+  testés. Accessibilité clavier/`aria-*` ; `prefers-reduced-motion`.
 - Gates : `custom_packs/tests`, `spaghui_app/tests`, `node --check`,
   `check_install.py --mode cuda --require-cuda`, lint brain ; tests headless
-  skippables si Playwright absent.
+  Playwright skippables si absent.
 
 ## 4. Backlog du PRD
 
 | Proposition | Statut | Note |
 |---|---|---|
-| Renommage des sessions | reporté | nécessite champ backend/additif |
-| Recherche/filtre dans l'historique | reporté | à évaluer avec le volume de sessions |
-| Actions par entrée au survol (supprimer/dupliquer) | reporté | v1 : action Delete de section |
-| Export/import de conversation | reporté | hors v1 |
+| Génération de titre par LLM (résumé premier échange) | reporté | v1 : titre déterministe depuis le premier message |
+| Recherche/filtre et tags dans l'historique | reporté | après PRD |
+| Actions par entrée supplémentaires (dupliquer/exporter) | reporté | menu extensible plus tard |
+| Tri alternatif / épinglage | reporté | tri plus récent d'abord en v1 |
 
 ## 5. Décisions et points ouverts
 
 | # | Sujet | Statut (tranché/ouvert) | Décision / proposition | Date |
 |---|---|---|---|---|
-| 1 | Emplacement des actions New/Delete | proposition | Dans la section Sessions ; retirer la toolbar principale (ou la laisser vide/nettoyée). | 2027-01-01 |
-| 2 | Métadonnées affichées | proposition | Provider/model, aperçu, date/heure relative (`updated_at`), nombre de messages, session active. | 2027-01-01 |
-| 3 | Suppression | proposition | Confirmation ; suppression de la session active → fallback première session restante ou aucune ; erreur explicite. | 2027-01-01 |
-| 4 | Renommage/recherche | écarté v1 | Backlog ; aucune modification backend en v1. | 2027-01-01 |
-| 5 | Validation et mode | ouvert | PRD `brouillon` : validation explicite requise avant ticket/code ; mode d'exécution à accorder séparément. | — |
+| 1 | Bouton Nouvelle session / Delete | tranché (utilisateur) | Nouvelle session déplacé dans la sidebar (icône + tooltip) ; bouton Delete supprimé (plus de sens). | 2027-01-01 |
+| 2 | Liste des entrées | tranché (utilisateur) | Liste sobre et aérée, deux lignes : titre + métadonnées (date, nb messages…) ; icône discrète à droite `⋯` ouvrant un menu Renommer/Supprimer (modal de confirmation pour Supprimer). | 2027-01-01 |
+| 3 | Cycle de vie session | tranché (utilisateur) | Clic Nouvelle session = brouillon local (chat vidé, pas de session créée) ; session persistée seulement au premier message ; génération du titre à partir du premier message. | 2027-01-01 |
+| 4 | Titre : stockage/fallback/auto | proposition | Champ `title` additif ; génération déterministe v1 depuis le premier message (normalisé/tronqué ~60 chars, fallback `New session`) ; fallback d'affichage pour anciennes sessions (preview/premier message ou provider-model) ; pas de LLM en v1. | 2027-01-01 |
+| 5 | Renommage/Suppression backend | proposition | Route scopée `POST /api/nex_agent/<atelier>/session/rename` ; suppression via route existante ; refus pendant tour actif ; fallback après suppression de l'active. | 2027-01-01 |
+| 6 | Métadonnées exactes ligne 2 | proposition | Date/heure relative ou absolue + nombre de messages ; provider/model en tooltip ou compact si place ; pas de surcharge visuelle. | 2027-01-01 |
+| 7 | Validation et mode | ouvert | PRD `brouillon` : validation explicite requise avant ticket/code ; mode d'exécution à accorder séparément. | — |
 
-**Points bloquants avant exécution** : validation du PRD et des propositions
-1 à 3. **Non bloquants** : format exact de date/heure, libellé des boutons.
+**Points bloquants avant exécution** : validation du PRD et propositions 4–6.
+**Non bloquants** : format exact de date, libellé des actions de modal.
 
 ## 6. Plan d'attaque
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Actions, métadonnées et cycle de la section Sessions](tickets/TICKET-01-sessions-actions-metadonnees.md) | — | à faire |
-| T02 | [États, accessibilité et ergonomie de la section Sessions](tickets/TICKET-02-sessions-etats-accessibilite.md) | T01 | à faire |
-| T03 | [Docs, runtime et validation IRL](tickets/TICKET-03-docs-tests-irl.md) | T01, T02 | à faire |
+| T01 | [Titre de session additif et renommage backend](tickets/TICKET-01-titre-session-backend.md) | — | à faire |
+| T02 | [Section Sessions : bouton icône, liste aérée et menu Renommer/Supprimer](tickets/TICKET-02-section-sessions-ui.md) | T01 | à faire |
+| T03 | [Cycle de vie différé : brouillon local et création au premier message](tickets/TICKET-03-brouillon-cycle-vie.md) | T01, T02 | à faire |
+| T04 | [États, accessibilité, responsive et tests headless](tickets/TICKET-04-etats-accessibilite-headless.md) | T02, T03 | à faire |
+| T05 | [Docs, runtime et validation IRL](tickets/TICKET-05-docs-tests-irl.md) | T01→T04 | à faire |
 
 ### Vérification finale du PRD
 
 - [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
 - [ ] Tous les tickets validés (gate au vert, commit référencé).
-- [ ] Critères observés : New/Delete dans Sessions, liste enrichie, session
-      active/fallback, suppression confirmée, états vide/erreur/tour actif,
-      sidebar repliée, Prompt/Code non régressés, tests headless.
+- [ ] Critères observés : bouton Nouvelle session icône+tooltip dans la
+      sidebar, Delete disparu, liste deux lignes aérée avec menu `⋯`
+      (Renommer/Supprimer + modal), brouillon sans session vide jusqu'au
+      premier message, titre auto généré, renommage/suppression persistés
+      (fallback), états/accessibilité/responsive, Prompt/Code non régressés.
 - [ ] Non-régression : `custom_packs/tests`, `spaghui_app/tests`,
       `node --check`, `check_install.py --mode cuda --require-cuda`, lint brain.
 - [ ] Docs/runtime/recette IRL consignés ; push/PR : accord explicite requis.
