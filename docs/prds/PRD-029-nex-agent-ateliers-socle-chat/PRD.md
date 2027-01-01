@@ -2,7 +2,7 @@
 
 - Référence : PRD-029
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — T01→T10 livrés, tests IRL utilisateur en attente
+- État : en cours — T01→T10 livrés, IRL fonctionnel OK, alignement UI legacy T11→T12
 - Date d'ouverture : 2027-01-01
 - Validé par l'utilisateur le : 2027-01-01
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
@@ -244,6 +244,7 @@ PRD ; ils ne sont pas des ordres d'exécution.
 | 10 | Découpage PRD | tranché (utilisateur) | PRD-029 (socle + Chat v1) puis PRD-030 (outils web) ; migration Prompt/Code ultérieure. | 2027-01-01 |
 | 11 | Validation et séquencement | tranché (utilisateur) | PRD-029 validé le 2027-01-01 avec les propositions 3, 4, 7, 8, 9 ; exécution en **mode autonome** sur T01→T10, arrêt au dernier ticket et remise de la main pour tests IRL. | 2027-01-01 |
 | 12 | Langue des nouveaux modules UI | tranché (utilisateur) | Anglais direct (English-first) pour les nouveaux modules/chaînes T07–T09 ; Prompt/Code legacy inchangés, traduction ultérieure via le PRD séparé inscrit au `BACKLOG.md`. | 2027-01-01 |
+| 13 | Retour IRL Chat : parité visuelle legacy | tranché (utilisateur) | Tests IRL 2027-01-01 : Chat présent et fonctionnel (ajout texte/image OK) mais UI pas alignée sur les ateliers legacy → correction dans PRD-029 via **T11** (gabarit/Chat réutilisent structure+classes legacy) et **T12** (finitions, tests, runtime, revue IRL) ; ce n'est pas un report. | 2027-01-01 |
 
 **Points bloquants avant exécution** : aucun (PRD validé). **Non bloquants** :
 libellé/nom exact du PoC (`poc_echo` proposé), styles précis des toasts, seuil de
@@ -263,6 +264,8 @@ troncature du texte adapté.
 | T08 | [Gabarit commun d'atelier : sidebar, conversation, composer, slots](tickets/TICKET-08-gabarit-atelier.md) | T07 | validé |
 | T09 | [Atelier Chat UI v1](tickets/TICKET-09-chat-ui-v1.md) | T04, T05, T06, T08 | validé |
 | T10 | [Docs, tests, runtime et recette IRL](tickets/TICKET-10-docs-tests-irl.md) | T01→T09 | validé |
+| T11 | [Parité structurelle et visuelle du gabarit/Chat avec les ateliers legacy](tickets/TICKET-11-parite-ui-gabarit-chat.md) | T08, T09 | validé |
+| T12 | [Finitions Chat, tests de parité complémentaires, runtime et validation](tickets/TICKET-12-finitions-chat-validation.md) | T11 | à faire |
 
 ### Vérification finale du PRD
 

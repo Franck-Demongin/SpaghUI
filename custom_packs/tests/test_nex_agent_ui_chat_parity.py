@@ -1,0 +1,90 @@
+"""PRD-029 T11 tests: Chat/gabarit visual parity with legacy Prompt/Code panes."""
+from __future__ import annotations
+
+import shutil
+import subprocess
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+WEB = ROOT / "custom_packs" / "nex" / "web" / "nex_agent"
+INDEX = WEB / "index.js"
+CHAT = WEB / "ateliers" / "chat.js"
+TEMPLATE = WEB / "atelier-template.js"
+
+
+class ChatVisualParityTests(unittest.TestCase):
+    def test_template_uses_legacy_pane_structure_and_classes(self):
+        source = TEMPLATE.read_text(encoding="utf-8")
+        for needle in (
+            'class="nxa-pane-toolbar nxa-slot nxa-slot-toolbar"',
+            'class="nxa-msgs-wrap"',
+            'class="nxa-msgs nxa-atelier-messages"',
+            'class="nxa-jump-bottom"',
+            'class="nxa-compose nxa-atelier-composer"',
+            'class="nxa-compose-main"',
+            'class="nxa-input nxa-atelier-input"',
+            'class="nxa-attachments"',
+            'class="nxa-code-bar"',
+            'class="nxa-status nxa-atelier-status"',
+            "minmax(190px,250px)",
+            ".nxa-pane-chat .nxa-compose { align-items:flex-start; }",
+            ".nxa-atelier-attachments { display:contents; }",
+            ".nxa-slot-actions:empty { display:none; }",
+        ):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, source)
+        # The ad-hoc layout overrides that diverged from legacy panes are gone.
+        self.assertNotIn("width:230px", source)
+        self.assertNotIn("flex:0 0 230px", source)
+        self.assertNotIn("border-radius:6px; padding:2px 6px; font-size:11px", source)
+
+    def test_chat_uses_legacy_buttons_chips_sidebar_and_message_attachments(self):
+        source = CHAT.read_text(encoding="utf-8")
+        for needle in (
+            'className = "nxa-btn nxa-project-btn nxa-atelier-session"',
+            'className = "nxa-empty"',
+            'className = "nxa-attachment"',
+            'className = "nxa-attachment-name"',
+            'className = "nxa-attachment-remove"',
+            'className = "nxa-msg-attachments"',
+            'className = "nxa-btn nxa-add-image nxa-chat-add-image"',
+            'className = "nxa-btn nxa-add-image nxa-chat-add-text"',
+            'className = "nxa-file-input nxa-chat-image-input"',
+            'className = "nxa-file-input nxa-chat-text-input"',
+            "link.href = `/api/assets/${encodeURIComponent(item.asset)}/image`",
+            'link.target = "_blank"',
+            'link.rel = "noopener"',
+            "No sessions yet.",
+        ):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, source)
+        self.assertNotIn("nxa-atelier-chip", source)
+
+    def test_legacy_css_markers_stay_intact(self):
+        source = INDEX.read_text(encoding="utf-8")
+        for needle in (
+            ".nxa-pane-prompt .nxa-compose, .nxa-pane-code .nxa-compose { align-items:flex-start; }",
+            ".nxa-compose { display:flex; gap:8px; padding:10px 12px;",
+            ".nxa-attachment { display:inline-flex;",
+            ".nxa-attachment-remove { border:0;",
+            ".nxa-msg-attachments img { width:52px;",
+            ".nxa-pane-toolbar { display:flex; gap:6px;",
+            ".nxa-code-side { border-right:1px solid #2a3849;",
+            ".nxa-project-btn { text-align:left; font-size:11px;",
+        ):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, source)
+
+    def test_javascript_syntax(self):
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("Node.js is required")
+        for path in (CHAT, TEMPLATE):
+            with self.subTest(path=path.name):
+                result = subprocess.run([node, "--check", str(path)], capture_output=True, text=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()

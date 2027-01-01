@@ -100,25 +100,22 @@ function ensureTemplateStyle(documentRef = document) {
   const style = documentRef.createElement("style");
   style.id = "nxa-atelier-template-style";
   style.textContent = `
-.nxa-atelier-template { display:flex; flex:1; min-height:0; gap:10px; }
-.nxa-atelier-sidebar { width:230px; flex:0 0 230px; display:flex; flex-direction:column; gap:6px; border-right:1px solid #2b3a4e; padding-right:8px; min-height:0; }
-.nxa-atelier-sidebar.collapsed { width:28px; flex-basis:28px; overflow:hidden; }
+.nxa-atelier-template { display:flex; flex:1; min-height:0; }
+.nxa-atelier-template.has-sidebar { display:grid; grid-template-columns:minmax(190px,250px) minmax(0,1fr); }
+.nxa-atelier-template.has-sidebar.sidebar-collapsed { grid-template-columns:38px minmax(0,1fr); }
+.nxa-atelier-sidebar { display:flex; flex-direction:column; min-height:0; background:#111a24;
+  border-right:1px solid #2a3849; }
 .nxa-atelier-sidebar.collapsed .nxa-atelier-sidebar-list,
 .nxa-atelier-sidebar.collapsed .nxa-slot,
-.nxa-atelier-sidebar.collapsed .nxa-sidebar-head strong { display:none; }
-.nxa-sidebar-head { display:flex; align-items:center; justify-content:space-between; gap:6px; }
-.nxa-atelier-sidebar-list { display:flex; flex-direction:column; gap:4px; overflow:auto; flex:1; }
+.nxa-atelier-sidebar.collapsed .nxa-code-bar strong { display:none; }
+.nxa-atelier-sidebar-list { flex:1; min-height:0; overflow:auto; padding:5px 6px; display:grid;
+  gap:3px; align-content:start; }
 .nxa-atelier-session { text-align:left; }
-.nxa-atelier-session.active { border-color:#4f7fa8; background:#1c2b3c; }
-.nxa-atelier-main { flex:1; min-width:0; display:flex; flex-direction:column; gap:6px; min-height:0; }
-.nxa-atelier-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
-.nxa-atelier-attachments { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:4px; }
-.nxa-atelier-chip { display:inline-flex; align-items:center; gap:5px; border:1px solid #2b3a4e; border-radius:6px; padding:2px 6px; font-size:11px; }
-.nxa-atelier-chip img { width:22px; height:22px; object-fit:cover; border-radius:3px; }
-.nxa-atelier-chip button { border:0; background:transparent; color:#a9bacd; cursor:pointer; }
-.nxa-atelier-composer { align-items:flex-start; }
-.nxa-slot-actions { display:flex; gap:6px; }
-.nxa-atelier-status { min-height:16px; }
+.nxa-atelier-main { display:flex; flex-direction:column; min-width:0; min-height:0; position:relative; }
+.nxa-atelier-attachments { display:contents; }
+.nxa-slot-actions:empty { display:none; }
+.nxa-attachments .nxa-slot, .nxa-attachments .nxa-slot-entry { display:contents; }
+.nxa-pane-chat .nxa-compose { align-items:flex-start; }
 `;
   documentRef.head.appendChild(style);
 }
@@ -148,12 +145,12 @@ export function createAtelierTemplate({
     toggleSidebar: labels.toggleSidebar || "Toggle sessions sidebar",
   };
   const root = document.createElement("div");
-  root.className = "nxa-atelier-template";
+  root.className = `nxa-atelier-template${zones.sidebar ? " has-sidebar" : ""}`;
   root.dataset.atelier = id;
   root.innerHTML = `
     ${zones.sidebar ? `
     <aside class="nxa-atelier-sidebar" aria-label="${text.sessions}">
-      <div class="nxa-sidebar-head">
+      <div class="nxa-code-bar">
         <strong>${text.sessions}</strong>
         <button type="button" class="nxa-btn nxa-sidebar-toggle" aria-label="${text.toggleSidebar}" aria-expanded="true" title="${text.toggleSidebar}">⟨</button>
       </div>
@@ -161,17 +158,18 @@ export function createAtelierTemplate({
       <div class="nxa-slot nxa-slot-sidebar-extra"></div>
     </aside>` : ""}
     <div class="nxa-atelier-main">
-      <div class="nxa-atelier-toolbar nxa-slot nxa-slot-toolbar"></div>
+      ${zones.toolbar ? '<div class="nxa-pane-toolbar nxa-slot nxa-slot-toolbar"></div>' : '<div class="nxa-slot nxa-slot-toolbar"></div>'}
       <div class="nxa-msgs-wrap">
         <div class="nxa-msgs nxa-atelier-messages" role="log" aria-live="polite"></div>
         <button type="button" class="nxa-jump-bottom" aria-label="${text.jumpBottom}" hidden>↓ ${text.jumpBottom}</button>
       </div>
       <div class="nxa-slot nxa-slot-message-extensions"></div>
-      <div class="nxa-atelier-composer nxa-compose">
+      <div class="nxa-compose nxa-atelier-composer">
         <div class="nxa-compose-main">
           <textarea class="nxa-input nxa-atelier-input" rows="3" placeholder="${text.placeholder}"></textarea>
-          ${zones.attachments ? '<div class="nxa-atelier-attachments" aria-label="Attachments"></div>' : ""}
-          <div class="nxa-slot nxa-slot-composer-extra"></div>
+          ${zones.attachments
+            ? '<div class="nxa-attachments"><div class="nxa-slot nxa-slot-composer-extra"></div><div class="nxa-atelier-attachments" aria-label="Attachments"></div></div>'
+            : '<div class="nxa-slot nxa-slot-composer-extra"></div>'}
         </div>
         <div class="nxa-slot nxa-slot-actions"></div>
         <button type="button" class="nxa-btn primary nxa-action nxa-atelier-action" title="${text.send}" aria-label="${text.send}">
@@ -180,7 +178,7 @@ export function createAtelierTemplate({
         </button>
       </div>
       <div class="nxa-slot nxa-slot-notifications"></div>
-      <div class="nxa-atelier-status nxa-status" role="status"></div>
+      <div class="nxa-status nxa-atelier-status" role="status"></div>
     </div>`;
   container.replaceChildren(root);
 
@@ -229,9 +227,11 @@ export function createAtelierTemplate({
   function setSidebarCollapsed(value) {
     sidebarCollapsed = Boolean(value);
     if (!elements.sidebar) return;
+    root.classList.toggle("sidebar-collapsed", sidebarCollapsed);
     elements.sidebar.classList.toggle("collapsed", sidebarCollapsed);
     elements.sidebarToggle?.setAttribute("aria-expanded", sidebarCollapsed ? "false" : "true");
     elements.sidebarToggle?.setAttribute("aria-label", sidebarCollapsed ? "Expand sessions sidebar" : "Collapse sessions sidebar");
+    elements.sidebarToggle?.setAttribute("title", sidebarCollapsed ? "Expand sessions sidebar" : "Collapse sessions sidebar");
   }
 
   function setBusy(value) {

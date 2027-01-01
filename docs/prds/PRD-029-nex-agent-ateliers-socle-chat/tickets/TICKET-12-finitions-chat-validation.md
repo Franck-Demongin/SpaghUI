@@ -1,0 +1,46 @@
+# TICKET-12 — Finitions Chat, tests de parité complémentaires, runtime et validation
+
+- PRD : `PRD-029-nex-agent-ateliers-socle-chat`
+- Statut : à faire
+- Dépend de : T11
+- Dernière maj : 2027-01-01
+
+> **Prérequis (C-003)** : ne pas exécuter ce ticket avant validation du PRD-029
+> et accord explicite sur le retour IRL.
+
+## Objectif (atomique)
+
+Finaliser les détails visuels du Chat alignés sur les legacy, recopier le
+runtime et livrer les traces/validations pour les tests IRL utilisateur.
+
+## Périmètre
+
+- Finitions Chat/gabarit : états vides/erreurs/statuts, alignement sidebar
+  repliée, chips pièces jointes (image/texte) et boutons, ligne `tool_call:`,
+  marqueurs de compaction, accessibilité (aria/roles/titres), cohérence
+  visuelle du composer/bouton Envoyer/Arrêter et de la barre de statut.
+- Tests : compléter `test_nex_agent_ui_chat_parity.py` (structure/DOM markers,
+  sidebar repliée/état vide, chips), non-régression `custom_packs/tests` et
+  `spaghui_app/tests`, `node --check`.
+- Documentation : README pack (parité UI legacy), `CHANGELOG.md`, `STATUS.md`,
+  PRD-029 (§5 retour IRL, §6 plan, §7 validation) ; consigner les résultats.
+- Runtime : recopier `custom_packs/nex/` → `data/custom_nodes/nex/` (diff vide
+  hors `__pycache__`) ; remettre la main pour tests IRL visuels (redémarrage).
+
+Hors périmètre : cœur SpaghUI, Prompt/Code, nouveaux chantiers (PRD-030,
+traduction legacy), push/PR sans accord.
+
+## Critères d'acceptation
+
+- [ ] Finitions visuelles Chat/gabarit alignées sur les legacy, sans régression
+      fonctionnelle.
+- [ ] Tests parité/finitions ajoutés/mis à jour ; gates complètes au vert.
+- [ ] Docs/PRD/tickets/STATUS à jour ; runtime recopié.
+- [ ] Tests IRL visuels remis à l'utilisateur ; commit
+      `[PRD-029/TICKET-12]`.
+
+## Notes / décisions
+
+- Retour IRL 2027-01-01 : Chat fonctionnel (texte/image OK) ; UI à réaligner
+  intégralement sur le langage visuel des ateliers legacy (T11/T12, pas un
+  report).

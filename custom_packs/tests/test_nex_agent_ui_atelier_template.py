@@ -34,7 +34,7 @@ class AtelierTemplateTests(unittest.TestCase):
             "export function createAtelierTemplate",
             "ATELIER_SLOT_NAMES",
             'zones.sidebar ?',
-            'zones.attachments ?',
+            'zones.attachments',
             "nxa-atelier-sidebar",
             "nxa-sidebar-toggle",
             "nxa-atelier-messages",

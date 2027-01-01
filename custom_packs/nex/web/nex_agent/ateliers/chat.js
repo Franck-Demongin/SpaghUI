@@ -142,13 +142,13 @@ export function mountChatAtelier(container, {
   template.slots.register("composer-extra", host => {
     const imageInput = document.createElement("input");
     imageInput.type = "file";
-    imageInput.className = "nxa-chat-image-input";
+    imageInput.className = "nxa-file-input nxa-chat-image-input";
     imageInput.accept = "image/png,image/jpeg,image/webp";
     imageInput.multiple = true;
     imageInput.hidden = true;
     const addImage = document.createElement("button");
     addImage.type = "button";
-    addImage.className = "nxa-btn nxa-chat-add-image";
+    addImage.className = "nxa-btn nxa-add-image nxa-chat-add-image";
     addImage.title = "Add an image (PNG, JPEG, WebP)";
     addImage.textContent = "+ Add image";
     addImage.addEventListener("click", () => imageInput.click());
@@ -158,13 +158,13 @@ export function mountChatAtelier(container, {
     });
     const textInput = document.createElement("input");
     textInput.type = "file";
-    textInput.className = "nxa-chat-text-input";
+    textInput.className = "nxa-file-input nxa-chat-text-input";
     textInput.accept = ".txt,.md,.json,.csv,.yaml,.yml,.xml,.log,text/plain";
     textInput.multiple = true;
     textInput.hidden = true;
     const addText = document.createElement("button");
     addText.type = "button";
-    addText.className = "nxa-btn nxa-chat-add-text";
+    addText.className = "nxa-btn nxa-add-image nxa-chat-add-text";
     addText.title = "Add a text file (.txt, .md, .json, .csv, .yaml, .xml, .log)";
     addText.textContent = "+ Add text file";
     addText.addEventListener("click", () => textInput.click());
@@ -222,10 +222,17 @@ export function mountChatAtelier(container, {
   function renderSidebar() {
     if (!els.sidebarList) return;
     els.sidebarList.replaceChildren();
-    for (const item of state.sessions || []) {
+    const sessions = state.sessions || [];
+    if (!sessions.length) {
+      const empty = document.createElement("div");
+      empty.className = "nxa-empty";
+      empty.textContent = "No sessions yet.";
+      els.sidebarList.appendChild(empty);
+    }
+    for (const item of sessions) {
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "nxa-btn nxa-atelier-session";
+      button.className = "nxa-btn nxa-project-btn nxa-atelier-session";
       button.classList.toggle("active", item.id === state.sessionId);
       button.dataset.sessionId = item.id;
       button.setAttribute("role", "listitem");
@@ -246,7 +253,7 @@ export function mountChatAtelier(container, {
     els.attachments.replaceChildren();
     state.attachments.forEach((item, index) => {
       const chip = document.createElement("span");
-      chip.className = "nxa-atelier-chip";
+      chip.className = "nxa-attachment";
       if (item.asset) {
         const img = document.createElement("img");
         img.src = `/api/assets/${encodeURIComponent(item.asset)}/preview`;
@@ -254,9 +261,12 @@ export function mountChatAtelier(container, {
         chip.appendChild(img);
       }
       const name = document.createElement("span");
+      name.className = "nxa-attachment-name";
       name.textContent = item.label || (item.asset ? "image" : "file");
+      name.title = item.label || item.store_key || "attachment";
       const remove = document.createElement("button");
       remove.type = "button";
+      remove.className = "nxa-attachment-remove";
       remove.textContent = "×";
       remove.title = "Remove attachment";
       remove.setAttribute("aria-label", `Remove ${item.label || "attachment"}`);
@@ -291,16 +301,25 @@ export function mountChatAtelier(container, {
     row.className = "nxa-msg-attachments";
     for (const item of attachments) {
       if (!item || typeof item !== "object") continue;
-      const chip = document.createElement("span");
-      chip.className = "nxa-atelier-chip";
       if (item.asset) {
+        const link = document.createElement("a");
+        link.href = `/api/assets/${encodeURIComponent(item.asset)}/image`;
+        link.target = "_blank";
+        link.rel = "noopener";
         const img = document.createElement("img");
         img.src = `/api/assets/${encodeURIComponent(item.asset)}/preview`;
         img.alt = item.label || "Attached image";
-        chip.appendChild(img);
+        img.title = item.label || item.asset;
+        link.appendChild(img);
+        row.appendChild(link);
+        continue;
       }
+      const chip = document.createElement("span");
+      chip.className = "nxa-attachment";
       const label = document.createElement("span");
-      label.textContent = item.label || (item.asset ? "image" : "file");
+      label.className = "nxa-attachment-name";
+      label.textContent = item.label || "file";
+      label.title = item.label || item.store_key || "file";
       chip.appendChild(label);
       row.appendChild(chip);
     }
