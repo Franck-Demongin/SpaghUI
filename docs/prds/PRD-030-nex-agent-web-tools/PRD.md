@@ -2,19 +2,19 @@
 
 - Référence : PRD-030
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon
+- État : en cours — validé le 2027-01-01, exécution en mode autonome
 - Date d'ouverture : 2027-01-01
-- Validé par l'utilisateur le : — (en attente de validation explicite)
+- Validé par l'utilisateur le : 2027-01-01
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
 - Point de reprise global : `STATUS.md`
 
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-030/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : ce PRD est une **proposition** (`brouillon`, tickets
-> `à faire`). L'agent s'arrête après sa rédaction et attend la validation
-> explicite de l'utilisateur avant toute branche, tout code ou tout commit de
-> ticket. Aucun mode autonomie n'est accordé à ce jour.
+> **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2027-01-01 ; exécution
+> en **mode autonome** accordé explicitement le 2027-01-01 (enchaînement
+> T01→T06, un commit par ticket, gates au vert par ticket, arrêt au dernier
+> ticket et remise de la main pour tests IRL).
 
 ## 1. Contexte et objectif
 
@@ -198,11 +198,11 @@ Les propositions ci-dessous restent à confirmer à la validation de ce PRD.
 | 6 | États et UI | tranché (utilisateur) | Route dédiée **`GET /api/nex_agent/web_tools`** (isolée des providers LLM, rafraîchissable indépendamment) ; état synthétique Chat + toasts d'erreur/indisponibilité ; pas de clé exposée ; pas de nouvelle carte de résultats. | 2027-01-01 |
 | 7 | Secrets | tranché (ETUDE-006) | Uniquement `api_key_env` ; lecture via l'environnement/`.env` existant ; aucune clé dans TOML/sessions/logs/payload. | 2027-01-01 |
 | 8 | Endpoints/clés Ollama | ouvert (à vérifier en T03) | Contrat exact Ollama web (`web_search`/`web_fetch`, base URL, nécessité d'une clé `OLLAMA_API_KEY`) à confirmer et consigner avant implémentation réelle ; endpoints configurables. | — |
-| 9 | Endpoints Tavily | proposition | `base_url` défaut `https://api.tavily.com`, clé requise `TAVILY_API_KEY` (variable configurable), endpoints search/extract à confirmer avec la documentation au moment de T04. | 2027-01-01 |
-| 10 | Validation et séquencement | ouvert | PRD-030 `brouillon` au 2027-01-01 : choisir **A/B tranché (A)** ; validation explicite du PRD global et mode d'exécution (ticket par ticket ou autonome) encore à confirmer avant toute branche/code/commit. | — |
+| 9 | Endpoints Tavily | tranché (utilisateur) | `base_url` défaut `https://api.tavily.com`, clé requise via `api_key_env` (ex. `TAVILY_API_KEY`), endpoints search/extract configurables à confirmer au moment de T04. | 2027-01-01 |
+| 10 | Validation et séquencement | tranché (utilisateur) | PRD-030 validé le 2027-01-01 (choix A route dédiée + settings.toml + propositions validées) ; exécution en **mode autonome** T01→T06, arrêt au dernier ticket et remise de la main pour tests IRL. | 2027-01-01 |
 
-**Points bloquants avant exécution** : validation explicite du PRD global, du
-point 9 et du mode d'exécution. **Non bloquants** : valeurs exactes des timeouts/limites,
+**Points bloquants avant exécution** : aucun (PRD validé). **Non bloquants** :
+valeurs exactes des timeouts/limites, libellé UI de l'état des outils. **Non bloquants** : valeurs exactes des timeouts/limites,
 libellé UI de l'état des outils, choix route dédiée vs section additive du
 payload providers.
 
@@ -219,7 +219,7 @@ payload providers.
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
+- [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2027-01-01).
 - [ ] Tous les tickets validés (gate au vert, commit référencé).
 - [ ] Critères de réussite observés : `web_search`/`web_fetch` opérationnels
       dans Chat avec Ollama et Tavily configurés, clés uniquement en env,

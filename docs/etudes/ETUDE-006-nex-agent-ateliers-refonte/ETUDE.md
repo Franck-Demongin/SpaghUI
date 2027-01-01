@@ -324,7 +324,7 @@ implémentation à ce stade : la suite est portée par des PRD.
 - **PRD-029** (`docs/prds/PRD-029-nex-agent-ateliers-socle-chat/`) : rédigé à
   l'état `brouillon` (tickets `à faire`), en attente de validation explicite
   avant toute branche, tout code ou tout commit.
-- **PRD-030** (`docs/prds/PRD-030-nex-agent-web-tools/`) : rédigé à l'état `brouillon` le 2027-01-01 (6 tickets `à faire`), en attente de validation explicite.
+- **PRD-030** (`docs/prds/PRD-030-nex-agent-web-tools/`) : validé le 2027-01-01, exécution en mode autonome T01→T06.
 
 Gates futures : `custom_packs/tests`, `spaghui_app/tests`, `node --check`,
 `check_install.py`, lint brain, validation IRL bornée.
