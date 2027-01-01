@@ -45,11 +45,12 @@ function ensureSelectionBarStyle(documentRef = document) {
 .nxa-options-menu-btn:hover { background:rgba(255,255,255,.04); color:#dce6f2; }
 .nxa-options-menu-btn:focus-visible { outline:2px solid #93a4b8; outline-offset:-2px; }
 .nxa-provider-menu { position:absolute; top:calc(100% + 6px); right:0; z-index:60; display:flex;
-  width:min(430px, calc(100vw - 60px)); height:240px; max-height:min(240px, 60vh); overflow:hidden;
+  width:min(560px, calc(100vw - 60px)); height:360px; max-height:min(360px, 68vh); overflow:hidden;
   background:#192331; border:1px solid #3c4d63; border-radius:6px; box-shadow:0 10px 26px rgba(0,0,0,.45); }
 .nxa-provider-menu[hidden], .nxa-thinking-menu[hidden] { display:none; }
 .nxa-provider-menu-col { flex:1 1 0; min-width:0; display:flex; flex-direction:column; min-height:0; }
-.nxa-provider-menu-providers { border-right:1px solid #2a3849; }
+.nxa-provider-menu-providers { flex:0 0 214px; width:214px; border-right:1px solid #2a3849; }
+.nxa-provider-menu-models { flex:1 1 auto; min-width:0; }
 .nxa-provider-menu-heading { display:flex; align-items:center; gap:5px; padding:6px 8px;
   font-size:10px; font-weight:600; color:#93a4b8; border-bottom:1px solid #2a3849; background:#141c27; }
 .nxa-provider-menu-heading-icon { width:12px; height:12px; display:inline-flex; align-items:center;

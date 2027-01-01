@@ -8,8 +8,10 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 ### Added
 
 - **`nexAgent` — améliorations UI post-PRD-032 (menu providers/modèles et copie utilisateur)** :
-  menu de sélection à **hauteur fixe 240 px** indépendante du nombre de
-  modèles/providers (colonnes scrollables) ; icônes devant les en-têtes
+  menu de sélection à **hauteur fixe 360 px** indépendante du nombre de
+  modèles/providers (colonnes scrollables, ~3 lignes de plus), largeur 560 px
+  avec colonne providers fixe 214 px et colonne modèles flexible ; icônes
+  devant les en-têtes
   `Providers` et `Modèles` ; icônes discrètes des capacités modèle à droite
   (tools, vision, thinking, local) et deuxième ligne par modèle avec infos
   succinctes disponibles (`ctx 128k`, taille/paramètres/quantisation si fournis,

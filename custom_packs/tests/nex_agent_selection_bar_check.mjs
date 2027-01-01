@@ -67,6 +67,10 @@ window.__menu = () => {
     modelCaps: [...document.querySelectorAll(".nxa-model-option")].map(el => [...el.querySelectorAll(".nxa-model-cap")].map(c => c.dataset.capability)),
     modelMetas: [...document.querySelectorAll(".nxa-model-option")].map(el => el.querySelector(".nxa-model-meta")?.textContent || ""),
     menuHeight: document.querySelector(".nxa-provider-menu")?.getBoundingClientRect().height || 0,
+    menuWidth: document.querySelector(".nxa-provider-menu")?.getBoundingClientRect().width || 0,
+    providerColWidth: document.querySelector(".nxa-provider-menu-providers")?.getBoundingClientRect().width || 0,
+    modelColWidth: document.querySelector(".nxa-provider-menu-models")?.getBoundingClientRect().width || 0,
+    menuOverflowX: (() => { const el = document.querySelector(".nxa-provider-menu"); return el ? el.scrollWidth - el.clientWidth : 0; })(),
     activeClass: document.activeElement?.className || "",
     activeTag: document.activeElement?.tagName || "",
     events: JSON.parse(JSON.stringify(events)),
@@ -99,6 +103,10 @@ window.__inspect = () => {
     modelCaps: [...document.querySelectorAll(".nxa-model-option")].map(el => [...el.querySelectorAll(".nxa-model-cap")].map(c => c.dataset.capability)),
     modelMetas: [...document.querySelectorAll(".nxa-model-option")].map(el => el.querySelector(".nxa-model-meta")?.textContent || ""),
     menuHeight: document.querySelector(".nxa-provider-menu")?.getBoundingClientRect().height || 0,
+    menuWidth: document.querySelector(".nxa-provider-menu")?.getBoundingClientRect().width || 0,
+    providerColWidth: document.querySelector(".nxa-provider-menu-providers")?.getBoundingClientRect().width || 0,
+    modelColWidth: document.querySelector(".nxa-provider-menu-models")?.getBoundingClientRect().width || 0,
+    menuOverflowX: (() => { const el = document.querySelector(".nxa-provider-menu"); return el ? el.scrollWidth - el.clientWidth : 0; })(),
     paneHost: rect(".nxa-pane-host"),
     configHidden: document.querySelector(".nxa-config")?.hidden,
     configDisplay: document.querySelector(".nxa-config") ? getComputedStyle(document.querySelector(".nxa-config")).display : "",
@@ -256,7 +264,12 @@ try {
   if (JSON.stringify(menu.disabledModels) !== JSON.stringify(["failing"])) failures.push(`failed model not disabled: ${JSON.stringify(menu.disabledModels)}`);
   if (!menu.activeClass.includes("nxa-provider-option")) failures.push(`menu open should focus provider option: ${JSON.stringify(menu)}`);
   if (menu.headingIcons !== 2 || JSON.stringify(menu.headingLabels) !== JSON.stringify(["Providers", "Models"])) failures.push(`menu heading icons/labels wrong: ${JSON.stringify({ icons: menu.headingIcons, labels: menu.headingLabels })}`);
-  if (Math.abs(menu.menuHeight - 240) > 1) failures.push(`provider menu height not fixed 240px: ${menu.menuHeight}`);
+  if (Math.abs(menu.menuHeight - 360) > 1) failures.push(`provider menu height not fixed 360px: ${menu.menuHeight}`);
+  if (Math.abs(menu.menuWidth - 560) > 1) failures.push(`provider menu width not 560px: ${menu.menuWidth}`);
+  if (Math.abs(menu.providerColWidth - 214) > 1) failures.push(`providers column width changed: ${menu.providerColWidth}`);
+  if (Math.abs(menu.modelColWidth - 344) > 1) failures.push(`models column should fill remaining width: ${menu.modelColWidth}`);
+  if (menu.providerColWidth + menu.modelColWidth < menu.menuWidth - 6) failures.push(`menu columns do not cover full width: ${JSON.stringify({ menu: menu.menuWidth, provider: menu.providerColWidth, model: menu.modelColWidth })}`);
+  if (menu.menuOverflowX > 1) failures.push(`provider menu overflows horizontally: ${menu.menuOverflowX}`);
   const gemmaCaps = menu.modelCaps.find((caps, index) => menu.modelOptions[index].includes("gemma:e4b")) || [];
   if (!gemmaCaps.includes("tools") || !gemmaCaps.includes("vision") || !gemmaCaps.includes("thinking") || !gemmaCaps.includes("local")) failures.push(`model capability icons wrong: ${JSON.stringify(menu.modelCaps)}`);
   const gemmaMeta = menu.modelMetas.find((meta, index) => menu.modelOptions[index].includes("gemma:e4b")) || "";
@@ -267,7 +280,8 @@ try {
   if (menu.providerHidden || menu.providerExpanded !== "true") failures.push(`provider switch closed menu: ${JSON.stringify(menu)}`);
   if (JSON.stringify(menu.selectedProviders) !== JSON.stringify(["basalt"])) failures.push(`provider selection did not update: ${JSON.stringify(menu)}`);
   if (menu.modelOptions.length !== 1 || !menu.modelOptions[0].includes("qwen4-stq4")) failures.push(`model column not relinked to basalt: ${JSON.stringify(menu.modelOptions)}`);
-  if (Math.abs(menu.menuHeight - 240) > 1) failures.push(`provider menu height changed with model count: ${menu.menuHeight}`);
+  if (Math.abs(menu.menuHeight - 360) > 1) failures.push(`provider menu height changed with model count: ${menu.menuHeight}`);
+  if (Math.abs(menu.providerColWidth - 214) > 1 || Math.abs(menu.modelColWidth - 344) > 1) failures.push(`menu column widths changed with model count: ${JSON.stringify({ provider: menu.providerColWidth, model: menu.modelColWidth })}`);
   if (!(menu.modelMetas[0] || "").includes("ctx 33k")) failures.push(`relinked model meta context missing: ${JSON.stringify(menu.modelMetas)}`);
   if (menu.events.length !== 0) failures.push(`provider switch should not emit selection yet: ${JSON.stringify(menu.events)}`);
   // Periodic UI sync (same data) must not rebuild the open menu DOM between provider switch and model click.

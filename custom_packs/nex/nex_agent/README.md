@@ -682,7 +682,8 @@ l'annulation sont respectés.
     (`Server default` + valeurs) ;
   - **menu `⋮` mock** en fin de ligne (`aria-disabled`, tooltip « More options
     (coming soon) ») réservé aux options futures (seed, température, contexte…) ;
-  - **menu deux colonnes liées** : hauteur fixe 240 px, en-têtes `Providers`/
+  - **menu deux colonnes liées** : hauteur fixe 360 px, largeur 560 px
+    (providers 214 px fixe, modèles flexibles), en-têtes `Providers`/
     `Modèles` avec icônes, providers à gauche, modèles du provider sélectionné
     à droite (icônes discrètes de capacités tools/vision/thinking/local +
     deuxième ligne meta `ctx`, taille/params/quant si dispo, état/erreur) ; clic provider → colonne modèles mise à jour sans

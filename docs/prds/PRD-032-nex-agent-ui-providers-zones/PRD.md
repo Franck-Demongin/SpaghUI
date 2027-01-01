@@ -309,8 +309,9 @@ génération/à la fin. Gates finales : `custom_packs/tests` **479/479**,
 `spaghui_app/tests` **183/183**, `node --check` OK, `check_install --mode cuda
 --require-cuda` OK, lint brain 13 notes/0 erreur ; runtime recopié (diff vide).
 **Améliorations UI hors PRD validées ensuite** : menu providers/modèles à
-hauteur fixe 240 px, icônes d'en-têtes Providers/Modèles, icônes discrètes de
-capacités (tools/vision/thinking/local), deuxième ligne meta par modèle (ctx,
-taille/params/quantisation si disponibles, état/erreur) ; bouton **Copy** sous
+hauteur fixe 360 px (~3 lignes de plus), largeur 560 px, colonne providers fixe
+214 px et colonne modèles flexible, icônes d'en-têtes Providers/Modèles, icônes
+discrètes de capacités (tools/vision/thinking/local), deuxième ligne meta par
+modèle (ctx, taille/params/quantisation si disponibles, état/erreur) ; bouton **Copy** sous
 chaque message utilisateur du Chat (presse-papiers + fallback + feedback
 `Copied`). Push `origin` volontairement différé (accord explicite requis).
