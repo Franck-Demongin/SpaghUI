@@ -28,7 +28,8 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   repli, sections de sidebar génériques avec accordéon « Sessions » et icône
   historique (icône sous le toggle quand la barre est fermée), icônes
   placeholder inactives provider/model et settings dans le footer, toasts non
-  bloquants, ligne `tool_call:` existante. Tests
+  bloquants, ligne `tool_call:` existante, transition du repli de sidebar
+  harmonisée par FLIP (toggle + icônes footer/section, reduced-motion). Tests
   offline (mocks HTTP, serveur local) : `custom_packs/tests` **444/444**,
   `spaghui_app/tests` **183/183**, `node --check` OK,
   `check_install.py --mode cuda --require-cuda` OK, lint brain OK ; runtime

@@ -75,7 +75,11 @@ nouvelles fonctionnalités dans Prompt/Code, modification du cœur.
 - **Amendement UI 2027-01-01** : bouton toggle de sidebar rendu réellement
   carré 24×24 (`box-sizing:border-box`, padding 0, min-width/min-height) avec
   icône chevron SVG centrée (rotation 180° au repli) au lieu du glyphe texte ;
-  sections de sidebar génériques
+  transition du repli harmonisée par FLIP Web Animations sur le toggle et les
+  icônes section/footer (mesure des positions avant/après, translation
+  inversée 180 ms `cubic-bezier(.2,.7,.2,1)`), en plus de la transition de
+  largeur, avec respect de `prefers-reduced-motion` ; sections de sidebar
+  génériques
   (`template.addSidebarSection({id,label,icon,open})`) avec icône, accordéon
   sur le label (`aria-expanded`, corps masquable) et zone d'entrées ; Chat
   enregistre la première section « Sessions » (icône historique SVG) ;

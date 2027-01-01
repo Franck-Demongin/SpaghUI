@@ -104,13 +104,14 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-atelier-sidebar { flex:0 0 clamp(190px, 24%, 250px); width:clamp(190px, 24%, 250px);
   min-height:0; min-width:0; display:flex; flex-direction:column; background:#111a24;
   border-right:1px solid #2a3849; overflow:hidden;
-  transition:flex-basis 180ms ease, width 180ms ease; }
+  transition:flex-basis 180ms cubic-bezier(.2,.7,.2,1), width 180ms cubic-bezier(.2,.7,.2,1); }
+.nxa-sidebar-measuring .nxa-atelier-sidebar { transition:none !important; }
 .nxa-atelier-template.has-sidebar.sidebar-collapsed .nxa-atelier-sidebar {
   flex-basis:39px; width:39px; }
 @media (prefers-reduced-motion:reduce) { .nxa-atelier-sidebar { transition:none; } }
 .nxa-atelier-sidebar .nxa-code-bar { justify-content:flex-end; }
 .nxa-atelier-template.sidebar-collapsed .nxa-atelier-sidebar .nxa-code-bar {
-  justify-content:center; padding:8px 7px; }
+  justify-content:flex-start; padding:8px 7px; }
 .nxa-sidebar-toggle { box-sizing:border-box; width:24px; height:24px; min-width:24px; min-height:24px;
   padding:0; display:inline-flex; align-items:center; justify-content:center; line-height:1;
   flex:0 0 auto; font-size:12px; }
@@ -139,7 +140,7 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-atelier-sidebar.collapsed .nxa-sidebar-sections { flex:0 0 auto; overflow:visible;
   align-items:center; padding-top:2px; }
 .nxa-atelier-sidebar.collapsed .nxa-sidebar-section { flex:0 0 auto; width:100%; }
-.nxa-atelier-sidebar.collapsed .nxa-sidebar-section-head { justify-content:center;
+.nxa-atelier-sidebar.collapsed .nxa-sidebar-section-head { justify-content:flex-start;
   padding:4px 10px; border-bottom:0; }
 .nxa-atelier-sidebar.collapsed .nxa-sidebar-section-label,
 .nxa-atelier-sidebar.collapsed .nxa-sidebar-section-chevron,
@@ -148,7 +149,7 @@ function ensureTemplateStyle(documentRef = document) {
   padding:6px 10px; border-top:1px solid #2a3849; min-width:0; flex-wrap:wrap;
   margin-top:auto; flex-shrink:0; }
 .nxa-atelier-sidebar-footer .nxa-slot, .nxa-atelier-sidebar-footer .nxa-slot-entry { display:contents; }
-.nxa-atelier-sidebar.collapsed .nxa-atelier-sidebar-footer { flex-direction:column; align-items:center;
+.nxa-atelier-sidebar.collapsed .nxa-atelier-sidebar-footer { flex-direction:column; align-items:flex-start;
   padding:6px 10px; gap:4px; }
 .nxa-atelier-session { text-align:left; }
 .nxa-atelier-main { display:flex; flex-direction:column; min-width:0; min-height:0; position:relative; flex:1 1 auto; }
@@ -329,15 +330,71 @@ export function createAtelierTemplate({
     input.style.overflowY = input.scrollHeight > maxHeight ? "auto" : "hidden";
   }
 
+  function applySidebarClasses(collapsed) {
+    root.classList.toggle("sidebar-collapsed", collapsed);
+    elements.sidebar?.classList.toggle("collapsed", collapsed);
+  }
+
+  function updateSidebarToggle(collapsed) {
+    elements.sidebarToggle?.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    elements.sidebarToggle?.setAttribute("aria-label", collapsed ? "Expand sessions sidebar" : "Collapse sessions sidebar");
+    elements.sidebarToggle?.setAttribute("title", collapsed ? "Expand sessions sidebar" : "Collapse sessions sidebar");
+    elements.sidebarToggle?.classList.toggle("collapsed", collapsed);
+  }
+
+  function prefersReducedMotion() {
+    return typeof window !== "undefined" && typeof window.matchMedia === "function"
+      && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
   function setSidebarCollapsed(value) {
-    sidebarCollapsed = Boolean(value);
-    if (!elements.sidebar) return;
-    root.classList.toggle("sidebar-collapsed", sidebarCollapsed);
-    elements.sidebar.classList.toggle("collapsed", sidebarCollapsed);
-    elements.sidebarToggle?.setAttribute("aria-expanded", sidebarCollapsed ? "false" : "true");
-    elements.sidebarToggle?.setAttribute("aria-label", sidebarCollapsed ? "Expand sessions sidebar" : "Collapse sessions sidebar");
-    elements.sidebarToggle?.setAttribute("title", sidebarCollapsed ? "Expand sessions sidebar" : "Collapse sessions sidebar");
-    elements.sidebarToggle?.classList.toggle("collapsed", sidebarCollapsed);
+    const next = Boolean(value);
+    if (next === sidebarCollapsed) return;
+    if (!elements.sidebar) {
+      sidebarCollapsed = next;
+      return;
+    }
+    const items = [
+      elements.sidebarToggle,
+      ...root.querySelectorAll(
+        ".nxa-atelier-sidebar-footer .nxa-web-tools-icon, " +
+        ".nxa-atelier-sidebar-footer .nxa-footer-icon, " +
+        ".nxa-sidebar-section-icon"
+      ),
+    ].filter(Boolean);
+    if (prefersReducedMotion() || typeof items[0]?.animate !== "function") {
+      sidebarCollapsed = next;
+      applySidebarClasses(next);
+      updateSidebarToggle(next);
+      return;
+    }
+    const before = new Map(items.map(el => [el, el.getBoundingClientRect()]));
+    // Measure final geometry without transitioning, restore the starting state
+    // without transition, then toggle with CSS width transition + FLIP icons.
+    root.classList.add("nxa-sidebar-measuring");
+    applySidebarClasses(next);
+    root.getBoundingClientRect();
+    const after = new Map(items.map(el => [el, el.getBoundingClientRect()]));
+    applySidebarClasses(!next);
+    root.getBoundingClientRect();
+    root.classList.remove("nxa-sidebar-measuring");
+    root.getBoundingClientRect();
+    sidebarCollapsed = next;
+    applySidebarClasses(next);
+    updateSidebarToggle(next);
+    for (const el of items) {
+      const from = before.get(el);
+      const to = after.get(el);
+      if (!from || !to) continue;
+      if ((from.width === 0 && from.height === 0) || (to.width === 0 && to.height === 0)) continue;
+      const dx = from.left - to.left;
+      const dy = from.top - to.top;
+      if (Math.hypot(dx, dy) < 0.5) continue;
+      el.animate(
+        [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0, 0)" }],
+        { duration: 180, easing: "cubic-bezier(.2,.7,.2,1)" },
+      );
+    }
   }
 
   function setBusy(value) {
