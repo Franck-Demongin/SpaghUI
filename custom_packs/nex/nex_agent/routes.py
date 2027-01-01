@@ -43,6 +43,17 @@ def _request_atelier(value: object = None) -> str:
     return get_atelier(value).id
 
 
+@ROUTES.get("/api/nex_agent/web_tools")
+async def agent_web_tools(request):
+    """Read-only status of web tool providers (no network probe, no secrets)."""
+    try:
+        runtime = get_runtime()
+        payload = await asyncio.to_thread(runtime.web_tools_payload)
+        return web.json_response(payload)
+    except _ERRORS as exc:
+        return _error(str(exc))
+
+
 @ROUTES.get("/api/nex_agent/providers")
 async def agent_providers(request):
     try:

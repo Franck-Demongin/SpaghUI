@@ -47,3 +47,32 @@ default_model = "lfm3-omni:latest"
 # default = "high"
 # request_param = "reasoning_effort"
 # response_field = "reasoning_content"
+
+# Outils web du Chat (PRD-030) — section optionnelle dans ce même fichier.
+# Les secrets ne vont jamais ici : renseigner le NOM de la variable d'env
+# (api_key_env), définie via l'environnement ou les fichiers .env existants.
+# [web_tools]
+# default_search = "ollama"          # optionnel : sinon premier provider compatible
+# default_fetch = "ollama"
+#
+# [web_tools.ollama]
+# kind = "ollama"
+# base_url = "https://ollama.com"
+# api_key_env = "OLLAMA_API_KEY"     # à définir si l'endpoint l'exige (vérifier T03)
+# timeout_s = 20
+# max_results = 5
+# max_fetch_chars = 12000
+# [web_tools.ollama.capabilities]
+# search = true
+# fetch = true
+#
+# [web_tools.tavily]
+# kind = "tavily"
+# base_url = "https://api.tavily.com"
+# api_key_env = "TAVILY_API_KEY"
+# timeout_s = 20
+# max_results = 5
+# max_fetch_chars = 12000
+# [web_tools.tavily.capabilities]
+# search = true
+# fetch = true

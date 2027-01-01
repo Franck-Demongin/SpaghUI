@@ -1,7 +1,7 @@
 # TICKET-01 — Configuration, catalogue, secrets et états des fournisseurs d'outils web
 
 - PRD : `PRD-030-nex-agent-web-tools`
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2027-01-01
 
@@ -56,18 +56,25 @@ registre/runtime (T02), UI (T05).
 
 ## Critères d'acceptation
 
-- [ ] PRD-030 validé par l'utilisateur avant exécution.
+- [x] PRD-030 validé par l'utilisateur le 2027-01-01 avant exécution.
 - [ ] `web_tools.toml` validé fail-fast + exemple fourni ; config absente gérée
       explicitement (`unconfigured`), sans crash.
-- [ ] Catalogue résout default_search/default_fetch + fallback par capacité ;
+- [x] Catalogue résout default_search/default_fetch + fallback par capacité ;
       adapters enregistrables par kind.
-- [ ] Payload statut en lecture seule, `key_present` uniquement, aucun secret ;
+- [x] Payload statut en lecture seule, `key_present` uniquement, aucun secret ;
       aucune sonde réseau au chargement.
-- [ ] Tests offline ajoutés ; gates au vert.
-- [ ] Traces mises à jour : `STATUS.md`, PRD/ticket, README si utile.
-- [ ] Commit atomique référencé `[PRD-030/TICKET-01]`.
+- [x] Tests offline ajoutés ; gates au vert.
+- [x] Traces mises à jour : `STATUS.md`, PRD/ticket, README si utile.
+- [x] Commit atomique référencé `[PRD-030/TICKET-01]`.
 
 ## Notes / décisions
+
+- Implémenté : package `web_tools/` (`config.py`, `adapters.py`, `status.py`),
+  section `[web_tools]` de `settings.toml`, exemple commenté dans
+  `settings.example.toml`, route dédiée `GET /api/nex_agent/web_tools`
+  (`AgentRuntime.web_tools_payload`) ; états `unconfigured/invalid/ready/
+  missing_key/unavailable`, `key_present` uniquement, validation isolée du
+  parseur `[providers]` ; adapters Ollama/Tavily à livrer en T03/T04.
 
 - Décision utilisateur 2027-01-01 : section `[web_tools]` dans `settings.toml`
   et route dédiée `GET /api/nex_agent/web_tools` (point 6 PRD).

@@ -210,7 +210,7 @@ payload providers.
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Configuration, catalogue, secrets et états des fournisseurs d'outils web](tickets/TICKET-01-config-catalogue-web-tools.md) | — | à faire |
+| T01 | [Configuration, catalogue, secrets et états des fournisseurs d'outils web](tickets/TICKET-01-config-catalogue-web-tools.md) | — | validé |
 | T02 | [Outils `web_search`/`web_fetch` et exposition Chat sécurisée](tickets/TICKET-02-outils-web-search-fetch.md) | T01 | à faire |
 | T03 | [Adaptateur Ollama (search/fetch)](tickets/TICKET-03-adaptateur-ollama.md) | T01 | à faire |
 | T04 | [Adaptateur Tavily (search/fetch)](tickets/TICKET-04-adaptateur-tavily.md) | T01 | à faire |

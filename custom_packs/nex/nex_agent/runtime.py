@@ -205,6 +205,14 @@ class AgentRuntime:
             self._reload_pending = False
             return factory
 
+    def web_tools_payload(self, *, adapter_factory: Any = None) -> dict[str, Any]:
+        """Read-only web tool provider status (isolated from LLM providers)."""
+        from .web_tools import build_web_tools_payload
+
+        path = self._settings_path_fn()
+        env = self._env if self._env is not None else None
+        return build_web_tools_payload(path=path, env=env, adapter_factory=adapter_factory)
+
     def providers_payload(self, *, provider: str | None = None,
                           refresh: bool = False) -> dict[str, Any]:
         path = self.settings_path()
