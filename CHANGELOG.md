@@ -21,8 +21,10 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   (redirections refusées, taille max, timeouts, erreurs structurées sans
   secret). Sécurité `web_fetch` : http(s) public uniquement, refus
   identifiants/localhost/privé/loopback/link-local/réservé via résolution DNS
-  contrôlée, contenu non fiable borné. UI Chat : état synthétique dans
-  `sidebar-extra` + toasts non bloquants, ligne `tool_call:` existante. Tests
+  contrôlée, contenu non fiable borné. UI Chat : icône d'état
+  active/inactive dans le footer de la sidebar (`sidebar-extra`), tooltip
+  simplifié `search: <provider> · fetch: <provider>`, toasts non bloquants,
+  ligne `tool_call:` existante. Tests
   offline (mocks HTTP, serveur local) : `custom_packs/tests` **444/444**,
   `spaghui_app/tests` **183/183**, `node --check` OK,
   `check_install.py --mode cuda --require-cuda` OK, lint brain OK ; runtime

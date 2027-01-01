@@ -106,10 +106,14 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-atelier-sidebar { display:flex; flex-direction:column; min-height:0; min-width:0; background:#111a24;
   border-right:1px solid #2a3849; }
 .nxa-atelier-sidebar.collapsed .nxa-atelier-sidebar-list,
-.nxa-atelier-sidebar.collapsed .nxa-slot,
 .nxa-atelier-sidebar.collapsed .nxa-code-bar strong { display:none; }
 .nxa-atelier-sidebar-list { flex:1; min-height:0; overflow:auto; padding:5px 6px; display:grid;
   gap:3px; align-content:start; }
+.nxa-atelier-sidebar-footer { display:flex; flex-direction:row; align-items:center; gap:6px;
+  padding:6px 8px; border-top:1px solid #2a3849; min-width:0; flex-wrap:wrap; }
+.nxa-atelier-sidebar-footer .nxa-slot, .nxa-atelier-sidebar-footer .nxa-slot-entry { display:contents; }
+.nxa-atelier-sidebar.collapsed .nxa-atelier-sidebar-footer { flex-direction:column; align-items:center;
+  padding:6px 2px; gap:4px; }
 .nxa-atelier-session { text-align:left; }
 .nxa-atelier-template.sidebar-collapsed .nxa-atelier-sidebar .nxa-code-bar { justify-content:center; padding:8px 4px; }
 .nxa-atelier-template.sidebar-collapsed .nxa-sidebar-toggle { min-width:24px; padding:3px 4px; }
@@ -118,10 +122,11 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-slot-actions:empty { display:none; }
 .nxa-attachments .nxa-slot, .nxa-attachments .nxa-slot-entry { display:contents; }
 .nxa-pane-chat .nxa-compose { align-items:flex-start; }
-.nxa-web-tools-status { padding:6px 8px; font-size:10px; line-height:1.35; overflow-wrap:anywhere; }
-.nxa-web-tools-status.ok { color:#7cc9ba; }
-.nxa-web-tools-status.warn { color:#f2c879; }
-.nxa-web-tools-status.error { color:#fca5a5; }
+.nxa-web-tools-icon { display:inline-flex; align-items:center; justify-content:center;
+  width:18px; height:18px; flex:0 0 auto; color:#5c6c7f; }
+.nxa-web-tools-icon svg { width:16px; height:16px; display:block; }
+.nxa-web-tools-icon.active { color:#7cc9ba; }
+.nxa-web-tools-icon.inactive { color:#5c6c7f; }
 `;
   documentRef.head.appendChild(style);
 }
@@ -161,7 +166,9 @@ export function createAtelierTemplate({
         <button type="button" class="nxa-btn nxa-sidebar-toggle" aria-label="${text.toggleSidebar}" aria-expanded="true" title="${text.toggleSidebar}">⟨</button>
       </div>
       <div class="nxa-atelier-sidebar-list" role="list"></div>
-      <div class="nxa-slot nxa-slot-sidebar-extra"></div>
+      <div class="nxa-atelier-sidebar-footer">
+        <div class="nxa-slot nxa-slot-sidebar-extra"></div>
+      </div>
     </aside>` : ""}
     <div class="nxa-atelier-main">
       ${zones.toolbar ? '<div class="nxa-pane-toolbar nxa-slot nxa-slot-toolbar"></div>' : '<div class="nxa-slot nxa-slot-toolbar"></div>'}

@@ -183,13 +183,31 @@ export function mountChatAtelier(container, {
     state.textInput = textInput;
   });
   template.slots.register("sidebar-extra", host => {
-    const status = document.createElement("div");
-    status.className = "nxa-web-tools-status nxa-muted";
-    status.setAttribute("role", "status");
-    status.setAttribute("aria-live", "polite");
-    status.textContent = "Web tools: checking…";
-    host.appendChild(status);
-    state.webToolsEl = status;
+    const svgNs = "http://www.w3.org/2000/svg";
+    const icon = document.createElement("span");
+    icon.className = "nxa-web-tools-icon inactive";
+    icon.setAttribute("role", "img");
+    icon.setAttribute("aria-label", "Web tools: checking…");
+    icon.title = "Web tools: checking…";
+    const svg = document.createElementNS(svgNs, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "1.8");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+    const circle = document.createElementNS(svgNs, "circle");
+    circle.setAttribute("cx", "12"); circle.setAttribute("cy", "12"); circle.setAttribute("r", "9");
+    const meridian = document.createElementNS(svgNs, "ellipse");
+    meridian.setAttribute("cx", "12"); meridian.setAttribute("cy", "12");
+    meridian.setAttribute("rx", "4"); meridian.setAttribute("ry", "9");
+    const equator = document.createElementNS(svgNs, "path");
+    equator.setAttribute("d", "M3 12h18");
+    svg.append(circle, meridian, equator);
+    icon.appendChild(svg);
+    host.appendChild(icon);
+    state.webToolsEl = icon;
   });
   template.mountSlots(() => ({
     nodeId,
@@ -926,11 +944,16 @@ export function mountChatAtelier(container, {
     const el = state.webToolsEl;
     if (!el) return;
     const summary = webToolsSummary(state.webTools);
-    if (el.textContent !== summary.text) el.textContent = summary.text;
-    el.title = summary.title || "";
-    el.classList.toggle("warn", summary.level === "warn");
-    el.classList.toggle("error", summary.level === "error");
-    el.classList.toggle("ok", summary.level === "ok");
+    const payload = state.webTools && typeof state.webTools === "object" ? state.webTools : null;
+    const search = payload?.search_provider ? String(payload.search_provider) : "none";
+    const fetchProvider = payload?.fetch_provider ? String(payload.fetch_provider) : "none";
+    const active = Boolean(payload && payload.state === "ready");
+    const tooltip = `search: ${search} · fetch: ${fetchProvider}`;
+    el.classList.toggle("active", active);
+    el.classList.toggle("inactive", !active);
+    el.setAttribute("aria-label", tooltip);
+    el.title = tooltip;
+    el.dataset.state = payload ? String(payload.state || "") : "error";
     const signature = `${state.webTools?.state || "error"}:${state.webToolsError}:${state.webTools?.error || ""}`;
     if (state.webToolsNoticeKey !== signature) {
       state.webToolsNoticeKey = signature;

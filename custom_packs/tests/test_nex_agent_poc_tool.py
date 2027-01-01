@@ -89,7 +89,8 @@ def _runtime(root: Path, factory_settings=SETTINGS, **factory_kwargs):
     path.write_text(factory_settings, encoding="utf-8")
     catalog = load_providers_config(path)
     fake = PocFactory(catalog, **factory_kwargs)
-    rt = AgentRuntime(SessionStore(root / "sessions"), project_root=root)
+    rt = AgentRuntime(SessionStore(root / "sessions"), project_root=root,
+                      settings_path_fn=lambda: path)
     rt.factory = lambda: fake
     return rt, fake
 

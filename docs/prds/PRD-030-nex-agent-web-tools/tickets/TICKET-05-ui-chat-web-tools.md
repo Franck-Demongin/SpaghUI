@@ -51,6 +51,15 @@ Prompt/Code, cœur SpaghUI.
 
 ## Notes / décisions
 
+- **Amendement IRL 2027-01-01** : le libellé texte `Web tools: ...` est
+  remplacé par une **icône** (SVG globe) dans le footer de la sidebar
+  (`.nxa-atelier-sidebar-footer`), état actif (vert) / inactif (gris) ; le
+  tooltip/`aria-label` simplifié donne uniquement le provider par outil
+  (`search: <provider> · fetch: <provider>`). Sidebar ouverte : icônes du footer
+  alignées de gauche à droite ; sidebar repliée : alignées verticalement et
+  centrées (slot `sidebar-extra` conservé, visible même replié). Toasts
+  inchangés.
+
 - Implémenté : slot `sidebar-extra` de Chat avec `.nxa-web-tools-status`
   (`role=status`, `aria-live=polite`), résumé `ready/not configured/missing API
   key/invalid configuration/unavailable`, `key_present` booléen seulement,

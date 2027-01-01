@@ -37,6 +37,7 @@ class AtelierTemplateTests(unittest.TestCase):
             'zones.attachments',
             "nxa-atelier-sidebar",
             "nxa-sidebar-toggle",
+            "nxa-atelier-sidebar-footer",
             "nxa-atelier-messages",
             "nxa-atelier-composer",
             "nxa-atelier-status",

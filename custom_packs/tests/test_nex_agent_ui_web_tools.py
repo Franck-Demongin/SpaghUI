@@ -19,9 +19,11 @@ class ChatWebToolsUiTests(unittest.TestCase):
         for needle in (
             '"/api/nex_agent/web_tools"',
             'template.slots.register("sidebar-extra"',
-            'className = "nxa-web-tools-status nxa-muted"',
-            'setAttribute("role", "status")',
-            'setAttribute("aria-live", "polite")',
+            'className = "nxa-web-tools-icon inactive"',
+            'setAttribute("role", "img")',
+            'createElementNS(svgNs, "svg")',
+            'createElementNS(svgNs, "circle")',
+            "Web tools: checking…",
             "function webToolsSummary(payload)",
             "function renderWebTools()",
             "async function refreshWebTools()",
@@ -31,14 +33,19 @@ class ChatWebToolsUiTests(unittest.TestCase):
             "Web tools: invalid configuration",
             "Web tools: unavailable",
             "key_present",
-            "notify(\"warning\"",
-            "notify(\"info\"",
+            "const tooltip = `search: ${search} · fetch: ${fetchProvider}`;",
+            'el.classList.toggle("active", active)',
+            'el.classList.toggle("inactive", !active)',
+            'el.setAttribute("aria-label", tooltip)',
+            "el.title = tooltip",
+            'notify("warning"',
+            'notify("info"',
             "turn.web_tool_warning",
             "refreshWebTools,",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, source)
-        self.assertIn("textContent = summary.text", source)
+        self.assertNotIn("textContent = summary.text", source)
         # No secret display and no legacy provider payload coupling.
         self.assertNotIn("state.providers?.web_tools", source)
         self.assertNotIn("innerHTML", source)
@@ -48,12 +55,16 @@ class ChatWebToolsUiTests(unittest.TestCase):
         self.assertIn("state.chatAtelier?.refreshWebTools?.();", index)
         template = TEMPLATE.read_text(encoding="utf-8")
         for needle in (
-            ".nxa-web-tools-status { padding:6px 8px; font-size:10px;",
-            ".nxa-web-tools-status.warn { color:#f2c879; }",
-            ".nxa-web-tools-status.error { color:#fca5a5; }",
+            'class="nxa-atelier-sidebar-footer"',
+            ".nxa-atelier-sidebar-footer { display:flex; flex-direction:row; align-items:center;",
+            ".nxa-atelier-sidebar.collapsed .nxa-atelier-sidebar-footer { flex-direction:column; align-items:center;",
+            ".nxa-web-tools-icon { display:inline-flex; align-items:center; justify-content:center;",
+            ".nxa-web-tools-icon.active { color:#7cc9ba; }",
+            ".nxa-web-tools-icon.inactive { color:#5c6c7f; }",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, template)
+        self.assertNotIn(".nxa-web-tools-status", template)
 
     def test_javascript_syntax(self):
         node = shutil.which("node")
