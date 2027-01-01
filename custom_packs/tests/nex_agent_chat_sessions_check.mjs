@@ -255,6 +255,8 @@ try {
       contentBorderTopWidth: getComputedStyle(content).borderTopWidth,
       providersHeaderBorderBottomWidth: providersHeader ? getComputedStyle(providersHeader).borderBottomWidth : "",
       providersCollapsed: providers ? !providers.classList.contains("expanded") : false,
+      lastSectionBorderBottomWidth: style.borderBottomWidth,
+      footerBorderTopWidth: getComputedStyle(document.querySelector("#mount .nxa-atelier-sidebar-footer")).borderTopWidth,
     };
   });
   if (!sectionState.searchVisibleOpen) failures.push(`search bar hidden while Sessions is expanded: ${JSON.stringify(sectionState)}`);
@@ -263,6 +265,8 @@ try {
   if (parseFloat(sectionState.headerBorderBottomWidth || "0") !== 0) failures.push(`header still owns border-bottom: ${JSON.stringify(sectionState)}`);
   if (parseFloat(sectionState.contentBorderTopWidth || "0") <= 0) failures.push(`content wrapper missing header/content border-top: ${JSON.stringify(sectionState)}`);
   if (sectionState.providersCollapsed && parseFloat(sectionState.providersHeaderBorderBottomWidth || "0") !== 0) failures.push(`collapsed upper section leaves header border-bottom (double separator): ${JSON.stringify(sectionState)}`);
+  if (parseFloat(sectionState.lastSectionBorderBottomWidth || "0") <= 0) failures.push(`last section missing bottom border: ${JSON.stringify(sectionState)}`);
+  if (parseFloat(sectionState.footerBorderTopWidth || "0") !== 0) failures.push(`footer still owns border-top (double with last section): ${JSON.stringify(sectionState)}`);
   await page.locator('#mount .nxa-sidebar-section[data-section="sessions"] .nxa-sidebar-section-head').hover();
   await page.waitForTimeout(160);
   const headerHover = await page.evaluate(() => {
@@ -282,9 +286,11 @@ try {
       bodyHidden: section.querySelector(".nxa-sidebar-section-body")?.hidden,
       contentHidden: section.querySelector(".nxa-sidebar-section-content")?.hidden,
       searchVisible: Boolean(search && search.getClientRects().length),
+      lastSectionBorderBottomWidth: getComputedStyle(section).borderBottomWidth,
     };
   });
   if (collapsedSection.expanded || !collapsedSection.bodyHidden || !collapsedSection.contentHidden) failures.push(`Sessions section did not collapse structurally: ${JSON.stringify(collapsedSection)}`);
+  if (parseFloat(collapsedSection.lastSectionBorderBottomWidth || "0") <= 0) failures.push(`last collapsed section missing bottom border: ${JSON.stringify(collapsedSection)}`);
   if (collapsedSection.searchVisible) failures.push(`search bar visible while Sessions collapsed: ${JSON.stringify(collapsedSection)}`);
   await page.evaluate(() => document.querySelector('#mount .nxa-sidebar-section[data-section="sessions"] .nxa-sidebar-section-head').click());
   await page.waitForTimeout(40);

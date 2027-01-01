@@ -138,9 +138,13 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   header/contenu et la `border-top` d'entre-section reste sur les sections ;
   la barre de recherche est déplacée dans ce wrapper repliable (masquage
   structurel, plus de sélecteur CSS sur `.nxa-session-search`) ; bordures
-  inter-sections masquées dans la sidebar repliée ; tests headless avec règle
-  `button:hover` simulée, accordéon section et absence de double bordure
-  supérieure repliée. Validation IRL PRD-033 le 2027-01-01 (« Validé »).
+  inter-sections masquées dans la sidebar repliée. Dernière section du
+  conteneur : `.nxa-sidebar-section:last-child` porte la `border-bottom`
+  (`#2a3849`, masquée sidebar repliée) et le footer ne porte plus de
+  `border-top` en sidebar ouverte (évite le double trait ; il le reprend en
+  sidebar repliée) ; tests headless avec règle `button:hover` simulée,
+  accordéon section, présence de la bordure basse de dernière section repliée
+  et absence de double bordure supérieure repliée. Validation IRL PRD-033 le 2027-01-01 (« Validé »).
 - **`nexAgent` — parité visuelle du gabarit et de l'atelier Chat avec les
   ateliers legacy (PRD-029 T11/T12)** : suite au retour IRL (Chat fonctionnel,
   ajout texte/image OK, mais UI trop divergente de Prompt/Code), le gabarit et
