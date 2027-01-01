@@ -7,6 +7,22 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` — barre de sélection provider/modèle/Thinking mutualisée (PRD-032)** :
+  suppression du mock sidebar `Providers / Models` et de l'icône footer
+  placeholder `Provider / model` ; nouvelle zone `.nxa-tabs-status` à droite
+  des onglets avec module réutilisable `selection-bar.js` : badge provider/
+  modèle (pastille ronde `active` `#7cc9ba` / `waiting` `#f2c879` / `error`
+  `#fca5a5`, label, chevron), badge Thinking séparé dynamique selon les
+  capacités du modèle (`Thinking: high|default|n/a` + menu des niveaux
+  acceptés), bouton mock `⋮` pour options futures (seed/température/contexte),
+  menu dynamique deux colonnes liées providers/modèles (sélection couple ou
+  Thinking appliquée à la session PRD-026, fermeture sélection/`Échap`/clic
+  dehors, clavier/a11y). Barre `.nxa-config` masquée (`hidden`) pour libérer la
+  hauteur tout en conservant les contrôles cachés pour la compatibilité
+  Prompt/Code legacy ; footer `Settings` placeholder conservé. Tests
+  `custom_packs/tests` **475/475**, `spaghui_app/tests` **183/183**,
+  `node --check` OK, `check_install --require-cuda` OK, lint brain OK ; runtime
+  recopié ; validation IRL utilisateur en attente (redémarrage + reload).
 - **`nexAgent` — recherche et pagination des sessions du Chat (PRD-033)** :
   `GET /api/nex_agent/<atelier>/sessions` accepte `q`/`limit`/`offset` et
   renvoie une réponse additive `{sessions, total, has_more, limit, offset,

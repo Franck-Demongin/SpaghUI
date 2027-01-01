@@ -40,6 +40,7 @@ custom_packs/nex/
 │   │   ├── index.js       # modale nexAgent + atelier Prompt legacy
 │   │   ├── shell.js       # coquille modale commune (onglets, overlays)
 │   │   ├── atelier-template.js # gabarit d'atelier (sidebar, composer, slots)
+│   │   ├── selection-bar.js # barre provider/modèle/Thinking mutualisée
 │   │   ├── ateliers/
 │   │   │   ├── chat.js    # atelier Chat (sessions, brouillon, titre)
 │   │   │   └── code.js    # atelier Code (sessions, sandbox, approbations)

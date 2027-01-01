@@ -661,6 +661,43 @@ l'annulation sont respectés.
   checks headless Playwright (`nex_agent_chat_sessions*_check.mjs`,
   `nex_agent_chat_draft_check.mjs`).
 
+## Barre de sélection provider/modèle/Thinking mutualisée (PRD-032, 2027-01-01)
+
+- **Mock sidebar supprimé** : la section `Providers / Models` (champs fictifs)
+  a été retirée de Chat ; la sidebar Chat conserve `Sessions`. Le footer ne
+  porte plus l'icône placeholder `Provider / model` ; `Settings` reste un
+  placeholder inactif.
+- **Barre mutualisée** (`web/nex_agent/selection-bar.js`, réutilisable par les
+  ateliers) montée à droite des onglets (`.nxa-tabs-bar` / `.nxa-tabs-status`) :
+  - **badge provider/modèle** : pastille ronde d'état `data-state`
+    (`active` `#7cc9ba`, `waiting` `#f2c879`, `error` `#fca5a5`), label
+    `provider / model`, chevron ; état dérivé de `selectionStatus()` (provider/
+    modèle absent, clé requise manquante, `inventory_state=error`, modèle
+    `failed` → erreur ; `inventory_state=degraded`, modèle `loading`/
+    `unverified` → attente ; sinon actif) ;
+  - **badge Thinking séparé** : niveau courant visible (`Thinking: high|default`
+    ou `n/a` + badge désactivé si le modèle n'expose pas de thinking),
+    dynamique selon `model.thinking.values` ; menu des niveaux acceptés
+    (`Server default` + valeurs) ;
+  - **menu `⋮` mock** en fin de ligne (`aria-disabled`, tooltip « More options
+    (coming soon) ») réservé aux options futures (seed, température, contexte…) ;
+  - **menu deux colonnes liées** : providers à gauche, modèles du provider
+    sélectionné à droite ; clic provider → colonne modèles mise à jour sans
+    fermer ; sélection couple provider/modèle → config appliquée à la session
+    active (PRD-026, verrou tour actif, restauration en cas d'erreur) ;
+    fermeture sur sélection, `Échap` ou clic dehors ; focus restitué au badge ;
+    clavier (flèches/Home/End/Entrée/Échap), `role=menu`/`menuitemradio`,
+    modèles `failed` désactivés.
+- **Portage** : `.nxa-config` est masquée (`hidden` + `.nxa-config[hidden]`)
+  pour libérer la hauteur ; les `<select>` legacy restent dans le DOM caché pour
+  la synchronisation de compatibilité Prompt/Code/PRD-026. Le mode Thinking et
+  la sélection provider/modèle passent par la barre mutualisée ; Prompt/Code
+  legacy conservent leur toolbar/profil.
+- **Tests** : `test_nex_agent_ui_selection_bar.py` +
+  `nex_agent_selection_bar_check.mjs` (structure/géométrie, 10 cas de statut,
+  thinking dynamique, menus liés, callbacks pair/thinking, fermetures, clavier,
+  mock `⋮`, disabled) + non-régression shell/ateliers/layout/sessions/web tools.
+
 ## Recherche et pagination des sessions du Chat (PRD-033, 2027-01-01)
 
 - **Plafond conservé** : `MAX_SESSIONS = 50` par atelier et prune des plus

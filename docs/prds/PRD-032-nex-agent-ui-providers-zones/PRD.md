@@ -2,7 +2,7 @@
 
 - Référence : PRD-032
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : validé — en cours d'exécution
+- État : en cours — implémentation livrée, validation IRL en attente
 - Date d'ouverture : 2027-01-01
 - Validé par l'utilisateur le : 2027-01-01
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
@@ -246,21 +246,55 @@ libellés/tooltips exacts.
 | T02 | [Câblage badge provider/modèle, état et badge Thinking dynamique](tickets/TICKET-02-badge-etat-provider-modele.md) | T01 | validé |
 | T03 | [Menus liés providers/modèles + Thinking et sélection session](tickets/TICKET-03-menu-deux-colonnes-selection.md) | T02 | validé |
 | T04 | [Bascule : retrait `.nxa-config`, footer et mutualisation](tickets/TICKET-04-retrait-barre-config-zones.md) | T03 | validé |
-| T05 | [Docs, tests, runtime et validation IRL](tickets/TICKET-05-docs-tests-irl.md) | T01→T04 | à faire |
+| T05 | [Docs, tests, runtime et validation IRL](tickets/TICKET-05-docs-tests-irl.md) | T01→T04 | validé |
 
 ### Vérification finale du PRD
 
 - [x] PRD révisé validé par l'utilisateur le 2027-01-01 (options Thinking/overflow/footer/couleurs, mode autonome).
-- [ ] Tous les tickets validés (gate au vert, commit référencé).
-- [ ] Mock sidebar supprimé ; badge pastille + provider/model + chevron à droite
-      des onglets ; menu deux colonnes liées avec fermeture couple/Échap/clic
-      dehors ; barre `.nxa-config` retirée sans régression Prompt/Code ;
-      Thinking accessible ; footer/zones conformes.
-- [ ] Non-régression : `custom_packs/tests`, `spaghui_app/tests`,
-      `node --check`, `check_install.py --mode cuda --require-cuda`, lint brain.
-- [ ] Docs/runtime/recette headless+IRL consignés ; push/PR : accord explicite requis.
+- [x] Tous les tickets validés (gate au vert, commit référencé : T01 `4408cdb`,
+      T02 `1371b38`, T03 `cf7e9a8`, T04 `6c38519`, T05 commit de clôture).
+- [x] Mock sidebar supprimé ; badge pastille + provider/model + chevron à droite
+      des onglets ; badge Thinking séparé dynamique + menu ; menu deux colonnes
+      liées avec fermeture couple/Échap/clic dehors ; barre `.nxa-config`
+      masquée sans régression Prompt/Code ; footer `Provider / model` retiré,
+      `Settings` conservé ; mock `⋮` en place.
+- [x] Non-régression : `custom_packs/tests` **475/475**, `spaghui_app/tests`
+      **183/183**, `node --check` OK, `check_install.py --mode cuda
+      --require-cuda` OK, lint brain **13 notes / 0 erreur**.
+- [x] Docs/runtime/recette headless consignés ; **validation IRL utilisateur
+      en attente** (redémarrage + reload) ; push/PR : accord explicite requis
+      (non effectué).
 
 ## 7. Validation et clôture
 
 PRD révisé validé le 2027-01-01 (design utilisateur intégré, mode autonome).
-Exécution T01→T05 en cours ; à compléter après livraison et validation IRL.
+**T01→T05 livrés** :
+
+- T01 `4408cdb` : module mutualisé `selection-bar.js` (badges, menus, mock `⋮`),
+  `.nxa-tabs-bar`/`.nxa-tabs-status`, suppression mock sidebar et styles.
+- T02 `1371b38` : `selectionStatus` + câblage `updateSelectionBar` (paintConfig/
+  syncControls), label provider/modèle, pastille, Thinking dynamique.
+- T03 `cf7e9a8` : menus liés providers/modèles + Thinking, callbacks vers
+  `handleSelectorChange(..., override)`/session PRD-026, fermeture/focus/clavier.
+- T04 `6c38519` : `.nxa-config` masquée (`hidden`), icône footer Provider/model
+  supprimée, Prompt/Code non régressés, tests.
+- T05 : docs, runtime, gates et recette headless.
+
+### Gates (2027-01-01)
+
+- `custom_packs/tests` : **475/475** OK.
+- `spaghui_app/tests` : **183/183** OK.
+- `node --check` : OK (tous les JS `custom_packs/nex/web`).
+- `scripts/check_install.py --mode cuda --require-cuda` : OK.
+- Lint brain : 13 notes, 0 erreur.
+- Runtime recopié `custom_packs/nex/` → `data/custom_nodes/nex/` (diff vide
+  hors `__pycache__`).
+
+### Validation IRL (à faire par l'utilisateur)
+
+Redémarrer SpaghUI et recharger complètement (`Ctrl+Shift+R`) : vérifier barre
+`.nxa-config` masquée, badge provider/modèle pastille + label + chevron à droite
+des onglets, badge Thinking dynamique et menu des niveaux, menu deux colonnes
+liées + Thinking (sélection appliquée à la session, fermeture couple/`Échap`/
+clic dehors), mock `⋮`, footer sans icône Provider/model, Prompt/Code intacts.
+Consigner le retour puis clore. Push `origin` volontairement différé.

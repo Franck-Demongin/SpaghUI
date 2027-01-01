@@ -1,7 +1,7 @@
 # TICKET-05 — Docs, tests, runtime et validation IRL
 
 - PRD : `PRD-032-nex-agent-ui-providers-zones`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01→T04
 - Dernière maj : 2027-01-01
 
@@ -28,7 +28,22 @@ runtime, passer les gates et remettre la validation IRL à l'utilisateur.
 
 ## Critères d'acceptation
 
-- [ ] PRD-032 révisé validé par l'utilisateur avant exécution.
-- [ ] Docs/PRD/STATUS/CHANGELOG à jour ; runtime recopié ; gates au vert.
-- [ ] Recette hors navigateur consignée ; validation IRL demandée ; commit
+- [x] PRD-032 révisé validé par l'utilisateur avant exécution.
+- [x] Docs/PRD/STATUS/CHANGELOG à jour ; runtime recopié ; gates au vert.
+- [x] Recette hors navigateur consignée ; validation IRL demandée ; commit
       atomique `[PRD-032/TICKET-05]`.
+
+## Notes / décisions (exécution)
+
+- Docs : README pack/`nex_agent` (barre mutualisée, badge/pastille, Thinking,
+  menu `⋮`, mock sidebar/barre config retirés, footer), CHANGELOG, STATUS,
+  `docs/prds/README.md`, PRD-032/tickets.
+- Runtime recopié `custom_packs/nex/` → `data/custom_nodes/nex/` (diff vide hors
+  `__pycache__`).
+- Gates : `custom_packs/tests` **475/475**, `spaghui_app/tests` **183/183**,
+  `node --check` OK, `check_install.py --mode cuda --require-cuda` OK, lint
+  brain 13 notes/0 erreur.
+- Recette hors navigateur : sélection bar headless (structure, 10 statuts,
+  thinking dynamique, menus liés/callbacks/clavier/Échap/clic dehors/mock/disabled)
+  + non-régression layout/sessions/Prompt/Code ; **validation IRL utilisateur
+  remise** (redémarrage + reload), aucun push.

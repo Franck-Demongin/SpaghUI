@@ -49,7 +49,7 @@ de nature `process` (méthode, outillage, harness, skills, brain) vivent dans
 | PRD-029 | `nexAgent` : socle d'ateliers partagé et atelier Chat v1 | feat | terminé (validé IRL 2027-01-01) | 2027-01-01 |
 | PRD-030 | `nexAgent` : outils web du Chat (Ollama/Tavily) | feat | terminé (validé IRL 2027-01-01) | 2027-01-01 |
 | PRD-031 | `nexAgent` Chat : finaliser la section Sessions et l'historique | feat | terminé (validé IRL 2027-01-01, amendements UI appliqués) | 2027-01-01 |
-| PRD-032 | `nexAgent` UI : badge provider/modèle et menu deux colonnes | feat | validé — implémentation autonome T01→T05 en cours | 2027-01-01 |
+| PRD-032 | `nexAgent` UI : badge provider/modèle et menu deux colonnes | feat | en cours — implémentation livrée, validation IRL en attente | 2027-01-01 |
 | PRD-033 | `nexAgent` Chat : recherche et pagination des sessions | feat | terminé (validé IRL 2027-01-01) | 2027-01-01 |
 
 <!-- Une ligne par PRD au lancement, état tenu à jour (brouillon / validé /
