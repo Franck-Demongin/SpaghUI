@@ -469,6 +469,21 @@ export function mountChatAtelier(container, {
     closeSessionMenus();
   };
   document.addEventListener("click", onDocumentClick);
+  let sessionObserver = null;
+  function observeSessionSentinel() {
+    if (!sessionObserver || !els.sidebarList) return;
+    sessionObserver.disconnect();
+    const sentinel = els.sidebarList.querySelector(".nxa-session-sentinel");
+    if (sentinel && state.sessionsHasMore) sessionObserver.observe(sentinel);
+  }
+  if (typeof IntersectionObserver === "function" && els.sidebarList) {
+    sessionObserver = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)
+          && state.sessionsHasMore && !state.sessionsLoading && !state.sessionsLoadingMore) {
+        loadMoreSessions();
+      }
+    }, { root: els.sidebarList, rootMargin: "60px" });
+  }
 
   function setStatus(text, error = false, busy = false) {
     template.setStatus(text, error, busy);
@@ -685,7 +700,11 @@ export function mountChatAtelier(container, {
           state.session = { ...state.session, title: record.title };
           onSessionChange?.(state.session);
         }
-        renderSidebar();
+        if (state.sessionsQuery) {
+          await refreshSessions({ query: state.sessionsQuery }).catch(() => {});
+        } else {
+          renderSidebar();
+        }
         setStatus("Session renamed.");
       },
     });
@@ -848,7 +867,32 @@ export function mountChatAtelier(container, {
       row.append(open, menuBtn, menu);
       els.sidebarList.appendChild(row);
     }
+    if (sessions.length) {
+      const total = Math.max(state.sessionsTotal, sessions.length);
+      const meta = document.createElement("div");
+      meta.className = "nxa-session-list-meta";
+      meta.textContent = `Showing ${sessions.length} of ${total}`;
+      els.sidebarList.appendChild(meta);
+    }
+    if (state.sessionsHasMore) {
+      const loadMore = document.createElement("button");
+      loadMore.type = "button";
+      loadMore.className = "nxa-session-load-more";
+      loadMore.textContent = state.sessionsLoadingMore ? "Loading…" : "Load more";
+      loadMore.disabled = state.sessionsLoadingMore;
+      loadMore.setAttribute("aria-label", "Load more sessions");
+      loadMore.addEventListener("click", event => {
+        event.stopPropagation();
+        loadMoreSessions();
+      });
+      els.sidebarList.appendChild(loadMore);
+      const sentinel = document.createElement("div");
+      sentinel.className = "nxa-session-sentinel";
+      sentinel.setAttribute("aria-hidden", "true");
+      els.sidebarList.appendChild(sentinel);
+    }
     if (state.newBtn) state.newBtn.disabled = actionsDisabled;
+    observeSessionSentinel();
   }
   function renderAttachments() {
     if (!els.attachments) return;
@@ -1150,6 +1194,7 @@ export function mountChatAtelier(container, {
     const cleanQuery = String(query || "").trim();
     const seq = ++state.sessionsRequestSeq;
     state.sessionsLoading = true;
+    state.sessionsLoadingMore = false;
     state.sessionsError = "";
     if (state.sessionSearchClear && state.sessionSearchInput) {
       state.sessionSearchClear.hidden = !state.sessionSearchInput.value.trim();
@@ -1197,6 +1242,39 @@ export function mountChatAtelier(container, {
       }
     }
   }
+  async function loadMoreSessions() {
+    if (state.sessionsLoading || state.sessionsLoadingMore || !state.sessionsHasMore) return;
+    const seq = ++state.sessionsRequestSeq;
+    const query = state.sessionsQuery;
+    const offset = state.sessions.length;
+    const scrollTop = els.sidebarList?.scrollTop || 0;
+    state.sessionsLoadingMore = true;
+    renderSidebar();
+    if (els.sidebarList) els.sidebarList.scrollTop = scrollTop;
+    try {
+      const params = new URLSearchParams({
+        limit: String(SESSION_PAGE_SIZE), offset: String(offset),
+      });
+      if (query) params.set("q", query);
+      const data = await fetchJSON(`/api/nex_agent/chat/sessions?${params.toString()}`);
+      if (seq !== state.sessionsRequestSeq || disposed) return;
+      const seen = new Set(state.sessions.map(item => item.id));
+      const additions = (data.sessions || []).filter(item => item && !seen.has(item.id));
+      state.sessions = state.sessions.concat(additions);
+      state.sessionsTotal = Number.isFinite(data.total) ? data.total : state.sessions.length;
+      state.sessionsHasMore = Boolean(data.has_more);
+      state.sessionsLoadingMore = false;
+      renderSidebar();
+      if (els.sidebarList) els.sidebarList.scrollTop = scrollTop;
+    } catch (error) {
+      if (seq !== state.sessionsRequestSeq) return;
+      state.sessionsLoadingMore = false;
+      state.sessionsError = error?.message || String(error);
+      renderSidebar();
+      setStatus(error.message || String(error), true);
+    }
+  }
+
   async function loadSession(id) {
     if (!id) {
       state.session = null;
@@ -1305,6 +1383,7 @@ export function mountChatAtelier(container, {
         state.draft = true;
         state.attachments = [];
         state.sessions = state.sessions.filter(item => item.id !== targetId);
+        state.sessionsTotal = Math.max(0, state.sessionsTotal - 1);
         setActiveSession(nodeId, "chat", "");
         template.scroll?.reset();
         state.scrollSession = "";
@@ -1318,6 +1397,7 @@ export function mountChatAtelier(container, {
         onSessionChange?.(null);
       } else {
         state.sessions = state.sessions.filter(item => item.id !== targetId);
+        state.sessionsTotal = Math.max(0, state.sessionsTotal - 1);
         renderSidebar();
       }
       setStatus("Chat session deleted.");
@@ -1687,6 +1767,7 @@ export function mountChatAtelier(container, {
       disposed = true;
       if (state.polling) { clearTimeout(state.polling); state.polling = null; }
       if (state.sessionsSearchTimer) { clearTimeout(state.sessionsSearchTimer); state.sessionsSearchTimer = null; }
+      if (sessionObserver) { sessionObserver.disconnect(); sessionObserver = null; }
       document.removeEventListener("click", onDocumentClick);
       closeSessionModal();
       template.dispose();

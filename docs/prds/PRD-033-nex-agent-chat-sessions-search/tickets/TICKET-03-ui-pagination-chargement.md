@@ -1,7 +1,7 @@
 # TICKET-03 — UI : pagination, chargement incrémental et compteur
 
 - PRD : `PRD-033-nex-agent-chat-sessions-search`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01, T02
 - Dernière maj : 2027-01-01
 
@@ -52,13 +52,37 @@ Prompt/Code legacy, docs/runtime/IRL (T04).
 
 ## Critères d'acceptation
 
-- [ ] PRD-033 validé par l'utilisateur avant exécution.
-- [ ] Pages de 30, `Load more` + sentinel, compteur `Showing X of Y`, scroll
+- [x] PRD-033 validé par l'utilisateur avant exécution.
+- [x] Pages de 30, `Load more` + sentinel, compteur `Showing X of Y`, scroll
       préservé, déduplication, suppression/brouillon et recherche cohérents.
-- [ ] Tests headless (50 sessions) et non-régression au vert.
-- [ ] Traces mises à jour ; commit atomique `[PRD-033/TICKET-03]`.
+- [x] Tests headless (50 sessions) et non-régression au vert.
+- [x] Traces mises à jour ; commit atomique `[PRD-033/TICKET-03]`.
 
 ## Notes / décisions
 
 - `IntersectionObserver` skippé proprement si indisponible ; bouton reste le
   fallback fonctionnel.
+
+## Notes / décisions (exécution)
+
+- État pagination : `sessionsTotal`, `sessionsHasMore`, `sessionsLoadingMore`,
+  `sessionsRequestSeq` ; `refreshSessions` repart offset 0 et réinitialise
+  `sessionsLoadingMore`.
+- `loadMoreSessions()` : offset = nombre déjà chargé, `q` courant, séquence
+  dédiée, déduplication par id, mise à jour total/has_more, restauration du
+  `scrollTop` avant/après rendu, erreur → état erreur + statut ; `refreshSessions`
+  au changement de recherche réinitialise la pagination.
+- Rendu : compteur `.nxa-session-list-meta` `Showing X of Y` (total borné au
+  chargé), bouton `.nxa-session-load-more` (`Load more`/`Loading…`, disabled)
+  et sentinelle `.nxa-session-sentinel` observée via `IntersectionObserver`
+  (root = liste scrollable, `rootMargin: 60px`) ; si l'observer est absent, le
+  bouton reste le fallback ; déconnexion au dispose.
+- Actions : renommage avec recherche active recharge la page filtrée ; suppression
+  décrémente `sessionsTotal` (active supprimée → brouillon PRD-031, non-active
+  conserve la session active) ; `Load more`/sentinel conservent la recherche.
+- CSS : compteur, bouton, sentinelle dans le gabarit ; `node --check` OK.
+- Tests : `test_nex_agent_ui_session_pagination.py` +
+  `nex_agent_chat_pagination_check.mjs` (Playwright, 50 sessions : page 1=30,
+  compteur, Load more + scroll préservé, clic session, renommage, suppression
+  non-active/active→brouillon, recherche paginée 30→33 via sentinel, aucun
+  doublon) + non-régression 17 tests OK.

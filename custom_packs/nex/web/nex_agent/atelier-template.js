@@ -247,6 +247,14 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-session-search-clear:focus-visible { outline:2px solid var(--accent,#84efd5); outline-offset:1px; }
 .nxa-session-search-clear[hidden] { display:none; }
 .nxa-atelier-sidebar.collapsed .nxa-session-search { display:none; }
+.nxa-session-list-meta { padding:3px 8px 1px; font-size:10px; color:#7f90a3; text-align:center; }
+.nxa-session-load-more { width:100%; box-sizing:border-box; margin-top:2px; padding:6px 8px;
+  border:1px solid #40546c; border-radius:4px; background:#202b39; color:#dce6f2;
+  cursor:pointer; font:inherit; font-size:11px; line-height:1.2; text-align:center; }
+.nxa-session-load-more:hover { border-color:var(--accent,#84efd5); }
+.nxa-session-load-more:focus-visible { outline:2px solid var(--accent,#84efd5); outline-offset:-2px; }
+.nxa-session-load-more:disabled { opacity:.5; cursor:default; }
+.nxa-session-sentinel { width:100%; height:1px; pointer-events:none; }
 .nxa-session-row .nxa-session-open:focus-visible, .nxa-session-row .nxa-session-menu-btn:focus-visible { z-index:1; }
 .nxa-empty.error { color:#fca5a5; }
 .nxa-session-modal { max-height:calc(100vh - 36px); overflow:auto; }
