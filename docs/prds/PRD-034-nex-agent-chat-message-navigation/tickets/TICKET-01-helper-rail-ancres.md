@@ -15,15 +15,15 @@ complet.
 
 ## Périmètre
 
-- `web/shared/message-nav.js` : collecte ordonnée des ancres
-  (`.nxa-user-turn`/`.nxa-msg.user`, `.nxa-msg.assistant` y compris live),
+- `web/shared/message-nav.js` : collecte ordonnée des ancres des messages
+  utilisateur (`.nxa-user-turn`, y compris le message en attente),
   calcul d'index courant, helpers `navigate(direction)` (first/prev/next/last)
   avec bornes, désactivation, scroll cible (haut + marge ; dernier → bas) ;
   API testable sans DOM/Chat, pure quand possible, dispose listeners.
 - `atreir-template.js` / CSS : `.nxa-msg-nav` dans `.nxa-msgs-wrap` à droite,
   4 boutons carrés icônes empilés (`first`/`prev`/`next`/`last`) avec
-  `aria-label`/tooltips anglais (`First message`, `Previous message`,
-  `Next message`, `Last message`), opacité discrète au repos + renforcée
+  `aria-label`/tooltips anglais (`First user message`, `Previous user message`,
+  `Next user message`, `Last message`), opacité discrète au repos + renforcée
   hover/focus, `prefers-reduced-motion`, masquage <2 ancres/pas de débordement.
 - Tests Node helper (collecte/ordre/bornes/scroll cible/dispose) + headless
   structure/géométrie (rail vertical à droite, non-chevauchement

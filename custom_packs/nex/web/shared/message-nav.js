@@ -1,8 +1,9 @@
 // Shared vertical message navigation rail for chat ateliers (PRD-034).
-// Collects rendered user/assistant anchors from a scroll container, exposes
-// first/prev/next/last actions and keeps button states in sync with scroll.
+// Collects rendered user-message anchors from a scroll container (assistant
+// replies stay attached below their question), exposes first/prev/next/last
+// actions and keeps button states in sync with scroll.
 
-export const MESSAGE_ANCHOR_SELECTOR = ".nxa-user-turn, .nxa-msg.assistant";
+export const MESSAGE_ANCHOR_SELECTOR = ".nxa-user-turn";
 export const DEFAULT_NAV_MARGIN = 8;
 
 export function collectMessageAnchors(scroller) {

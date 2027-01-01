@@ -44,9 +44,9 @@ class MessageNavHelperTests(unittest.TestCase):
         for needle in (
             "createMessageNav",
             'class="nxa-msg-nav" role="group" aria-label="Message navigation" hidden',
-            'data-action="first" aria-label="First message" title="First message"',
-            'data-action="prev" aria-label="Previous message" title="Previous message"',
-            'data-action="next" aria-label="Next message" title="Next message"',
+            'data-action="first" aria-label="First user message" title="First user message"',
+            'data-action="prev" aria-label="Previous user message" title="Previous user message"',
+            'data-action="next" aria-label="Next user message" title="Next user message"',
             'data-action="last" aria-label="Last message" title="Last message"',
             ".nxa-msg-nav { position:absolute; right:6px; top:50%; transform:translateY(-50%); z-index:3;",
             ".nxa-msgs-wrap:hover .nxa-msg-nav, .nxa-msg-nav:hover, .nxa-msg-nav:focus-within { opacity:1; }",

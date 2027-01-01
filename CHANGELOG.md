@@ -12,12 +12,15 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   24×24 : premier/précédent/suivant/dernier, tooltips/aria anglais, opacité
   basse renforcée hover/focus, masqué si <2 ancres/pas de débordement,
   `aria-hidden`, reduced-motion) ; module partagé `web/shared/message-nav.js`
-  (collecte ordonnée des ancres user/assistant/live, index courant, bornes,
-  scroll cible, observers/dispose). Le sticky auto-scroll PRD-020 est conservé :
-  `first/prev/next` mettent le sticky en pause et alignent le message en haut
-  (marge 8 px) via `autoscroll.scrollToOffset` ; `last` va au bas et réactive
-  le sticky (même chemin que `.nxa-jump-bottom`), qui reste fonctionnel pendant
-  le stream. Tests Node/headless : helpers, rail/géométrie, 4 actions, pause/
+  (collecte ordonnée des ancres `.nxa-user-turn`, index courant, bornes,
+  scroll cible, observers/dispose) : les sauts `first/prev/next` vont d'un
+  message utilisateur au suivant, les réponses assistant restant sous leur
+  question ; tooltips `First/Previous/Next user message` et `Last message`.
+  Le sticky auto-scroll PRD-020 est conservé : `first/prev/next` mettent le
+  sticky en pause et alignent le message utilisateur en haut (marge 8 px) via
+  `autoscroll.scrollToOffset` ; `last` va au bas et réactive le sticky (même
+  chemin que `.nxa-jump-bottom`), qui reste fonctionnel pendant le stream.
+  Tests Node/headless : helpers, rail/géométrie, 4 actions, pause/
   reprise sticky, streaming, conversation courte, non-régression autoscroll ;
   `custom_packs/tests` **482/482**, `spaghui_app/tests` **183/183**,
   `node --check` OK, `check_install --require-cuda` OK, lint brain OK ; runtime
@@ -181,6 +184,13 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Fixed
 
+- **`nexAgent` Chat — suivi du stream au retour dans un panneau masqué
+  (PRD-034)** : `autoscroll.js` ignore désormais la géométrie nulle d'un
+  conteneur masqué (`display:none`) au lieu de ramener le scroll à zéro ; au
+  retour (changement d'onglet/atelier/modale fermée), le sticky actif se
+  resynchronise instantanément sur le bas et le suivi des derniers mots
+  streamés reprend sans décalage, tandis qu'un scroll en pause conserve sa
+  position et son badge. Testé en headless et en tests unitaires Node.
 - **`nexAgent` — survol des lignes de sessions et des en-têtes de sections
   (PRD-031/PRD-033)** : le hover couvre désormais toute la ligne (fond + bordure
   sur `.nxa-session-row:hover`) et tout l'en-tête de section (fond sur

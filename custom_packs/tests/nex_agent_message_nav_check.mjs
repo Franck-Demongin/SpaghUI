@@ -84,7 +84,7 @@ window.__inspect = () => {
   const wrap = mount.querySelector(".nxa-msgs-wrap");
   const nav = mount.querySelector(".nxa-msg-nav");
   const buttons = [...mount.querySelectorAll(".nxa-msg-nav-btn")];
-  const anchors = [...mount.querySelectorAll(".nxa-user-turn, .nxa-msg.assistant")];
+  const anchors = [...mount.querySelectorAll(".nxa-user-turn")];
   const jump = mount.querySelector(".nxa-jump-bottom");
   const rect = el => { const r = el?.getBoundingClientRect(); return r ? { top:r.top, bottom:r.bottom, left:r.left, right:r.right, width:r.width, height:r.height } : null; };
   return {
@@ -92,6 +92,7 @@ window.__inspect = () => {
     scrollHeight: scroller?.scrollHeight || 0,
     clientHeight: scroller?.clientHeight || 0,
     anchorCount: anchors.length,
+    assistantCount: mount.querySelectorAll(".nxa-msg.assistant").length,
     railHidden: nav?.hidden ?? true,
     railAriaHidden: nav?.getAttribute("aria-hidden") || "",
     rail: rect(nav),
@@ -146,12 +147,13 @@ try {
   await page.waitForFunction(() => window.__ready === true, null, { timeout: 10000 });
   await page.waitForFunction(() => {
     const info = window.__inspect();
-    return info.anchorCount >= 12 && info.scrollHeight > info.clientHeight + 10;
+    return info.anchorCount >= 6 && info.scrollHeight > info.clientHeight + 10;
   }, null, { timeout: 4000 });
   const failures = [];
   const initial = await page.evaluate(() => window.__inspect());
   if (initial.railHidden || initial.railAriaHidden !== "false") failures.push(`rail should be visible on long conversation: ${JSON.stringify(initial)}`);
-  if (initial.anchorCount !== 12) failures.push(`expected 12 anchors (6 user + 6 assistant), got ${initial.anchorCount}`);
+  if (initial.anchorCount !== 6) failures.push(`expected 6 user-message anchors, got ${initial.anchorCount}`);
+  if (initial.assistantCount !== 6) failures.push(`expected 6 assistant replies rendered below user turns, got ${initial.assistantCount}`);
   if (initial.buttons.length !== 4 || JSON.stringify(initial.buttons.map(b => b.action)) !== JSON.stringify(["first", "prev", "next", "last"])) failures.push(`rail buttons wrong: ${JSON.stringify(initial.buttons)}`);
   for (const button of initial.buttons) {
     if (button.title === "" || button.aria === "") failures.push(`button tooltip/aria missing: ${JSON.stringify(button)}`);
@@ -176,7 +178,7 @@ try {
   if (!first.buttons.find(b => b.action === "prev")?.disabled) failures.push(`prev should be disabled at first: ${JSON.stringify(first.buttons)}`);
   if (!first.buttons.find(b => b.action === "first")?.disabled) failures.push(`first should be disabled at first: ${JSON.stringify(first.buttons)}`);
   if (first.buttons.find(b => b.action === "next")?.disabled) failures.push(`next should be enabled at first: ${JSON.stringify(first.buttons)}`);
-  // Next message -> advances to anchor 2 top minus margin.
+  // Next message -> advances to next user message top minus margin.
   await page.evaluate(() => window.__clickNav("next"));
   await page.waitForFunction(() => {
     const info = window.__inspect();
@@ -210,7 +212,7 @@ try {
   const last = await page.evaluate(() => window.__inspect());
   if (!last.jumpHidden) failures.push(`last navigation should re-enable sticky: ${JSON.stringify(last)}`);
   await page.evaluate(() => window.__send("Question pendant stream"));
-  await page.waitForFunction(() => window.__inspect().anchorCount >= 13, null, { timeout: 3000 });
+  await page.waitForFunction(() => window.__inspect().anchorCount >= 7, null, { timeout: 3000 });
   await page.waitForTimeout(600);
   const streaming = await page.evaluate(() => window.__inspect());
   const streamDistance = streaming.scrollHeight - streaming.scrollTop - streaming.clientHeight;

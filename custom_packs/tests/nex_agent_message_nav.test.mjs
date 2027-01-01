@@ -54,11 +54,16 @@ assert.equal(messageAnchorScrollTop({ ...base, scrollTop: 100 }, anchors[0], 8),
 assert.equal(messageAnchorScrollTop({ ...base, scrollTop: 900 }, anchors[2], 8), 900);
 assert.equal(messageBottomScrollTop(base), 900);
 
-const collected = collectMessageAnchors({ querySelectorAll: () => [
-  { isConnected: true, getClientRects: () => [{}] },
-  { isConnected: false, getClientRects: () => [{}] },
-  { isConnected: true, getClientRects: () => [] },
-] });
+let seenSelector = "";
+const collected = collectMessageAnchors({ querySelectorAll: selector => {
+  seenSelector = selector;
+  return [
+    { isConnected: true, getClientRects: () => [{}] },
+    { isConnected: false, getClientRects: () => [{}] },
+    { isConnected: true, getClientRects: () => [] },
+  ];
+} });
 assert.equal(collected.length, 1);
-assert.equal(MESSAGE_ANCHOR_SELECTOR, ".nxa-user-turn, .nxa-msg.assistant");
+assert.equal(seenSelector, ".nxa-user-turn");
+assert.equal(MESSAGE_ANCHOR_SELECTOR, ".nxa-user-turn");
 console.log("message nav helper tests OK");

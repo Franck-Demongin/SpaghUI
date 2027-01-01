@@ -46,23 +46,23 @@ messages, les états, l'accessibilité et l'articulation exacte avec
 1. **Structure du rail vertical et ancrage des messages (T01)**
    - Nouveau module partagé `web/shared/message-nav.js` (vanilla ES module,
      zéro dépendance, testable en Node) : collecte ordonnée des ancres de
-     messages rendus (bulles utilisateur `.nxa-user-turn`/`.nxa-msg.user`,
-     messages assistant `.nxa-msg.assistant`, y compris le message live de
-     streaming), calcul de l'ancre courante à partir du scroll, actions
+     messages utilisateur rendus (`.nxa-user-turn`, y compris le message
+     utilisateur en attente), les réponses assistant restant sous leur
+     question ; calcul de l'ancre courante à partir du scroll, actions
      premier/précédent/suivant/dernier, mise à jour des états
      (`disabled`, `active`, visibilité) sans coupler le module à Chat.
    - Gabarit d'atelier (`atelier-template.js`) : rail vertical discret
      `.nxa-msg-nav` positionné à droite de `.nxa-msgs-wrap` (hors flux du
      contenu, superposé discrètement), avec 4 boutons-icônes empilés
      verticalement :
-     - premier message (`⇤`/double flèche haut) ;
-     - message précédent (`↑`) ;
-     - message suivant (`↓`) ;
-     - dernier message (`⇥`/double flèche bas).
+     - premier message utilisateur (`⇤`/double flèche haut) ;
+     - message utilisateur précédent (`↑`) ;
+     - message utilisateur suivant (`↓`) ;
+     - dernier message / bas de conversation (`⇥`/double flèche bas).
    - CSS : discret (opacité basse au repos, renforcée au survol/focus-within),
      zone cliquable carrée compacte (cohérente avec les boutons carrés de la
-     sidebar), tooltips/`aria-label` explicites en anglais (`First message`,
-     `Previous message`, `Next message`, `Last message`), `prefers-reduced-motion`,
+     sidebar), tooltips/`aria-label` explicites en anglais (`First user message`,
+     `Previous user message`, `Next user message`, `Last message`), `prefers-reduced-motion`,
      pas de chevauchement avec la zone messages, le composer, le badge horizontal
      ni le scrollbar ; masqué si moins de 2 messages ou si le contenu ne déborde
      pas (ou état désactivé selon §5).
@@ -71,8 +71,8 @@ messages, les états, l'accessibilité et l'articulation exacte avec
      carrés, non-recouvrement messages/composer/status, responsive).
 2. **Actions de navigation et intégration auto-scroll (T02)**
    - Câblage Chat (`ateliers/chat.js`, `atelier-template.js`) :
-     - **précédent/suivant** : déplacent le scroll vers l'ancre du message
-       voisin (alignement haut du message, marge discrète) dans l'ordre du DOM ;
+     - **précédent/suivant** : déplacent le scroll vers le message utilisateur
+       voisin (alignement haut, marge discrète) dans l'ordre du DOM ;
      - **premier** : scroll vers le premier message ;
      - **dernier** : scroll vers le dernier message/bas de la conversation et
        **réactive le sticky auto-scroll** (même comportement que le badge
@@ -136,8 +136,9 @@ messages, les états, l'accessibilité et l'articulation exacte avec
   le scroll programmatique du rail ne doit pas être interprété comme un scroll
   utilisateur (même précaution que `capture`/`afterRender`).
 - Ancres DOM robustes : reconstruites après `renderMessages`/streaming ;
-  ignorer les marqueurs de compaction et messages `role=tool` ; les messages
-  utilisateur et assistant comptent chacun pour une ancre.
+  ignorer les marqueurs de compaction et messages `role=tool` ; seuls les
+  messages utilisateur `.nxa-user-turn` comptent pour une ancre, les réponses
+  assistant restant attachées sous leur question.
 - Anglais-first pour les nouveaux libellés ; accessibilité (`button`,
   `aria-label`, `title`, focus visible), `prefers-reduced-motion`, nettoyage
   listeners/observers au `dispose`.
@@ -157,9 +158,10 @@ messages, les états, l'accessibilité et l'articulation exacte avec
      ├─ button.nxa-msg-nav-btn[data-action="next"]    (↓)
      └─ button.nxa-msg-nav-btn[data-action="last"]    (⇥)
   ```
-- **Ancres** : `.nxa-user-turn` (ou `.nxa-msg.user`) et `.nxa-msg.assistant`
-  dans l'ordre du DOM, y compris `.nxa-live .nxa-msg.assistant` pendant le
-  stream ; `message-nav.js` expose collect/current/scroll helpers purs.
+- **Ancres** : `.nxa-user-turn` uniquement (y compris le message utilisateur en
+  attente), dans l'ordre du DOM ; les réponses assistant (historique et live)
+  ne sont pas des arrêts ; `message-nav.js` expose collect/current/scroll
+  helpers purs.
 - **Auto-scroll** : `first`/`prev`/`next` appellent `setSticky(false)` puis
   scrollent l'ancre (haut, marge) ; `last` appelle `scrollToBottom({ stick: true })`
   (même chemin que le badge `.nxa-jump-bottom`). Le badge horizontal existant
@@ -177,6 +179,8 @@ messages, les états, l'accessibilité et l'articulation exacte avec
 | 5 | Alignement des sauts | tranché (utilisateur) | `first`/`prev`/`next` alignent le message en haut de la zone messages (marge ~8 px) ; `last` va au bas de la conversation et active le sticky ; smooth scroll sauf `prefers-reduced-motion`. | 2027-01-01 |
 | 6 | Périmètre ateliers | tranché (utilisateur) | Câblage Chat uniquement en v1 ; helper `shared/message-nav.js` réutilisable pour Prompt/Code plus tard. | 2027-01-01 |
 | 7 | Validation et mode | tranché (utilisateur) | PRD validé le 2027-01-01 ; mode d'exécution à préciser (ticket par ticket ou mode autonome explicite). | 2027-01-01 |
+| 8 | Ancres et amendement IRL | tranché (utilisateur) | Navigation de message utilisateur à message utilisateur : seules les ancres `.nxa-user-turn` comptent (les réponses assistant restent sous leur question) ; premier/précédent/suivant ciblent les messages utilisateur, dernier = bas + sticky ; tooltips `First/Previous/Next user message` et `Last message`. | 2027-01-01 |
+| 9 | Retour dans un Chat masqué | tranché (utilisateur) | Pendant une génération, un panneau Chat masqué (`display:none`, changement d'onglet/atelier/modale) ne déplace plus le scroll à zéro ; au retour le sticky actif se resynchronise sur le bas et le stream reprend sans décalage. | 2027-01-01 |
 
 **Points bloquants avant exécution** : aucun sur le cadrage ; mode d'exécution
 à préciser. **Non bloquants** : icônes exactes, libellés tooltips.
@@ -196,10 +200,12 @@ messages, les états, l'accessibilité et l'articulation exacte avec
 - [x] Tous les tickets validés (gate au vert, commit référencé : T01 `7c60d54`,
       T02 `14e4e00`, T03 `1cdfdc8`, T04 commit de clôture).
 - [x] Rail vertical discret à droite avec 4 actions fonctionnelles ; ancres
-      messages correctes (user/assistant/live) ; premier/précédent/suivant/
-      dernier ; états bornes/désactivation ; `last` réactive le sticky,
-      navigation manuelle le met en pause ; badge horizontal/autoscroll PRD-020
-      non régressés ; clavier/responsive/tests headless.
+      messages utilisateur `.nxa-user-turn` (réponses assistant sous leur
+      question) ; premier/précédent/suivant/dernier ; états
+      bornes/désactivation ; `last` réactive le sticky, navigation manuelle le
+      met en pause ; retour d'un Chat masqué resynchronisé sur le bas ;
+      badge horizontal/autoscroll PRD-020 non régressés ;
+      clavier/responsive/tests headless.
 - [x] Non-régression : `custom_packs/tests` **482/482**, `spaghui_app/tests`
       **183/183**, `node --check` OK, `check_install.py --mode cuda
       --require-cuda` OK, lint brain 13 notes/0 erreur.
