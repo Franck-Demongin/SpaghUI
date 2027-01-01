@@ -130,7 +130,7 @@ class AttachmentRuntimeTests(unittest.TestCase):
                 self.assertEqual(user["attachments"][0]["label"], "source.png")
                 self.assertEqual(user["attachments"][0]["width"], 64)
                 self.assertEqual(user["attachments"][0]["height"], 48)
-                raw_session = (root / "sessions" / f"{started['session_id']}.json").read_text(encoding="utf-8")
+                raw_session = (root / "sessions" / "chat" / f"{started['session_id']}.json").read_text(encoding="utf-8")
                 self.assertNotIn("base64", raw_session)
                 # Next turn replays the historical image and keeps the history.
                 second = rt.start_turn(started["session_id"], "Change le fond")

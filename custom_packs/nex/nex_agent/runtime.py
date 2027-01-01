@@ -32,7 +32,7 @@ from . import compaction as compaction_engine
 from .providers.context_window import build_context_capacity
 from .images import MAX_IMAGES_PER_MESSAGE, normalize_asset, validate_asset_id
 from .sessions import SessionStore, agent_root
-from .ateliers import get_atelier, list_ateliers_payload, normalize_atelier
+from .ateliers import DEFAULT_ATELIER, get_atelier, list_ateliers_payload, normalize_atelier
 from .tools import ToolError, ToolRegistry, build_filesystem_registry
 
 MAX_MESSAGE_CHARS = 32768
@@ -309,7 +309,7 @@ class AgentRuntime:
 
     def new_session(self, *, provider: str = "", model: str = "",
                     thinking: str = "", prompt_profile: str = "text",
-                    atelier: str = "prompt") -> dict[str, Any]:
+                    atelier: str = DEFAULT_ATELIER) -> dict[str, Any]:
         atelier = normalize_atelier(atelier)
         config = self._validate_session_config(
             {}, provider=provider, model=model, thinking=thinking,
@@ -325,7 +325,7 @@ class AgentRuntime:
         if atelier is not None:
             atelier = normalize_atelier(atelier)
         record = self.store.require(session_id, atelier)
-        if atelier is not None and record.get("atelier", "prompt") != atelier:
+        if atelier is not None and record.get("atelier", DEFAULT_ATELIER) != atelier:
             raise ValueError("Session belongs to another atelier.")
         return record
 
@@ -378,11 +378,11 @@ class AgentRuntime:
         atelier_id = normalize_atelier(atelier)
         with self._lock:
             record = self.store.require(session_id, atelier_id)
-            if record.get("atelier", "prompt") != atelier_id:
+            if record.get("atelier", DEFAULT_ATELIER) != atelier_id:
                 raise ValueError("Session belongs to another atelier.")
             for turn in self._turns.values():
                 if (turn.get("session_id") == session_id
-                        and turn.get("atelier", "prompt") == atelier_id
+                        and turn.get("atelier", DEFAULT_ATELIER) == atelier_id
                         and turn.get("status") in {"running", "stopping", "awaiting_confirmation"}):
                     raise ValueError("Cannot change session configuration while a turn is active.")
             config = self._validate_session_config(
@@ -680,7 +680,7 @@ class AgentRuntime:
             raise ValueError("auto_approve_owned must be a boolean.")
         with self._lock:
             record = self.store.require(session_id, atelier_id)
-            if record.get("atelier", "prompt") != atelier_id:
+            if record.get("atelier", DEFAULT_ATELIER) != atelier_id:
                 raise ValueError("Session belongs to another atelier.")
             record["auto_approve_owned"] = enabled
             mode = "auto_session" if enabled else "strict"
@@ -695,7 +695,7 @@ class AgentRuntime:
                 if not turn or active is record:
                     continue
                 if (turn.get("session_id") == session_id
-                        and turn.get("atelier", "prompt") == atelier_id):
+                        and turn.get("atelier", DEFAULT_ATELIER) == atelier_id):
                     active["auto_approve_owned"] = enabled
                     self.store.append_audit(active, dict(event))
                     active_records.append(active)
@@ -709,7 +709,7 @@ class AgentRuntime:
         session_id: str | None,
         message: str,
         *,
-        atelier: str = "prompt",
+        atelier: str = DEFAULT_ATELIER,
         source_prompt: str = "",
         instructions: str = "",
         attachments: list[dict[str, Any]] | None = None,
@@ -727,7 +727,7 @@ class AgentRuntime:
         attachment_specs = validate_attachments(attachments)
         factory = self.factory()
         record = self.store.require(session_id, atelier_id)
-        if record.get("atelier", "prompt") != atelier_id:
+        if record.get("atelier", DEFAULT_ATELIER) != atelier_id:
             raise ValueError("Session belongs to another atelier.")
         provider_id, model_id = factory.resolve(
             provider=record.get("provider") or None, model=record.get("model") or None,
@@ -880,7 +880,7 @@ class AgentRuntime:
         if bool(record.get("auto_approve_owned")) and inside_sandbox:
             self.store.append_audit(record, {
                 "kind": "approval", "tool": tool, "path": path_key or str(args.get("path") or ""),
-                "decision": "auto", "owned": owned, "atelier": turn.get("atelier", "prompt"),
+                "decision": "auto", "owned": owned, "atelier": turn.get("atelier", DEFAULT_ATELIER),
             })
             return "once", False
         options = ["once", "session", "reject"] if owned else ["once", "reject"]
@@ -898,7 +898,7 @@ class AgentRuntime:
             "options": options,
             "preview": preview,
             "session_id": record.get("id", ""),
-            "atelier": turn.get("atelier", "prompt"),
+            "atelier": turn.get("atelier", DEFAULT_ATELIER),
             "created_at": time.time(),
         }
         with self._lock:
@@ -910,7 +910,7 @@ class AgentRuntime:
             turn["updated_at"] = time.time()
         self.store.append_audit(record, {
             "kind": "tool_request", "tool": tool, "path": pending["path"],
-            "owned": owned, "atelier": turn.get("atelier", "prompt"),
+            "owned": owned, "atelier": turn.get("atelier", DEFAULT_ATELIER),
         })
         choice: str | None = None
         stopped = False
@@ -940,7 +940,7 @@ class AgentRuntime:
             owned_paths.append(path_key)
         self.store.append_audit(record, {
             "kind": "approval", "tool": tool, "path": pending["path"],
-            "decision": choice, "owned": owned, "atelier": turn.get("atelier", "prompt"),
+            "decision": choice, "owned": owned, "atelier": turn.get("atelier", DEFAULT_ATELIER),
         })
         return choice, False
 
@@ -1003,7 +1003,7 @@ class AgentRuntime:
             args = parsed
         self.store.append_audit(record, {
             "kind": "tool_call", "tool": name, "path": str(args.get("path") or ""),
-            "atelier": turn.get("atelier", "prompt"),
+            "atelier": turn.get("atelier", DEFAULT_ATELIER),
         })
         if registry.get(name) is None:
             return self._tool_error_text(
@@ -1021,7 +1021,7 @@ class AgentRuntime:
             if decision == "reject":
                 self.store.append_audit(record, {
                     "kind": "tool_result", "tool": name, "status": "rejected",
-                    "atelier": turn.get("atelier", "prompt"),
+                    "atelier": turn.get("atelier", DEFAULT_ATELIER),
                 })
                 return "Rejected by user; no change was made.", False
         with self._lock:
@@ -1044,7 +1044,7 @@ class AgentRuntime:
             status = "error"
         self.store.append_audit(record, {
             "kind": "tool_result", "tool": name, "status": status,
-            "atelier": turn.get("atelier", "prompt"),
+            "atelier": turn.get("atelier", DEFAULT_ATELIER),
         })
         return self._tool_message_result(result), False
 
@@ -1284,7 +1284,7 @@ class AgentRuntime:
                     turn["compaction"] = {"status": "failed", "reason": reason,
                                           "error": str(exc)}
             self.store.append_audit(record, {
-                "kind": "compaction", "atelier": record.get("atelier", "prompt"),
+                "kind": "compaction", "atelier": record.get("atelier", DEFAULT_ATELIER),
                 "reason": reason, "status": "failed", "error": str(exc)[:300],
             })
             raise
@@ -1307,7 +1307,7 @@ class AgentRuntime:
                 turn["compaction"] = summary_event
                 turn["updated_at"] = time.time()
         self.store.append_audit(record, {
-            "kind": "compaction", "atelier": record.get("atelier", "prompt"),
+            "kind": "compaction", "atelier": record.get("atelier", DEFAULT_ATELIER),
             **{key: summary_event.get(key) for key in
                ("reason", "tokens_before", "tokens_after_est", "reduction", "usage")},
         })
@@ -1316,7 +1316,7 @@ class AgentRuntime:
 
     def compact_session(self, session_id: str, atelier: str | None = None,
                         instructions: str = "") -> dict[str, Any]:
-        atelier_id = normalize_atelier(atelier) if atelier is not None else "prompt"
+        atelier_id = normalize_atelier(atelier) if atelier is not None else DEFAULT_ATELIER
         if len(str(instructions or "")) > MAX_MESSAGE_CHARS:
             raise ValueError(f"instructions is limited to {MAX_MESSAGE_CHARS} characters.")
         with self._lock:
@@ -1728,7 +1728,7 @@ class AgentRuntime:
             turn = self._turns.get(turn_id)
             if turn is None:
                 raise ValueError("Turn not found.")
-            if atelier is not None and turn.get("atelier", "prompt") != normalize_atelier(atelier):
+            if atelier is not None and turn.get("atelier", DEFAULT_ATELIER) != normalize_atelier(atelier):
                 raise ValueError("Turn belongs to another atelier.")
             return dict(turn)
 
@@ -1741,14 +1741,14 @@ class AgentRuntime:
                 if turn_id not in self._turns:
                     raise ValueError("Turn not found.")
                 turn = self._turns[turn_id]
-                if atelier_id is not None and turn.get("atelier", "prompt") != atelier_id:
+                if atelier_id is not None and turn.get("atelier", DEFAULT_ATELIER) != atelier_id:
                     raise ValueError("Turn belongs to another atelier.")
                 targets.append(turn_id)
             elif session_id:
                 for tid, turn in self._turns.items():
                     if (turn.get("session_id") == session_id
                             and turn.get("status") in {"running", "awaiting_confirmation"}
-                            and (atelier_id is None or turn.get("atelier", "prompt") == atelier_id)):
+                            and (atelier_id is None or turn.get("atelier", DEFAULT_ATELIER) == atelier_id)):
                         targets.append(tid)
                 if not targets:
                     raise ValueError("No running turn for this session.")

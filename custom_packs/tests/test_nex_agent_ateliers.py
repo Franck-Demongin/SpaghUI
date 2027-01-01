@@ -131,15 +131,36 @@ def _call_route(method, path, body=None):
 
 
 class AtelierRegistryTests(unittest.TestCase):
-    def test_prompt_and_code_registry_and_system_prompts(self):
-        self.assertEqual([item["id"] for item in list_ateliers_payload()], ["prompt", "code"])
+    def test_chat_prompt_and_code_registry_capabilities_and_prompts(self):
+        self.assertEqual([item["id"] for item in list_ateliers_payload()],
+                         ["chat", "prompt", "code"])
         payloads = {item["id"]: item for item in list_ateliers_payload()}
         self.assertIs(payloads["code"]["hitl"], True)
         self.assertIs(payloads["prompt"]["hitl"], False)
-        self.assertEqual(normalize_atelier(""), "prompt")
+        self.assertIs(payloads["chat"]["hitl"], False)
+        self.assertEqual(normalize_atelier(""), "chat")
         self.assertEqual(get_atelier("code").id, "code")
+        self.assertEqual(get_atelier("chat").id, "chat")
+        self.assertIn("Chat", get_atelier("chat").system_prompt())
         self.assertIn("Code", get_atelier("code").system_prompt())
         self.assertIn("custom_nodes", get_atelier("code").system_prompt())
+        expected_capabilities = {
+            "sessions", "sidebar", "attachments.images", "attachments.text",
+            "tools", "web.search", "web.fetch", "prompt_profiles", "sandbox",
+            "hitl", "validation", "compaction", "outputs.finalize",
+        }
+        for payload in payloads.values():
+            self.assertEqual(set(payload["capabilities"]), expected_capabilities)
+        chat_caps = payloads["chat"]["capabilities"]
+        self.assertIs(chat_caps["sidebar"], True)
+        self.assertIs(chat_caps["attachments.text"], True)
+        self.assertIs(chat_caps["tools"], True)
+        self.assertIs(chat_caps["web.search"], False)
+        self.assertIs(chat_caps["prompt_profiles"], False)
+        self.assertIs(chat_caps["hitl"], False)
+        self.assertIs(chat_caps["validation"], False)
+        self.assertIs(payloads["code"]["capabilities"]["sandbox"], True)
+        self.assertIs(payloads["prompt"]["capabilities"]["outputs.finalize"], True)
         with self.assertRaises(ValueError):
             normalize_atelier("workflow")
 
@@ -196,29 +217,23 @@ class HitlSwitchRouteTests(unittest.TestCase):
 
 
 class SessionIsolationTests(unittest.TestCase):
-    def test_sessions_are_namespaced_and_legacy_sessions_migrate_to_prompt(self):
+    def test_sessions_are_namespaced_per_atelier(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             store = SessionStore(root / "sessions")
-            # Legacy session file without atelier field.
-            legacy = {
-                "id": "s_legacy", "provider": "ollama", "model": "m",
-                "messages": [{"role": "assistant", "content": "old"}],
-            }
-            (root / "sessions").mkdir(parents=True, exist_ok=True)
-            (root / "sessions" / "s_legacy.json").write_text(json.dumps(legacy), encoding="utf-8")
+            session = store.new_session(provider="ollama", model="m")
             prompt = store.new_session(provider="ollama", model="m", atelier="prompt")
             code = store.new_session(provider="ollama", model="m", atelier="code")
-            self.assertTrue((root / "sessions" / f"{prompt['id']}.json").is_file())
+            self.assertEqual(session["atelier"], "chat")
+            self.assertTrue((root / "sessions" / "chat" / f"{session['id']}.json").is_file())
+            self.assertTrue((root / "sessions" / "prompt" / f"{prompt['id']}.json").is_file())
             self.assertTrue((root / "sessions" / "code" / f"{code['id']}.json").is_file())
-            loaded = store.require("s_legacy")
-            self.assertEqual(loaded["atelier"], "prompt")
-            self.assertEqual(loaded["auto_approve_owned"], False)
-            self.assertEqual(loaded["owned_paths"], [])
-            self.assertEqual([s["id"] for s in store.list("prompt")].count("s_legacy"), 1)
+            self.assertEqual([s["id"] for s in store.list("prompt")], [prompt["id"]])
+            self.assertEqual([s["id"] for s in store.list("chat")], [session["id"]])
             self.assertEqual([s["id"] for s in store.list("code")], [code["id"]])
             self.assertIsNone(store.get(code["id"], "prompt"))
             self.assertIsNone(store.get(prompt["id"], "code"))
+            self.assertIsNone(store.get(session["id"], "prompt"))
 
 
 class RuntimeIsolationTests(unittest.TestCase):
@@ -248,11 +263,14 @@ class RuntimeIsolationTests(unittest.TestCase):
     def test_prompt_system_prompt_is_unchanged(self):
         with tempfile.TemporaryDirectory() as folder:
             rt, fake = _runtime(Path(folder))
-            started = rt.start_turn(rt.new_session(provider="ollama")["id"], "hello")
-            _wait(rt, started["turn_id"])
+            started = rt.start_turn(
+                rt.new_session(provider="ollama", atelier="prompt")["id"],
+                "hello", atelier="prompt",
+            )
+            _wait(rt, started["turn_id"], "prompt")
             from custom_packs.nex.nex_agent.prompts import compose_system_prompt
             self.assertEqual(fake.calls[0][0].system_prompt, compose_system_prompt("text"))
-            self.assertEqual(rt.get_session(started["session_id"])["atelier"], "prompt")
+            self.assertEqual(rt.get_session(started["session_id"], "prompt")["atelier"], "prompt")
 
 
 class ScopedRouteTests(unittest.TestCase):
@@ -268,10 +286,19 @@ class ScopedRouteTests(unittest.TestCase):
                                                  {"provider": "ollama", "model": "qwen3:8b"})
                 self.assertEqual(status, 200)
                 self.assertEqual(prompt_new["atelier"], "prompt")
+                status, chat_new = _call_route("POST", "/api/nex_agent/chat/session/new",
+                                               {"provider": "ollama", "model": "qwen3:8b"})
+                self.assertEqual(status, 200)
+                self.assertEqual(chat_new["atelier"], "chat")
                 status, code_list = _call_route("GET", "/api/nex_agent/code/sessions")
                 self.assertEqual([s["id"] for s in code_list["sessions"]], [code_new["id"]])
                 status, prompt_list = _call_route("GET", "/api/nex_agent/prompt/sessions")
                 self.assertEqual([s["id"] for s in prompt_list["sessions"]], [prompt_new["id"]])
+                status, chat_list = _call_route("GET", "/api/nex_agent/chat/sessions")
+                self.assertEqual([s["id"] for s in chat_list["sessions"]], [chat_new["id"]])
+                status, cross = _call_route(
+                    "GET", f"/api/nex_agent/prompt/session?id={chat_new['id']}")
+                self.assertEqual(status, 404)
                 status, started = _call_route("POST", "/api/nex_agent/code/chat",
                                               {"session_id": code_new["id"], "message": "hi"})
                 self.assertEqual(status, 200)
@@ -289,7 +316,8 @@ class ScopedRouteTests(unittest.TestCase):
                     "GET", f"/api/nex_agent/prompt/session?id={code_new['id']}")
                 self.assertEqual(status, 404)
                 status, providers = _call_route("GET", "/api/nex_agent/providers")
-                self.assertEqual([a["id"] for a in providers["ateliers"]], ["prompt", "code"])
+                self.assertEqual([a["id"] for a in providers["ateliers"]],
+                                 ["chat", "prompt", "code"])
 
 
 if __name__ == "__main__":

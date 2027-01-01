@@ -1,7 +1,7 @@
 # TICKET-01 — Contrat d'atelier déclaratif et atelier Chat backend
 
 - PRD : `PRD-029-nex-agent-ateliers-socle-chat`
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2027-01-01
 
@@ -64,19 +64,19 @@ suppression des ateliers `prompt`/`code`.
 
 ## Critères d'acceptation
 
-- [ ] PRD-029 validé par l'utilisateur avant exécution.
-- [ ] `list_ateliers_payload()` expose `chat`, `prompt`, `code` (ordre) avec un
+- [x] PRD-029 validé par l'utilisateur le 2027-01-01 avant exécution.
+- [x] `list_ateliers_payload()` expose `chat`, `prompt`, `code` (ordre) avec un
       champ `capabilities` explicite et les champs historiques inchangés.
-- [ ] `/api/nex_agent/chat/*` existe (session new/get/config/chat/poll/stop/
+- [x] `/api/nex_agent/chat/*` existe (session new/get/config/chat/poll/stop/
       compact/sessions/delete...) et les sessions Chat sont stockées dans
       `sessions/chat/` sans accès croisé avec `prompt`/`code`.
-- [ ] Un atelier omis/vide normalise vers `chat` ; `prompt`/`code` explicites
+- [x] Un atelier omis/vide normalise vers `chat` ; `prompt`/`code` explicites
       restent valides ; aucun atelier `legacy` n'est exposé.
-- [ ] Tests ajoutés/mis à jour ; gates `custom_packs/tests` et
+- [x] Tests ajoutés/mis à jour ; gates `custom_packs/tests` et
       `spaghui_app/tests` au vert ; `node --check` non concerné.
-- [ ] Traces mises à jour : `STATUS.md`, PRD-029/ticket, `CHANGELOG.md` si
+- [x] Traces mises à jour : `STATUS.md`, PRD-029/ticket, `CHANGELOG.md` si
       notable, `docs/prds/README.md` si état changé.
-- [ ] Commit atomique référencé `[PRD-029/TICKET-01]`.
+- [x] Commit atomique référencé `[PRD-029/TICKET-01]`.
 
 ## Notes / décisions
 

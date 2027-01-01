@@ -391,13 +391,19 @@ class TurnTests(unittest.TestCase):
             rt = _make_runtime(Path(folder), fake_factory=FakeFactory(catalog, stream_factory=stream))
             from custom_packs.nex.nex_agent.prompts import compose_system_prompt
             base = compose_system_prompt("text")
-            started = rt.start_turn(rt.new_session(provider="ollama", model="qwen3:8b")["id"], "hi")
+            started = rt.start_turn(
+                rt.new_session(provider="ollama", model="qwen3:8b", atelier="prompt")["id"],
+                "hi", atelier="prompt",
+            )
             for _ in range(200):
                 if rt.turn_state(started["turn_id"])["status"] != "running":
                     break
                 time.sleep(0.002)
             self.assertEqual(captured[0].system_prompt, base)
-            started = rt.start_turn(rt.new_session(provider="ollama", model="qwen3:8b")["id"], "hi", source_prompt="Un chat", instructions="Style doux")
+            started = rt.start_turn(
+                rt.new_session(provider="ollama", model="qwen3:8b", atelier="prompt")["id"],
+                "hi", atelier="prompt", source_prompt="Un chat", instructions="Style doux",
+            )
             for _ in range(200):
                 if rt.turn_state(started["turn_id"])["status"] != "running":
                     break

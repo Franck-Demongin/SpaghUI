@@ -176,8 +176,8 @@ class AutoCompactionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             rt, factory, _ = _setup(Path(folder), window=1500, compaction_caller=_caller(calls))
             record = self._seed_session(rt)
-            started = rt.start_turn(record["id"], "nouvelle demande")
-            state = _wait(rt, started["turn_id"])
+            started = rt.start_turn(record["id"], "nouvelle demande", atelier="prompt")
+            state = _wait(rt, started["turn_id"], "prompt")
             self.assertEqual(state["status"], "completed")
             self.assertTrue(calls, "compaction caller was not invoked")
             self.assertEqual(state["compaction"]["status"], "done")
@@ -229,8 +229,8 @@ class AutoCompactionTests(unittest.TestCase):
             rt, factory, _ = _setup(Path(folder), window=1500,
                                     compaction_caller=failing_caller)
             record = self._seed_session(rt)
-            started = rt.start_turn(record["id"], "demande")
-            state = _wait(rt, started["turn_id"])
+            started = rt.start_turn(record["id"], "demande", atelier="prompt")
+            state = _wait(rt, started["turn_id"], "prompt")
             self.assertEqual(state["status"], "completed")
             self.assertEqual(state["compaction"]["status"], "failed")
             session = rt.get_session(record["id"])
@@ -254,12 +254,12 @@ class OverflowRecoveryTests(unittest.TestCase):
             store.append_message(record, "user", "old question " + "q" * 800)
             store.append_message(record, "assistant", "old answer " + "a" * 800)
             store.save(record)
-            started = rt.start_turn(record["id"], "new question")
-            state = _wait(rt, started["turn_id"])
+            started = rt.start_turn(record["id"], "new question", atelier="prompt")
+            state = _wait(rt, started["turn_id"], "prompt")
             self.assertEqual(state["status"], "completed", state.get("error"))
             self.assertEqual(factory.call_index, 2)
             self.assertTrue(calls)
-            session = rt.get_session(record["id"])
+            session = rt.get_session(record["id"], "prompt")
             self.assertEqual(len(session["compactions"]), 1)
             self.assertEqual(session["compactions"][0]["reason"], "overflow")
             self.assertIn("recovered answer", state["content"])
@@ -275,12 +275,12 @@ class OverflowRecoveryTests(unittest.TestCase):
             store.append_message(record, "user", "old question " + "q" * 800)
             store.append_message(record, "assistant", "old answer " + "a" * 800)
             store.save(record)
-            started = rt.start_turn(record["id"], "new question")
-            state = _wait(rt, started["turn_id"])
+            started = rt.start_turn(record["id"], "new question", atelier="prompt")
+            state = _wait(rt, started["turn_id"], "prompt")
             self.assertEqual(state["status"], "completed", state.get("error"))
             self.assertEqual(factory.call_index, 2)
             self.assertEqual(state["content"], "after length")
-            self.assertEqual(len(rt.get_session(record["id"])["compactions"]), 1)
+            self.assertEqual(len(rt.get_session(record["id"], "prompt")["compactions"]), 1)
 
     def test_second_overflow_error_fails_without_second_compaction(self):
         calls = []
@@ -296,11 +296,11 @@ class OverflowRecoveryTests(unittest.TestCase):
             store.append_message(record, "user", "old question " + "q" * 800)
             store.append_message(record, "assistant", "old answer " + "a" * 800)
             store.save(record)
-            started = rt.start_turn(record["id"], "new question")
-            state = _wait(rt, started["turn_id"])
+            started = rt.start_turn(record["id"], "new question", atelier="prompt")
+            state = _wait(rt, started["turn_id"], "prompt")
             self.assertEqual(state["status"], "error")
             self.assertEqual(factory.call_index, 2)
-            self.assertEqual(len(rt.get_session(record["id"])["compactions"]), 1)
+            self.assertEqual(len(rt.get_session(record["id"], "prompt")["compactions"]), 1)
 
 
 class ManualCompactionRouteTests(unittest.TestCase):

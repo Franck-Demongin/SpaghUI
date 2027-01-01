@@ -11,6 +11,21 @@ class PromptAtelier(Atelier):
     uses_prompt_profiles = True
     # Read-only resource retrieval only; Prompt has no filesystem/HITL tools.
     tool_names = ("read_resource",)
+    capabilities = {
+        "sessions": True,
+        "sidebar": False,
+        "attachments.images": True,
+        "attachments.text": False,
+        "tools": True,
+        "web.search": False,
+        "web.fetch": False,
+        "prompt_profiles": True,
+        "sandbox": False,
+        "hitl": False,
+        "validation": True,
+        "compaction": True,
+        "outputs.finalize": True,
+    }
 
     def system_prompt(self, *, profile: str = "text", instructions: str = "",
                       source_prompt: str = "") -> str:

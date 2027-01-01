@@ -253,7 +253,7 @@ troncature du texte adapté.
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Contrat d'atelier déclaratif et atelier Chat backend](tickets/TICKET-01-contrat-capacites-chat-backend.md) | — | à faire |
+| T01 | [Contrat d'atelier déclaratif et atelier Chat backend](tickets/TICKET-01-contrat-capacites-chat-backend.md) | — | validé |
 | T02 | [Espace legacy des sessions existantes](tickets/TICKET-02-legacy-sessions.md) | — | à faire |
 | T03 | [Compatibilité `active_atelier` et défaut des nouveaux nœuds](tickets/TICKET-03-active-atelier-compat.md) | T01 | à faire |
 | T04 | [Notifications pack-level : service, toasts et statut atelier](tickets/TICKET-04-notifications.md) | — | à faire |

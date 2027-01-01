@@ -1,19 +1,20 @@
-"""Atelier registry for nexAgent (Prompt, Code; Workflow later)."""
+"""Atelier registry for nexAgent (Chat, Prompt, Code; Workflow later)."""
 from __future__ import annotations
 
 from .base import Atelier
+from .chat import ChatAtelier
 from .code import CodeAtelier
 from .prompt import PromptAtelier
 
-DEFAULT_ATELIER = "prompt"
+DEFAULT_ATELIER = "chat"
 _ATELIERS: dict[str, Atelier] = {
     atelier.id: atelier
-    for atelier in (PromptAtelier(), CodeAtelier())
+    for atelier in (ChatAtelier(), PromptAtelier(), CodeAtelier())
 }
 
 
 def normalize_atelier(value: object) -> str:
-    """Validate and return an atelier id, defaulting blank values to Prompt."""
+    """Validate and return an atelier id, defaulting blank values to Chat."""
     ident = str(value or DEFAULT_ATELIER).strip() or DEFAULT_ATELIER
     if ident not in _ATELIERS:
         raise ValueError(f"Unknown atelier: {ident!r}.")

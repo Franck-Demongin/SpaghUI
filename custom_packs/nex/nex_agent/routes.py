@@ -11,14 +11,14 @@ import asyncio
 from node_extensions import Routes, web
 
 from . import prompts
-from .ateliers import get_atelier
+from .ateliers import get_atelier, list_ateliers_payload
 from .providers import ProviderConfigError, ProviderUnavailableError
 from .runtime import AgentRuntime, default_runtime
 
 ROUTES = Routes()
 
 _ERRORS = (ValueError, OSError, RuntimeError, ProviderConfigError, ProviderUnavailableError)
-_ATELIER_IDS = ("prompt", "code")
+_ATELIER_IDS = tuple(item["id"] for item in list_ateliers_payload())
 
 
 def get_runtime() -> AgentRuntime:

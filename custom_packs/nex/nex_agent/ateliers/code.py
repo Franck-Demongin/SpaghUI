@@ -27,6 +27,21 @@ class CodeAtelier(Atelier):
     hitl = True
     write_deny_prefixes = ("custom_packs",)
     max_tool_rounds = 64
+    capabilities = {
+        "sessions": True,
+        "sidebar": False,
+        "attachments.images": False,
+        "attachments.text": False,
+        "tools": True,
+        "web.search": False,
+        "web.fetch": False,
+        "prompt_profiles": False,
+        "sandbox": True,
+        "hitl": True,
+        "validation": True,
+        "compaction": True,
+        "outputs.finalize": False,
+    }
 
     def system_prompt(self, *, profile: str = "text", instructions: str = "",
                       source_prompt: str = "") -> str:

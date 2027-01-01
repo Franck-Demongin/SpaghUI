@@ -654,7 +654,7 @@ class ToolLoopTests(unittest.TestCase):
             # Legacy session files (messages only, no entries) are readable as-is.
             import json
             legacy = store.new_session(provider="ollama", model="m", atelier="prompt")
-            legacy_path = Path(folder) / (legacy["id"] + ".json")
+            legacy_path = Path(folder) / "prompt" / (legacy["id"] + ".json")
             legacy_path.write_text(json.dumps({
                 "id": legacy["id"], "atelier": "prompt", "provider": "ollama", "model": "m",
                 "messages": [{"role": "assistant", "content": "old", "reasoning": "old think"}],

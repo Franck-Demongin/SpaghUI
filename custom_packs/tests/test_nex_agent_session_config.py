@@ -68,7 +68,7 @@ class SessionConfigTests(unittest.TestCase):
             root = Path(folder)
             rt = self._runtime(root)
             record = rt.new_session(provider="ollama", model="qwen3:8b",
-                                    thinking="off", prompt_profile="text")
+                                    thinking="off", prompt_profile="text", atelier="prompt")
             updated = rt.update_session_config(
                 record["id"], atelier="prompt",
                 provider="ollama", model="qwen3:8b", thinking="on",
@@ -82,7 +82,7 @@ class SessionConfigTests(unittest.TestCase):
             self.assertIn("compactions", updated)
             self.assertIn("resources", updated)
             raw = json.loads(
-                (root / "sessions" / f"{record['id']}.json").read_text(encoding="utf-8")
+                (root / "sessions" / "prompt" / f"{record['id']}.json").read_text(encoding="utf-8")
             )
             self.assertEqual(raw["thinking"], "on")
             self.assertEqual(raw["prompt_profile"], "fibo2_vgl")
@@ -92,7 +92,7 @@ class SessionConfigTests(unittest.TestCase):
             root = Path(folder)
             rt = self._runtime(root)
             record = rt.new_session(provider="ollama", model="qwen3:8b",
-                                    thinking="off", prompt_profile="text")
+                                    thinking="off", prompt_profile="text", atelier="prompt")
             with mock.patch.object(routes_module, "get_runtime", return_value=rt):
                 status, payload = _call_route(
                     "POST", "/api/nex_agent/prompt/session/config",
@@ -191,7 +191,7 @@ class SessionConfigTests(unittest.TestCase):
             root = Path(folder)
             rt = self._runtime(root)
             record = rt.new_session(provider="ollama", model="qwen3:8b",
-                                    thinking="on", prompt_profile="fibo2_vgl")
+                                    thinking="on", prompt_profile="fibo2_vgl", atelier="prompt")
             before = {key: record[key] for key in ("provider", "model", "thinking", "prompt_profile")}
             turn = {
                 "provider": "other", "model": "other-model", "thinking": "off",

@@ -20,6 +20,7 @@ from typing import Any
 from app_paths import PROJECT_ROOT
 
 from . import context_projection as projection
+from .ateliers import DEFAULT_ATELIER
 
 SESSION_ID = re.compile(r"[a-zA-Z0-9_-]{1,64}")
 ATELIER_ID = re.compile(r"[a-z][a-z0-9_-]{0,31}")
@@ -69,22 +70,19 @@ class SessionStore:
 
     @staticmethod
     def _validate_atelier(atelier: object) -> str:
-        value = str(atelier or "prompt").strip() or "prompt"
+        value = str(atelier or DEFAULT_ATELIER).strip() or DEFAULT_ATELIER
         if not ATELIER_ID.fullmatch(value):
             raise ValueError("Invalid atelier id.")
         return value
 
     def _dir(self, atelier: str) -> Path:
-        return self.root if atelier == "prompt" else self.root / atelier
+        return self.root / self._validate_atelier(atelier)
 
-    def _path(self, session_id: str, atelier: str = "prompt") -> Path:
-        return self._dir(self._validate_atelier(atelier)) / (self._validate(session_id) + ".json")
+    def _path(self, session_id: str, atelier: str = DEFAULT_ATELIER) -> Path:
+        return self._dir(atelier) / (self._validate(session_id) + ".json")
 
     def _find_path(self, session_id: str) -> Path | None:
         session_id = self._validate(session_id)
-        legacy = self.root / (session_id + ".json")
-        if legacy.is_file():
-            return legacy
         if not self.root.is_dir():
             return None
         for folder in sorted(self.root.iterdir()):
@@ -101,7 +99,7 @@ class SessionStore:
 
     @staticmethod
     def _decorate(data: dict[str, Any], session_id: str | None = None) -> dict[str, Any]:
-        data["atelier"] = str(data.get("atelier") or "prompt")
+        data["atelier"] = str(data.get("atelier") or DEFAULT_ATELIER)
         entries = data.get("entries")
         if not isinstance(entries, list):
             entries = _legacy_entries(data.get("messages"))
@@ -126,7 +124,7 @@ class SessionStore:
 
     def new_session(self, *, provider: str = "", model: str = "",
                     thinking: str = "", prompt_profile: str = "text",
-                    atelier: str = "prompt") -> dict[str, Any]:
+                    atelier: str = DEFAULT_ATELIER) -> dict[str, Any]:
         atelier = self._validate_atelier(atelier)
         now = time.time()
         record = {
@@ -174,7 +172,7 @@ class SessionStore:
 
     def save(self, record: dict[str, Any]) -> dict[str, Any]:
         session_id = self._validate(str(record.get("id", "")))
-        atelier = self._validate_atelier(record.get("atelier", "prompt"))
+        atelier = self._validate_atelier(record.get("atelier"))
         record["atelier"] = atelier
         entries = record.get("entries")
         if not isinstance(entries, list):
@@ -220,7 +218,7 @@ class SessionStore:
         record["resources"] = projection.derive_resources(entries)
         return record
 
-    def _prune(self, atelier: str = "prompt") -> None:
+    def _prune(self, atelier: str = DEFAULT_ATELIER) -> None:
         folder = self._dir(atelier)
         if not folder.is_dir():
             return
@@ -246,7 +244,7 @@ class SessionStore:
             if not isinstance(data, dict):
                 continue
             data = self._decorate(data, path.stem)
-            atelier = data["atelier"] if default_atelier is None else default_atelier
+            atelier = folder.name if default_atelier is None else default_atelier
             messages = data.get("messages") or []
             items.append({
                 "id": path.stem,
@@ -266,11 +264,10 @@ class SessionStore:
                 atelier = self._validate_atelier(atelier)
                 items = self._collect(self._dir(atelier), atelier)
             else:
-                items = self._collect(self.root, "prompt" if self.root.is_dir() else None)
-                items.extend(self._collect(self.root / "prompt", "prompt"))
+                items = []
                 if self.root.is_dir():
                     for folder in sorted(self.root.iterdir()):
-                        if folder.is_dir() and ATELIER_ID.fullmatch(folder.name) and folder.name != "prompt":
+                        if folder.is_dir() and ATELIER_ID.fullmatch(folder.name):
                             items.extend(self._collect(folder, folder.name))
                 items.sort(key=lambda item: item.get("updated_at", 0), reverse=True)
             return items[:self.max_sessions]

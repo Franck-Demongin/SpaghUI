@@ -126,7 +126,7 @@ class ModelValidationTests(unittest.TestCase):
                 settings_path_fn=lambda: path,
                 factory_kwargs={"fetch_json": fetch},
             )
-            record = rt.new_session(provider="local-openai", model="model-a")
+            record = rt.new_session(provider="local-openai", model="model-a", atelier="prompt")
             with self.assertRaises(ProviderConfigError) as ctx:
                 rt.update_session_config(record["id"], atelier="prompt", model="unknown")
             self.assertIn("unknown", str(ctx.exception))
