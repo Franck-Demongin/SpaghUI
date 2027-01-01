@@ -263,10 +263,12 @@ par provider permet le refresh ciblé. Propriété de session PRD-026 inchangée
 - **Historique** : fichiers JSON dans `data/nex_agent/sessions/` (sous-dossier
   par atelier) ; **50 sessions max** par atelier (purge des plus anciennes par
   mtime), entrées brutes conservées (session v2, compaction PRD-024) ;
-  le sélecteur de chaque atelier liste ses sessions (provider/modèle + aperçu
-  du dernier message assistant, plus récentes d'abord) avec New session /
-  Delete. Aucun secret ; le `prompt` validé vit dans le nœud (workflow) et
-  survit à la purge de la session.
+  le sélecteur de chaque atelier liste ses sessions (plus récentes d'abord).
+  L'atelier Chat utilise la section Sessions dédiée (PRD-031 : titre,
+  métadonnées, menu Renommer/Supprimer, brouillon local) ; Prompt/Code legacy
+  conservent leur sélecteur et leurs boutons New session / Delete. Aucun
+  secret ; le `prompt` validé vit dans le nœud (workflow) et survit à la purge
+  de la session.
 - **Copier / Utiliser par réponse** : chaque réponse assistant (historique
   rechargé inclus) porte dans son pied, alignés à droite, **Copier** (copie la
   réponse brute du LLM dans le presse-papiers, sans reasoning/stats ni
@@ -614,6 +616,47 @@ l'annulation sont respectés.
   recette IRL avec la config/clés utilisateur ; tests unitaires strictement
   offline (HTTP injecté + serveur local mocké).
 
+## Sessions du Chat : titre, menu et brouillon (PRD-031, 2027-01-01)
+
+- **Titre de session** : champ `title` dans le record de session
+  (`data/nex_agent/sessions/<atelier>/<id>.json`) et dans la liste
+  `GET /api/nex_agent/<atelier>/sessions` ; normalisation `normalize_title`
+  (trim, espaces compactés, borne 120 chars). **Aucun fallback ni
+  rétrocompatibilité** pour les anciennes sessions sans titre (décision
+  explicite : `title` reste vide si absent).
+- **Renommage** : route scopée `POST /api/nex_agent/<atelier>/session/rename`
+  (`{session_id, title}`), propriétaire atelier uniquement, titre vide refusé,
+  refus pendant un tour actif ; réponse = record décoré. `delete` refuse aussi
+  tout tour actif (`running/stopping/awaiting_confirmation`). Création :
+  `POST /session/new` accepte `title` optionnel.
+- **Section Sessions (sidebar Chat)** : bouton **Nouvelle session** icône `+`
+  + tooltip `New session` dans l'en-tête de la section (plus de bouton Delete
+  global ; toolbar principale masquée) ; liste sobre et aérée à deux lignes
+  (titre + méta date/heure relative/absolue, nombre de messages, tooltip
+  provider/modèle), session active `aria-current` ; menu `⋯` par entrée
+  (`Rename`/`Delete`, clavier flèches/Home/End/Échap) ; **Renommer** via
+  modale/champ (validation 1–120), **Supprimer** via modale de confirmation
+  (Annuler/Supprimer) ; suppression de l'active → session suivante ou
+  brouillon ; actions désactivées pendant un tour actif.
+- **Cycle de vie différé** : clic **Nouvelle session** = brouillon local
+  (`state.draft`), chat/composer/pièces jointes vidés, **aucune session
+  backend créée**, aucune entrée vide dans la liste, session active locale
+  effacée ; le premier message crée la session (`/session/new`) avec la config
+  courante et un **titre auto déterministe** (`titleFromMessage` : texte
+  normalisé, borne 60 chars + `…`, `New session` si vide — pas d'appel LLM en
+  v1), puis envoie le message. Abandon/changement sans envoi = rien persisté ;
+  erreur après création = session vide supprimée + retour brouillon + message
+  conservé ; `/compact` sans session ne crée rien ; `refreshSessions` ne
+  remplace pas un brouillon actif.
+- **États/a11y** : chargement, erreur (`role=alert`), indice brouillon sans
+  entrée fictive, verrou tour actif ; modales `role=dialog`/`aria-modal`,
+  focus trap/clavier/Échap, focus restitué ; sidebar ouverte (~250 px) et
+  repliée (39 px, actions de section masquées) sans débordement. Tests :
+  `test_nex_agent_session_titles.py`, `test_nex_agent_ui_sessions.py`,
+  `test_nex_agent_chat_draft.py`, `test_nex_agent_chat_sessions_a11y.py` +
+  checks headless Playwright (`nex_agent_chat_sessions*_check.mjs`,
+  `nex_agent_chat_draft_check.mjs`).
+
 ## Propriété des sessions et configuration (PRD-026, 2026-12-30)
 
 - **Un seul type de session, propriétaire unique : l'atelier.** Le champ
@@ -920,7 +963,8 @@ observe l'évolution du contexte par rapport au maximum autorisé.
   cache d'inventaire (le payload garde la même forme).
 - Routes session/tour **scopées par atelier** (voir « Routes ajoutées ») :
   `GET|POST /api/nex_agent/<atelier>/sessions|session|session/new|session/config|
-  session/reset|session/delete|session/hitl|chat|poll|stop|compact|approval`.
+  session/rename|session/reset|session/delete|session/hitl|chat|poll|stop|
+  compact|approval`.
 - `POST /api/nex_agent/release` — libère les modèles Ollama et les modèles des
   serveurs managés (PolyStrata/Basalt, serveur conservé) ; renvoie
   `release_ollama`, `unloaded_servers`, `stopped_servers`, `busy_servers`.

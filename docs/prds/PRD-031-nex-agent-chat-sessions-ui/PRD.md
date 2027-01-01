@@ -2,7 +2,7 @@
 
 - Référence : PRD-031
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : validé — en cours d'exécution
+- État : en cours — implémentation livrée, validation IRL en attente
 - Date d'ouverture : 2027-01-01
 - Validé par l'utilisateur le : 2027-01-01
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
@@ -188,23 +188,64 @@ existantes ni Prompt/Code.
 | T02 | [Section Sessions : bouton icône, liste aérée et menu Renommer/Supprimer](tickets/TICKET-02-section-sessions-ui.md) | T01 | validé |
 | T03 | [Cycle de vie différé : brouillon local et création au premier message](tickets/TICKET-03-brouillon-cycle-vie.md) | T01, T02 | validé |
 | T04 | [États, accessibilité, responsive et tests headless](tickets/TICKET-04-etats-accessibilite-headless.md) | T02, T03 | validé |
-| T05 | [Docs, runtime et validation IRL](tickets/TICKET-05-docs-tests-irl.md) | T01→T04 | à faire |
+| T05 | [Docs, runtime et validation IRL](tickets/TICKET-05-docs-tests-irl.md) | T01→T04 | validé |
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
-- [ ] Tous les tickets validés (gate au vert, commit référencé).
-- [ ] Critères observés : bouton Nouvelle session icône+tooltip dans la
-      sidebar, Delete disparu, liste deux lignes aérée avec menu `⋯`
+- [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2027-01-01).
+- [x] Tous les tickets validés (gate au vert, commit référencé : T01 `c20ff16`,
+      T02 `5154ca6`, T03 `d62059b`, T04 `69f7623`, T05 commit de clôture).
+- [x] Critères observés hors navigateur : bouton Nouvelle session icône+tooltip
+      dans la sidebar, Delete disparu, liste deux lignes aérée avec menu `⋯`
       (Renommer/Supprimer + modal), brouillon sans session vide jusqu'au
-      premier message, titre auto généré, renommage/suppression persistés
-      (fallback), états/accessibilité/responsive, Prompt/Code non régressés.
-- [ ] Non-régression : `custom_packs/tests`, `spaghui_app/tests`,
-      `node --check`, `check_install.py --mode cuda --require-cuda`, lint brain.
-- [ ] Docs/runtime/recette IRL consignés ; push/PR : accord explicite requis.
+      premier message, titre auto généré, renommage/suppression persistés,
+      états/accessibilité/responsive, Prompt/Code non régressés (tests
+      headless Playwright + statiques).
+- [x] Non-régression : `custom_packs/tests` **461/461**, `spaghui_app/tests`
+      **183/183**, `node --check` OK, `check_install.py --mode cuda
+      --require-cuda` OK, lint brain **13 notes / 0 erreur**.
+- [x] Docs/runtime/recette hors navigateur consignés ; runtime recopié (diff
+      vide hors `__pycache__`).
+- [ ] Validation IRL navigateur utilisateur (redémarrage SpaghUI requis) et
+      clôture finale ; push/PR : accord explicite requis (non effectué).
 
 ## 7. Validation et clôture
 
-Non commencé : PRD à l'état `brouillon`, aucun ticket exécuté, aucune branche,
-aucun code ni runtime modifié. À compléter après validation explicite de
-l'utilisateur et exécution des tickets.
+PRD validé et lancé le 2027-01-01 avec les options retenues. **T01→T05 livrés** :
+
+- T01 `c20ff16` : `title` normalisé + `title_from_message` + liste, route
+  scopée `session/rename`, refus tour actif (rename/delete) ; sans fallback
+  anciennes sessions.
+- T02 `5154ca6` : gabarit (`addAction`, toolbar vide masquée), section Sessions
+  refondue (bouton `+` icône/tooltip, suppression Delete global, lignes deux
+  lignes, menu `⋯`, modales Renommer/Supprimer, fallback).
+- T03 `d62059b` : brouillon local (`state.draft`) sans `/session/new`, création
+  au premier message avec titre auto déterministe, abandon/erreur/compact sans
+  session vide.
+- T04 `69f7623` : états chargement/erreur/brouillon, verrou tour actif, clavier
+  menu/modales, focus trap/Échap/restauration, responsive, tests headless
+  Playwright.
+- T05 : docs (README pack + `nex_agent`, CHANGELOG, STATUS, PRD/tickets),
+  runtime recopié, gates complètes, recette bornée.
+
+### Gates (2027-01-01)
+
+- `custom_packs/tests` : **461/461** OK (dont tests headless Playwright
+  sessions/draft/a11y/layout/optimistic).
+- `spaghui_app/tests` : **183/183** OK.
+- `node --check` : OK (tous les JS `custom_packs/nex/web`).
+- `scripts/check_install.py --mode cuda --require-cuda` : OK (CUDA 13.2,
+  kernel INT8 ConvRot OK, 370 types ; tesseract absent non bloquant).
+- Lint brain : 13 notes, 0 erreur.
+- Runtime recopié `custom_packs/nex/` → `data/custom_nodes/nex/` (diff vide
+  hors `__pycache__`).
+
+### Validation IRL (à faire par l'utilisateur)
+
+Redémarrer SpaghUI (runtime modifié), ouvrir Chat : cliquer **Nouvelle session**
+(aucune session vide dans la liste, brouillon), envoyer un premier message
+(session créée + titre auto), vérifier la liste deux lignes + date/messages,
+ouvrir le menu `⋯` (clavier), renommer (modale), supprimer (modale
+confirmation/annuler, fallback), sidebar ouverte/repliée, et vérifier que
+Prompt/Code legacy restent inchangés. Consigner le retour puis clore le PRD.
+Push `origin` volontairement différé (accord explicite requis).

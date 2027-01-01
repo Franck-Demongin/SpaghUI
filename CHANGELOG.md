@@ -7,6 +7,24 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` — section Sessions du Chat, titres et cycle de vie différé
+  (PRD-031)** : champ `title` normalisé dans les sessions (sans fallback pour
+  les anciennes), route scopée `POST /api/nex_agent/<atelier>/session/rename`
+  (refus tour actif, titre vide refusé) et suppression refusée pendant tout
+  tour actif. Sidebar Chat : bouton Nouvelle session icône `+` + tooltip dans
+  l'en-tête `Sessions`, suppression du bouton Delete global et de la toolbar
+  vide, liste aérée deux lignes (titre + date/heure + nombre de messages,
+  tooltip provider/modèle), session active `aria-current`, menu `⋯`
+  Renommer/Supprimer clavier avec modales (confirmation suppression, champ
+  renommage) et sélection de remplacement après suppression. Cycle de vie :
+  clic Nouvelle session = brouillon local sans session backend ; premier
+  message = création via `/session/new` avec titre auto déterministe (60 chars
+  max, pas de LLM en v1) puis envoi ; abandon/erreur sans session vide, message
+  conservé et `/compact` sans session inertes. États chargement/erreur/indice
+  brouillon, focus trap/Échap/restauration, responsive sidebar ouverte/repliée,
+  tests statiques + headless Playwright ; gates **461/461** +
+  **183/183**, `node --check` OK, `check_install --require-cuda` OK, lint brain
+  OK, runtime recopié.
 - **`nexAgent` — outils web du Chat Ollama/Tavily (PRD-030)** : section
   `[web_tools]` dans `data/nex_agent/settings.toml` (validation fail-fast
   isolée des providers LLM), catalogue/secrets via `api_key_env` (jamais dans

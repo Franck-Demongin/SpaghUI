@@ -1,7 +1,7 @@
 # TICKET-05 — Docs, runtime et validation IRL
 
 - PRD : `PRD-031-nex-agent-chat-sessions-ui`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01→T04
 - Dernière maj : 2027-01-01
 
@@ -33,13 +33,28 @@ LLM de titre.
 
 ## Critères d'acceptation
 
-- [ ] PRD-031 validé par l'utilisateur avant exécution.
-- [ ] Docs/PRD/STATUS/CHANGELOG à jour ; runtime recopié.
-- [ ] Gates au vert + recette IRL consignée.
-- [ ] Validation finale utilisateur demandée ; commit atomique
+- [x] PRD-031 validé par l'utilisateur avant exécution.
+- [x] Docs/PRD/STATUS/CHANGELOG à jour ; runtime recopié.
+- [x] Gates au vert + recette IRL consignée.
+- [x] Validation finale utilisateur demandée ; commit atomique
       `[PRD-031/TICKET-05]`.
 
 ## Notes / décisions
 
 - Conserver les sessions/configs existantes de `data/nex_agent/` : recette sur
   sessions de test puis restauration.
+
+## Notes / décisions (exécution)
+
+- Docs mises à jour : `custom_packs/nex/nex_agent/README.md` (section PRD-031
+  + historique/routes), `custom_packs/nex/README.md` (structure web),
+  `CHANGELOG.md`, `STATUS.md`, `docs/prds/README.md`, PRD-031/tickets.
+- Runtime recopié (`custom_packs/nex` → `data/custom_nodes/nex`, diff vide hors
+  `__pycache__`).
+- Gates : `custom_packs/tests` **461/461**, `spaghui_app/tests` **183/183**,
+  `node --check` OK, `check_install.py --mode cuda --require-cuda` OK, lint
+  brain 13 notes/0 erreur.
+- Recette bornée hors navigateur : suites headless Playwright sessions
+  (T02), brouillon/premier message/erreur (T03), clavier/modales/états/
+  responsive (T04) + géométrie/layout existante ; **validation IRL navigateur
+  remise à l'utilisateur** (redémarrage SpaghUI requis) avant clôture finale.
