@@ -84,6 +84,10 @@ window.__inspect = () => {
   const wrap = mount.querySelector(".nxa-msgs-wrap");
   const nav = mount.querySelector(".nxa-msg-nav");
   const buttons = [...mount.querySelectorAll(".nxa-msg-nav-btn")];
+  const discs = [...mount.querySelectorAll(".nxa-msg-nav-disc")];
+  const center = mount.querySelector(".nxa-msg-nav-center");
+  const centerDot = mount.querySelector(".nxa-msg-nav-center-dot");
+  const navStyle = nav ? getComputedStyle(nav) : null;
   const anchors = [...mount.querySelectorAll(".nxa-user-turn")];
   const jump = mount.querySelector(".nxa-jump-bottom");
   const rect = el => { const r = el?.getBoundingClientRect(); return r ? { top:r.top, bottom:r.bottom, left:r.left, right:r.right, width:r.width, height:r.height } : null; };
@@ -100,6 +104,13 @@ window.__inspect = () => {
     jumpHidden: jump?.hidden ?? true,
     jump: rect(jump),
     buttons: buttons.map(b => ({ action: b.dataset.action, disabled: b.disabled, ariaDisabled: b.getAttribute("aria-disabled"), title: b.title, aria: b.getAttribute("aria-label"), rect: rect(b) })),
+    discs: discs.map(rect),
+    center: rect(center),
+    centerDot: rect(centerDot),
+    centerTag: center?.tagName || "",
+    centerAriaHidden: center?.getAttribute("aria-hidden") || "",
+    navBackground: navStyle?.backgroundColor || "",
+    navBorder: navStyle?.borderTopWidth || "",
     opacity: nav ? getComputedStyle(nav).opacity : "",
     status: mount.querySelector(".nxa-atelier-status")?.textContent || "",
     activeSession: chat.getSession()?.id || "",
@@ -163,6 +174,19 @@ try {
   if (!xs.every(x => Math.abs(x - xs[0]) <= 1)) failures.push(`nav buttons not vertically aligned: ${JSON.stringify(xs)}`);
   if (!(initial.buttons[0].rect.top < initial.buttons[1].rect.top && initial.buttons[1].rect.top < initial.buttons[2].rect.top && initial.buttons[2].rect.top < initial.buttons[3].rect.top)) failures.push(`nav buttons not stacked vertically: ${JSON.stringify(initial.buttons.map(b => b.rect.top))}`);
   if (!initial.rail || initial.rail.right > initial.wrap.right + 1) failures.push(`rail overflows messages wrap: ${JSON.stringify({ rail: initial.rail, wrap: initial.wrap })}`);
+  const firstButton = initial.buttons.find(b => b.action === "first");
+  const prevButton = initial.buttons.find(b => b.action === "prev");
+  const nextButton = initial.buttons.find(b => b.action === "next");
+  const lastButton = initial.buttons.find(b => b.action === "last");
+  if (initial.discs.length !== 2) failures.push(`expected 2 navigation discs (prev/next), got ${initial.discs.length}`);
+  for (const disc of initial.discs) {
+    if (!disc || disc.width <= 0 || disc.width > 10 || Math.abs(disc.width - disc.height) > 0.5) failures.push(`nav disc should be a small round dot: ${JSON.stringify(disc)}`);
+  }
+  if (!initial.centerDot || initial.centerDot.width <= initial.discs[0].width || Math.abs(initial.centerDot.width - initial.centerDot.height) > 0.5) failures.push(`center decorative dot should be larger than discs: ${JSON.stringify({ centerDot: initial.centerDot, discs: initial.discs })}`);
+  if (initial.centerTag === "BUTTON" || initial.centerAriaHidden !== "true") failures.push(`center dot must be purely decorative: ${JSON.stringify({ tag: initial.centerTag, ariaHidden: initial.centerAriaHidden })}`);
+  if (!(firstButton.rect.top < prevButton.rect.top && prevButton.rect.top < initial.center.top && initial.center.top < nextButton.rect.top && nextButton.rect.top < lastButton.rect.top)) failures.push(`rail visual order not symmetric: ${JSON.stringify({ first: firstButton.rect.top, prev: prevButton.rect.top, center: initial.center.top, next: nextButton.rect.top, last: lastButton.rect.top })}`);
+  if (initial.navBackground !== "rgba(0, 0, 0, 0)" && initial.navBackground !== "transparent") failures.push(`rail should have no background: ${initial.navBackground}`);
+  if (parseFloat(initial.navBorder) !== 0) failures.push(`rail should have no border: ${initial.navBorder}`);
   if (parseFloat(initial.opacity) > 0.6) failures.push(`rail not discreet at rest: ${initial.opacity}`);
   // At load/bottom: sticky active, last disabled.
   if (!initial.jumpHidden) failures.push("jump-bottom badge should be hidden at bottom");

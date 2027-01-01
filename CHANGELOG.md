@@ -20,6 +20,9 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   sticky en pause et alignent le message utilisateur en haut (marge 8 px) via
   `autoscroll.scrollToOffset` ; `last` va au bas et réactive le sticky (même
   chemin que `.nxa-jump-bottom`), qui reste fonctionnel pendant le stream.
+  Apparence : rail transparent sans bordure ni fond (chevrons haut/bas pour
+  premier/dernier, deux disques pour précédent/suivant, point central plus gros
+  purement décoratif et `aria-hidden` pour la symétrie).
   Tests Node/headless : helpers, rail/géométrie, 4 actions, pause/
   reprise sticky, streaming, conversation courte, non-régression autoscroll ;
   `custom_packs/tests` **482/482**, `spaghui_app/tests` **183/183**,

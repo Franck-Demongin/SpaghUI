@@ -238,18 +238,22 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-session-modal-actions { display:flex; justify-content:flex-end; gap:6px; }
 .nxa-pane-toolbar[hidden] { display:none; }
 .nxa-msg-nav { position:absolute; right:6px; top:50%; transform:translateY(-50%); z-index:3;
-  display:flex; flex-direction:column; gap:3px; padding:3px; border-radius:6px;
-  background:rgba(17,26,36,.78); border:1px solid #2a3849; opacity:.42;
-  transition:opacity 120ms ease; }
+  display:flex; flex-direction:column; align-items:center; gap:4px; padding:0;
+  background:transparent; border:0; opacity:.42; transition:opacity 120ms ease; }
 .nxa-msgs-wrap:hover .nxa-msg-nav, .nxa-msg-nav:hover, .nxa-msg-nav:focus-within { opacity:1; }
 .nxa-msg-nav[hidden] { display:none; }
 .nxa-msg-nav-btn { box-sizing:border-box; width:24px; height:24px; min-width:24px; min-height:0; padding:0;
-  display:inline-flex; align-items:center; justify-content:center; border:1px solid transparent;
-  border-radius:4px; background:transparent; color:#93a4b8; cursor:pointer; font:inherit; line-height:1; }
-.nxa-msg-nav-btn:hover:not(:disabled) { color:#e2e8f2; border-color:#3c4d63; background:#202b39; }
+  display:inline-flex; align-items:center; justify-content:center; border:0;
+  border-radius:0; background:transparent; color:#93a4b8; cursor:pointer; font:inherit; line-height:1; }
+.nxa-msg-nav-btn:hover:not(:disabled) { color:#e2e8f2; }
 .nxa-msg-nav-btn:disabled { opacity:.32; cursor:default; }
 .nxa-msg-nav-btn:focus-visible { outline:2px solid #93a4b8; outline-offset:-2px; }
 .nxa-msg-nav-btn svg { width:14px; height:14px; display:block; }
+.nxa-msg-nav-disc { width:8px; height:8px; border-radius:50%; background:currentColor;
+  display:block; pointer-events:none; }
+.nxa-msg-nav-center { display:inline-flex; align-items:center; justify-content:center;
+  width:24px; height:24px; pointer-events:none; }
+.nxa-msg-nav-center-dot { width:13px; height:13px; border-radius:50%; background:#5c6c7f; display:block; }
 @media (prefers-reduced-motion:reduce) { .nxa-msg-nav { transition:none; } }
 .nxa-user-turn { display:grid; justify-items:end; gap:3px; min-width:0; }
 .nxa-user-turn .nxa-msg.user { justify-self:end; }
@@ -340,10 +344,11 @@ export function createAtelierTemplate({
         <div class="nxa-msgs nxa-atelier-messages" role="log" aria-live="polite"></div>
         <button type="button" class="nxa-jump-bottom" aria-label="${text.jumpBottom}" hidden>↓ ${text.jumpBottom}</button>
         <div class="nxa-msg-nav" role="group" aria-label="Message navigation" hidden>
-          <button type="button" class="nxa-msg-nav-btn" data-action="first" aria-label="First user message" title="First user message"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11l5-5 5 5M7 18l5-5 5 5"/></svg></button>
-          <button type="button" class="nxa-msg-nav-btn" data-action="prev" aria-label="Previous user message" title="Previous user message"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 14l5-5 5 5"/></svg></button>
-          <button type="button" class="nxa-msg-nav-btn" data-action="next" aria-label="Next user message" title="Next user message"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg></button>
-          <button type="button" class="nxa-msg-nav-btn" data-action="last" aria-label="Last message" title="Last message"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 6l5 5 5-5M7 13l5 5 5-5"/></svg></button>
+          <button type="button" class="nxa-msg-nav-btn" data-action="first" aria-label="First user message" title="First user message"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 14l5-5 5 5"/></svg></button>
+          <button type="button" class="nxa-msg-nav-btn" data-action="prev" aria-label="Previous user message" title="Previous user message"><span class="nxa-msg-nav-disc" aria-hidden="true"></span></button>
+          <span class="nxa-msg-nav-center" aria-hidden="true"><span class="nxa-msg-nav-center-dot"></span></span>
+          <button type="button" class="nxa-msg-nav-btn" data-action="next" aria-label="Next user message" title="Next user message"><span class="nxa-msg-nav-disc" aria-hidden="true"></span></button>
+          <button type="button" class="nxa-msg-nav-btn" data-action="last" aria-label="Last message" title="Last message"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg></button>
         </div>
       </div>
       <div class="nxa-slot nxa-slot-message-extensions"></div>

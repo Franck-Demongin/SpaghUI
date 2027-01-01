@@ -713,11 +713,14 @@ l'annulation sont respectés.
 ## Navigation verticale des messages du Chat (PRD-034, 2027-01-01)
 
 - **Rail discret à droite** de la zone messages (`.nxa-msg-nav` dans
-  `.nxa-msgs-wrap`) : 4 boutons carrés 24×24 empilés verticalement — premier
-  (`First user message`), précédent (`Previous user message`), suivant
-  (`Next user message`), dernier (`Last message`) — opacité basse au repos,
-  renforcée au survol/focus-within, masqué avec `aria-hidden="true"` si moins
-  de 2 ancres ou pas de débordement ; `prefers-reduced-motion` respecté.
+  `.nxa-msgs-wrap`) : rail vertical **transparent sans bordure ni fond**, discret
+  (opacité basse au repos, renforcée au survol/focus-within), composé de 5
+  éléments symétriques — chevron haut `First user message`, disque
+  `Previous user message`, point central décoratif plus gros (`aria-hidden`,
+  sans action, uniquement visuel), disque `Next user message`, chevron bas
+  `Last message` ; 4 zones cliquables 24×24 conservées, masqué avec
+  `aria-hidden="true"` si moins de 2 ancres ou pas de débordement ;
+  `prefers-reduced-motion` respecté.
 - **Ancres** : uniquement les messages utilisateur `.nxa-user-turn`, collectés
   dans l'ordre du DOM par le module partagé `web/shared/message-nav.js`
   (réutilisable par d'autres ateliers) ; les réponses assistant restent
