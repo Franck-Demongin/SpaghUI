@@ -1,7 +1,7 @@
 # TICKET-04 — Adaptateur Tavily (search/fetch)
 
 - PRD : `PRD-030-nex-agent-web-tools`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01
 - Dernière maj : 2027-01-01
 
@@ -46,13 +46,21 @@ en config ou en session.
 
 ## Critères d'acceptation
 
-- [ ] PRD-030 validé par l'utilisateur avant exécution.
-- [ ] Adapter Tavily `search`/`fetch` configurable/borné, clé uniquement via
+- [x] PRD-030 validé par l'utilisateur le 2027-01-01 avant exécution.
+- [x] Adapter Tavily `search`/`fetch` configurable/borné, clé uniquement via
       `api_key_env`, erreurs explicites sans secret.
-- [ ] Tests offline mockés ajoutés ; gates au vert.
-- [ ] Traces mises à jour ; commit atomique `[PRD-030/TICKET-04]`.
+- [x] Tests offline mockés ajoutés ; gates au vert.
+- [x] Traces mises à jour ; commit atomique `[PRD-030/TICKET-04]`.
 
 ## Notes / décisions
+
+- Implémenté : `web_tools/tavily.py` + configuration exigeant `api_key_env`
+  pour `kind = "tavily"` (validation fail-fast) ; endpoints par défaut
+  configurables `POST <base_url>/search` (`query`,`max_results`,`search_depth`)
+  et `POST <base_url>/extract` (`urls`,`extract_depth`), base
+  `https://api.tavily.com`, auth `Authorization: Bearer <clé>` ; gestion
+  `failed_results` et réponses invalides ; factory par défaut enregistre
+  Ollama + Tavily.
 
 - L'utilisateur fournit la clé Tavily par variable d'environnement ; ne jamais
   demander de la saisir dans la modale ni la stocker dans le dépôt.

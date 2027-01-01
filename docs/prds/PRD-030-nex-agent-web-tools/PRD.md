@@ -213,7 +213,7 @@ payload providers.
 | T01 | [Configuration, catalogue, secrets et états des fournisseurs d'outils web](tickets/TICKET-01-config-catalogue-web-tools.md) | — | validé |
 | T02 | [Outils `web_search`/`web_fetch` et exposition Chat sécurisée](tickets/TICKET-02-outils-web-search-fetch.md) | T01 | validé |
 | T03 | [Adaptateur Ollama (search/fetch)](tickets/TICKET-03-adaptateur-ollama.md) | T01 | validé |
-| T04 | [Adaptateur Tavily (search/fetch)](tickets/TICKET-04-adaptateur-tavily.md) | T01 | à faire |
+| T04 | [Adaptateur Tavily (search/fetch)](tickets/TICKET-04-adaptateur-tavily.md) | T01 | validé |
 | T05 | [UI Chat : disponibilité, états et notifications des outils web](tickets/TICKET-05-ui-chat-web-tools.md) | T02, T03, T04 | à faire |
 | T06 | [Docs, tests, runtime et recette IRL bornée](tickets/TICKET-06-docs-tests-irl.md) | T01→T05 | à faire |
 

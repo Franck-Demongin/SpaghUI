@@ -53,6 +53,7 @@ fetch = false
 
 [web_tools.tavily]
 kind = "tavily"
+api_key_env = "TAVILY_API_KEY"
 [web_tools.tavily.capabilities]
 search = false
 fetch = true
@@ -100,7 +101,7 @@ class WebToolsConfigTests(unittest.TestCase):
             self.assertEqual(spec.max_fetch_chars, 5000)
             self.assertEqual(spec.endpoint("search"), "https://ollama.com/api/web_search")
             self.assertEqual(catalog.get("tavily").endpoint("fetch"), "https://api.tavily.com/extract")
-            self.assertEqual(catalog.get("tavily").api_key_env, None)
+            self.assertEqual(catalog.get("tavily").api_key_env, "TAVILY_API_KEY")
             self.assertEqual(catalog.get("tavily").max_results, 5)
             # LLM providers still load from the same file (isolation).
             providers = load_providers_config(path)
@@ -113,6 +114,7 @@ kind = "ollama"
 search = true
 [web_tools.second]
 kind = "tavily"
+api_key_env = "TAVILY_API_KEY"
 [web_tools.second.capabilities]
 search = true
 fetch = true
@@ -136,28 +138,30 @@ fetch = true
         with tempfile.TemporaryDirectory() as folder:
             path = _settings(Path(folder), BASE_PROVIDERS + WEB_TOOLS)
             secret = "sk-super-secret-value"
-            env = {"OLLAMA_API_KEY": secret}
+            env = {"OLLAMA_API_KEY": secret, "TAVILY_API_KEY": "tavily-secret"}
             payload = build_web_tools_payload(path=path, env=env, adapter_factory=_factory_all())
             self.assertEqual(payload["state"], "ready")
             self.assertEqual(payload["search_provider"], "ollama")
             self.assertEqual(payload["fetch_provider"], "tavily")
             serialized = json.dumps(payload)
             self.assertNotIn(secret, serialized)
+            self.assertNotIn("tavily-secret", serialized)
             by_id = {item["id"]: item for item in payload["providers"]}
             self.assertEqual(by_id["ollama"]["state"], "ready")
             self.assertTrue(by_id["ollama"]["key_present"])
             self.assertEqual(by_id["ollama"]["capabilities"], {"search": True, "fetch": False})
             self.assertEqual(by_id["tavily"]["state"], "ready")
-            self.assertFalse(by_id["tavily"]["key_required"])
-            self.assertIsNone(by_id["tavily"]["api_key_env"])
+            self.assertTrue(by_id["tavily"]["key_required"])
+            self.assertEqual(by_id["tavily"]["api_key_env"], "TAVILY_API_KEY")
 
             missing = build_web_tools_payload(path=path, env={}, adapter_factory=_factory_all())
             by_id = {item["id"]: item for item in missing["providers"]}
             self.assertEqual(by_id["ollama"]["state"], "missing_key")
+            self.assertEqual(by_id["tavily"]["state"], "missing_key")
             self.assertFalse(by_id["ollama"]["key_present"])
             self.assertIn("OLLAMA_API_KEY", by_id["ollama"]["error"])
-            # Tavily has no key required in this fixture -> still ready overall.
-            self.assertEqual(missing["state"], "ready")
+            self.assertIn("TAVILY_API_KEY", by_id["tavily"]["error"])
+            self.assertEqual(missing["state"], "missing_key")
 
             no_adapter = build_web_tools_payload(
                 path=path, env=env, adapter_factory=WebToolAdapterFactory())

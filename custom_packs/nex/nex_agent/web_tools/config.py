@@ -209,6 +209,10 @@ def _parse_provider(provider_id: str, table: Any) -> WebToolProviderSpec:
         )
     base_url = _validate_base_url(table.get("base_url"), f"{context}.base_url", DEFAULT_BASE_URLS[kind])
     api_key_env = _validate_api_key_env(table.get("api_key_env"), f"{context}.api_key_env")
+    if kind == "tavily" and not api_key_env:
+        raise WebToolConfigError(
+            f"{context}.api_key_env : variable d'environnement de clé requise pour kind 'tavily'"
+        )
     timeout_s = _expect_number(
         table.get("timeout_s", DEFAULT_TIMEOUT_S), f"{context}.timeout_s", minimum=1.0, maximum=120.0,
     )
