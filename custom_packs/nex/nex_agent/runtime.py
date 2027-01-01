@@ -111,6 +111,9 @@ class AgentRuntime:
         turn_runner: Callable[..., None] | None = None,
         project_root: Path | None = None,
         compaction_caller: Callable[..., dict[str, Any]] | None = None,
+        web_tool_http_post: Callable[..., dict[str, Any]] | None = None,
+        web_tool_resolver: Callable[[str, int], list[Any]] | None = None,
+        web_tool_adapter_factory: Any = None,
     ) -> None:
         self.store = store or SessionStore()
         self.project_root = Path(project_root) if project_root is not None else agent_root().parents[1]
@@ -119,6 +122,9 @@ class AgentRuntime:
         self._factory_kwargs = dict(factory_kwargs or {})
         self._turn_runner = turn_runner
         self._compaction_caller = compaction_caller
+        self._web_tool_http_post = web_tool_http_post
+        self._web_tool_resolver = web_tool_resolver
+        self._web_tool_adapter_factory = web_tool_adapter_factory
         self._lock = threading.RLock()
         self._factory: ProviderFactory | None = None
         self._signature: tuple[Any, ...] | None = None
@@ -211,7 +217,11 @@ class AgentRuntime:
 
         path = self._settings_path_fn()
         env = self._env if self._env is not None else None
-        return build_web_tools_payload(path=path, env=env, adapter_factory=adapter_factory)
+        factory = adapter_factory or self._web_tool_adapter_factory
+        if factory is None:
+            from .web_tools import default_adapter_factory
+            factory = default_adapter_factory(http_post=self._web_tool_http_post)
+        return build_web_tools_payload(path=path, env=env, adapter_factory=factory)
 
     def providers_payload(self, *, provider: str | None = None,
                           refresh: bool = False) -> dict[str, Any]:
@@ -557,6 +567,52 @@ class AgentRuntime:
         except Exception:
             return True
 
+    def _web_tool_context(self):
+        """Build a web tool context from current settings (never network)."""
+        from .web_tools import (
+            WebToolConfigError,
+            default_adapter_factory,
+            load_web_tools_config,
+        )
+        from .tools.web import WebToolContext
+
+        try:
+            catalog = load_web_tools_config(self._settings_path_fn())
+        except WebToolConfigError as exc:
+            return None, str(exc)
+        env = self._env if self._env is not None else None
+        factory = self._web_tool_adapter_factory
+        if factory is None:
+            factory = default_adapter_factory(http_post=self._web_tool_http_post)
+        return WebToolContext(
+            catalog, env=env, adapter_factory=factory, resolver=self._web_tool_resolver,
+        ), None
+
+    def _requested_web_capabilities(self, atelier_spec) -> list[str]:
+        caps = atelier_spec.resolved_capabilities() if hasattr(atelier_spec, "resolved_capabilities") else {}
+        names = set(getattr(atelier_spec, "tool_names", ()) or ())
+        requested = []
+        if caps.get("web.search") and "web_search" in names:
+            requested.append("search")
+        if caps.get("web.fetch") and "web_fetch" in names:
+            requested.append("fetch")
+        return requested
+
+    def _web_tool_statuses(self, atelier_spec) -> dict[str, dict[str, Any]]:
+        requested = self._requested_web_capabilities(atelier_spec)
+        if not requested:
+            return {}
+        context, error = self._web_tool_context()
+        if context is None:
+            return {
+                capability: {
+                    "capability": capability, "available": False, "provider": None,
+                    "state": "invalid", "error": error,
+                }
+                for capability in requested
+            }
+        return {capability: context.capability_status(capability) for capability in requested}
+
     def _tools_for(self, atelier_spec, record: dict[str, Any] | None = None) -> tuple[ToolRegistry, Any]:
         if not atelier_spec.tool_names:
             return ToolRegistry(), None
@@ -590,6 +646,16 @@ class AgentRuntime:
             from .tools.poc import build_poc_tool
 
             base_registry.register(build_poc_tool())
+        requested_web = self._requested_web_capabilities(atelier_spec)
+        if requested_web:
+            from .tools.web import build_web_tool_spec
+
+            context, _error = self._web_tool_context()
+            if context is not None:
+                for capability in requested_web:
+                    status = context.capability_status(capability)
+                    if status["available"]:
+                        base_registry.register(build_web_tool_spec(capability, context))
         allowed = [base_registry.get(name) for name in atelier_spec.tool_names]
         tools = [tool for tool in allowed if tool is not None]
         return ToolRegistry(tools, project_root=self.project_root), filesystem
@@ -773,6 +839,7 @@ class AgentRuntime:
             profile=profile, instructions=instructions, source_prompt=source_prompt
         )
         registry, filesystem = self._tools_for(atelier_spec, record=record)
+        web_tool_statuses = self._web_tool_statuses(atelier_spec)
         tools_supported = self._supports_tools(factory, provider_id, model_id)
         schemas = registry.schemas() if tools_supported else []
         chat = factory.build_session(
@@ -815,6 +882,14 @@ class AgentRuntime:
             "tool_warning": (
                 None if tools_supported
                 else f"Model {provider_id}/{model_id} does not support tools; chat continues without tools."
+            ),
+            "web_tools": web_tool_statuses,
+            "web_tool_warning": (
+                "; ".join(
+                    f"web_{capability} unavailable ({status.get('state')}): {status.get('error')}"
+                    for capability, status in web_tool_statuses.items()
+                    if not status.get("available")
+                ) or None
             ),
             "image_placeholder_warning": (
                 "Modèle sans vision : les images historiques sont remplacées par un placeholder "

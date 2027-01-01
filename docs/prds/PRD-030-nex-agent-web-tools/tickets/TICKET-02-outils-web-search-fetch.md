@@ -1,7 +1,7 @@
 # TICKET-02 — Outils `web_search`/`web_fetch` et exposition Chat sécurisée
 
 - PRD : `PRD-030-nex-agent-web-tools`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01
 - Dernière maj : 2027-01-01
 
@@ -51,16 +51,25 @@ Hors périmètre : implémentation HTTP Ollama/Tavily (T03/T04), UI état/notice
 
 ## Critères d'acceptation
 
-- [ ] PRD-030 validé par l'utilisateur avant exécution.
-- [ ] Outils `web_search`/`web_fetch` enregistrés/refusés selon allowlist,
+- [x] PRD-030 validé par l'utilisateur le 2027-01-01 avant exécution.
+- [x] Outils `web_search`/`web_fetch` enregistrés/refusés selon allowlist,
       capacités et disponibilité fournisseur ; Chat dégradé proprement sinon.
-- [ ] Validation d'URL/refus cibles privées/bornes/troncature effectifs ;
+- [x] Validation d'URL/refus cibles privées/bornes/troncature effectifs ;
       résultats/erreurs sans secret.
-- [ ] Tests offline ajoutés ; aucune régression Chat/Prompt/Code/PoC.
-- [ ] Traces mises à jour ; gates au vert.
-- [ ] Commit atomique référencé `[PRD-030/TICKET-02]`.
+- [x] Tests offline ajoutés ; aucune régression Chat/Prompt/Code/PoC.
+- [x] Traces mises à jour ; gates au vert.
+- [x] Commit atomique référencé `[PRD-030/TICKET-02]`.
 
 ## Notes / décisions
+
+- Implémenté : `web_tools/security.py` (validation URL publique http/https,
+  refus identifiants/localhost/IP privées-loopback-link-local-multicast-
+  réservées, DNS injectable), `tools/web.py` (`WebToolContext`,
+  `web_search`/`web_fetch`, normalisation/bornes/troncature, erreurs
+  structurées sans secret), capacités Chat `web.search`/`web.fetch` = true +
+  allowlist `web_search`/`web_fetch`, enregistrement conditionnel dans
+  `_tools_for`, champs tour `web_tools`/`web_tool_warning`, Prompt/Code
+  inchangés (capacités false).
 
 - Noms neutres `web_search`/`web_fetch` ; le fournisseur effectif est résolu
   par le catalogue (pas de nom d'outil spécifique à Ollama/Tavily).

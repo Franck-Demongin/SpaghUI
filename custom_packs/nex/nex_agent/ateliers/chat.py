@@ -6,7 +6,7 @@ from pathlib import Path
 from .base import Atelier
 
 CHAT_SYSTEM_PROMPT_FILE = Path(__file__).resolve().parents[1] / "prompts" / "ateliers" / "chat.md"
-CHAT_TOOLS = ("read_resource", "poc_echo")
+CHAT_TOOLS = ("read_resource", "poc_echo", "web_search", "web_fetch")
 
 
 class ChatAtelier(Atelier):
@@ -20,8 +20,8 @@ class ChatAtelier(Atelier):
         "attachments.images": True,
         "attachments.text": True,
         "tools": True,
-        "web.search": False,
-        "web.fetch": False,
+        "web.search": True,
+        "web.fetch": True,
         "prompt_profiles": False,
         "sandbox": False,
         "hitl": False,
