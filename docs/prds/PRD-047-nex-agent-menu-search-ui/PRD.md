@@ -2,7 +2,7 @@
 
 - Référence : PRD-047
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : validé
+- État : en cours — implémentation terminée, validation IRL en attente
 - Date d'ouverture : 2027-01-02
 - Validé par l'utilisateur le : 2027-01-02
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
@@ -202,4 +202,30 @@ existant.
 
 ## 7. Validation et clôture
 
-<À compléter après exécution et validation IRL.>
+Implémentation exécutée le 2027-01-02 (T01 `7c88f3b`, T02 `05b0b6e`, T03
+`82c3afa`, T04 à ce commit) :
+
+- **T01** : `shared/search-bar.js` (`createSearchBar` + styles `.nxa-search-bar*`
+  tokens-only) ; Chat migré (wrapper `.nxa-session-search`, debounce 200 ms,
+  clear/Échap/focus/state inchangés) ; `NEX_AGENT_SHARED` mis à jour ; test
+  dédié `test_nex_agent_search_bar.py` + `nex_agent_search_bar_check.mjs`
+  (CSS hôte réel, debounce/reset, clear/focus, Échap, mode immédiat, dispose).
+- **T02** : loupe `.nxa-model-search-toggle` dans le header Models, zone
+  `.nxa-model-search-zone` via le composant, filtre id/label/name/alias
+  insensible à la casse, état vide, clear, Échap en deux temps (zone seule),
+  reset provider/fermeture, ArrowDown vers premier modèle, update périodique
+  stable, géométrie 560×360/214 conservée.
+- **T03** : header 12px (> contenu 11px), padding 8×10, icône 14px,
+  `min-height:39px`/`box-sizing:border-box` pour aligner Provider/Models.
+- **T04** : READMEs/CHANGELOG/PRD/`STATUS.md`/`docs/prds/README.md` à jour ;
+  `nexAgent` **0.5.0** ; runtime recopié (`diff -rq -x '__pycache__'` vide) ;
+  batterie complète ci-dessous.
+
+Preuves gates complètes T04 : `custom_packs/tests` **552/552**, `spaghui_app/tests`
+**183/183**, `node --check` pack + `.mjs` OK, `scripts/check_install.py --mode
+cuda --require-cuda` OK, lint brain 13 notes / 0 erreur,
+`scripts/check_status.py` OK.
+
+Validation IRL utilisateur (recherche, clavier, header, étroit, thèmes,
+non-régression sélection/sidebar) : **en attente** avant clôture définitive.
+Aucun push effectué.

@@ -7,6 +7,18 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` — barre de recherche mutualisée, recherche de modèles et header du menu providers/models (PRD-047, `nexAgent` 0.5.0)** :
+  composant partagé `shared/search-bar.js` (`createSearchBar` : icône, input,
+  clear `×`, aria, debounce configurable, clear/Échap/focus, dispose) et styles
+  génériques `.nxa-search-bar*` tokens-only ; sidebar Chat migrée sur le
+  composant (debounce 200 ms et comportement inchangés) ; loupe à droite du
+  header Models ouvrant une zone de recherche (même composant, filtre local
+  insensible à la casse sur `id`/`label`/`name`/`alias`, état vide, clear,
+  Échap en deux temps, reset provider/fermeture, ArrowDown vers le premier
+  modèle, updates stables) ; header Providers/Models agrandi (12px, padding
+  8×10, icône 14px, colonnes alignées) ; tests dédiés + headless sélection/
+  session migrés et étendus ; version pack-local `nexAgent` **0.5.0** (MINOR) ;
+  runtime recopié ; validation IRL utilisateur en attente avant clôture.
 - **`nexAgent` — métadonnées des modèles dans le sélecteur providers/models (PRD-046, `nexAgent` 0.4.0)** :
   `ModelDescriptor.as_dict()` expose `size_bytes`, `parameters`, `quantization`
   (additifs, `null` si absents) ; Ollama lit `size`/`details.*`/`context_length`

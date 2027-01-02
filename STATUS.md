@@ -24,7 +24,7 @@
   `/home/franck/Applications/ComfyUI/models` ; Basalt externe v0.12.0
   (`~/Dev/Basalt/`, port 8081, configs `qwen4-stq40` / `muse-stq30`) ;
   workflows perso dans `workflow/Local/`.
-- **Gates** : cœur **183/183**, `custom_packs/tests` **549/549**,
+- **Gates** : cœur **183/183**, `custom_packs/tests` **552/552**,
   `check_install.py --mode cuda --require-cuda` OK (CUDA 13.2, INT8 ConvRot),
   lint brain 13 notes / 0 erreur, `node --check` OK ; `tesseract` absent du PATH
   (OCR indisponible, non bloquant).
@@ -38,8 +38,9 @@
 - **PRD-046** : implémentation T01→T03 livrée (`nexAgent` 0.4.0,
   métadonnées Ollama/PolyStrata/OpenCode dans le menu) ; validation IRL en
   attente.
-- **PRD-047** : validé, implémentation à enchaîner (barre de recherche
-  mutualisée + recherche modèles + header).
+- **PRD-047** : implémentation T01→T04 livrée (`nexAgent` 0.5.0, barre de
+  recherche mutualisée + recherche modèles + header) ; validation IRL en
+  attente.
 - Sur accord explicite : push `origin/main` (commits locaux depuis `b9a73a2`) ;
   PRD-042 i18n validé mais exécution différée.
 

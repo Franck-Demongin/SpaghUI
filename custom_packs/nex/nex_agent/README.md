@@ -74,7 +74,8 @@ absence des symboles morts retirés, `_run_turn` découpé ≤ 100 lignes).
   - `message-view.js` (accordéon thinking, marqueur de compaction, signatures
     d'historique), avec `segments.js`, `thinking.js`, `markdown.js`,
     `message-actions.js`, `message-attachments.js`, `composer-attachments.js`,
-    `compaction.js`, `context-stats.js`, `autoscroll.js`, `session-state.js` ;
+    `search-bar.js`, `compaction.js`, `context-stats.js`, `autoscroll.js`,
+    `session-state.js` ;
   - `provider-config.js` (providers/modèles/config/badges/barre de sélection),
     `modal-controls.js` (statuts/busy/contrôles), `selection-actions.js`
     (changements de config), `atelier-mounts.js` (montage Code/Chat).
@@ -86,11 +87,11 @@ absence des symboles morts retirés, `_run_turn` découpé ≤ 100 lignes).
 ## Version
 
 `nexAgent` possède sa version de travail dans `custom_packs/nex/nex_agent/VERSION`
-(actuellement **`0.4.0`**, SemVer), lue/validée par `version.py`. Elle est
+(actuellement **`0.5.0`**, SemVer), lue/validée par `version.py`. Elle est
 indépendante du `VERSION` racine SpaghUI (amont) et ne fait l'objet d'aucun tag
 git : le dépôt suit le core + fork, pas les releases du nœud. Le payload
 `GET /api/nex_agent/providers` expose `version` (additif) et l'en-tête de la
-modale affiche `v0.4.0` à côté de `◉ nexAgent`. Bump : `PATCH` corrections/UI,
+modale affiche `v0.5.0` à côté de `◉ nexAgent`. Bump : `PATCH` corrections/UI,
 `MINOR` fonctionnalité rétrocompatible, `MAJOR` rupture.
 
 ## Installation
@@ -1053,6 +1054,43 @@ pack. Conventions et provenance : `web/assets/icons/README.md`.
   non-régression providers/capacités/contexte/routes.
 - **Version** : `nexAgent` **0.4.0** (MINOR, champs API additifs + affichage) ;
   runtime recopié.
+
+## Barre de recherche mutualisée, recherche modèles et header du menu (PRD-047, 2027-01-02)
+
+- **Composant partagé** : `web/nex_agent/shared/search-bar.js` expose
+  `createSearchBar({ placeholder, ariaLabel, clearLabel, className, debounceMs,
+  onInput, onClear, onEscapeEmpty })` avec DOM `.nxa-search-bar`
+  (`.nxa-search-bar-icon` + `svg search`, `.nxa-search-bar-input`,
+  `.nxa-search-bar-clear` `×` masqué si vide), aria, debounce configurable
+  (0 = immédiat), `clear({focus, emit})`, `setValue`, `syncClear`, `focus`,
+  `dispose()` (annule le timer et retire les listeners). Styles génériques
+  tokens-only extraits de la barre Sessions ; Chat l'utilise avec
+  `className: "nxa-session-search"`, debounce 200 ms et comportement
+  clear/Échap/focus inchangé.
+- **Recherche modèles** : loupe `.nxa-model-search-toggle` à droite du header
+  Models (`iconSvg("search")`, `aria-expanded`, `aria-controls` zone) ;
+  ouverture/fermeture d'une zone `.nxa-model-search-zone` construite avec
+  `createSearchBar` (`Search models…`, debounce 0), focus input à l'ouverture ;
+  filtre local insensible à la casse sur `id`/`label`/`name`/`alias` (ordre,
+  sélection, capacités et métadonnées conservés), état vide
+  `No models match “…”`, bouton `×` et Échap (efface puis ferme la zone avec
+  focus loupe, sans fermer le menu) ; changement de provider et fermeture du
+  menu vident la requête ; ArrowDown depuis l'input va au premier modèle ;
+  les updates périodiques ne reconstruisent pas l'input ; menu 560×360 et
+  colonnes 214/344 inchangés.
+- **Header** : `.nxa-provider-menu-heading` passe à 12px (contenu 11px),
+  padding 8×10, icône 14px, `min-height:39px`/`box-sizing:border-box` pour
+  aligner les deux colonnes malgré la loupe ; tokens uniquement.
+- **Tests** : `test_nex_agent_search_bar.py` +
+  `nex_agent_search_bar_check.mjs` (composant : structure/CSS hôte, debounce/
+  reset, clear/focus, Échap, mode immédiat, dispose), migration des checks
+  Chat sessions/search/pagination, `test_nex_agent_ui_selection_bar.py` +
+  `nex_agent_selection_bar_check.mjs` étendus (loupe/zone/géométrie, filtre
+  casse/alias/vide, Échap/provider, update stable, ArrowDown, styles header/
+  alignement), `test_nex_web_structure.py` (`search-bar.js` dans la liste
+  blanche).
+- **Version** : `nexAgent` **0.5.0** (MINOR, composant partagé + recherche
+  modèles) ; runtime recopié.
 
 ## Recherche et pagination des sessions du Chat (PRD-033, 2027-01-01)
 

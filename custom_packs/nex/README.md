@@ -38,7 +38,7 @@ custom_packs/nex/
 │   ├── prompts.py         # composition hiérarchique + nettoyage/validation jsonschema
 │   ├── prompts/           # prompts par défaut + manifest.toml + schemas/ + ateliers/
 │   ├── examples/          # exemple de brouillon sandbox Code
-│   ├── VERSION            # version SemVer de travail de nexAgent (0.4.0)
+│   ├── VERSION            # version SemVer de travail de nexAgent (0.5.0)
 │   ├── version.py         # lecture/validation de VERSION
 │   ├── settings.example.toml
 │   ├── tools.example.toml
@@ -67,7 +67,7 @@ custom_packs/nex/
 │       │   ├── compaction.js, composer-attachments.js, context-stats.js, format.js, http.js
 │       │   ├── markdown.js, message-actions.js, message-attachments.js
 │       │   ├── message-nav.js, message-view.js, modal-controls.js
-│       │   ├── provider-config.js, selection-actions.js, segments.js
+│       │   ├── provider-config.js, search-bar.js, selection-actions.js, segments.js
 │       │   ├── session-state.js, session-turn.js, thinking.js
 │       ├── ateliers/
 │       │   ├── prompt.js  # atelier Prompt (pane, sessions, images, validation)
@@ -93,7 +93,8 @@ module propre à un seul nœud ne réside dans `web/shared/`.
   `message-actions.js` (barre d'actions de message PRD-035),
   `message-attachments.js` (icône/badge + popover/zoom pièces jointes PRD-038)
   et `composer-attachments.js` (sélecteur unique + tri automatique + contrôleur
-  partagé composeur/édition PRD-044/PRD-045).
+  partagé composeur/édition PRD-044/PRD-045) ; `search-bar.js` (barre de
+  recherche partagée PRD-047, Chat + menu providers/models).
 - `web/nex_loader/` : `index.js` + `workflow-images.js` (spécifique loader).
 - `web/assets/icons/` : assets pack-level (PRD-036).
 - `web/assets/tokens.css` + `web/assets/nex-ui.css` : design tokens et styles
@@ -106,7 +107,7 @@ module propre à un seul nœud ne réside dans `web/shared/`.
 ## Version de `nexAgent`
 
 `nexAgent` porte sa propre version de travail **SemVer** dans
-`custom_packs/nex/nex_agent/VERSION` (actuellement **`0.4.0`**), indépendante
+`custom_packs/nex/nex_agent/VERSION` (actuellement **`0.5.0`**), indépendante
 du `VERSION` racine de SpaghUI (version amont) et **sans tag git du dépôt**.
 `nex_agent/version.py` lit et valide ce fichier, `/api/nex_agent/providers`
 expose un champ additif `version`, et l'en-tête de l'éditeur affiche
