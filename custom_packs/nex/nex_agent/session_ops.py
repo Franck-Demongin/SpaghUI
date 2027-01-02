@@ -54,6 +54,9 @@ from .runtime_support import (
 )
 
 
+_ATTACHMENTS_UNSET = object()
+
+
 class SessionOpsMixin:
     def list_sessions(self, atelier: str | None = None) -> list[dict[str, Any]]:
         if atelier is not None:
@@ -139,6 +142,7 @@ class SessionOpsMixin:
         message: Any,
         *,
         atelier: str | None = None,
+        attachments: Any = _ATTACHMENTS_UNSET,
     ) -> dict[str, Any]:
         """Truncate from a user message, persist the edited replacement and start a turn."""
         atelier_id = normalize_atelier(atelier) if atelier is not None else DEFAULT_ATELIER
@@ -168,7 +172,12 @@ class SessionOpsMixin:
         target = entries[index]
         if not isinstance(target, dict) or target.get("type") == "compaction" or target.get("role") != "user":
             raise ValueError("Only user messages can be edited.")
-        attachments = copy.deepcopy(target.get("attachments") or [])
+        if attachments is _ATTACHMENTS_UNSET:
+            selected_attachments = copy.deepcopy(target.get("attachments") or [])
+        else:
+            if not isinstance(attachments, list):
+                raise ValueError("attachments must be a list of image or text file objects.")
+            selected_attachments = copy.deepcopy(attachments)
         factory = self.factory()
         provider_id, model_id = factory.resolve(
             provider=record.get("provider") or None, model=record.get("model") or None,
@@ -178,16 +187,18 @@ class SessionOpsMixin:
             validator(provider_id, model_id)
         capable = getattr(factory, "vision_capable", None)
         vision_capable_flag = bool(capable(provider_id, model_id)) if callable(capable) else True
-        adapted = runtime_support.attachment_factory().adapt_all(attachments)
+        adapted = runtime_support.attachment_factory().adapt_all(selected_attachments)
         if any(item.kind == "image" for item in adapted) and not vision_capable_flag:
             raise ValueError(
                 f"Model {provider_id}/{model_id} does not support vision; "
                 "select a vision-capable model or remove the images."
             )
+        if attachments is not _ATTACHMENTS_UNSET:
+            selected_attachments = [copy.deepcopy(item.metadata) for item in adapted]
         original = copy.deepcopy(record)
         trunc = self.store.truncate_from_entry(record, entry_id)
         new_entry_id = self.store.append_message(
-            record, "user", message, attachments=attachments,
+            record, "user", message, attachments=selected_attachments,
         )
         self.store.append_audit(record, {
             "kind": "edit_message",
@@ -200,7 +211,7 @@ class SessionOpsMixin:
         try:
             turn = self.start_turn(
                 session_id, message, atelier=atelier_id,
-                attachments=attachments, _existing_user_entry_id=new_entry_id,
+                attachments=selected_attachments, _existing_user_entry_id=new_entry_id,
             )
         except Exception:
             self.store.save(original)

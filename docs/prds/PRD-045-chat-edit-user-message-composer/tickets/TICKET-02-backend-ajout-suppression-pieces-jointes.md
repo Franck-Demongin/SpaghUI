@@ -74,16 +74,26 @@ legacy.
 ## Critères d'acceptation
 
 - [x] PRD-045 validé par l'utilisateur le 2027-01-02.
-- [ ] `attachments` optionnel : absent = conservé (compat PRD-035), fourni =
+- [x] `attachments` optionnel : absent = conservé (compat PRD-035), fourni =
       remplace (dont `[]`).
-- [ ] Validation avant mutation : max 4, types/extensions, assets/store_keys,
+- [x] Validation avant mutation : max 4, types/extensions, assets/store_keys,
       PDF refusé, vision off ; erreur 400 sans changement de session.
-- [ ] Métadonnées persistées cohérentes et rejouées ; troncature, audit, titre,
+- [x] Métadonnées persistées cohérentes et rejouées ; troncature, audit, titre,
       rollback et échec génération conformes PRD-035 ; réponse `{session, turn}`
       inchangée.
-- [ ] Tests backend ciblés au vert ; notes ticket + `STATUS.md` à jour.
-- [ ] Commit atomique référencé `[PRD-045/TICKET-02]`.
+- [x] Tests backend ciblés au vert ; notes ticket + `STATUS.md` à jour.
+- [x] Commit atomique référencé `[PRD-045/TICKET-02]`.
 
 ## Notes / décisions
 
-- À compléter à l'exécution.
+- Implémenté le 2027-01-02 : sentinel `_ATTACHMENTS_UNSET` dans
+  `edit_user_message` (champ absent = pièces de la cible conservées ; liste
+  fournie dont `[]` = remplace), validation via la pipeline
+  `attachment_factory().adapt_all` avant mutation (max 4, descripteurs,
+  formats/PDF, vision) et persistance des métadonnées adaptées ; route
+  `/session/edit` ne transmet `attachments` que si la clé est présente
+  (compatibilité PRD-035) ; tests `test_nex_agent_message_edit.py` étendus
+  (ajout mixte, suppression, validation fake + vraie factory, vision,
+  rollback, erreur génération, route présent/absent/vide/invalide) ;
+  `test_nex_agent_attachments.py` et `test_nex_agent_chat_images.py` au vert,
+  `check_status.py` OK.

@@ -90,20 +90,36 @@ class FakeFactory:
 
 class FakeAttachmentFactory:
     def adapt_all(self, descriptors, **kwargs):
+        if descriptors is None:
+            return []
+        if not isinstance(descriptors, list):
+            raise ValueError("attachments must be a list of image or text file objects.")
+        if len(descriptors) > 4:
+            raise ValueError("At most 4 attachments are allowed per message.")
         result = []
-        for item in descriptors or []:
+        for item in descriptors:
             if not isinstance(item, dict):
-                continue
+                raise ValueError("Each attachment must be an object.")
             if item.get("asset"):
                 result.append(SimpleNamespace(
                     kind="image", metadata=dict(item), data_uri="data:image/png;base64,AA==",
+                    image=SimpleNamespace(data_uri="data:image/png;base64,AA=="),
                     context_text="",
                 ))
             elif item.get("store_key") or item.get("kind") == "text":
+                label = str(item.get("label") or "")
+                key = str(item.get("store_key") or "")
+                if label.lower().endswith(".pdf") or key.lower().endswith(".pdf"):
+                    raise ValueError("PDF attachments are not supported in v1.")
                 result.append(SimpleNamespace(
                     kind="text", metadata=dict(item), data_uri=None,
                     context_text=f"[Attached text file: {item.get('label') or 'file'}]",
                 ))
+            else:
+                raise ValueError(
+                    "Unsupported attachment descriptor; expected an image {asset, label?} "
+                    "or a text file {store_key, label}."
+                )
         return result
 
 
@@ -317,6 +333,174 @@ class MessageEditTests(unittest.TestCase):
             disk = rt.get_session(record["id"], "chat")
             self.assertEqual([m["content"] for m in disk["messages"]], ["Échec génération"])
             self.assertEqual(disk["messages"][0]["attachments"][0]["store_key"], "k1")
+
+    def test_edit_attachments_add_mix_remove_and_persist(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            rt = self._runtime(root)
+            record, ids = self._seed_session(rt)
+            provided = [
+                {"asset": "a" * 64, "label": "new.png"},
+                {"store_key": "k2", "label": "notes.md"},
+            ]
+            result = rt.edit_user_message(
+                record["id"], ids["u1"], "Avec nouvelles pièces", atelier="chat",
+                attachments=provided,
+            )
+            session = result["session"]
+            self.assertEqual(session["title"], "Titre conservé")
+            self.assertEqual(session["messages"][0]["attachments"], provided)
+            disk = rt.get_session(record["id"], "chat")
+            self.assertEqual(disk["entries"][0]["attachments"], provided)
+            self.assertEqual(disk["entries"][1]["content"], "Réponse à Avec nouvelles pièces")
+            self.assertEqual(
+                [item for item in disk["audit"] if item.get("kind") == "edit_message"][0]["removed_entries"],
+                6,
+            )
+            # Empty list removes every attachment from the edited user message.
+            removed = rt.edit_user_message(
+                record["id"], disk["entries"][0]["id"], "Sans pièces", atelier="chat",
+                attachments=[],
+            )
+            self.assertNotIn("attachments", removed["session"]["messages"][0])
+
+    def test_edit_attachments_validation_leaves_session_untouched(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            rt = self._runtime(root)
+            record, ids = self._seed_session(rt)
+            before = copy.deepcopy(rt.store.require(record["id"], "chat"))
+            invalid_cases = [
+                ("not-a-list", "attachments must be a list"),
+                ([{"store_key": f"k{i}", "label": f"f{i}.txt"} for i in range(5)], "At most 4"),
+                ([{"bad": True}], "Unsupported attachment descriptor"),
+                ([{"store_key": "a" * 64 + ".pdf", "label": "doc.pdf"}], "PDF"),
+            ]
+            for value, fragment in invalid_cases:
+                with self.subTest(fragment=fragment):
+                    with self.assertRaises(ValueError) as ctx:
+                        rt.edit_user_message(
+                            record["id"], ids["u1"], "Invalide", atelier="chat",
+                            attachments=value,
+                        )
+                    self.assertIn(fragment, str(ctx.exception))
+                    current = rt.store.require(record["id"], "chat")
+                    self.assertEqual(current["entries"], before["entries"])
+            # Real attachment factory validation (max 4 / PDF / unsupported).
+            from custom_packs.nex.nex_agent import attachments as attachments_module
+            real_factory = attachments_module.attachment_factory()
+            with mock.patch.object(runtime_support, "attachment_factory", return_value=real_factory):
+                for value, fragment in (
+                    ([{"store_key": "a" * 64 + ".pdf", "label": "doc.pdf"}], "PDF"),
+                    ([{"bad": True}], "Unsupported attachment descriptor"),
+                    ([{"store_key": f"{i:064x}.txt", "label": f"f{i}.txt"} for i in range(5)], "At most 4"),
+                ):
+                    with self.subTest(real_fragment=fragment):
+                        with self.assertRaises(ValueError) as ctx:
+                            rt.edit_user_message(
+                                record["id"], ids["u1"], "Invalide", atelier="chat",
+                                attachments=value,
+                            )
+                        self.assertIn(fragment, str(ctx.exception))
+                        self.assertEqual(
+                            rt.store.require(record["id"], "chat")["entries"],
+                            before["entries"],
+                        )
+
+    def test_edit_attachments_vision_rules(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            rt = self._runtime(root)
+            record, ids = self._seed_session(rt)
+            before = copy.deepcopy(rt.store.require(record["id"], "chat"))
+            rt.fake_factory.vision_disabled = True
+            with self.assertRaises(ValueError) as ctx:
+                rt.edit_user_message(
+                    record["id"], ids["u1"], "Image refusée", atelier="chat",
+                    attachments=[{"asset": "b" * 64, "label": "new.png"}],
+                )
+            self.assertIn("does not support vision", str(ctx.exception))
+            self.assertEqual(rt.store.require(record["id"], "chat")["entries"], before["entries"])
+            # Text-only replacement or removal works without vision.
+            result = rt.edit_user_message(
+                record["id"], ids["u1"], "Texte sans vision", atelier="chat",
+                attachments=[{"store_key": "k3", "label": "note.md"}],
+            )
+            self.assertEqual(
+                result["session"]["messages"][0]["attachments"],
+                [{"store_key": "k3", "label": "note.md"}],
+            )
+            result = rt.edit_user_message(
+                record["id"], result["session"]["messages"][0]["entry_id"],
+                "Sans image sans vision", atelier="chat", attachments=[],
+            )
+            self.assertNotIn("attachments", result["session"]["messages"][0])
+
+    def test_edit_attachments_rollback_and_generation_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            rt = self._runtime(root, runner_mode="raise")
+            record, ids = self._seed_session(rt)
+            before = copy.deepcopy(rt.store.require(record["id"], "chat"))
+            with self.assertRaises(RuntimeError):
+                rt.edit_user_message(
+                    record["id"], ids["u1"], "Rollback pièces", atelier="chat",
+                    attachments=[{"store_key": "k9", "label": "new.txt"}],
+                )
+            after = rt.store.require(record["id"], "chat")
+            self.assertEqual(after["entries"], before["entries"])
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            rt = self._runtime(root, runner_mode="error")
+            record, ids = self._seed_session(rt)
+            provided = [{"asset": "c" * 64, "label": "kept.png"}]
+            result = rt.edit_user_message(
+                record["id"], ids["u1"], "Erreur avec pièces", atelier="chat",
+                attachments=provided,
+            )
+            self.assertEqual(result["turn"]["status"], "error")
+            disk = rt.get_session(record["id"], "chat")
+            self.assertEqual(disk["messages"][0]["attachments"], provided)
+
+    def test_edit_route_forwards_optional_attachments(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            rt = self._runtime(root)
+            record, ids = self._seed_session(rt)
+            with mock.patch.object(routes_module, "get_runtime", return_value=rt):
+                provided = [{"store_key": "k5", "label": "via-route.md"}]
+                status, payload = _call_route("POST", "/api/nex_agent/chat/session/edit", {
+                    "session_id": record["id"], "entry_id": ids["u1"],
+                    "message": "Route pièces", "attachments": provided,
+                })
+                self.assertEqual(status, 200, payload)
+                self.assertEqual(payload["session"]["messages"][0]["attachments"], provided)
+                # Omitted field preserves current attachments (PRD-035 compatibility).
+                status, payload = _call_route("POST", "/api/nex_agent/chat/session/edit", {
+                    "session_id": record["id"],
+                    "entry_id": payload["session"]["messages"][0]["entry_id"],
+                    "message": "Route conserve",
+                })
+                self.assertEqual(status, 200, payload)
+                self.assertEqual(payload["session"]["messages"][0]["attachments"], provided)
+                # Explicit empty list removes attachments.
+                status, payload = _call_route("POST", "/api/nex_agent/chat/session/edit", {
+                    "session_id": record["id"],
+                    "entry_id": payload["session"]["messages"][0]["entry_id"],
+                    "message": "Route vide", "attachments": [],
+                })
+                self.assertEqual(status, 200, payload)
+                self.assertNotIn("attachments", payload["session"]["messages"][0])
+                # Invalid attachments return 400 without mutating history.
+                before = copy.deepcopy(rt.store.require(record["id"], "chat")["entries"])
+                status, error = _call_route("POST", "/api/nex_agent/chat/session/edit", {
+                    "session_id": record["id"],
+                    "entry_id": payload["session"]["messages"][0]["entry_id"],
+                    "message": "Route invalide", "attachments": [{"bad": True}],
+                })
+                self.assertEqual(status, 400)
+                self.assertIn("Unsupported attachment descriptor", error["error"])
+                self.assertEqual(rt.store.require(record["id"], "chat")["entries"], before)
 
     def test_edit_route_scoped_generic_and_validated(self):
         with tempfile.TemporaryDirectory() as folder:

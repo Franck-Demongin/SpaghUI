@@ -238,11 +238,13 @@ def _register_atelier_routes(atelier_id: str) -> None:
     async def scoped_session_edit(request, _atelier=atelier_id):
         try:
             data = await _body(request)
+            extra = {"attachments": data.get("attachments")} if "attachments" in data else {}
             result = get_runtime().edit_user_message(
                 str(data.get("session_id") or ""),
                 str(data.get("entry_id") or ""),
                 data.get("message"),
                 atelier=_atelier,
+                **extra,
             )
             return web.json_response(result)
         except _ERRORS as exc:
