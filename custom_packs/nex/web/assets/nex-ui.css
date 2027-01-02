@@ -17,7 +17,7 @@
       white-space:pre-wrap; overflow-wrap:anywhere; }
     .nxa-backdrop { position:fixed; inset:0; z-index:var(--nex-z-modal); background:var(--nex-color-scrim);
       display:none; align-items:center; justify-content:center; padding:var(--nex-space-18); }
-    .nxa-panel { width:min(980px,96vw); height:min(760px,92vh); display:flex; flex-direction:column;
+    .nxa-panel { position:relative; width:min(980px,96vw); height:min(760px,92vh); display:flex; flex-direction:column;
       background:var(--nex-color-bg-panel); color:var(--nex-color-text); border:1px solid var(--nex-color-border-strong); border-radius:var(--nex-radius-10);
       box-shadow:var(--nex-shadow-modal-soft); overflow:hidden; }
     .nxa-head { display:flex; align-items:center; gap:var(--nex-space-8); padding:var(--nex-space-10) var(--nex-space-12);
@@ -754,7 +754,7 @@ button.nxa-msg-attachment-thumb { cursor:zoom-in; }
 .nxa-toast-success { background:var(--nex-color-bg-toast-success); border-color:var(--nex-color-border-success); }
 .nxa-toast-warning { background:var(--nex-color-bg-toast-warning); border-color:var(--nex-color-border-warning-strong); }
 .nxa-toast-alert { background:var(--nex-color-bg-toast-alert); border-color:var(--nex-color-border-danger-strong); }
-.nxa-toast-icon { flex:0 0 auto; width:18px; height:18px; display:inline-flex; align-items:center; justify-content:center; border-radius:var(--nex-radius-pill); background:var(--nex-color-bg-inset); font-size:var(--nex-font-size-11); font-weight:var(--nex-font-weight-bold); line-height:1; }
+.nxa-toast-icon { flex:0 0 auto; width:18px; height:18px; display:inline-flex; align-items:center; justify-content:center; border-radius:var(--nex-radius-pill); background:transparent; font-size:var(--nex-font-size-11); font-weight:var(--nex-font-weight-bold); line-height:1; }
 .nxa-toast-info .nxa-toast-icon { color:var(--nex-color-text-soft); }
 .nxa-toast-success .nxa-toast-icon { color:var(--nex-color-accent-ok); }
 .nxa-toast-warning .nxa-toast-icon { color:var(--nex-color-warning); }

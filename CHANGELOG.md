@@ -13,8 +13,8 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   (alias `error`/`danger`), TTL 5 s par défaut surchargeable, fermeture `×`,
   pile multi-toasts récent côté ancrage (haut→bas / bas→haut), animations
   entrée/sortie/reflow FLIP, reduced-motion, placement/conteneur configurables
-  (`TOAST_POSITIONS`) ; ancrage par défaut dans l'éditeur nexAgent
-  (`.nxa-pane-host`, pas la fenêtre/app SpaghUI), fond coloré par niveau
+  (`TOAST_POSITIONS`) ; ancrage sous le bord de l'éditeur nexAgent (`.nxa-panel`, pas la fenêtre/app
+  SpaghUI ni la zone de chat), fond saturé par niveau
   (`--nex-color-bg-toast-*`) et texte limité à deux lignes avec ellipse ;
   `notifications.js` refactoré (service pur, plus de
   fallback `window.notice` — barre `#message` du cœur réservée au workflow) ;

@@ -46,7 +46,7 @@
 ## Prochaine action
 
 - **PRD-050** : implémentation T01→T03 livrée (`nexAgent` 0.7.0, composant
-  Toast ancré à l'éditeur + footer flow partagé + phase `prefill`, routage
+  Toast ancré sous le bord de l'éditeur + footer flow partagé + phase `prefill`, routage
   Chat/shell) ; validation IRL en attente.
 - Sur accord explicite : push `origin/main` (commits locaux depuis `b9a73a2`) ;
   PRD-042 i18n validé mais exécution différée.
