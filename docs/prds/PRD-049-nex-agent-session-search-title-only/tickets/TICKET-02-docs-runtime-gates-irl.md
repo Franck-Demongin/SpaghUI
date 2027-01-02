@@ -40,14 +40,19 @@ Hors périmètre : PRD-048 (validation finale séparée), full-text futur, push.
 ## Critères d'acceptation
 
 - [x] PRD parent validé par l'utilisateur le 2027-01-02.
-- [ ] Docs/CHANGELOG/PRD/INDEX/STATUS à jour ; `nexAgent` 0.6.1 et runtime
+- [x] Docs/CHANGELOG/PRD/INDEX/STATUS à jour ; `nexAgent` 0.6.1 et runtime
       recopié à l'identique.
-- [ ] Batterie complète au vert ; preuves consignées ; aucun push.
+- [x] Batterie complète au vert ; preuves consignées ; aucun push.
 - [ ] Validation IRL : recherche sur titre uniquement, absence de faux positifs
       provider/modèle/preview, non-régression recherche/pagination/draft/
       sidebar/header.
-- [ ] Commit atomique référencé `[PRD-049/TICKET-02]`.
+- [x] Commit atomique référencé `[PRD-049/TICKET-02]`.
 
 ## Notes / décisions
 
-- À compléter à l'exécution.
+- Exécuté le 2027-01-02 : docs/README/CHANGELOG/PRD/INDEX/STATUS, version
+  `0.6.1`, runtime recopié (diff vide), batterie complète au vert
+  (`custom_packs/tests` 552/552, `spaghui_app/tests` 183/183, `node --check`
+  pack + `.mjs`, `check_install.py --mode cuda --require-cuda` OK, lint brain
+  13 notes / 0 erreur, `check_status.py` OK). Validation IRL utilisateur et
+  clôture définitive en attente ; aucun push.

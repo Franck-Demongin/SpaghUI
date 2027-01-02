@@ -2,7 +2,7 @@
 
 - Référence : PRD-049
 - Nature : `feat` (destination : `docs/prds/`) — correction de PRD-033
-- État : validé
+- État : en cours — implémentation terminée, validation IRL en attente
 - Date d'ouverture : 2027-01-02
 - Validé par l'utilisateur le : 2027-01-02
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
@@ -142,4 +142,23 @@ traitée dans un PRD séparé (backlog §4).
 
 ## 7. Validation et clôture
 
-<À compléter après exécution et validation IRL.>
+Implémentation exécutée le 2027-01-02 (T01 `4e5157e`, T02 à ce commit) :
+
+- **T01 — titre seul** : `sessions.py::_search_haystack` limité au `title`
+  normalisé (casse/accents, termes AND, tri `updated_at` desc, cap 50,
+  pagination/cache inchangés) ; `provider`, `model`, `preview` exclus ;
+  `preview` retiré des résumés et `context_projection.derive_preview()`
+  supprimé ; tests backend/headless migrés (provider/modèle/contenu/`tu` ne
+  matchent pas, titre seul) ; README/CHANGELOG à jour.
+- **T02 — docs/runtime/gates** : READMEs/CHANGELOG/PRD/`STATUS.md`/
+  `docs/prds/README.md` à jour ; `nexAgent` **0.6.1** ; runtime recopié
+  (`diff -rq -x '__pycache__'` vide) ; batterie complète ci-dessous.
+
+Preuves gates complètes T02 : `custom_packs/tests` **552/552**, `spaghui_app/tests`
+**183/183**, `node --check` pack + `.mjs` OK, `scripts/check_install.py --mode
+cuda --require-cuda` OK, lint brain 13 notes / 0 erreur,
+`scripts/check_status.py` OK.
+
+Validation IRL utilisateur (recherche titre uniquement, absence de faux
+positifs provider/modèle/preview, non-régression recherche/pagination/draft/
+header sidebar) : **en attente** avant clôture définitive. Aucun push effectué.

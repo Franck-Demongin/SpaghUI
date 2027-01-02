@@ -44,8 +44,9 @@
   sessions Chat dans le header de la sidebar, loupe avant New session, champ
   dans l'espace existant, fermeture clic session/New session, ouverture de
   section à l'activation) ; validation IRL suspendue à la correction PRD-049.
-- **PRD-049** : validé le 2027-01-02 (mode autonome) — recherche des sessions
-  limitée au titre (retrait provider/modèle/preview), exécution T01→T02.
+- **PRD-049** : implémentation T01→T02 livrée (`nexAgent` 0.6.1,
+  recherche sessions limitée au titre, provider/modèle/preview retirés) ;
+  validation IRL en attente.
 - Sur accord explicite : push `origin/main` (commits locaux depuis `b9a73a2`) ;
   PRD-042 i18n validé mais exécution différée.
 

@@ -87,11 +87,11 @@ absence des symboles morts retirés, `_run_turn` découpé ≤ 100 lignes).
 ## Version
 
 `nexAgent` possède sa version de travail dans `custom_packs/nex/nex_agent/VERSION`
-(actuellement **`0.6.0`**, SemVer), lue/validée par `version.py`. Elle est
+(actuellement **`0.6.1`**, SemVer), lue/validée par `version.py`. Elle est
 indépendante du `VERSION` racine SpaghUI (amont) et ne fait l'objet d'aucun tag
 git : le dépôt suit le core + fork, pas les releases du nœud. Le payload
 `GET /api/nex_agent/providers` expose `version` (additif) et l'en-tête de la
-modale affiche `v0.6.0` à côté de `◉ nexAgent`. Bump : `PATCH` corrections/UI,
+modale affiche `v0.6.1` à côté de `◉ nexAgent`. Bump : `PATCH` corrections/UI,
 `MINOR` fonctionnalité rétrocompatible, `MAJOR` rupture.
 
 ## Installation
@@ -1176,6 +1176,12 @@ pack. Conventions et provenance : `web/assets/icons/README.md`.
   `nex_agent_chat_search_check.mjs`, `test_nex_agent_ui_session_pagination.py`
   + `nex_agent_chat_pagination_check.mjs` (Playwright, 50 sessions) ;
   non-régression sessions/draft/a11y/layout/optimistic.
+
+- **Correction PRD-049 (2027-01-02)** : la recherche des sessions est limitée
+  au **titre** (provider/modèle/`preview` exclus) ; le champ calculé `preview`
+  et `derive_preview()` sont supprimés ; la recherche dans les messages reste
+  au backlog (option explicite case à cocher + tooltip si ajoutée) ; version
+  `nexAgent` **0.6.1**.
 
 ## Propriété des sessions et configuration (PRD-026, 2026-12-30)
 

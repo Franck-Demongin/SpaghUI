@@ -19,7 +19,7 @@ class NexAgentVersionTests(unittest.TestCase):
         self.assertTrue(VERSION_FILE.is_file())
         raw = VERSION_FILE.read_text(encoding="utf-8").strip()
         self.assertRegex(raw, re.compile(r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$"))
-        self.assertEqual(raw, "0.6.0")
+        self.assertEqual(raw, "0.6.1")
         self.assertEqual(VERSION, raw)
         self.assertEqual(read_version(), raw)
 
