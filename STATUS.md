@@ -31,11 +31,18 @@
 - **PRD-045** : terminé — validé définitif (IRL 2027-01-02, ajustement outline
   focus textarea inclus) ; `nexAgent` 0.3.0, édition des messages utilisateur
   avec composeur unifié et pièces jointes éditables.
+- **PRD-046** : terminé — validé définitif (IRL 2027-01-02, `unknown` masqué) ;
+  métadonnées Ollama/PolyStrata/OpenCode dans le sélecteur.
+- **PRD-047** : terminé — validé définitif (IRL 2027-01-02, ajustements inclus) ;
+  barre de recherche mutualisée, recherche modèles dans le header, headers
+  agrandis.
 - **Points bloquants** : aucun.
 
 ## Prochaine action
 
-- Aucun PRD/ticket actif.
+- **PRD-048 (brouillon) en attente de validation** : recherche sessions Chat
+  dans le header de la sidebar (loupe avant New session, champ dans l'espace
+  existant) ; aucun code/branche avant validation.
 - Sur accord explicite : push `origin/main` (commits locaux depuis `b9a73a2`) ;
   PRD-042 i18n validé mais exécution différée.
 
