@@ -2,7 +2,7 @@
 
 - Référence : PRD-034
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — implémentation livrée, validation IRL en attente
+- État : terminé — validé IRL le 2027-01-02
 - Date d'ouverture : 2027-01-01
 - Validé par l'utilisateur le : 2027-01-01
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
@@ -213,10 +213,31 @@ messages, les états, l'accessibilité et l'articulation exacte avec
       **183/183**, `node --check` OK, `check_install.py --mode cuda
       --require-cuda` OK, lint brain 13 notes/0 erreur.
 - [x] Docs/runtime/recette headless consignés ; **validation IRL utilisateur
-      en attente** ; push/PR : accord explicite requis (non effectué).
+      OK le 2027-01-02** (« Fonctionne très bien, validé. ») ; push/PR :
+      accord explicite requis (non effectué).
 
 ## 7. Validation et clôture
 
-PRD validé par l'utilisateur le 2027-01-01 (propositions 3–6 acceptées).
-Aucun code écrit pour l'instant ; tickets T01→T04 prêts, mode d'exécution
-(ticket par ticket ou autonome explicite) à confirmer avant lancement.
+### Validation IRL (2027-01-02)
+
+Validation IRL utilisateur **OK** (« Fonctionne très bien, validé. ») après la
+série d'amendements issue des retours IRL :
+
+- navigation de message utilisateur à message utilisateur (ancres
+  `.nxa-user-turn` uniquement, réponses assistant sous leur question) ;
+- correction du suivi du stream au retour dans un panneau Chat masqué
+  (changement d'onglet/atelier/modale) : sticky resynchronisé sur le bas,
+  pause conservée ;
+- apparence du rail transparent sans bordure/fond, chevrons haut/bas
+  premier/dernier, deux disques précédent/suivant, point central décoratif
+  `aria-hidden` en accent vert discret, survol limité à la couleur d'icône ;
+- badge `.nxa-jump-bottom` limité à la génération active dans Chat (masqué en
+  historique et à la fin de la réponse ; Prompt/Code inchangés).
+
+Commits : `7c60d54` (T01), `14e4e00` (T02), `1cdfdc8` (T03), `a0618b2` (T04),
+`af47e0d` (scroll retour panneau masqué), `a9fe55a` (ancres user-to-user),
+`b49401c` et `49dcdef` (apparence/hover/accent), `b732662` (badge stream actif).
+Gates finales : `custom_packs/tests` **482/482**, `spaghui_app/tests`
+**183/183**, `node --check` OK, `check_install --mode cuda --require-cuda` OK,
+lint brain OK ; runtime recopié. Push `origin` volontairement différé (accord
+explicite requis).

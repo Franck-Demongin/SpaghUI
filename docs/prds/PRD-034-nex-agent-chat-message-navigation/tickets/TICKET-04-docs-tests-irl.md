@@ -3,7 +3,7 @@
 - PRD : `PRD-034-nex-agent-chat-message-navigation`
 - Statut : validé
 - Dépend de : T01→T03
-- Dernière maj : 2027-01-01
+- Dernière maj : 2027-01-02
 
 > **Prérequis (C-003)** : PRD-034 validé avant exécution.
 
@@ -27,7 +27,7 @@ remettre la validation IRL à l'utilisateur.
 
 ## Critères d'acceptation
 
-- [ ] PRD-034 validé par l'utilisateur avant exécution.
+- [x] PRD-034 validé par l'utilisateur avant exécution.
 - [x] Docs/PRD/STATUS/CHANGELOG à jour ; runtime recopié ; gates au vert.
 - [x] Recette headless consignée ; validation IRL demandée ; commit atomique
       `[PRD-034/TICKET-04]`.
@@ -35,3 +35,4 @@ remettre la validation IRL à l'utilisateur.
 ## Notes / décisions (exécution)
 
 - Docs README/CHANGELOG/STATUS/PRD, runtime recopié, gates complètes, validation IRL remise.
+- Validation IRL reçue le 2027-01-02 (« Fonctionne très bien, validé. ») après amendements user-to-user, apparence du rail et badge limité au stream actif.
