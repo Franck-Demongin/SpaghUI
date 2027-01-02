@@ -87,7 +87,13 @@ window.__menu = () => {
       const clear = zone?.querySelector(".nxa-search-bar-clear");
       const bar = zone?.querySelector(".nxa-search-bar");
       const r = zone?.getBoundingClientRect();
-      return zone ? { hidden: zone.hidden, id: zone.id, inputPresent: Boolean(input), placeholder: input?.placeholder || "", ariaLabel: input?.getAttribute("aria-label") || "", value: input?.value || "", clearHidden: clear?.hidden, display: getComputedStyle(zone).display, barRect: r ? { left:r.left, right:r.right, top:r.top, bottom:r.bottom, width:r.width } : null } : null;
+      const inputRect = input?.getBoundingClientRect();
+      const toggle = document.querySelector(".nxa-model-search-toggle");
+      const toggleRect = toggle?.getBoundingClientRect();
+      const heading = zone?.closest(".nxa-provider-menu-heading");
+      const icon = heading?.querySelector(".nxa-provider-menu-heading-icon");
+      const label = heading?.querySelector(".nxa-provider-menu-heading-label");
+      return zone ? { hidden: zone.hidden, id: zone.id, withinHeader: Boolean(zone.closest(".nxa-provider-menu-heading")), inputPresent: Boolean(input), placeholder: input?.placeholder || "", ariaLabel: input?.getAttribute("aria-label") || "", value: input?.value || "", clearHidden: clear?.hidden, display: getComputedStyle(zone).display, barRect: r ? { left:r.left, right:r.right, top:r.top, bottom:r.bottom, width:r.width } : null, inputRect: inputRect ? { left:inputRect.left, right:inputRect.right, top:inputRect.top, bottom:inputRect.bottom, width:inputRect.width, height:inputRect.height } : null, toggleRect: toggleRect ? { left:toggleRect.left, right:toggleRect.right, top:toggleRect.top, bottom:toggleRect.bottom } : null, headingRect: heading ? { left:heading.getBoundingClientRect().left, right:heading.getBoundingClientRect().right, top:heading.getBoundingClientRect().top, bottom:heading.getBoundingClientRect().bottom, height:heading.getBoundingClientRect().height } : null, iconVisible: Boolean(icon && icon.getClientRects().length), labelVisible: Boolean(label && label.getClientRects().length), inputOutlineStyle: input ? getComputedStyle(input).outlineStyle : "" } : null;
     })(),
     activeId: document.activeElement?.id || "",
     activeTitle: document.activeElement?.title || "",
@@ -373,11 +379,16 @@ try {
   menu = await page.evaluate(() => window.__menu());
   if (!menu.searchToggle || !menu.searchToggle.icon || menu.searchToggle.ariaLabel !== "Search models" || menu.searchToggle.title !== "Search models" || menu.searchToggle.expanded !== "false" || menu.searchToggle.controls !== "nxa-model-search-zone") failures.push(`model search toggle missing/wrong: ${JSON.stringify(menu.searchToggle)}`);
   if (!menu.searchToggle.rect || !menu.searchToggle.rect.right || menu.searchToggle.rect.right > menu.searchToggle.colRight + 1 || menu.searchToggle.rect.right < menu.searchToggle.headingRight - 45) failures.push(`model search toggle not at right of Models header: ${JSON.stringify(menu.searchToggle)}`);
-  if (!menu.searchZone || !menu.searchZone.hidden || menu.searchZone.display !== "none" || !menu.searchZone.inputPresent) failures.push(`model search zone initial state wrong: ${JSON.stringify(menu.searchZone)}`);
+  if (!menu.searchZone || !menu.searchZone.hidden || menu.searchZone.display !== "none" || !menu.searchZone.inputPresent || !menu.searchZone.withinHeader || !menu.searchZone.labelVisible) failures.push(`model search zone initial state wrong: ${JSON.stringify(menu.searchZone)}`);
   await page.locator(".nxa-model-search-toggle").click();
   await page.waitForSelector(".nxa-model-search-zone .nxa-search-bar-input", { timeout: 1000 });
   menu = await page.evaluate(() => window.__menu());
   if (menu.searchZone.hidden || menu.searchZone.display === "none" || menu.searchToggle.expanded !== "true" || menu.searchZone.placeholder !== "Search models…" || menu.searchZone.ariaLabel !== "Search models") failures.push(`model search zone did not open: ${JSON.stringify({ toggle: menu.searchToggle, zone: menu.searchZone })}`);
+  if (!menu.searchZone.withinHeader || menu.searchZone.iconVisible || menu.searchZone.labelVisible) failures.push(`search field not embedded in Models header (label/icon hidden): ${JSON.stringify(menu.searchZone)}`);
+  if (!menu.searchZone.inputRect || !menu.searchZone.toggleRect || menu.searchZone.inputRect.right > menu.searchZone.toggleRect.left + 0.5 || menu.searchZone.inputRect.left < menu.searchZone.headingRect.left - 0.5) failures.push(`search field does not expand left of loupe inside header: ${JSON.stringify({ input: menu.searchZone.inputRect, toggle: menu.searchZone.toggleRect, heading: menu.searchZone.headingRect })}`);
+  if (Math.abs(menu.searchZone.inputRect.height - 22) > 1) failures.push(`header search field height not compact 22px: ${JSON.stringify(menu.searchZone.inputRect)}`);
+  if (menu.searchZone.inputOutlineStyle !== "none") failures.push(`header search field focus outline not removed: ${menu.searchZone.inputOutlineStyle}`);
+  if (menu.headingStyles.length === 2 && Math.abs(menu.headingStyles[0].height - menu.headingStyles[1].height) > 0.5) failures.push(`open search broke header alignment: ${JSON.stringify(menu.headingStyles)}`);
   if (!menu.activeClass.includes("nxa-search-bar-input")) failures.push(`search input not focused on open: ${JSON.stringify({ activeClass: menu.activeClass, activeTag: menu.activeTag })}`);
   if (Math.abs(menu.menuHeight - 360) > 1 || Math.abs(menu.menuWidth - 560) > 1 || Math.abs(menu.providerColWidth - 214) > 1 || Math.abs(menu.modelColWidth - 344) > 1 || menu.menuOverflowX > 1) failures.push(`search zone changed menu geometry: ${JSON.stringify({ h: menu.menuHeight, w: menu.menuWidth, prov: menu.providerColWidth, models: menu.modelColWidth, overflow: menu.menuOverflowX })}`);
   if (menu.searchZone.barRect && (menu.searchZone.barRect.width > menu.modelColWidth + 1 || menu.searchZone.barRect.left < 0)) failures.push(`search bar does not fit model column: ${JSON.stringify({ bar: menu.searchZone.barRect, col: menu.modelColWidth })}`);
@@ -457,6 +468,20 @@ try {
   await page.locator("#mount .nxa-provider-badge").click();
   await page.waitForSelector(".nxa-provider-menu:not([hidden])", { timeout: 1000 });
   await page.locator(".nxa-provider-option[data-provider='ollama']").click();
+  // PRD-046 IRL: default "unknown" state must not pollute metadata line.
+  await page.evaluate(() => window.__updateBar({
+    providers: [{ id: "opencode-go", inventory_state: "ok", models: [{
+      id: "model-one", label: "Model One", state: "unknown", local: false,
+      capabilities: { tools: true, context_window: 65536 },
+    }] }],
+    provider: "opencode-go", model: "model-one", thinking: "",
+    status: { state: "active", title: "ready" },
+  }));
+  await page.waitForTimeout(20);
+  menu = await page.evaluate(() => window.__menu());
+  if (menu.modelMetas[0] !== "ctx 66k") failures.push(`unknown state should be hidden in metadata: ${JSON.stringify(menu.modelMetas)}`);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(20);
   // Thinking menu dynamic and selection callback.
   await setMenuData();
   await page.locator("#mount .nxa-thinking-badge").click();

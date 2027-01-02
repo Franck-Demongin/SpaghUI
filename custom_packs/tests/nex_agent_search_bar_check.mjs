@@ -59,7 +59,7 @@ window.__inspect = () => {
     inputRect: rect(input),
     iconRect: rect(icon),
     clearRect: rect(clear),
-    inputStyle: (() => { const s = style(input); return s ? { height:s.height, paddingLeft:s.paddingLeft, paddingRight:s.paddingRight, background:s.backgroundColor, borderRadius:s.borderRadius } : null; })(),
+    inputStyle: (() => { const s = style(input); return s ? { height:s.height, paddingLeft:s.paddingLeft, paddingRight:s.paddingRight, background:s.backgroundColor, borderRadius:s.borderRadius, outlineStyle:s.outlineStyle, borderColor:s.borderTopColor } : null; })(),
     clearStyle: (() => { const s = style(clear); return s ? { width:s.width, height:s.height, background:s.backgroundColor, borderWidth:s.borderTopWidth, borderStyle:s.borderTopStyle } : null; })(),
     activeClass: document.activeElement?.className || "",
     events: JSON.parse(JSON.stringify(window.__events)),
@@ -113,6 +113,7 @@ try {
   await page.locator(".nxa-session-search .nxa-search-bar-clear").click();
   state = await page.evaluate(() => window.__inspect());
   if (state.inputValue !== "" || !state.clearHidden || state.events.clear !== 1 || !state.activeClass.includes("nxa-search-bar-input")) failures.push(`clear behavior wrong: ${JSON.stringify(state)}`);
+  if (state.inputStyle.outlineStyle !== "none") failures.push(`search input focus outline should be removed: ${JSON.stringify(state.inputStyle)}`);
   // Escape with value clears; Escape empty calls onEscapeEmpty; typing doesn't clear timer wrongly.
   await page.locator(".nxa-session-search .nxa-search-bar-input").fill("beta");
   await page.keyboard.press("Escape");

@@ -1043,8 +1043,9 @@ pack. Conventions et provenance : `web/assets/icons/README.md`.
   `probe_context`/`probe_thinking`/`probe_vision` partagent la même résolution.
 - **Affichage menu** : `selection-bar.js` compose tous les champs disponibles —
   `ctx <contexte> · <parameters> · <quantization> · <taille>` — puis l'erreur
-  ou l'état (`failed`, `loading`, `unloaded`, `unverified`) ; les champs
-  absents sont omis sans séparateur orphelin. Exemple Ollama :
+  ou l'état (`failed`, `loading`, `unloaded`, `unverified`) ; l'état par défaut
+  `unknown` est masqué et les champs absents sont omis sans séparateur
+  orphelin. Exemple Ollama :
   `ctx 262k · 39.8B · Q4_K_M · 22.5 GB` ; PolyStrata/OpenCode affichent au
   minimum `ctx <n>` (et le libellé dans le nom).
 - **Tests** : `test_nex_agent_model_metadata.py` (descripteur additif, tags/show
@@ -1064,20 +1065,23 @@ pack. Conventions et provenance : `web/assets/icons/README.md`.
   `.nxa-search-bar-clear` `×` masqué si vide), aria, debounce configurable
   (0 = immédiat), `clear({focus, emit})`, `setValue`, `syncClear`, `focus`,
   `dispose()` (annule le timer et retire les listeners). Styles génériques
-  tokens-only extraits de la barre Sessions ; Chat l'utilise avec
+  tokens-only extraits de la barre Sessions, focus sans outline accent
+  (bordure discrète uniquement) ; Chat l'utilise avec
   `className: "nxa-session-search"`, debounce 200 ms et comportement
   clear/Échap/focus inchangé.
 - **Recherche modèles** : loupe `.nxa-model-search-toggle` à droite du header
   Models (`iconSvg("search")`, `aria-expanded`, `aria-controls` zone) ;
-  ouverture/fermeture d'une zone `.nxa-model-search-zone` construite avec
-  `createSearchBar` (`Search models…`, debounce 0), focus input à l'ouverture ;
-  filtre local insensible à la casse sur `id`/`label`/`name`/`alias` (ordre,
-  sélection, capacités et métadonnées conservés), état vide
-  `No models match “…”`, bouton `×` et Échap (efface puis ferme la zone avec
-  focus loupe, sans fermer le menu) ; changement de provider et fermeture du
-  menu vident la requête ; ArrowDown depuis l'input va au premier modèle ;
-  les updates périodiques ne reconstruisent pas l'input ; menu 560×360 et
-  colonnes 214/344 inchangés.
+  ouverture d'un champ `.nxa-model-search-zone` construit avec
+  `createSearchBar` (`Search models…`, debounce 0) **dans le header**, qui se
+  déplie vers la gauche de la loupe (icône/label `Models` masqués pendant la
+  saisie, input compact 22 px, focus sans outline accent) ; focus input à
+  l'ouverture ; filtre local insensible à la casse sur
+  `id`/`label`/`name`/`alias` (ordre, sélection, capacités et métadonnées
+  conservés), état vide `No models match “…”`, bouton `×` et Échap (efface
+  puis ferme le champ avec focus loupe, sans fermer le menu) ; changement de
+  provider et fermeture du menu vident la requête ; ArrowDown depuis l'input
+  va au premier modèle ; les updates périodiques ne reconstruisent pas
+  l'input ; menu 560×360 et colonnes 214/344 inchangés.
 - **Header** : `.nxa-provider-menu-heading` passe à 12px (contenu 11px),
   padding 8×10, icône 14px, `min-height:39px`/`box-sizing:border-box` pour
   aligner les deux colonnes malgré la loupe ; tokens uniquement.

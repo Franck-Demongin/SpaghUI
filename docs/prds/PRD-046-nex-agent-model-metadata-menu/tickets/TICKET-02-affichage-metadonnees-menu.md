@@ -61,4 +61,7 @@ ou des badges.
   omis sans séparateur ; alias legacy conservés. Check headless étendu
   (Gemma complet `ctx 131k · 39.8B · Q4_K_M · 22.5 GB`, modèle partiel
   `ctx 33k · 35B · unloaded`, modèle en échec `boom`) ; tests sélection et
-  design tokens OK ; `check_status.py` OK.
+  design tokens OK ; `check_status.py` OK. Ajustement IRL 2027-01-02 : l'état
+  par défaut `unknown` est masqué dans la ligne de métadonnées (seuls
+  `failed`/`loading`/`unloaded`/`unverified` restent affichés) ; assertion
+  headless ajoutée (`ctx 66k` sans `unknown`).

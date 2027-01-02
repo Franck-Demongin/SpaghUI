@@ -69,7 +69,7 @@ function modelMetaText(model) {
   const size = formatBytes(model || {});
   if (size) parts.push(size);
   if (model?.error) parts.push(String(model.error));
-  else if (model?.state && model.state !== "ready") parts.push(String(model.state));
+  else if (model?.state && model.state !== "ready" && model.state !== "unknown") parts.push(String(model.state));
   return parts.join(" · ");
 }
 
@@ -235,7 +235,8 @@ export function createSelectionBar({
   const providersList = makeElement("div", "nxa-provider-menu-list");
   const modelsList = makeElement("div", "nxa-provider-menu-list");
   providersCol.append(providersHeading, providersList);
-  modelsCol.append(modelsHeading, modelSearchZone, modelsList);
+  modelsHeading.insertBefore(modelSearchZone, modelSearchToggle);
+  modelsCol.append(modelsHeading, modelsList);
   providerMenu.append(providersCol, modelsCol);
 
   const thinkingMenu = makeElement("div", "nxa-thinking-menu");
@@ -561,6 +562,7 @@ export function createSelectionBar({
       searchOpen = false;
       modelSearchZone.hidden = true;
       modelSearchToggle.setAttribute("aria-expanded", "false");
+      modelsHeading.classList.remove("search-open");
     }
   }
 
@@ -578,6 +580,7 @@ export function createSelectionBar({
     searchOpen = true;
     modelSearchZone.hidden = false;
     modelSearchToggle.setAttribute("aria-expanded", "true");
+    modelsHeading.classList.add("search-open");
     renderProviderMenu(true);
     searchBar.focus();
   }

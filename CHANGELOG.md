@@ -12,10 +12,12 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   clear `×`, aria, debounce configurable, clear/Échap/focus, dispose) et styles
   génériques `.nxa-search-bar*` tokens-only ; sidebar Chat migrée sur le
   composant (debounce 200 ms et comportement inchangés) ; loupe à droite du
-  header Models ouvrant une zone de recherche (même composant, filtre local
-  insensible à la casse sur `id`/`label`/`name`/`alias`, état vide, clear,
-  Échap en deux temps, reset provider/fermeture, ArrowDown vers le premier
-  modèle, updates stables) ; header Providers/Models agrandi (12px, padding
+  header Models ouvrant un champ dans le header qui se déplie à gauche de la
+  loupe (même composant, icône/label masqués, champ compact 22 px, focus sans
+  outline accent ; filtre local insensible à la casse sur
+  `id`/`label`/`name`/`alias`, état vide, clear, Échap en deux temps, reset
+  provider/fermeture, ArrowDown vers le premier modèle, updates stables) ;
+  header Providers/Models agrandi (12px, padding
   8×10, icône 14px, colonnes alignées) ; tests dédiés + headless sélection/
   session migrés et étendus ; version pack-local `nexAgent` **0.5.0** (MINOR) ;
   runtime recopié ; validation IRL utilisateur en attente avant clôture.
@@ -29,7 +31,8 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   `opencode-go` résout la clé console `opencode-go`→`opencode` et parse
   `limit.context`/`name`/caps dans le console et le fallback `/v1/models` ;
   le menu compose `ctx · parameters · quantization · taille` (champs absents
-  omis, erreur/état en fin) au lieu de choisir un seul champ ; tests
+  omis, état `unknown` masqué, erreur/état en fin) au lieu de choisir un seul
+  champ ; tests
   descripteur/adaptateurs/cache + headless menu mis à jour ; version
   pack-local `nexAgent` **0.4.0** (MINOR) ; runtime recopié ; validation IRL
   utilisateur en attente avant clôture.

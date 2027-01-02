@@ -486,7 +486,7 @@
   height:28px; min-height:0; padding:var(--nex-space-4) var(--nex-space-32) var(--nex-space-4) var(--nex-space-26); background:var(--nex-color-bg-input); border:1px solid var(--nex-color-border-strong);
   border-radius:var(--nex-radius-4); color:var(--nex-color-text-strong); font:inherit; font-size:var(--nex-font-size-11); }
 .nxa-search-bar-input::placeholder { color:var(--nex-color-text-dim); }
-.nxa-search-bar-input:focus-visible { outline:2px solid var(--nex-color-accent); outline-offset:1px; }
+.nxa-search-bar .nxa-search-bar-input:focus-visible { outline:none; border-color:var(--nex-color-border-hover); }
 .nxa-search-bar-clear { position:absolute; right:10px; top:50%; transform:translateY(-50%); z-index:var(--nex-z-badge);
   box-sizing:border-box; width:18px; height:18px; min-height:0; padding:0; display:inline-flex;
   align-items:center; justify-content:center; border:0; border-radius:0; background:transparent;
@@ -562,9 +562,14 @@
   background:var(--nex-color-tint-hover); border-color:var(--nex-color-border); color:var(--nex-color-text-strong); }
 .nxa-model-search-toggle:focus-visible { outline:2px solid var(--nex-color-text-muted); outline-offset:-2px; }
 .nxa-model-search-toggle svg { width:14px; height:14px; display:block; }
-.nxa-model-search-zone { flex:0 0 auto; }
+.nxa-model-search-zone { flex:1 1 auto; min-width:0; display:flex; }
 .nxa-model-search-zone[hidden] { display:none; }
-.nxa-model-search-zone .nxa-search-bar { padding:var(--nex-space-4) var(--nex-space-6); border-bottom:1px solid var(--nex-color-border-divider); background:var(--nex-color-bg-panel); }
+.nxa-provider-menu-heading.search-open > .nxa-provider-menu-heading-icon,
+.nxa-provider-menu-heading.search-open > .nxa-provider-menu-heading-label { display:none; }
+.nxa-model-search-zone .nxa-search-bar { flex:1 1 auto; min-width:0; padding:0; border-bottom:0; background:transparent; gap:0; }
+.nxa-model-search-zone .nxa-search-bar-icon { display:none; }
+.nxa-model-search-zone .nxa-search-bar .nxa-search-bar-input { height:22px; min-height:0; padding:var(--nex-space-2) var(--nex-space-26) var(--nex-space-2) var(--nex-space-8); font-size:var(--nex-font-size-11); }
+.nxa-model-search-zone .nxa-search-bar-clear { right:6px; }
 .nxa-provider-menu-list { flex:1; min-height:0; overflow:auto; padding:var(--nex-space-4); display:grid; gap:var(--nex-space-2);
   align-content:start; }
 .nxa-provider-option, .nxa-model-option, .nxa-thinking-option { width:100%; box-sizing:border-box;

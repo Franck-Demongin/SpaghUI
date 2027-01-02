@@ -76,8 +76,10 @@ métadonnées/adaptateurs (PRD-046), filtre des providers ou par capacité.
 - Exécuté le 2027-01-02 : `selection-bar.js` importe `createSearchBar` ; bouton
   loupe `.nxa-model-search-toggle` à droite du header Models (aria-label/title,
   `aria-expanded`, `aria-controls="nxa-model-search-zone"`, icône search,
-  `min-height:0`) ; zone `.nxa-model-search-zone` sous le header (composant
-  partagé, `debounceMs: 0`, placeholder/aria `Search models…`/`Search models`) ;
+  `min-height:0`) ; champ `.nxa-model-search-zone` **intégré au header** et se
+  dépliant à gauche de la loupe (label/icône Models masqués, input compact
+  22 px, focus sans outline accent) via le composant partagé (`debounceMs: 0`,
+  placeholder/aria `Search models…`/`Search models`) ;
   filtre local insensible à la casse sur `id`/`label`/`name`/`alias` ; état vide
   `No models match “…”` ; fermeture/changement provider vident la requête ;
   Échap dans l'input efface puis ferme la zone (capture document et propagation
@@ -86,4 +88,8 @@ métadonnées/adaptateurs (PRD-046), filtre des providers ou par capacité.
   jour ; CSS tokens-only et menu 560×360/colonne 214 conservés. Check headless
   étendu (toggle/zone/géométrie, filtre casse/alias, vide, clear/Échap, provider,
   update stable, ArrowDown) ; tests sélection/design tokens/chat/search bar/
-  session search/parité et `check_status.py` OK.
+  session search/parité et `check_status.py` OK. Ajustement IRL 2027-01-02 :
+  champ déplacé dans le header (expansion gauche depuis la loupe), outline
+  accent retiré au focus (bordure discrète), assertions headless ajoutées
+  (`withinHeader`, expansion à gauche de la loupe, hauteur 22 px, outline
+  none, alignement des headers).

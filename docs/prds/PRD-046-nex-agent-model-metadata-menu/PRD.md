@@ -230,5 +230,9 @@ Preuves gates complètes T03 : `custom_packs/tests` **549/549**, `spaghui_app/te
 cuda --require-cuda` OK, lint brain 13 notes / 0 erreur,
 `scripts/check_status.py` OK.
 
+Ajustement IRL 2027-01-02 (avant clôture) : l'état par défaut `unknown`
+n'apparaît plus dans la ligne de métadonnées (`ctx · params · quant · taille`
+uniquement, puis erreurs/états significatifs) ; assertion headless ajoutée.
+
 Validation IRL utilisateur du menu (Ollama/PolyStrata/OpenCode Go) :
 **en attente** avant clôture définitive. Aucun push effectué.
