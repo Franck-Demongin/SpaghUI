@@ -12,7 +12,7 @@ for entry in (ROOT, ROOT / "spaghui_app"):
 
 TEST_SCRIPT = Path(__file__).with_name("nex_agent_thinking.test.mjs")
 WEB = ROOT / "custom_packs" / "nex" / "web"
-THINKING = WEB / "shared" / "thinking.js"
+THINKING = WEB / "nex_agent" / "shared" / "thinking.js"
 INDEX = WEB / "nex_agent" / "index.js"
 CODE = WEB / "nex_agent" / "ateliers" / "code.js"
 
@@ -43,8 +43,8 @@ class ThinkingAccordionTests(unittest.TestCase):
     def test_prompt_and_code_use_shared_thinking_accordion(self):
         index = INDEX.read_text(encoding="utf-8")
         code = CODE.read_text(encoding="utf-8")
-        self.assertIn('from "../shared/thinking.js"', index)
-        self.assertIn('from "../../shared/thinking.js"', code)
+        self.assertIn('from "./shared/thinking.js"', index)
+        self.assertIn('from "../shared/thinking.js"', code)
         for source in (index, code):
             with self.subTest(target=source[:20]):
                 self.assertIn("createThinkingAccordion", source)

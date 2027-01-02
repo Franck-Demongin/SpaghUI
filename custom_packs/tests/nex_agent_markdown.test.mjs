@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { parseMarkdown, parseInline, renderMarkdown, renderAssistantMarkdown, shouldRenderAsJson, isSafeLink } from "../nex/web/shared/markdown.js";
+import { parseMarkdown, parseInline, renderMarkdown, renderAssistantMarkdown, shouldRenderAsJson, isSafeLink } from "../nex/web/nex_agent/shared/markdown.js";
 
 function textOf(tokens) {
   return (tokens || []).map(token => {

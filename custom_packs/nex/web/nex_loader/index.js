@@ -1,5 +1,5 @@
 import { currentRender, uploadRenderAsset } from "../shared/render-source.js";
-import { collectWorkflowImages } from "../shared/workflow-images.js";
+import { collectWorkflowImages } from "./workflow-images.js";
 import { iconSvg } from "../shared/icons.js";
 
 export const replaceFields = true;

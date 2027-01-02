@@ -29,14 +29,14 @@ registerAtelier({
     hitl: true, validation: true, compaction: true, "outputs.finalize": false },
   mount: (container, api) => mountCodeAtelier(container, api),
 });
-import { normalizeActiveAtelier } from "../shared/active-atelier.js";
-import { renderAssistantMarkdown } from "../shared/markdown.js";
-import { createThinkingAccordion, updateThinkingAccordion } from "../shared/thinking.js";
-import { displaySegments, hasExplicitSegments, segmentThinkingKey, lastContentIndex, reconcileSegmentNodes } from "../shared/segments.js";
-import { createAutoScrollController } from "../shared/autoscroll.js";
-import { contextStatsLine } from "../shared/context-stats.js";
-import { compactionMarkerText, parseCompactCommand } from "../shared/compaction.js";
-import { getActiveSession, setActiveSession } from "../shared/session-state.js";
+import { normalizeActiveAtelier } from "./shared/active-atelier.js";
+import { renderAssistantMarkdown } from "./shared/markdown.js";
+import { createThinkingAccordion, updateThinkingAccordion } from "./shared/thinking.js";
+import { displaySegments, hasExplicitSegments, segmentThinkingKey, lastContentIndex, reconcileSegmentNodes } from "./shared/segments.js";
+import { createAutoScrollController } from "./shared/autoscroll.js";
+import { contextStatsLine } from "./shared/context-stats.js";
+import { compactionMarkerText, parseCompactCommand } from "./shared/compaction.js";
+import { getActiveSession, setActiveSession } from "./shared/session-state.js";
 import { iconSvg } from "../shared/icons.js";
 
 export const replaceFields = true;

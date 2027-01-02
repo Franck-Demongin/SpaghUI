@@ -1,5 +1,5 @@
 // PRD-023 T04: shared read-only context stats formatter tests.
-import { contextStatsLine } from "../nex/web/shared/context-stats.js";
+import { contextStatsLine } from "../nex/web/nex_agent/shared/context-stats.js";
 
 function assertEqual(actual, expected, label) {
   if (actual !== expected) {

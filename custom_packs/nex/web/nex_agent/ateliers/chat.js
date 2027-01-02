@@ -3,15 +3,15 @@
 // atelier template and registry. English UI strings (English-first).
 import { createAtelierTemplate } from "../atelier-template.js";
 import { registerAtelier } from "./registry.js";
-import { getActiveSession, setActiveSession } from "../../shared/session-state.js";
+import { getActiveSession, setActiveSession } from "../shared/session-state.js";
 import { iconSvg } from "../../shared/icons.js";
-import { renderAssistantMarkdown } from "../../shared/markdown.js";
-import { createThinkingAccordion, updateThinkingAccordion } from "../../shared/thinking.js";
+import { renderAssistantMarkdown } from "../shared/markdown.js";
+import { createThinkingAccordion, updateThinkingAccordion } from "../shared/thinking.js";
 import {
   displaySegments, hasExplicitSegments, segmentThinkingKey, lastContentIndex, reconcileSegmentNodes,
-} from "../../shared/segments.js";
-import { contextStatsLine } from "../../shared/context-stats.js";
-import { compactionMarkerText, parseCompactCommand } from "../../shared/compaction.js";
+} from "../shared/segments.js";
+import { contextStatsLine } from "../shared/context-stats.js";
+import { compactionMarkerText, parseCompactCommand } from "../shared/compaction.js";
 
 const POLL_MS = 220;
 const MAX_ATTACHMENTS = 4;

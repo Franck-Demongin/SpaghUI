@@ -12,7 +12,7 @@ for entry in (ROOT, ROOT / "spaghui_app"):
 
 TEST_SCRIPT = Path(__file__).with_name("nex_agent_autoscroll.test.mjs")
 WEB = ROOT / "custom_packs" / "nex" / "web"
-AUTOSCROLL = WEB / "shared" / "autoscroll.js"
+AUTOSCROLL = WEB / "nex_agent" / "shared" / "autoscroll.js"
 INDEX = WEB / "nex_agent" / "index.js"
 CODE = WEB / "nex_agent" / "ateliers" / "code.js"
 
@@ -51,8 +51,8 @@ class AutoscrollUiTests(unittest.TestCase):
     def test_prompt_and_code_integrate_shared_autoscroll_and_badge(self):
         index = INDEX.read_text(encoding="utf-8")
         code = CODE.read_text(encoding="utf-8")
-        self.assertIn('from "../shared/autoscroll.js"', index)
-        self.assertIn('from "../../shared/autoscroll.js"', code)
+        self.assertIn('from "./shared/autoscroll.js"', index)
+        self.assertIn('from "../shared/autoscroll.js"', code)
         for label, source in (("prompt", index), ("code", code)):
             with self.subTest(label=label):
                 self.assertIn("createAutoScrollController({ scroller: els.msgs, button: els.jumpBottom })", source)

@@ -1,5 +1,5 @@
 // PRD-024 T06: shared compaction command/marker helper tests.
-import { compactionMarkerText, parseCompactCommand } from "../nex/web/shared/compaction.js";
+import { compactionMarkerText, parseCompactCommand } from "../nex/web/nex_agent/shared/compaction.js";
 
 function assertEqual(actual, expected, label) {
   if (actual !== expected) {

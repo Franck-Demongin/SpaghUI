@@ -29,7 +29,7 @@ class MarkdownParserTests(unittest.TestCase):
         self.assertIn("markdown parser tests OK", result.stdout)
 
     def test_shared_module_has_no_innerhtml_or_external_dependency(self):
-        source = (ROOT / "custom_packs" / "nex" / "web" / "shared" / "markdown.js").read_text(encoding="utf-8")
+        source = (ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "shared" / "markdown.js").read_text(encoding="utf-8")
         self.assertNotIn(".innerHTML", source)
         self.assertIn("export function parseMarkdown", source)
         self.assertIn("export function renderMarkdown", source)

@@ -4,8 +4,8 @@ import shutil, subprocess, unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-HELPER = ROOT / "custom_packs" / "nex" / "web" / "shared" / "message-nav.js"
-AUTOSCROLL = ROOT / "custom_packs" / "nex" / "web" / "shared" / "autoscroll.js"
+HELPER = ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "shared" / "message-nav.js"
+AUTOSCROLL = ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "shared" / "autoscroll.js"
 TEMPLATE = ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "atelier-template.js"
 CHAT = ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "ateliers" / "chat.js"
 TEST_SCRIPT = Path(__file__).with_name("nex_agent_message_nav.test.mjs")

@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-HELPER = ROOT / "custom_packs" / "nex" / "web" / "shared" / "workflow-images.js"
+HELPER = ROOT / "custom_packs" / "nex" / "web" / "nex_loader" / "workflow-images.js"
 LOADER = ROOT / "custom_packs" / "nex" / "web" / "nex_loader" / "index.js"
 
 
@@ -19,7 +19,7 @@ class WorkflowImagesStaticTests(unittest.TestCase):
         self.assertIn('definition.editor === "preview"', helper)
         self.assertIn('"source"', helper)
         loader = LOADER.read_text(encoding="utf-8")
-        self.assertIn('from "../shared/workflow-images.js"', loader)
+        self.assertIn('from "./workflow-images.js"', loader)
         self.assertIn("collectWorkflowImages", loader)
         self.assertIn("nex-loader-gallery", loader)
         self.assertIn("Voir la galerie d'images", loader)

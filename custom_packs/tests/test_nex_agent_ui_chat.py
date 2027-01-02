@@ -21,7 +21,7 @@ class ChatUiTests(unittest.TestCase):
         for needle in (
             'from "../atelier-template.js"',
             'from "./registry.js"',
-            'from "../../shared/session-state.js"',
+            'from "../shared/session-state.js"',
             "createAtelierTemplate({",
             "registerAtelier({",
             'id: "chat"',

@@ -14,7 +14,7 @@ for entry in (ROOT, ROOT / "spaghui_app"):
 
 TEST_SCRIPT = Path(__file__).with_name("nex_agent_context_stats.test.mjs")
 WEB = ROOT / "custom_packs" / "nex" / "web"
-CONTEXT_STATS = WEB / "shared" / "context-stats.js"
+CONTEXT_STATS = WEB / "nex_agent" / "shared" / "context-stats.js"
 INDEX = WEB / "nex_agent" / "index.js"
 CODE = WEB / "nex_agent" / "ateliers" / "code.js"
 
@@ -46,8 +46,8 @@ class ContextStatsUiTests(unittest.TestCase):
     def test_prompt_and_code_stats_lines_include_context(self):
         index = INDEX.read_text(encoding="utf-8")
         code = CODE.read_text(encoding="utf-8")
-        self.assertIn('from "../shared/context-stats.js"', index)
-        self.assertIn('from "../../shared/context-stats.js"', code)
+        self.assertIn('from "./shared/context-stats.js"', index)
+        self.assertIn('from "../shared/context-stats.js"', code)
         for source in (index, code):
             self.assertIn("function statsLine(stats)", source)
             self.assertIn("const contextLine = contextStatsLine(stats);", source)

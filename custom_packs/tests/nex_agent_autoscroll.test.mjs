@@ -6,7 +6,7 @@ import {
   shouldShowBadge,
   scrollMetrics,
   createAutoScrollController,
-} from "../nex/web/shared/autoscroll.js";
+} from "../nex/web/nex_agent/shared/autoscroll.js";
 
 class FakeTarget {
   constructor() {

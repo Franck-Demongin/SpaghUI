@@ -6,7 +6,7 @@ import {
   messageNavState,
   messageAnchorScrollTop,
   messageBottomScrollTop,
-} from "../nex/web/shared/message-nav.js";
+} from "../nex/web/nex_agent/shared/message-nav.js";
 
 const rect = (top) => ({ top });
 const anchor = top => ({ isConnected: true, getClientRects: () => [{ top }], getBoundingClientRect: () => rect(top) });

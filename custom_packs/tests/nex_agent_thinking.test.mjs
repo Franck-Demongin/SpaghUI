@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createThinkingAccordion, updateThinkingAccordion } from "../nex/web/shared/thinking.js";
+import { createThinkingAccordion, updateThinkingAccordion } from "../nex/web/nex_agent/shared/thinking.js";
 
 class FakeNode {
   constructor(tag) {

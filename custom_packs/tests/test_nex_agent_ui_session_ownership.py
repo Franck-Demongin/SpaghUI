@@ -17,7 +17,7 @@ from custom_packs.nex.nex_agent import NODE  # noqa: E402
 WEB = ROOT / "custom_packs" / "nex" / "web"
 INDEX = WEB / "nex_agent" / "index.js"
 CODE = WEB / "nex_agent" / "ateliers" / "code.js"
-STATE = WEB / "shared" / "session-state.js"
+STATE = WEB / "nex_agent" / "shared" / "session-state.js"
 TEST_SCRIPT = Path(__file__).with_name("nex_agent_session_state.test.mjs")
 
 
@@ -46,7 +46,7 @@ class SessionOwnershipUiTests(unittest.TestCase):
     def test_prompt_ui_projects_session_config_and_updates_it_immediately(self):
         source = INDEX.read_text(encoding="utf-8")
         for needle in (
-            'from "../shared/session-state.js"',
+            'from "./shared/session-state.js"',
             'getActiveSession(nodeId, "prompt")',
             'active_atelier',
             'setActiveSession(state.nodeId, "prompt"',
@@ -98,7 +98,7 @@ class SessionOwnershipUiTests(unittest.TestCase):
     def test_code_ui_uses_atelier_session_ownership(self):
         source = CODE.read_text(encoding="utf-8")
         for needle in (
-            'from "../../shared/session-state.js"',
+            'from "../shared/session-state.js"',
             'getActiveSession(nodeId, "code")',
             'setActiveSession(nodeId, "code"',
             '"/api/nex_agent/code/session/config"',

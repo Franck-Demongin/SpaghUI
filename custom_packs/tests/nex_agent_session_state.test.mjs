@@ -7,7 +7,7 @@ globalThis.window = {
   },
 };
 const { sessionStorageKey, getActiveSession, setActiveSession } =
-  await import("../nex/web/shared/session-state.js");
+  await import("../nex/web/nex_agent/shared/session-state.js");
 
 const promptKey = sessionStorageKey("node-1", "prompt");
 const codeKey = sessionStorageKey("node-1", "code");

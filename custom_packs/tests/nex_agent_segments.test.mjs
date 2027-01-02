@@ -6,7 +6,7 @@ import {
   segmentsSignature,
   lastContentIndex,
   reconcileSegmentNodes,
-} from "../nex/web/shared/segments.js";
+} from "../nex/web/nex_agent/shared/segments.js";
 
 // Explicit segments keep order and ignore invalid/empty entries.
 {

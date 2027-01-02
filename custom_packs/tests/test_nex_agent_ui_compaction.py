@@ -16,7 +16,7 @@ for entry in (ROOT, ROOT / "spaghui_app"):
 from custom_packs.nex.nex_agent import context_projection as PROJ  # noqa: E402
 
 WEB = ROOT / "custom_packs" / "nex" / "web"
-HELPER = WEB / "shared" / "compaction.js"
+HELPER = WEB / "nex_agent" / "shared" / "compaction.js"
 INDEX = WEB / "nex_agent" / "index.js"
 CODE = WEB / "nex_agent" / "ateliers" / "code.js"
 TEST_SCRIPT = Path(__file__).with_name("nex_agent_compaction.test.mjs")
@@ -38,8 +38,8 @@ class CompactionUiTests(unittest.TestCase):
     def test_prompt_and_code_intercept_compact_command(self):
         index = INDEX.read_text(encoding="utf-8")
         code = CODE.read_text(encoding="utf-8")
-        self.assertIn('from "../shared/compaction.js"', index)
-        self.assertIn('from "../../shared/compaction.js"', code)
+        self.assertIn('from "./shared/compaction.js"', index)
+        self.assertIn('from "../shared/compaction.js"', code)
         for source in (index, code):
             self.assertIn("parseCompactCommand(text)", source)
             self.assertIn("compactionMarkerText(compaction)", source)

@@ -1,5 +1,5 @@
 const { atelierIds, normalizeActiveAtelier } =
-  await import("../nex/web/shared/active-atelier.js");
+  await import("../nex/web/nex_agent/shared/active-atelier.js");
 
 if (normalizeActiveAtelier(null, "chat") !== "chat") throw new Error("bootstrap must accept chat");
 if (normalizeActiveAtelier(null, "") !== "prompt") throw new Error("blank must fall back to prompt");

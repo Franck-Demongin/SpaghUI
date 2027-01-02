@@ -16,7 +16,7 @@ from custom_packs.nex.nex_agent import NODE  # noqa: E402
 
 WEB = ROOT / "custom_packs" / "nex" / "web"
 INDEX = WEB / "nex_agent" / "index.js"
-HELPER = WEB / "shared" / "active-atelier.js"
+HELPER = WEB / "nex_agent" / "shared" / "active-atelier.js"
 TEST_SCRIPT = Path(__file__).with_name("nex_agent_active_atelier.test.mjs")
 
 
@@ -31,7 +31,7 @@ class ActiveAtelierUiTests(unittest.TestCase):
 
     def test_ui_normalizes_from_payload_without_overwriting_on_fallback(self):
         source = INDEX.read_text(encoding="utf-8")
-        self.assertIn('from "../shared/active-atelier.js"', source)
+        self.assertIn('from "./shared/active-atelier.js"', source)
         self.assertIn("normalizeActiveAtelier", source)
         self.assertIn("export function atelierIds", HELPER.read_text(encoding="utf-8"))
         self.assertNotIn('["prompt", "code"].includes', source)

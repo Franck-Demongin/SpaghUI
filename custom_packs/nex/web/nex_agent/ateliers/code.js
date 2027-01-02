@@ -1,12 +1,12 @@
 // Code atelier UI: independent sessions, turns, approvals and sandbox viewer.
 // Markdown rendering uses the shared pack parser/renderer.
-import { renderAssistantMarkdown } from "../../shared/markdown.js";
-import { createThinkingAccordion, updateThinkingAccordion } from "../../shared/thinking.js";
-import { displaySegments, hasExplicitSegments, segmentThinkingKey, lastContentIndex, reconcileSegmentNodes } from "../../shared/segments.js";
-import { createAutoScrollController } from "../../shared/autoscroll.js";
-import { contextStatsLine } from "../../shared/context-stats.js";
-import { compactionMarkerText, parseCompactCommand } from "../../shared/compaction.js";
-import { getActiveSession, setActiveSession } from "../../shared/session-state.js";
+import { renderAssistantMarkdown } from "../shared/markdown.js";
+import { createThinkingAccordion, updateThinkingAccordion } from "../shared/thinking.js";
+import { displaySegments, hasExplicitSegments, segmentThinkingKey, lastContentIndex, reconcileSegmentNodes } from "../shared/segments.js";
+import { createAutoScrollController } from "../shared/autoscroll.js";
+import { contextStatsLine } from "../shared/context-stats.js";
+import { compactionMarkerText, parseCompactCommand } from "../shared/compaction.js";
+import { getActiveSession, setActiveSession } from "../shared/session-state.js";
 import { iconSvg } from "../../shared/icons.js";
 // Mounted inside the shared nexAgent modal shell; no core changes.
 const POLL_MS = 220;

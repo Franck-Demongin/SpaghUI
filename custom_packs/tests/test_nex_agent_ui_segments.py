@@ -12,7 +12,7 @@ for entry in (ROOT, ROOT / "spaghui_app"):
 
 TEST_SCRIPT = Path(__file__).with_name("nex_agent_segments.test.mjs")
 WEB = ROOT / "custom_packs" / "nex" / "web"
-SEGMENTS = WEB / "shared" / "segments.js"
+SEGMENTS = WEB / "nex_agent" / "shared" / "segments.js"
 INDEX = WEB / "nex_agent" / "index.js"
 CODE = WEB / "nex_agent" / "ateliers" / "code.js"
 
@@ -47,8 +47,8 @@ class SegmentUiTests(unittest.TestCase):
     def test_prompt_and_code_render_single_card_internal_segments(self):
         index = INDEX.read_text(encoding="utf-8")
         code = CODE.read_text(encoding="utf-8")
-        self.assertIn('from "../shared/segments.js"', index)
-        self.assertIn('from "../../shared/segments.js"', code)
+        self.assertIn('from "./shared/segments.js"', index)
+        self.assertIn('from "../shared/segments.js"', code)
         for label, source in (("prompt", index), ("code", code)):
             with self.subTest(label=label):
                 self.assertIn("displaySegments(", source)

@@ -3,8 +3,8 @@
 // and documented slots. Model content is always rendered via textContent by
 // the consuming atelier module; this template builds only its own chrome.
 
-import { createAutoScrollController } from "../shared/autoscroll.js";
-import { createMessageNav } from "../shared/message-nav.js";
+import { createAutoScrollController } from "./shared/autoscroll.js";
+import { createMessageNav } from "./shared/message-nav.js";
 import { iconSvg } from "../shared/icons.js";
 
 export const ATELIER_SLOT_NAMES = [
