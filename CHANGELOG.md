@@ -7,6 +7,24 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nex` — design tokens CSS et extraction des styles du pack (PRD-039)** :
+  `custom_packs/nex/web/assets/tokens.css` (source unique de variables
+  `--nex-*` par catégories : couleur, typographie, espacement, layout, rayon,
+  bordure, élévation/ombres, animation, z-index ; palette sombre par défaut
+  + palette claire complète et paritaire via `:root[data-theme="light"]`) ;
+  extraction des 7 blocs `<style>` embarqués dans les modules JS (~710 lignes)
+  vers `web/assets/nex-ui.css` chargé par `web/shared/styles.js`
+  (`ensurePackStyles` idempotent, helpers `readPackTheme`/`setPackTheme`,
+  clé `spaghui.nex.theme`) ; migration des 358 couleurs/27 rgb, tailles,
+  rayons, ombres, durées, espacements et z-index vers les tokens ; styles
+  inline `nex_loader` passés en classes ; `examples/icons.html` branché sur
+  `tokens.css` (bascule clair/sombre conservée) ; gates
+  `test_nex_design_tokens.py` + `nex_design_tokens_check.mjs` (parité
+  dark/light, zéro littéral couleur hors tokens en CSS/JS, zéro
+  `<style>`/`style.textContent` dans les JS, refs `var(--nex-*)` résolues,
+  catégories et `prefers-reduced-motion` présents) ; tests statiques/headless
+  migrés vers les feuilles `.css` ; validé en super autonome, IRL finale en
+  attente.
 - **Catalogue d’icônes `examples/icons.html` — bibliothèque interactive** :
   grille compacte de cartes centrées 24×24 avec marges généreuses, recherche
   en en-tête (nom, source, node, tags) + filtres Cœur/Pack nex/Legacy et

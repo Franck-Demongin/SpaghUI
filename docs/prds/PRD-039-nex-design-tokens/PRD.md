@@ -207,10 +207,10 @@ catégories).
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Créer `tokens.css` (catégories, palettes dark/light) et la gate de parité](tickets/TICKET-01-tokens-css-palettes.md) | — | à faire |
-| T02 | [Extraire les blocs CSS des modules JS vers `nex-ui.css` + chargement partagé](tickets/TICKET-02-extraction-css-modules.md) | T01 | à faire |
-| T03 | [Migrer les valeurs en dur vers les tokens et purger les styles inline](tickets/TICKET-03-migration-valeurs-tokens.md) | T02 | à faire |
-| T04 | [Mécanisme de thème, documentation, runtime, gates et validation IRL](tickets/TICKET-04-theme-docs-runtime-irl.md) | T03 | à faire |
+| T01 | [Créer `tokens.css` (catégories, palettes dark/light) et la gate de parité](tickets/TICKET-01-tokens-css-palettes.md) | — | validé (`dbacf78`) |
+| T02 | [Extraire les blocs CSS des modules JS vers `nex-ui.css` + chargement partagé](tickets/TICKET-02-extraction-css-modules.md) | T01 | validé (`d4fea58`) |
+| T03 | [Migrer les valeurs en dur vers les tokens et purger les styles inline](tickets/TICKET-03-migration-valeurs-tokens.md) | T02 | validé (`475d6c7`) |
+| T04 | [Mécanisme de thème, documentation, runtime, gates et validation IRL](tickets/TICKET-04-theme-docs-runtime-irl.md) | T03 | validé (IRL finale en attente) |
 
 ### Vérification finale du PRD
 
@@ -227,5 +227,17 @@ catégories).
 
 ## 7. Validation et clôture
 
-<À remplir à l'issue de l'exécution : preuves, tests, validation IRL,
-réserves.>
+Implémentation livrée le 2027-01-02 en **super autonome** (T01→T04), PRD
+**auto-validé** : tokens `--nex-*` par catégories, palettes dark/light
+paritaires, CSS pack extrait dans `nex-ui.css` et chargé par
+`shared/styles.js`, styles inline purgés, `examples/icons.html` branché sur
+`tokens.css`, garde-fous `test_nex_design_tokens.py` (10 tests) et
+`nex_design_tokens_check.mjs`, tests statiques/headless migrés, docs
+(`web/assets/README.md`, READMEs pack/shared), runtime recopié, gates
+complètes au vert.
+
+**Validation IRL finale en attente** (bascule en `validé définitif` après IRL et
+accord explicite) : non-régression visuelle sombre (modale shell/Prompt/Code/
+Chat, loader/galerie, toasts, pièces jointes), bascule clair/sombre du
+catalogue, contrôle visuel du mode clair de la modale via
+`data-theme="light"`.

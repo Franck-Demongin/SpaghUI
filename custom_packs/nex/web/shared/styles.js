@@ -26,3 +26,47 @@ export function ensurePackStyles(doc = typeof document !== "undefined" ? documen
   }
   return first;
 }
+
+export const PACK_THEME_STORAGE_KEY = "spaghui.nex.theme";
+export const PACK_THEMES = ["dark", "light"];
+
+export function normalizePackTheme(value) {
+  const theme = String(value ?? "").trim().toLowerCase();
+  return PACK_THEMES.includes(theme) ? theme : null;
+}
+
+function defaultStorage() {
+  try {
+    return globalThis.localStorage || null;
+  } catch {
+    return null;
+  }
+}
+
+export function readPackTheme({
+  doc = typeof document !== "undefined" ? document : null,
+  storage = defaultStorage(),
+} = {}) {
+  const fromDocument = normalizePackTheme(doc?.documentElement?.dataset?.theme);
+  if (fromDocument) return fromDocument;
+  try {
+    return normalizePackTheme(storage?.getItem?.(PACK_THEME_STORAGE_KEY)) || "dark";
+  } catch {
+    return "dark";
+  }
+}
+
+export function setPackTheme(value, {
+  doc = typeof document !== "undefined" ? document : null,
+  storage = defaultStorage(),
+} = {}) {
+  const theme = normalizePackTheme(value);
+  if (!theme) throw new TypeError(`Invalid pack theme: ${value}`);
+  if (doc?.documentElement?.dataset) doc.documentElement.dataset.theme = theme;
+  try {
+    storage?.setItem?.(PACK_THEME_STORAGE_KEY, theme);
+  } catch {
+    // Storage unavailable: the attribute alone still selects the theme.
+  }
+  return theme;
+}

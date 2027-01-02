@@ -62,7 +62,18 @@
 
 ## Prochaine action
 
-1. **Refactoring UI/runtime — 3 PRD brouillon en attente de validation** (cadrés le 2027-01-02, aucun code modifié) :
+1. **Super autonome — PRD-039 `nex` design tokens CSS : implémentation livrée (T01→T04), validé en super autonome (IRL finale en attente)** :
+   `web/assets/tokens.css` (catégories `--nex-*`, dark défaut + light paritaire),
+   `web/assets/nex-ui.css` (CSS extrait des 7 modules JS), `web/shared/styles.js`
+   (`ensurePackStyles` + `readPackTheme`/`setPackTheme`), `examples/icons.html`
+   aligné sur les tokens, gates `test_nex_design_tokens.py` (10 tests) +
+   `nex_design_tokens_check.mjs` ; tests migrés ; runtime recopié ; gates
+   complètes au vert. **Points IRL à valider** : rendu sombre non régressé
+   (modale shell/Prompt/Code/Chat, loader/galerie, toasts, pièces jointes),
+   bascule clair/sombre du catalogue `examples/icons.html`, contrôle visuel
+   mode clair de la modale (`document.documentElement.dataset.theme = "light"`).
+   Bascule en `validé définitif` après IRL + accord explicite.
+1. **Refactoring UI/runtime — PRD-039/040/041 auto-validés en super autonome (IRL finale en attente)** :
    - **PRD-039 — `nex` : design tokens CSS** (`web/assets/tokens.css` par catégories couleur/typo/espacement/rayon/ombre/motion/z-index, palettes dark+light paritaires, extraction des 7 blocs CSS embarqués dans les JS vers `nex-ui.css` + `shared/styles.js`, gates anti-littéraux) — priorité n°1 demandée ;
    - **PRD-040 — `nexAgent` UI : dégraissage de `index.js`** (2 483 → cible ≤ ~600 lignes orchestrateur ; extraction `ateliers/prompt.js`, helpers `http.js`/`format.js`, cycle session/tour et rendu messages mutualisés Prompt/Code/Chat, chasse au code mort UI) ;
    - **PRD-041 — `nexAgent` runtime : décomposition de `AgentRuntime`** (2 381 lignes, 78 méthodes → façade ≤ ~700 lignes + collaborateurs sandbox/providers state/tools+HITL/turn_runner/lifecycle, `_run_turn` 309 lignes découpé, purge code mort vérifié).
@@ -244,9 +255,9 @@
 | PRD-037 | `nex` : refactorisation de la structure web du pack | terminé (validé IRL 2027-01-02) | `docs/prds/PRD-037-nex-web-structure-refactor/` |
 | PRD-038 | `nexAgent` Chat : affichage des pièces jointes dans les messages | terminé (validé IRL 2027-01-02) | `docs/prds/PRD-038-nex-agent-message-attachments-display/` |
 | PRD-033 | `nexAgent` Chat : recherche et pagination des sessions | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-033-nex-agent-chat-sessions-search/` |
-| PRD-039 | `nex` : design tokens CSS, fondation de thèmes et extraction des styles | brouillon — en attente de validation | `docs/prds/PRD-039-nex-design-tokens/` |
-| PRD-040 | `nexAgent` UI : dégraissage de `index.js` et mutualisation des ateliers | brouillon — en attente de validation | `docs/prds/PRD-040-nex-agent-ui-refactor/` |
-| PRD-041 | `nexAgent` runtime : décomposition de `AgentRuntime` et purge du code mort | brouillon — en attente de validation | `docs/prds/PRD-041-nex-agent-runtime-refactor/` |
+| PRD-039 | `nex` : design tokens CSS, fondation de thèmes et extraction des styles | auto-validé — implémentation livrée, IRL finale en attente | `docs/prds/PRD-039-nex-design-tokens/` |
+| PRD-040 | `nexAgent` UI : dégraissage de `index.js` et mutualisation des ateliers | auto-validé — en cours (super autonome) | `docs/prds/PRD-040-nex-agent-ui-refactor/` |
+| PRD-041 | `nexAgent` runtime : décomposition de `AgentRuntime` et purge du code mort | auto-validé — en attente (super autonome) | `docs/prds/PRD-041-nex-agent-runtime-refactor/` |
 
 ## Comment reprendre
 

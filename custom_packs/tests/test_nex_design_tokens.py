@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import re
+import shutil
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -95,6 +97,16 @@ class DesignTokensTests(unittest.TestCase):
         self.assertEqual([], re.findall(r"font-size:\s*\d+px", css))
         self.assertEqual([], re.findall(r"font-weight:\s*\d+", css))
         self.assertIn("prefers-reduced-motion", css)
+
+    def test_style_loader_and_theme_helpers(self):
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("Node.js is required")
+        script = Path(__file__).with_name("nex_design_tokens_check.mjs")
+        result = subprocess.run([node, "--no-warnings", str(script)], cwd=str(ROOT),
+                                capture_output=True, text=True, timeout=30, check=False)
+        self.assertEqual(result.returncode, 0, f"{result.stdout}\n{result.stderr}")
+        self.assertIn("Design tokens check OK", result.stdout)
 
 
 if __name__ == "__main__":

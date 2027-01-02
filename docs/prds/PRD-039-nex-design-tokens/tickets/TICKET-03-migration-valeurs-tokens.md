@@ -1,7 +1,7 @@
 # TICKET-03 — Migrer les valeurs en dur vers les tokens et purger les styles inline
 
 - PRD : `PRD-039-nex-design-tokens`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T02
 - Dernière maj : 2027-01-02
 
@@ -66,5 +66,7 @@ thème runtime (T04), refactoring JS (PRD-040).
 - [ ] Traces et commit atomique `[PRD-039/TICKET-03]`.
 
 ## Notes / décisions
+
+- Autonome (super autonome) : livré et validé ; commit `475d6c7`.
 
 - <Journal de reprise : tokens ajoutés, exceptions, choix pour icons.html.>

@@ -37,10 +37,14 @@ custom_packs/nex/
 │   └── README.md          # doc du nœud
 ├── web/                   # assets web servis par SpaghUI
 │   ├── assets/
+│   │   ├── tokens.css     # design tokens --nex-* (dark + light, PRD-039)
+│   │   ├── nex-ui.css     # styles des composants du pack (PRD-039)
+│   │   ├── README.md      # conventions tokens / thèmes / gates
 │   │   └── icons/         # pack d'icônes SVG (un fichier par icône + icons.css)
 │   ├── shared/            # pack-level uniquement (≥ 2 nœuds)
 │   │   ├── icons.js       # helper partagé du pack d'icônes (iconSvg/iconEl/iconUrl)
 │   │   ├── render-source.js # import/récupération de rendus (nex_agent + nex_loader)
+│   │   ├── styles.js      # chargeur des feuilles + helpers data-theme
 │   │   └── README.md      # règle de propriété pack-level
 │   ├── nex_loader/
 │   │   ├── index.js       # panneau du nœud
@@ -71,14 +75,17 @@ entre plusieurs ateliers/écrans du même nœud) ; dès qu'un composant devient
 utile à plusieurs nœuds, il migre dans `web/shared/` (pack-level). Aucun
 module propre à un seul nœud ne réside dans `web/shared/`.
 
-- `web/shared/` : `icons.js`, `render-source.js` (consommés par `nex_agent` et
-  `nex_loader`) — voir `web/shared/README.md`.
+- `web/shared/` : `icons.js`, `render-source.js`, `styles.js` (consommés par
+  `nex_agent` et `nex_loader`) — voir `web/shared/README.md`.
 - `web/nex_agent/shared/` : modules internes partagés entre le shell
   `nex_agent` et ses ateliers (gabarit/Chat/Prompt/Code), dont
   `message-actions.js` (barre d'actions de message PRD-035) et
   `message-attachments.js` (icône/badge + popover/zoom pièces jointes PRD-038).
 - `web/nex_loader/` : `index.js` + `workflow-images.js` (spécifique loader).
 - `web/assets/icons/` : assets pack-level (PRD-036).
+- `web/assets/tokens.css` + `web/assets/nex-ui.css` : design tokens et styles
+  pack-level (PRD-039) — voir `web/assets/README.md` (catégories, thèmes
+  dark/light, gates).
 - Garde-fou : `custom_packs/tests/test_nex_web_structure.py` (liste blanche
   `web/shared/`, imports relatifs résolus, pas de dépendance loader →
   nex_agent).

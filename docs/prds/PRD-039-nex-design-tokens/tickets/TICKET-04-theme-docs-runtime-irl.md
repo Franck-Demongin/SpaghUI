@@ -1,7 +1,7 @@
 # TICKET-04 — Mécanisme de thème, documentation, runtime, gates et validation IRL
 
 - PRD : `PRD-039-nex-design-tokens`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T03
 - Dernière maj : 2027-01-02
 
@@ -75,5 +75,7 @@ Hors périmètre : hôte SpaghUI, bascule UI dans nexAgent, PRD-040/041.
 - [ ] Commit atomique `[PRD-039/TICKET-04]`.
 
 ## Notes / décisions
+
+- Autonome (super autonome) : livré et validé ; commit `commit T04`.
 
 - <Journal de reprise : preuves, résultats des gates, retours IRL.>

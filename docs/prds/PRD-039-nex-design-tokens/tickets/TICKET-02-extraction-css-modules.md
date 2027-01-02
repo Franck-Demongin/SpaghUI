@@ -1,7 +1,7 @@
 # TICKET-02 — Extraire les blocs CSS des modules JS vers `nex-ui.css` + chargement partagé
 
 - PRD : `PRD-039-nex-design-tokens`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01
 - Dernière maj : 2027-01-02
 
@@ -70,5 +70,7 @@ Hors périmètre : remplacement des valeurs par des tokens (T03), thème/bascule
 - [ ] Traces et commit atomique `[PRD-039/TICKET-02]`.
 
 ## Notes / décisions
+
+- Autonome (super autonome) : livré et validé ; commit `d4fea58`.
 
 - <Journal de reprise : ordre des sections, tests migrés, écarts constatés.>

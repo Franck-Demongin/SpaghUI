@@ -1,7 +1,7 @@
 # TICKET-01 — Créer `tokens.css` (catégories, palettes dark/light) et la gate de parité
 
 - PRD : `PRD-039-nex-design-tokens`
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2027-01-02
 
@@ -67,5 +67,7 @@ Hors périmètre : extraction du CSS des modules JS (T02), migration des règles
       traces (`STATUS.md`, ticket) et commit atomique `[PRD-039/TICKET-01]`.
 
 ## Notes / décisions
+
+- Autonome (super autonome) : livré et validé ; commit `dbacf78`.
 
 - <Journal de reprise : décisions de nommage, mapping des valeurs.>
