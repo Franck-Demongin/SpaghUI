@@ -146,6 +146,8 @@ window.__inspect = () => {
     cancelDisabled: cancel ? cancel.disabled : null,
     cancelRect: cancel?.getBoundingClientRect().toJSON() || null,
     cancelFont: cancel ? getComputedStyle(cancel).fontSize : "",
+    editorPaddingRight: mount.querySelector(".nxa-msg.user.nxa-msg-editing")
+      ? getComputedStyle(mount.querySelector(".nxa-msg.user.nxa-msg-editing")).paddingRight : "",
     hint: hint?.textContent || "",
     error: error && !error.hidden ? error.textContent : "",
     status: mount.querySelector(".nxa-atelier-status")?.textContent || "",
@@ -216,6 +218,7 @@ try {
   if (opened.saveLabel !== "Save & regenerate" || opened.cancelLabel !== "Cancel") failures.push(`editor buttons wrong: ${JSON.stringify(opened)}`);
   if (!opened.saveRect || opened.saveRect.height < 30 || !opened.cancelRect || opened.cancelRect.height < 30) failures.push(`editor buttons should use standard node size: ${JSON.stringify({ save: opened.saveRect, cancel: opened.cancelRect })}`);
   if (opened.saveFont !== "12px" || opened.cancelFont !== "12px") failures.push(`editor buttons should use standard font size: ${JSON.stringify({ save: opened.saveFont, cancel: opened.cancelFont })}`);
+  if (opened.editorPaddingRight !== "36px") failures.push(`editing card should reserve right padding for nav rail: ${opened.editorPaddingRight}`);
   if (!opened.hint.includes("removes later messages") || !opened.hint.includes("regenerates")) failures.push(`editor hint missing: ${opened.hint}`);
   if (opened.activeClass !== "nxa-msg-edit-input") failures.push(`editor should receive focus: ${opened.activeClass}`);
   if (opened.userTurns[0].editDisabled !== true || !opened.userTurns[0].editTitle.includes("Finish editing")) failures.push(`other edit buttons should be disabled during edit: ${JSON.stringify(opened.userTurns[0])}`);
