@@ -25,7 +25,8 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   compteur, flèches clavier), icône `chevron-right` ajoutée au pack ; second
   passage IRL : badge 14px légèrement chevauchant l'icône, en-tête du
   visualiseur nom à gauche et tous les contrôles `< n/total >` + taille
-  réelle/fit + fermer concentrés à droite ; tests
+  réelle/fit + fermer concentrés à droite ; switcher taille réelle/fit en
+  icônes `actual-size`/`fit` de largeur fixe 24×24 (sans flirk) ; tests
   headless/statiques/Python ajoutés ; runtime recopié.
 - **`nexAgent` — actions des messages : copie user/LLM et édition utilisateur
   (PRD-035)** : module partagé `web/nex_agent/shared/message-actions.js`

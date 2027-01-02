@@ -65,15 +65,16 @@ button.nxa-msg-attachment-thumb { cursor:zoom-in; }
   color:#7f90a3; }
 .nxa-attachment-zoom-name { flex:1; min-width:0; font-size:12px; color:#dce6f2;
   overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.nxa-attachment-zoom-toggle, .nxa-attachment-zoom-close { box-sizing:border-box; min-height:0;
-  padding:3px 8px; border:1px solid #3c4d63; border-radius:4px; background:#202b39;
-  color:#dce6f2; cursor:pointer; font-size:11px; line-height:1.2; }
+.nxa-attachment-zoom-toggle, .nxa-attachment-zoom-close { box-sizing:border-box; width:24px;
+  height:24px; min-width:24px; min-height:0; padding:0; display:inline-flex; align-items:center;
+  justify-content:center; border:1px solid #3c4d63; border-radius:4px; background:#202b39;
+  color:#dce6f2; cursor:pointer; font-size:14px; line-height:1; }
 .nxa-attachment-zoom-toggle:hover, .nxa-attachment-zoom-close:hover {
-  border-color:var(--accent,#84efd5); background:#202b39; }
+  border-color:var(--accent,#84efd5); background:#202b39; color:#e2e8f2; }
 .nxa-attachment-zoom-toggle:focus-visible, .nxa-attachment-zoom-close:focus-visible {
   outline:2px solid #93a4b8; outline-offset:-2px; }
 .nxa-attachment-zoom-toggle[hidden], .nxa-attachment-zoom-nav[hidden] { display:none; }
-.nxa-attachment-zoom-close { min-width:24px; height:24px; padding:0; font-size:14px; line-height:1; }
+.nxa-attachment-zoom-toggle svg, .nxa-attachment-zoom-close svg { width:14px; height:14px; display:block; }
 .nxa-attachment-zoom-stage { flex:1; min-height:0; overflow:auto; display:flex;
   align-items:center; justify-content:center; padding:12px; background:#0f1620; }
 .nxa-attachment-zoom-img { display:block; max-width:100%; max-height:calc(min(820px,90vh) - 120px);
@@ -267,9 +268,9 @@ export function createAttachmentAction({ attachments = [], className = "", notif
     const toggle = document.createElement("button");
     toggle.type = "button";
     toggle.className = "nxa-attachment-zoom-toggle";
-    toggle.textContent = "Actual size";
     toggle.title = "Actual size";
     toggle.setAttribute("aria-label", "Actual size");
+    toggle.appendChild(iconSvg("actual-size"));
     const closeBtn = document.createElement("button");
     closeBtn.type = "button";
     closeBtn.className = "nxa-attachment-zoom-close";
@@ -293,9 +294,9 @@ export function createAttachmentAction({ attachments = [], className = "", notif
     function updateZoomToggle() {
       stage.classList.toggle("zoomed", zoomed);
       const text = zoomed ? "Fit image" : "Actual size";
-      toggle.textContent = zoomed ? "Fit" : "Actual size";
       toggle.title = text;
       toggle.setAttribute("aria-label", text);
+      toggle.replaceChildren(iconSvg(zoomed ? "fit" : "actual-size"));
     }
 
     function toggleZoom() {

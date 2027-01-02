@@ -166,6 +166,7 @@ jointes.**
 | 6 | Affichage inline | proposé (à valider) | Suppression des vignettes/chips inline `.nxa-msg-attachments` dans les messages Chat ; chips du composer conservées ; édition : icône/badge accessible dans les actions de l'éditeur. | 2027-01-02 |
 | 7 | Mode d'exécution | tranché (utilisateur) | Mode autonome accordé ; exécution T01→T03 livrée, arrêt au dernier ticket pour validation IRL. | 2027-01-02 |
 | 9 | Amendements IRL (badge lisible, header viewer) | tranché (utilisateur) | Badge 14px (`top:-3px; right:-4px`, ring sombre) lisible et légèrement chevauchant l'icône ; en-tête du visualiseur : nom de la pièce jointe à gauche, contrôles `< n/total >` + taille réelle/fit + fermer concentrés à droite. | 2027-01-02 |
+| 10 | Switcher taille réelle/fit en icônes | tranché (utilisateur) | Bouton icône 24×24 à largeur fixe (aucun flirk) avec assets `actual-size`/`fit` et tooltips/aria `Actual size`/`Fit image`, au lieu d'un libellé texte. | 2027-01-02 |
 | 8 | Amendements IRL (badge, fallback, docs/navigation) | tranché (utilisateur) | Badge compteur réduit/décalé hors de l'icône ; placeholder rectangle blanc de fallback masqué hors erreur ; documents texte affichés dans la même visionneuse via `GET /api/nex_agent/attachment?store_key=…` (lecture validée, pas de PDF/binaire) avec navigation pièce jointe précédente/suivante (boutons `chevron-left`/`chevron-right`, compteur `n / total`, flèches ←/→, focus restitué). | 2027-01-02 |
 
 **Points bloquants avant exécution** : validation explicite du cadrage.

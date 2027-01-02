@@ -28,3 +28,5 @@
 .nxi-vision { -webkit-mask-image:url("./vision.svg"); mask-image:url("./vision.svg"); }
 .nxi-paperclip { -webkit-mask-image:url("./paperclip.svg"); mask-image:url("./paperclip.svg"); }
 .nxi-chevron-right { -webkit-mask-image:url("./chevron-right.svg"); mask-image:url("./chevron-right.svg"); }
+.nxi-actual-size { -webkit-mask-image:url("./actual-size.svg"); mask-image:url("./actual-size.svg"); }
+.nxi-fit { -webkit-mask-image:url("./fit.svg"); mask-image:url("./fit.svg"); }

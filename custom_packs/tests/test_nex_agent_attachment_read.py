@@ -92,16 +92,20 @@ class AttachmentReadTests(unittest.TestCase):
             "ArrowLeft",
             "ArrowRight",
             "nxa-attachment-zoom-doc-page",
+            "nxa-attachment-zoom-toggle, .nxa-attachment-zoom-close { box-sizing:border-box; width:24px;",
+            "toggle.replaceChildren(iconSvg(zoomed ? \"fit\" : \"actual-size\"));",
             "nxa-msg-attachment-doc-placeholder[hidden] { display:none; }",
             "top:-3px; right:-4px;",
             "bar.append(nameEl, navPrev, countEl, navNext, toggle, closeBtn);",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, helper)
-        for name in ("chevron-right.svg", "paperclip.svg"):
+        for name in ("chevron-right.svg", "paperclip.svg", "actual-size.svg", "fit.svg"):
             self.assertTrue((ROOT / "custom_packs" / "nex" / "web" / "assets" / "icons" / name).is_file())
         css = (ROOT / "custom_packs" / "nex" / "web" / "assets" / "icons" / "icons.css").read_text(encoding="utf-8")
         self.assertIn(".nxi-chevron-right", css)
+        self.assertIn(".nxi-actual-size", css)
+        self.assertIn(".nxi-fit", css)
         self.assertIn("from .attachments import read_text_attachment", Path(routes_module.__file__).read_text(encoding="utf-8"))
 
 

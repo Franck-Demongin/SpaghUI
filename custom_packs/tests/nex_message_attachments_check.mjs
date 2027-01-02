@@ -179,26 +179,36 @@ try {
       dialogRect: rect ? { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom } : null,
       viewport: { width: window.innerWidth, height: window.innerHeight },
       backdropInBody: backdrop?.parentElement === document.body,
+      toggleLabel: dialog?.querySelector(".nxa-attachment-zoom-toggle")?.getAttribute("aria-label") || "",
+      toggleIcon: dialog?.querySelector(".nxa-attachment-zoom-toggle use")?.getAttribute("href") || "",
+      toggleWidth: dialog?.querySelector(".nxa-attachment-zoom-toggle")?.getBoundingClientRect().width || 0,
     };
   });
   if (zoomOpened.role !== "dialog" || zoomOpened.modal !== "true" || zoomOpened.ariaLabel !== "Image preview: photo.png") failures.push(`zoom dialog accessibility wrong: ${JSON.stringify(zoomOpened)}`);
   if (zoomOpened.src !== "/api/assets/demo/image" || zoomOpened.alt !== "photo.png" || !zoomOpened.backdropInBody) failures.push(`zoom image/backdrop wrong: ${JSON.stringify(zoomOpened)}`);
   if (!zoomOpened.popoverStillOpen || !zoomOpened.activeClass.includes("nxa-attachment-zoom-close")) failures.push(`zoom focus/popover state wrong: ${JSON.stringify(zoomOpened)}`);
+  if (zoomOpened.toggleLabel !== "Actual size" || !zoomOpened.toggleIcon.endsWith("/assets/icons/actual-size.svg#icon-actual-size") || Math.abs(zoomOpened.toggleWidth - 24) > 1) failures.push(`zoom toggle icon initial state wrong: ${JSON.stringify(zoomOpened)}`);
   if (!zoomOpened.dialogRect || zoomOpened.dialogRect.left < 0 || zoomOpened.dialogRect.top < 0 || zoomOpened.dialogRect.right > zoomOpened.viewport.width + 1 || zoomOpened.dialogRect.bottom > zoomOpened.viewport.height + 1) failures.push(`zoom dialog outside viewport: ${JSON.stringify(zoomOpened)}`);
   // Zoom toggle + image click toggles fit/actual size.
   await page.locator(".nxa-attachment-zoom-toggle").click();
   const zoomed = await page.evaluate(() => {
     const stage = document.querySelector(".nxa-attachment-zoom-stage");
     const toggle = document.querySelector(".nxa-attachment-zoom-toggle");
-    return { zoomed: stage.classList.contains("zoomed"), text: toggle.textContent, aria: toggle.getAttribute("aria-label") };
+    return { zoomed: stage.classList.contains("zoomed"), aria: toggle.getAttribute("aria-label"), title: toggle.title, icon: toggle.querySelector("use")?.getAttribute("href") || "", width: toggle.getBoundingClientRect().width };
   });
-  if (!zoomed.zoomed || zoomed.text !== "Fit" || zoomed.aria !== "Fit image") failures.push(`zoom toggle in wrong: ${JSON.stringify(zoomed)}`);
+  if (!zoomed.zoomed || zoomed.aria !== "Fit image" || zoomed.title !== "Fit image" || !zoomed.icon.endsWith("/assets/icons/fit.svg#icon-fit")) failures.push(`zoom toggle in wrong: ${JSON.stringify(zoomed)}`);
+  if (Math.abs(zoomed.width - zoomOpened.toggleWidth) > 0.5 || Math.abs(zoomed.width - 24) > 1) failures.push(`zoom toggle width flickered: ${JSON.stringify({ before: zoomOpened.toggleWidth, after: zoomed.width })}`);
   await page.evaluate(() => document.querySelector(".nxa-attachment-zoom-img").click());
-  const unzoomed = await page.evaluate(() => ({
-    zoomed: document.querySelector(".nxa-attachment-zoom-stage").classList.contains("zoomed"),
-    text: document.querySelector(".nxa-attachment-zoom-toggle").textContent,
-  }));
-  if (unzoomed.zoomed || unzoomed.text !== "Actual size") failures.push(`zoom image click toggle wrong: ${JSON.stringify(unzoomed)}`);
+  const unzoomed = await page.evaluate(() => {
+    const toggle = document.querySelector(".nxa-attachment-zoom-toggle");
+    return {
+      zoomed: document.querySelector(".nxa-attachment-zoom-stage").classList.contains("zoomed"),
+      aria: toggle.getAttribute("aria-label"),
+      icon: toggle.querySelector("use")?.getAttribute("href") || "",
+      width: toggle.getBoundingClientRect().width,
+    };
+  });
+  if (unzoomed.zoomed || unzoomed.aria !== "Actual size" || !unzoomed.icon.endsWith("/assets/icons/actual-size.svg#icon-actual-size") || Math.abs(unzoomed.width - 24) > 1) failures.push(`zoom image click toggle wrong: ${JSON.stringify(unzoomed)}`);
   // Focus trap: Tab from close wraps to toggle; Shift+Tab wraps back.
   await page.locator(".nxa-attachment-zoom-close").focus();
   await page.keyboard.press("Tab");
