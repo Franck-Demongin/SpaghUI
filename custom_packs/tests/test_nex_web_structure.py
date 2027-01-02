@@ -22,6 +22,7 @@ NEX_AGENT_SHARED = {
     "message-actions.js",
     "message-attachments.js",
     "message-nav.js",
+    "session-turn.js",
     "segments.js",
     "session-state.js",
     "thinking.js",

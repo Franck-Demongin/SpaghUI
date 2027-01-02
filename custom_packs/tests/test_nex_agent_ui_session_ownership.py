@@ -19,6 +19,7 @@ INDEX = WEB / "nex_agent" / "index.js"
 PROMPT = ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "ateliers" / "prompt.js"
 CODE = WEB / "nex_agent" / "ateliers" / "code.js"
 STATE = WEB / "nex_agent" / "shared" / "session-state.js"
+SESSION_TURN = ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "shared" / "session-turn.js"
 TEST_SCRIPT = Path(__file__).with_name("nex_agent_session_state.test.mjs")
 
 
@@ -45,20 +46,21 @@ class SessionOwnershipUiTests(unittest.TestCase):
         self.assertIn("session state helper tests OK", result.stdout)
 
     def test_prompt_ui_projects_session_config_and_updates_it_immediately(self):
-        source = INDEX.read_text(encoding="utf-8") + PROMPT.read_text(encoding="utf-8")
+        source = INDEX.read_text(encoding="utf-8") + PROMPT.read_text(encoding="utf-8") + SESSION_TURN.read_text(encoding="utf-8")
         for needle in (
             'from "./shared/session-state.js"',
             'getActiveSession(nodeId, "prompt")',
             'active_atelier',
             'setActiveSession(state.nodeId, "prompt"',
-            '"/api/nex_agent/prompt/session/config"',
-            '"/api/nex_agent/prompt/session/new"',
-            '"/api/nex_agent/prompt/sessions"',
-            '/api/nex_agent/prompt/session?id=',
-            '"/api/nex_agent/prompt/chat"',
-            '"/api/nex_agent/prompt/compact"',
-            '"/api/nex_agent/prompt/stop"',
-            '/api/nex_agent/prompt/poll?turn_id=',
+            'createSessionApi("prompt")',
+            '/api/nex_agent/${atelier}/session/config',
+            '/api/nex_agent/${atelier}/session/new',
+            '/api/nex_agent/${atelier}/sessions',
+            '/api/nex_agent/${atelier}/session?id=',
+            '/api/nex_agent/${atelier}/chat',
+            '/api/nex_agent/${atelier}/compact',
+            '/api/nex_agent/${atelier}/stop',
+            '/api/nex_agent/${atelier}/poll?turn_id=',
             "function configFromSession(state, session)",
             "function defaultsForProvider(state",
             "function paintConfigFromActive(state)",
@@ -88,7 +90,7 @@ class SessionOwnershipUiTests(unittest.TestCase):
         ):
             with self.subTest(forbidden=forbidden):
                 self.assertNotIn(forbidden, source)
-        chat_start = source.index('postJSON("/api/nex_agent/prompt/chat"')
+        chat_start = source.index('await promptApi.chat({')
         chat_block = source[chat_start:chat_start + 260]
         self.assertIn("session_id: session.id", chat_block)
         self.assertNotIn("provider", chat_block)
@@ -97,12 +99,13 @@ class SessionOwnershipUiTests(unittest.TestCase):
         self.assertNotIn("prompt_profile", chat_block)
 
     def test_code_ui_uses_atelier_session_ownership(self):
-        source = CODE.read_text(encoding="utf-8")
+        source = CODE.read_text(encoding="utf-8") + SESSION_TURN.read_text(encoding="utf-8")
         for needle in (
             'from "../shared/session-state.js"',
             'getActiveSession(nodeId, "code")',
             'setActiveSession(nodeId, "code"',
-            '"/api/nex_agent/code/session/config"',
+            'createSessionApi("code")',
+            '/api/nex_agent/${atelier}/session/config',
             "async function updateConfig(config)",
             "onSessionChange?.",
             "onBusyChange?.",
@@ -118,7 +121,7 @@ class SessionOwnershipUiTests(unittest.TestCase):
         ):
             with self.subTest(forbidden=forbidden):
                 self.assertNotIn(forbidden, source)
-        chat_start = source.index('postJSON("/api/nex_agent/code/chat"')
+        chat_start = source.index('await codeApi.chat({')
         chat_block = source[chat_start:chat_start + 260]
         self.assertIn("session_id: session.id", chat_block)
         self.assertNotIn("provider", chat_block)

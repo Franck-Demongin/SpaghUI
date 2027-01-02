@@ -38,7 +38,7 @@ class ChatSessionsUiTests(unittest.TestCase):
             'deleteBtn.textContent = "Delete"',
             "openRenameModal(item)",
             "openDeleteModal(item)",
-            'postJSON("/api/nex_agent/chat/session/rename"',
+            'chatApi.renameSession(',
             "function openSessionModal(",
             'dialog.setAttribute("role", "dialog")',
             'dialog.setAttribute("aria-modal", "true")',

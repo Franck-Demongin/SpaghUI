@@ -47,17 +47,17 @@ class CompactionUiTests(unittest.TestCase):
             self.assertIn("nxa-compaction-marker", source)
             self.assertIn("display_index", source)
             self.assertIn("state.compacting", source)
-        self.assertIn('postJSON("/api/nex_agent/prompt/compact"', index)
-        self.assertIn('postJSON("/api/nex_agent/code/compact"', code)
+        self.assertIn("promptApi.compact({", index)
+        self.assertIn("codeApi.compact({", code)
         self.assertIn("Contexte compacté :", index)
         self.assertIn("Contexte compacté :", code)
         # /compact is intercepted before any normal chat POST.
         index_send = index[index.index("async function sendMessage(state)"):]
         self.assertLess(index_send.index("parseCompactCommand(text)"),
-                        index_send.index('postJSON("/api/nex_agent/prompt/chat"'))
+                        index_send.index("promptApi.chat({"))
         code_send = code[code.index("async function send()"):]
         self.assertLess(code_send.index("parseCompactCommand(text)"),
-                        code_send.index('postJSON("/api/nex_agent/code/chat"'))
+                        code_send.index("codeApi.chat({"))
 
     def test_history_signatures_include_compactions(self):
         for path in (PROMPT, CODE):

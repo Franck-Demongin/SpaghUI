@@ -28,7 +28,7 @@ class HitlBadgeUiTests(unittest.TestCase):
             'aria-label="Désactiver l\'auto-validation de session"',
             'title="Revenir au mode strict"',
             '>×</button>',
-            "/api/nex_agent/code/session/hitl",
+            "codeApi.hitl(",
             "async function setHitlMode(enabled)",
             "hitlBusy",
             "function renderHitlIndicator()",

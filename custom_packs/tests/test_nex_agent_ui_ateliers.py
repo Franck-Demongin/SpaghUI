@@ -13,6 +13,7 @@ INDEX = WEB / "index.js"
 PROMPT = ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "ateliers" / "prompt.js"
 CODE = WEB / "ateliers" / "code.js"
 SHELL = WEB / "shell.js"
+SESSION_TURN = ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "shared" / "session-turn.js"
 
 
 class AtelierTabsStaticTests(unittest.TestCase):
@@ -30,7 +31,7 @@ class AtelierTabsStaticTests(unittest.TestCase):
         self.assertIn("mountCodeAtelier", source)
         self.assertIn("nxa-pane-code", source)
         # Prompt behavior stays in the existing index module.
-        self.assertIn('postJSON("/api/nex_agent/prompt/chat"', source)
+        self.assertIn('promptApi.chat({', source)
         self.assertIn("attachmentPayload", source)
         self.assertIn("p.kind !== p.id", source)
         self.assertIn(".nxa-pane-prompt .nxa-compose, .nxa-pane-code .nxa-compose { align-items:flex-start; }", source)
@@ -55,15 +56,15 @@ class AtelierTabsStaticTests(unittest.TestCase):
         self.assertNotIn("border:1px dashed #3c4d63; border-radius:5px; overflow:hidden", source)
 
     def test_code_atelier_has_own_sessions_turn_composer_and_approval(self):
-        source = CODE.read_text(encoding="utf-8") + (ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "shared" / "format.js").read_text(encoding="utf-8")
+        source = CODE.read_text(encoding="utf-8") + (ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "shared" / "format.js").read_text(encoding="utf-8") + SESSION_TURN.read_text(encoding="utf-8")
         for needle in (
-            "/api/nex_agent/code/sessions",
-            "/api/nex_agent/code/session",
-            "/api/nex_agent/code/session/new",
-            "/api/nex_agent/code/chat",
-            "/api/nex_agent/code/poll",
-            "/api/nex_agent/code/stop",
-            "/api/nex_agent/code/approval",
+            "/api/nex_agent/${atelier}/sessions",
+            "/api/nex_agent/${atelier}/session",
+            "/api/nex_agent/${atelier}/session/new",
+            "/api/nex_agent/${atelier}/chat",
+            "/api/nex_agent/${atelier}/poll",
+            "/api/nex_agent/${atelier}/stop",
+            "/api/nex_agent/${atelier}/approval",
             "/api/nex_agent/code/projects",
             "/api/nex_agent/code/projects/tree",
             "/api/nex_agent/code/projects/file",

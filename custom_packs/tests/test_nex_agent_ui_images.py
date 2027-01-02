@@ -21,7 +21,7 @@ class ImageSelectorStaticTests(unittest.TestCase):
         self.assertIn("Ajouter une image", source)
         self.assertIn("nxa-compose-main", source)
         self.assertNotIn("/api/assets/pick", source)
-        self.assertIn('postJSON("/api/nex_agent/prompt/chat"', source)
+        self.assertIn("promptApi.chat({", source)
         self.assertIn("attachments: attachmentPayload", source)
         self.assertIn("Maximum 4 images par message", source)
 

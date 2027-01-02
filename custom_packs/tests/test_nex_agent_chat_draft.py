@@ -29,7 +29,7 @@ class ChatDraftLifecycleTests(unittest.TestCase):
             "setActiveSession(nodeId, \"chat\", \"\");",
             "if (state.draft) {",
             "if (!state.draft && !state.sessionId && state.sessions.length) {",
-            "await postJSON(\"/api/nex_agent/chat/session/delete\", { session_id: createdSessionId })",
+            "await chatApi.deleteSession({ session_id: createdSessionId })",
             "state.draft = false;",
             "async function createSession(title = \"\")",
             "title,",

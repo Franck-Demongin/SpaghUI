@@ -31,7 +31,7 @@ class ChatSessionPaginationUiTests(unittest.TestCase):
             "const offset = state.sessions.length;",
             "const scrollTop = els.sidebarList?.scrollTop || 0;",
             "els.sidebarList.scrollTop = scrollTop;",
-            'if (query) params.set("q", query);',
+            'chatApi.sessions({ limit: SESSION_PAGE_SIZE, offset, q: query });',
             'loadMore.textContent = state.sessionsLoadingMore ? "Loading…" : "Load more";',
             'loadMore.setAttribute("aria-label", "Load more sessions");',
             'meta.textContent = `Showing ${sessions.length} of ${total}`;',

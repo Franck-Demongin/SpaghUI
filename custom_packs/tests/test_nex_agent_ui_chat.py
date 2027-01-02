@@ -13,6 +13,7 @@ CHAT = WEB / "ateliers" / "chat.js"
 TEMPLATE = WEB / "atelier-template.js"
 REGISTRY = WEB / "ateliers" / "registry.js"
 INDEX = WEB / "index.js"
+SESSION_TURN = ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "shared" / "session-turn.js"
 
 
 class ChatUiTests(unittest.TestCase):
@@ -40,19 +41,21 @@ class ChatUiTests(unittest.TestCase):
 
     def test_chat_uses_scoped_endpoints_for_sessions_config_turn_and_compaction(self):
         source = CHAT.read_text(encoding="utf-8")
+        session_source = SESSION_TURN.read_text(encoding="utf-8")
+        self.assertIn('createSessionApi("chat")', source)
         for endpoint in (
-            "/api/nex_agent/chat/sessions",
-            "/api/nex_agent/chat/session?id=",
-            "/api/nex_agent/chat/session/new",
-            "/api/nex_agent/chat/session/config",
-            "/api/nex_agent/chat/session/delete",
-            "/api/nex_agent/chat/chat",
-            "/api/nex_agent/chat/poll?turn_id=",
-            "/api/nex_agent/chat/stop",
-            "/api/nex_agent/chat/compact",
+            "/api/nex_agent/${atelier}/sessions",
+            "/api/nex_agent/${atelier}/session?id=",
+            "/api/nex_agent/${atelier}/session/new",
+            "/api/nex_agent/${atelier}/session/config",
+            "/api/nex_agent/${atelier}/session/delete",
+            "/api/nex_agent/${atelier}/chat",
+            "/api/nex_agent/${atelier}/poll?turn_id=",
+            "/api/nex_agent/${atelier}/stop",
+            "/api/nex_agent/${atelier}/compact",
         ):
             with self.subTest(endpoint=endpoint):
-                self.assertIn(endpoint, source)
+                self.assertIn(endpoint, session_source)
         for forbidden in ("/api/nex_agent/prompt", "/api/nex_agent/code", "/approval",
                           "valider", "Valider"):
             with self.subTest(forbidden=forbidden):
@@ -60,7 +63,7 @@ class ChatUiTests(unittest.TestCase):
         # PRD-026 ownership: chat sessions keyed per atelier/node, config projected from session.
         self.assertIn('getActiveSession(nodeId, "chat")', source)
         self.assertIn('setActiveSession(nodeId, "chat"', source)
-        self.assertIn("postJSON(\"/api/nex_agent/chat/session/config\"", source)
+        self.assertIn("chatApi.updateConfig(", source)
         self.assertIn("getSession: () => state.session", source)
         self.assertIn("onSessionChange?.(state.session)", source)
         self.assertIn("getSession: () => state.session", source)

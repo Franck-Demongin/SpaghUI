@@ -26,7 +26,7 @@ class ChatEditUiTests(unittest.TestCase):
             "startEdit(message)",
             "cancelEdit()",
             "saveEdit()",
-            "/api/nex_agent/chat/session/edit",
+            "chatApi.editSession(",
             "Save & regenerate",
             "Saving removes later messages and regenerates the response.",
             "Finish editing the current message first",

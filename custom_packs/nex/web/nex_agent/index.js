@@ -40,6 +40,9 @@ import { compactionMarkerText, parseCompactCommand } from "./shared/compaction.j
 import { getActiveSession, setActiveSession } from "./shared/session-state.js";
 import { iconSvg } from "../shared/icons.js";
 import { ensurePackStyles } from "../shared/styles.js";
+import { createSessionApi } from "./shared/session-turn.js";
+
+const promptSessionApi = createSessionApi("prompt");
 import { fetchJSON as httpFetchJSON, postJSON as httpPostJSON } from "./shared/http.js";
 import {
   esc as escapeHtml,
@@ -806,7 +809,7 @@ async function refreshModal(state, options = {}) {
     const suffix = params.toString() ? `?${params.toString()}` : "";
     const [providers, sessions] = await Promise.all([
       fetchJSON(`/api/nex_agent/providers${suffix}`),
-      fetchJSON("/api/nex_agent/prompt/sessions"),
+      promptSessionApi.sessions(),
     ]);
     state.providers = providers;
     updateVersion(state);
@@ -949,7 +952,7 @@ async function handleSelectorChange(state, kind, override = null) {
       state.selectionPendingConfig = null;
       paintConfigFromActive(state);
     } else {
-      const record = await postJSON("/api/nex_agent/prompt/session/config", {
+      const record = await promptSessionApi.updateConfig({
         session_id: state.sessionId, ...payload,
       });
       state.selectionPending = false;

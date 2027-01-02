@@ -11,6 +11,9 @@ import {
 import { contextStatsLine } from "../shared/context-stats.js";
 import { compactionMarkerText, parseCompactCommand } from "../shared/compaction.js";
 import { iconSvg } from "../../shared/icons.js";
+import { createSessionApi, turnBusy } from "../shared/session-turn.js";
+
+const promptApi = createSessionApi("prompt");
 import {
   esc, formatDuration as sharedFormatDuration, statsLine as sharedStatsLine, FR_STATS_LABELS,
 } from "../shared/format.js";
@@ -598,7 +601,7 @@ export function mountPromptAtelier(container, api = {}) {
   }
 
   async function refreshSessions(state) {
-    const sessions = await fetchJSON("/api/nex_agent/prompt/sessions");
+    const sessions = await promptApi.sessions();
     state.sessions = sessions.sessions || [];
     renderSessions(state);
     return state.sessions;
@@ -622,7 +625,7 @@ export function mountPromptAtelier(container, api = {}) {
       state.scrollSession = id;
     }
     try {
-      state.session = await fetchJSON(`/api/nex_agent/prompt/session?id=${encodeURIComponent(id)}`);
+      state.session = await promptApi.session(id);
       if (state.sessionId !== id) {
         state.sessionId = id;
         setActiveSession(state.nodeId, "prompt", id);
@@ -647,7 +650,7 @@ export function mountPromptAtelier(container, api = {}) {
   async function pollTurn(state) {
     if (!state.turn || !state.modal || !document.body.contains(state.modal.backdrop)) return;
     try {
-      const turn = await fetchJSON(`/api/nex_agent/prompt/poll?turn_id=${encodeURIComponent(state.turn.turn_id)}`);
+      const turn = await promptApi.poll(state.turn.turn_id);
       state.pollErrors = 0;
       const busy = turn.status === "running" || turn.status === "stopping";
       if (busy) {
@@ -705,7 +708,7 @@ export function mountPromptAtelier(container, api = {}) {
     api.syncControls();
     api.setStatus("Compactage du contexte…", false, true);
     try {
-      const result = await postJSON("/api/nex_agent/prompt/compact", {
+      const result = await promptApi.compact({
         session_id: state.sessionId,
         instructions: instructions || "",
       });
@@ -732,7 +735,7 @@ export function mountPromptAtelier(container, api = {}) {
     if (!config.model) throw new Error("No eligible model selected for this provider.");
     const modelBlock = api.modelBlockReason();
     if (modelBlock) throw new Error(modelBlock);
-    const record = await postJSON("/api/nex_agent/prompt/session/new", {
+    const record = await promptApi.createSession({
       provider: config.provider,
       model: config.model,
       thinking: config.thinking || "",
@@ -781,7 +784,7 @@ export function mountPromptAtelier(container, api = {}) {
     api.setStatus("Sending…", false, true);
     try {
       const session = await ensurePromptSession(state);
-      const started = await postJSON("/api/nex_agent/prompt/chat", {
+      const started = await promptApi.chat({
         session_id: session.id,
         source_prompt: sourcePrompt, instructions, message: text,
         attachments: attachmentPayload,
@@ -827,7 +830,7 @@ export function mountPromptAtelier(container, api = {}) {
     api.syncControls();
     api.setStatus("Stopping…", false, true);
     try {
-      const result = await postJSON("/api/nex_agent/prompt/stop", { turn_id: turnId });
+      const result = await promptApi.stop({ turn_id: turnId });
       if (result && typeof result === "object" && result.status && state.turn?.turn_id === turnId) {
         state.turn = { ...state.turn, ...result };
       }
@@ -921,7 +924,7 @@ export function mountPromptAtelier(container, api = {}) {
     const modelBlock = api.modelBlockReason();
     if (modelBlock) { api.setStatus(modelBlock, true); return; }
     try {
-      const record = await postJSON("/api/nex_agent/prompt/session/new", {
+      const record = await promptApi.createSession({
         provider: config.provider,
         model: config.model,
         thinking: config.thinking || "",
@@ -947,7 +950,7 @@ export function mountPromptAtelier(container, api = {}) {
     if (!window.confirm("Delete this session?")) return;
     if (state.polling) { clearTimeout(state.polling); state.polling = null; }
     try {
-      await postJSON("/api/nex_agent/prompt/session/delete", { session_id: state.sessionId });
+      await promptApi.deleteSession({ session_id: state.sessionId });
       setActiveSession(state.nodeId, "prompt", "");
       state.sessionId = "";
       state.session = null;

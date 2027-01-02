@@ -15,6 +15,9 @@ import { compactionMarkerText, parseCompactCommand } from "../shared/compaction.
 import { createMessageActions } from "../shared/message-actions.js";
 import { closeAttachmentPopover, createAttachmentAction } from "../shared/message-attachments.js";
 import { fetchJSON as httpFetchJSON, postJSON as httpPostJSON } from "../shared/http.js";
+import { createSessionApi, turnBusy as sharedTurnBusy } from "../shared/session-turn.js";
+
+const chatApi = createSessionApi("chat");
 import {
   esc as escapeHtml,
   formatDuration as sharedFormatDuration,
@@ -462,7 +465,7 @@ export function mountChatAtelier(container, {
     updateEditorControls();
     setStatus("Saving edited message…", false, true);
     try {
-      const result = await postJSON("/api/nex_agent/chat/session/edit", {
+      const result = await chatApi.editSession({
         session_id: edit.sessionId,
         entry_id: edit.entryId,
         message: text,
@@ -724,7 +727,7 @@ export function mountChatAtelier(container, {
       input: { value: item.title || "", placeholder: "Session title", label: "Session title", maxLength: 120 },
       confirmLabel: "Save",
       onConfirm: async value => {
-        const record = await postJSON("/api/nex_agent/chat/session/rename", {
+        const record = await chatApi.renameSession({
           session_id: item.id, title: value,
         });
         const target = state.sessions.find(entry => entry.id === item.id);
@@ -1211,11 +1214,7 @@ export function mountChatAtelier(container, {
     }
     renderSidebar();
     try {
-      const params = new URLSearchParams({
-        limit: String(SESSION_PAGE_SIZE), offset: "0",
-      });
-      if (cleanQuery) params.set("q", cleanQuery);
-      const data = await fetchJSON(`/api/nex_agent/chat/sessions?${params.toString()}`);
+      const data = await chatApi.sessions({ limit: SESSION_PAGE_SIZE, offset: 0, q: cleanQuery });
       if (seq !== state.sessionsRequestSeq) return;
       state.sessionsQuery = cleanQuery;
       state.sessions = data.sessions || [];
@@ -1262,11 +1261,7 @@ export function mountChatAtelier(container, {
     renderSidebar();
     if (els.sidebarList) els.sidebarList.scrollTop = scrollTop;
     try {
-      const params = new URLSearchParams({
-        limit: String(SESSION_PAGE_SIZE), offset: String(offset),
-      });
-      if (query) params.set("q", query);
-      const data = await fetchJSON(`/api/nex_agent/chat/sessions?${params.toString()}`);
+      const data = await chatApi.sessions({ limit: SESSION_PAGE_SIZE, offset, q: query });
       if (seq !== state.sessionsRequestSeq || disposed) return;
       const seen = new Set(state.sessions.map(item => item.id));
       const additions = (data.sessions || []).filter(item => item && !seen.has(item.id));
@@ -1303,7 +1298,7 @@ export function mountChatAtelier(container, {
       state.scrollSession = id;
     }
     try {
-      state.session = await fetchJSON(`/api/nex_agent/chat/session?id=${encodeURIComponent(id)}`);
+      state.session = await chatApi.session(id);
       if (state.pendingUser && hasUserMessage(state.session.messages || [], state.pendingUser)) {
         state.pendingUser = null;
       }
@@ -1331,7 +1326,7 @@ export function mountChatAtelier(container, {
     const config = getConfig?.() || {};
     if (!config.provider) throw new Error("Configure providers in data/nex_agent/settings.toml first.");
     if (!config.model) throw new Error("No eligible model selected for this provider.");
-    const record = await postJSON("/api/nex_agent/chat/session/new", {
+    const record = await chatApi.createSession({
       provider: config.provider, model: config.model || "",
       thinking: config.thinking || "", title,
     });
@@ -1386,7 +1381,7 @@ export function mountChatAtelier(container, {
     const targetId = id || state.sessionId;
     if (!targetId || turnBusy() || state.starting || state.compacting) return false;
     try {
-      await postJSON("/api/nex_agent/chat/session/delete", { session_id: targetId });
+      await chatApi.deleteSession({ session_id: targetId });
       if (state.sessionId === targetId) {
         state.sessionId = "";
         state.session = null;
@@ -1424,7 +1419,7 @@ export function mountChatAtelier(container, {
   async function updateConfig(config) {
     if (!state.sessionId || !state.session) return null;
     try {
-      const record = await postJSON("/api/nex_agent/chat/session/config", {
+      const record = await chatApi.updateConfig({
         session_id: state.sessionId,
         provider: config.provider,
         model: config.model,
@@ -1511,7 +1506,7 @@ export function mountChatAtelier(container, {
   async function pollTurn() {
     if (!state.turn || disposed) return;
     try {
-      const turn = await fetchJSON(`/api/nex_agent/chat/poll?turn_id=${encodeURIComponent(state.turn.turn_id)}`);
+      const turn = await chatApi.poll(state.turn.turn_id);
       state.pollErrors = 0;
       state.turn = turn;
       if (turn.tool_warning && turn.tools_capable === false) {
@@ -1594,7 +1589,7 @@ export function mountChatAtelier(container, {
     try {
       const session = await ensureSession(text);
       if (wasDraft) createdSessionId = session.id;
-      const started = await postJSON("/api/nex_agent/chat/chat", {
+      const started = await chatApi.chat({
         session_id: session.id, message: text, attachments: attachmentPayload(),
       });
       if (started.session_id && started.session_id !== state.sessionId) {
@@ -1620,7 +1615,7 @@ export function mountChatAtelier(container, {
       state.starting = false;
       state.pendingUser = null;
       if (createdSessionId) {
-        await postJSON("/api/nex_agent/chat/session/delete", { session_id: createdSessionId })
+        await chatApi.deleteSession({ session_id: createdSessionId })
           .catch(() => {});
         state.sessionId = "";
         state.session = null;
@@ -1644,7 +1639,7 @@ export function mountChatAtelier(container, {
     if (!state.turn?.turn_id) return;
     const turnId = state.turn.turn_id;
     try {
-      const result = await postJSON("/api/nex_agent/chat/stop", { turn_id: turnId });
+      const result = await chatApi.stop({ turn_id: turnId });
       state.turn = { ...state.turn, ...result };
       syncControls();
       if (!state.polling) state.polling = setTimeout(() => pollTurn(), 150);
@@ -1660,7 +1655,7 @@ export function mountChatAtelier(container, {
     syncControls();
     setStatus("Compacting context…", false, true);
     try {
-      const result = await postJSON("/api/nex_agent/chat/compact", {
+      const result = await chatApi.compact({
         session_id: state.sessionId, instructions: instructions || "",
       });
       if (els.input) els.input.value = "";

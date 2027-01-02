@@ -9,6 +9,9 @@ import { compactionMarkerText, parseCompactCommand } from "../shared/compaction.
 import { getActiveSession, setActiveSession } from "../shared/session-state.js";
 import { iconSvg } from "../../shared/icons.js";
 import { fetchJSON as httpFetchJSON, postJSON as httpPostJSON } from "../shared/http.js";
+import { createSessionApi, turnBusy as sharedTurnBusy } from "../shared/session-turn.js";
+
+const codeApi = createSessionApi("code");
 import {
   esc as escapeHtml,
   formatDuration as sharedFormatDuration,
@@ -244,7 +247,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig, onSessionChange
     renderHitlIndicator();
     setStatus(enabled ? "Activation de l'auto-session…" : "Retour au mode strict…", false, true);
     try {
-      const record = await postJSON("/api/nex_agent/code/session/hitl", {
+      const record = await codeApi.hitl({
         session_id: sessionId, auto_approve_owned: Boolean(enabled),
       });
       state.hitlBusy = false;
@@ -595,7 +598,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig, onSessionChange
     syncControls();
     setStatus("Envoi de la décision…", false, true);
     try {
-      await postJSON("/api/nex_agent/code/approval", {
+      await codeApi.approval({
         turn_id: turnId, approval_id: pending.approval_id, decision,
       });
       state.approvalBusy = false;
@@ -632,14 +635,14 @@ export function mountCodeAtelier(container, { nodeId, getConfig, onSessionChange
       state.scroll?.reset();
       state.scrollSession = id;
     }
-    state.session = await fetchJSON(`/api/nex_agent/code/session?id=${encodeURIComponent(id)}`);
+    state.session = await codeApi.session(id);
     renderHitlIndicator();
     renderMessages();
     onSessionChange?.(state.session);
   }
 
   async function refreshSessions() {
-    const data = await fetchJSON("/api/nex_agent/code/sessions");
+    const data = await codeApi.sessions();
     state.sessions = data.sessions || [];
     if (state.sessionId && !state.sessions.some(item => item.id === state.sessionId)) {
       state.sessionId = "";
@@ -663,7 +666,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig, onSessionChange
     const { provider, model, thinking } = getConfig() || {};
     if (!provider) throw new Error("Configurer un provider dans data/nex_agent/settings.toml.");
     if (!model) throw new Error("Aucun modèle éligible sélectionné.");
-    const record = await postJSON("/api/nex_agent/code/session/new", {
+    const record = await codeApi.createSession({
       provider, model: model || "", thinking: thinking || "",
     });
     state.sessionId = record.id;
@@ -701,7 +704,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig, onSessionChange
   async function updateConfig(config) {
     if (!state.sessionId || !state.session) return null;
     try {
-      const record = await postJSON("/api/nex_agent/code/session/config", {
+      const record = await codeApi.updateConfig({
         session_id: state.sessionId,
         provider: config.provider,
         model: config.model,
@@ -720,7 +723,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig, onSessionChange
     if (!state.sessionId || turnBusy()) return;
     if (!window.confirm("Delete this Code session?")) return;
     try {
-      await postJSON("/api/nex_agent/code/session/delete", { session_id: state.sessionId });
+      await codeApi.deleteSession({ session_id: state.sessionId });
       state.sessionId = "";
       state.session = null;
       state.turn = null;
@@ -744,7 +747,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig, onSessionChange
     syncControls();
     setStatus("Arrêt…", false, true);
     try {
-      const turn = await postJSON("/api/nex_agent/code/stop", { turn_id: turnId });
+      const turn = await codeApi.stop({ turn_id: turnId });
       if (turn && typeof turn === "object" && turn.status && state.turn?.turn_id === turnId) {
         state.turn = turn;
       }
@@ -777,7 +780,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig, onSessionChange
     syncControls();
     setStatus("Compactage du contexte…", false, true);
     try {
-      const result = await postJSON("/api/nex_agent/code/compact", {
+      const result = await codeApi.compact({
         session_id: state.sessionId, instructions: instructions || "",
       });
       els.input.value = "";
@@ -811,7 +814,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig, onSessionChange
     setStatus("Envoi…", false, true);
     try {
       const session = await ensureSession();
-      const started = await postJSON("/api/nex_agent/code/chat", {
+      const started = await codeApi.chat({
         session_id: session.id,
         source_prompt: els.source.value || "",
         instructions: els.instructions.value || "",
@@ -848,7 +851,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig, onSessionChange
   async function pollTurn() {
     if (state.disposed || !state.turn?.turn_id) return;
     try {
-      const turn = await fetchJSON(`/api/nex_agent/code/poll?turn_id=${encodeURIComponent(state.turn.turn_id)}`);
+      const turn = await codeApi.poll(state.turn.turn_id);
       state.pollErrors = 0;
       state.turn = turn;
       if (state.approvalAwaiting && (turn.pending_approval?.approval_id !== state.approvalAwaiting
