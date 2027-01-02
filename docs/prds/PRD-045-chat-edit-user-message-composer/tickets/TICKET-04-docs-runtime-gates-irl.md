@@ -61,7 +61,7 @@ du cœur.
 - [x] `nexAgent` 0.3.0, runtime recopié et diff vide.
 - [x] Batterie complète au vert (liste ci-dessus) ; relecture sans code mort ni
       scorie.
-- [ ] Validation IRL Chat consignée dans PRD §7 après retour utilisateur ; clôture définitive ; aucun push (en attente).
+- [x] Validation IRL Chat consignée dans PRD §7 (2027-01-02, ajustement bordure inclus) ; clôture définitive ; aucun push.
 - [x] Commit atomique référencé `[PRD-045/TICKET-04]`.
 
 ## Notes / décisions
@@ -73,4 +73,6 @@ du cœur.
   (`custom_packs/tests` 541/541, `spaghui_app/tests` 183/183, `node --check`
   pack + `.mjs`, `check_install.py --mode cuda --require-cuda` OK, lint brain
   13 notes / 0 erreur, `check_status.py` OK). Validation IRL utilisateur et
-  clôture définitive en attente ; aucun push.
+  clôture définitive effectuée après validation IRL utilisateur le 2027-01-02
+  (ajustement `e526928` : outline focus du textarea retiré, assertion headless
+  ajoutée) ; aucun push.

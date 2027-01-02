@@ -28,17 +28,14 @@
   `check_install.py --mode cuda --require-cuda` OK (CUDA 13.2, INT8 ConvRot),
   lint brain 13 notes / 0 erreur, `node --check` OK ; `tesseract` absent du PATH
   (OCR indisponible, non bloquant).
-- **PRD-045** : implémentation T01→T04 livrée (`nexAgent` 0.3.0, édition des
-  messages utilisateur avec composeur unifié et pièces jointes éditables) ;
-  **validation IRL utilisateur en attente** avant clôture définitive.
+- **PRD-045** : terminé — validé définitif (IRL 2027-01-02, ajustement outline
+  focus textarea inclus) ; `nexAgent` 0.3.0, édition des messages utilisateur
+  avec composeur unifié et pièces jointes éditables.
 - **Points bloquants** : aucun.
 
 ## Prochaine action
 
-- **Attendre la validation IRL utilisateur de PRD-045** (Chat : édition d'un
-  message utilisateur avec ajout/suppression image/document, quota 4, viewer,
-  vision off, sauvegarde/régénération, annulation, erreur, étroit/sidebar) puis
-  clore le PRD ; aucun autre ticket actif.
+- Aucun PRD/ticket actif.
 - Sur accord explicite : push `origin/main` (commits locaux depuis `b9a73a2`) ;
   PRD-042 i18n validé mais exécution différée.
 

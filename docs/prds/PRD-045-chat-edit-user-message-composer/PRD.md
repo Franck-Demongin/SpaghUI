@@ -2,9 +2,9 @@
 
 - Référence : PRD-045
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — implémentation terminée, validation IRL en attente
+- État : terminé — validé définitif
 - Date d'ouverture : 2027-01-02
-- Validé par l'utilisateur le : 2027-01-02
+- Validé par l'utilisateur le : 2027-01-02 (validé IRL, ajustement bordure inclus)
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
 - Point de reprise global : `STATUS.md`
 
@@ -250,7 +250,7 @@ propositions 1, 3, 4, 5 et 7 confirmées (« Choix validé »).
 | T01 | [Mutualiser le contrôleur et les styles du composeur de pièces jointes](tickets/TICKET-01-mutualiser-composeur-pieces-jointes.md) | — | validé |
 | T02 | [Backend : accepter et valider les pièces jointes à l'édition](tickets/TICKET-02-backend-ajout-suppression-pieces-jointes.md) | — | validé |
 | T03 | [UI : éditeur inline avec composeur unifié et pièces jointes éditables](tickets/TICKET-03-ui-editeur-composeur-unifie.md) | T01, T02 | validé |
-| T04 | [Documentation, version 0.3.0, gates complètes et validation IRL](tickets/TICKET-04-docs-runtime-gates-irl.md) | T01, T02, T03 | validé (IRL en attente) |
+| T04 | [Documentation, version 0.3.0, gates complètes et validation IRL](tickets/TICKET-04-docs-runtime-gates-irl.md) | T01, T02, T03 | validé |
 
 ### Vérification finale du PRD
 
@@ -264,7 +264,7 @@ propositions 1, 3, 4, 5 et 7 confirmées (« Choix validé »).
       body PRD-035, rollback/échec génération, audit/session v2 inchangés.
 - [x] Documentation et `CHANGELOG.md`/`STATUS.md` à jour, `nexAgent` 0.3.0,
       runtime recopié diff vide.
-- [ ] Validation IRL utilisateur avant clôture définitive ; aucun push (batterie complète T04 au vert).
+- [x] Validation IRL utilisateur le 2027-01-02 (ajustement : suppression de l'outline focus du textarea d'édition) ; aucun push.
 
 ## 7. Validation et clôture
 
@@ -301,5 +301,12 @@ Preuves gates complètes T04 : `custom_packs/tests` **541/541**, `spaghui_app/te
 ConvRot), lint brain 13 notes / 0 erreur, `scripts/check_status.py` OK ;
 checks ciblés T01/T02/T03 au vert.
 
-Validation IRL utilisateur Chat : **en attente** (à faire avant de passer le
-PRD en `terminé — validé définitif`). Aucun push effectué.
+Validation IRL utilisateur Chat le 2027-01-02 : **OK** (édition, ajout/
+suppression image+document, quota 4, viewer, vision off, sauvegarde/
+régénération, annulation, erreur, étroit/sidebar) avec un ajustement
+cosmétique appliqué (`e526928`) — suppression de
+`.nxa-msg-edit-input:focus-visible` (outline clair autour du textarea) pour ne
+conserver que la bordure accent de carte au focus ; assertion headless ajoutée
+(`border: 0px`, `outline-style: none`), runtime recopié, non-régression
+design tokens/composeur/parité/actions au vert. **PRD clos.** Aucun push
+effectué.

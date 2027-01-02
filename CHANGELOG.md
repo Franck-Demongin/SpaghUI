@@ -29,7 +29,8 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   quota, viewer image/document, vision off, payload, erreur avec pièces
   conservées, annulation, étroit/sidebar), non-régression composeur/messages ;
   version pack-local `nexAgent` **0.3.0** (MINOR) ; runtime recopié ; batterie
-  complète au vert ; validation IRL utilisateur en attente avant clôture.
+  complète au vert ; validé IRL le 2027-01-02 (ajustement : outline focus du
+  textarea d'édition retiré).
 - **`nexAgent` Chat — composeur de pièces jointes unifié (PRD-044, `nexAgent` 0.2.2)** :
   remplacement des deux boutons `+ Add image` / `+ Add text file` et des deux
   inputs séparés par un unique bouton rond `+` (`plus.svg`, `.nxa-composer-attach`)
