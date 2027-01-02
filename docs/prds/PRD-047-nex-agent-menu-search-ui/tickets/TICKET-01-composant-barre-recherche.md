@@ -75,6 +75,9 @@ modification du comportement de recherche backend des sessions.
   des checks headless mis à jour ; nouveau check dédié
   `nex_agent_search_bar_check.mjs` + `test_nex_agent_search_bar.py` (structure,
   géométrie/CSS hôte, debounce/reset, clear/focus, Échap, mode immédiat,
-  lifecycle/dispose) ; `NEX_AGENT_SHARED` mis à jour. Gates ciblées : search
+  lifecycle/dispose) ; `NEX_AGENT_SHARED` mis à jour. Extension IRL
+  2027-01-02 : option `onIconClick`/`iconLabel` (icône rendue comme bouton
+  loupe actionnable avec listener nettoyé au dispose) et focus sans outline
+  accent (bordure discrète). Gates ciblées : search
   bar, session search, web structure, design tokens, chat parity/sessions/
   pagination/sidebar OK ; `check_status.py` OK.

@@ -92,4 +92,10 @@ métadonnées/adaptateurs (PRD-046), filtre des providers ou par capacité.
   champ déplacé dans le header (expansion gauche depuis la loupe), outline
   accent retiré au focus (bordure discrète), assertions headless ajoutées
   (`withinHeader`, expansion à gauche de la loupe, hauteur 22 px, outline
-  none, alignement des headers).
+  none, alignement des headers). Second ajustement IRL 2027-01-02 : ouverture
+  progressive (`@keyframes nxa-model-search-expand`, 180 ms, reduced-motion
+  respecté), loupe intégrée au champ à gauche via l'option
+  `onIconClick`/`iconLabel` du composant (bouton de fermeture, focus restitué
+  au toggle du header), icône/label/toggle header masqués pendant la saisie ;
+  assertions headless ajoutées (animation, loupe bouton dans le champ à
+  gauche, fermeture par loupe + focus).

@@ -272,6 +272,8 @@ export function createSelectionBar({
       renderProviderMenu(true);
     },
     onEscapeEmpty: () => closeModelSearch(true),
+    onIconClick: () => closeModelSearch(true),
+    iconLabel: "Close model search",
   });
   modelSearchZone.appendChild(searchBar.root);
 

@@ -6,17 +6,25 @@ export function createSearchBar({
   placeholder = "Search…",
   ariaLabel = "Search",
   clearLabel = "Clear search",
+  iconLabel = "Search",
   className = "",
   debounceMs = 0,
   onInput = null,
   onClear = null,
   onEscapeEmpty = null,
+  onIconClick = null,
 } = {}) {
   const root = document.createElement("div");
   root.className = ["nxa-search-bar", String(className || "").trim()].filter(Boolean).join(" ");
-  const icon = document.createElement("span");
-  icon.className = "nxa-search-bar-icon";
-  icon.setAttribute("aria-hidden", "true");
+  const icon = document.createElement(onIconClick ? "button" : "span");
+  icon.className = onIconClick ? "nxa-search-bar-icon nxa-search-bar-icon-button" : "nxa-search-bar-icon";
+  if (onIconClick) {
+    icon.type = "button";
+    icon.title = iconLabel;
+    icon.setAttribute("aria-label", iconLabel);
+  } else {
+    icon.setAttribute("aria-hidden", "true");
+  }
   icon.appendChild(iconSvg("search"));
   const input = document.createElement("input");
   input.type = "text";
@@ -83,6 +91,10 @@ export function createSearchBar({
   }
   const onInputEvent = () => notifyInput();
   const onClearClick = () => clear();
+  const onIconClickHandler = event => {
+    event.stopPropagation();
+    onIconClick?.(event);
+  };
   const onKeydown = event => {
     if (event.key !== "Escape") return;
     event.preventDefault();
@@ -94,6 +106,7 @@ export function createSearchBar({
   input.addEventListener("input", onInputEvent);
   input.addEventListener("keydown", onKeydown);
   clearButton.addEventListener("click", onClearClick);
+  if (onIconClick) icon.addEventListener("click", onIconClickHandler);
 
   return {
     root,
@@ -111,6 +124,7 @@ export function createSearchBar({
       input.removeEventListener("input", onInputEvent);
       input.removeEventListener("keydown", onKeydown);
       clearButton.removeEventListener("click", onClearClick);
+      if (onIconClick) icon.removeEventListener("click", onIconClickHandler);
     },
   };
 }

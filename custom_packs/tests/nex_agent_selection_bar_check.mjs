@@ -79,7 +79,7 @@ window.__menu = () => {
       const r = el?.getBoundingClientRect();
       const heading = el?.closest(".nxa-provider-menu-heading")?.getBoundingClientRect();
       const col = el?.closest(".nxa-provider-menu-models")?.getBoundingClientRect();
-      return el ? { ariaLabel: el.getAttribute("aria-label"), title: el.title, expanded: el.getAttribute("aria-expanded"), controls: el.getAttribute("aria-controls"), icon: Boolean(el.querySelector("svg")), rect: r ? { left:r.left, right:r.right, top:r.top, bottom:r.bottom } : null, headingRight: heading?.right || 0, colRight: col?.right || 0 } : null;
+      return el ? { ariaLabel: el.getAttribute("aria-label"), title: el.title, expanded: el.getAttribute("aria-expanded"), controls: el.getAttribute("aria-controls"), icon: Boolean(el.querySelector("svg")), visible: Boolean(el.getClientRects().length), rect: r ? { left:r.left, right:r.right, top:r.top, bottom:r.bottom } : null, headingRight: heading?.right || 0, colRight: col?.right || 0 } : null;
     })(),
     searchZone: (() => {
       const zone = document.querySelector(".nxa-model-search-zone");
@@ -93,7 +93,10 @@ window.__menu = () => {
       const heading = zone?.closest(".nxa-provider-menu-heading");
       const icon = heading?.querySelector(".nxa-provider-menu-heading-icon");
       const label = heading?.querySelector(".nxa-provider-menu-heading-label");
-      return zone ? { hidden: zone.hidden, id: zone.id, withinHeader: Boolean(zone.closest(".nxa-provider-menu-heading")), inputPresent: Boolean(input), placeholder: input?.placeholder || "", ariaLabel: input?.getAttribute("aria-label") || "", value: input?.value || "", clearHidden: clear?.hidden, display: getComputedStyle(zone).display, barRect: r ? { left:r.left, right:r.right, top:r.top, bottom:r.bottom, width:r.width } : null, inputRect: inputRect ? { left:inputRect.left, right:inputRect.right, top:inputRect.top, bottom:inputRect.bottom, width:inputRect.width, height:inputRect.height } : null, toggleRect: toggleRect ? { left:toggleRect.left, right:toggleRect.right, top:toggleRect.top, bottom:toggleRect.bottom } : null, headingRect: heading ? { left:heading.getBoundingClientRect().left, right:heading.getBoundingClientRect().right, top:heading.getBoundingClientRect().top, bottom:heading.getBoundingClientRect().bottom, height:heading.getBoundingClientRect().height } : null, iconVisible: Boolean(icon && icon.getClientRects().length), labelVisible: Boolean(label && label.getClientRects().length), inputOutlineStyle: input ? getComputedStyle(input).outlineStyle : "" } : null;
+      const fieldIcon = zone?.querySelector(".nxa-search-bar-icon");
+      const fieldIconRect = fieldIcon?.getBoundingClientRect();
+      const zoneStyle = zone ? getComputedStyle(zone) : null;
+      return zone ? { hidden: zone.hidden, id: zone.id, withinHeader: Boolean(zone.closest(".nxa-provider-menu-heading")), inputPresent: Boolean(input), placeholder: input?.placeholder || "", ariaLabel: input?.getAttribute("aria-label") || "", value: input?.value || "", clearHidden: clear?.hidden, display: getComputedStyle(zone).display, animationName: zoneStyle?.animationName || "", animationDuration: zoneStyle?.animationDuration || "", barRect: r ? { left:r.left, right:r.right, top:r.top, bottom:r.bottom, width:r.width } : null, inputRect: inputRect ? { left:inputRect.left, right:inputRect.right, top:inputRect.top, bottom:inputRect.bottom, width:inputRect.width, height:inputRect.height } : null, toggleRect: toggleRect ? { left:toggleRect.left, right:toggleRect.right, top:toggleRect.top, bottom:toggleRect.bottom } : null, headingRect: heading ? { left:heading.getBoundingClientRect().left, right:heading.getBoundingClientRect().right, top:heading.getBoundingClientRect().top, bottom:heading.getBoundingClientRect().bottom, height:heading.getBoundingClientRect().height } : null, iconVisible: Boolean(icon && icon.getClientRects().length), labelVisible: Boolean(label && label.getClientRects().length), toggleVisible: Boolean(toggle && toggle.getClientRects().length), fieldIconVisible: Boolean(fieldIcon && fieldIcon.getClientRects().length), fieldIconTag: fieldIcon?.tagName || "", fieldIconLabel: fieldIcon?.getAttribute("aria-label") || "", fieldIconRect: fieldIconRect ? { left:fieldIconRect.left, right:fieldIconRect.right, top:fieldIconRect.top, bottom:fieldIconRect.bottom } : null, inputOutlineStyle: input ? getComputedStyle(input).outlineStyle : "" } : null;
     })(),
     activeId: document.activeElement?.id || "",
     activeTitle: document.activeElement?.title || "",
@@ -382,16 +385,28 @@ try {
   if (!menu.searchZone || !menu.searchZone.hidden || menu.searchZone.display !== "none" || !menu.searchZone.inputPresent || !menu.searchZone.withinHeader || !menu.searchZone.labelVisible) failures.push(`model search zone initial state wrong: ${JSON.stringify(menu.searchZone)}`);
   await page.locator(".nxa-model-search-toggle").click();
   await page.waitForSelector(".nxa-model-search-zone .nxa-search-bar-input", { timeout: 1000 });
+  await page.waitForTimeout(220);
   menu = await page.evaluate(() => window.__menu());
   if (menu.searchZone.hidden || menu.searchZone.display === "none" || menu.searchToggle.expanded !== "true" || menu.searchZone.placeholder !== "Search models…" || menu.searchZone.ariaLabel !== "Search models") failures.push(`model search zone did not open: ${JSON.stringify({ toggle: menu.searchToggle, zone: menu.searchZone })}`);
-  if (!menu.searchZone.withinHeader || menu.searchZone.iconVisible || menu.searchZone.labelVisible) failures.push(`search field not embedded in Models header (label/icon hidden): ${JSON.stringify(menu.searchZone)}`);
-  if (!menu.searchZone.inputRect || !menu.searchZone.toggleRect || menu.searchZone.inputRect.right > menu.searchZone.toggleRect.left + 0.5 || menu.searchZone.inputRect.left < menu.searchZone.headingRect.left - 0.5) failures.push(`search field does not expand left of loupe inside header: ${JSON.stringify({ input: menu.searchZone.inputRect, toggle: menu.searchZone.toggleRect, heading: menu.searchZone.headingRect })}`);
+  if (!menu.searchZone.withinHeader || menu.searchZone.iconVisible || menu.searchZone.labelVisible || menu.searchZone.toggleVisible) failures.push(`search field not embedded in Models header (label/icon/toggle hidden): ${JSON.stringify(menu.searchZone)}`);
+  if (!menu.searchZone.fieldIconVisible || menu.searchZone.fieldIconTag !== "BUTTON" || menu.searchZone.fieldIconLabel !== "Close model search") failures.push(`field loupe not inside search bar on left: ${JSON.stringify(menu.searchZone)}`);
+  if (!menu.searchZone.inputRect || !menu.searchZone.barRect || menu.searchZone.inputRect.left < menu.searchZone.headingRect.left - 0.5 || menu.searchZone.inputRect.right > menu.searchZone.headingRect.right + 0.5 || menu.searchZone.barRect.width < menu.searchZone.headingRect.width - 25) failures.push(`search field does not fill Models header: ${JSON.stringify({ input: menu.searchZone.inputRect, bar: menu.searchZone.barRect, heading: menu.searchZone.headingRect })}`);
+  if (!menu.searchZone.fieldIconRect || menu.searchZone.fieldIconRect.left < menu.searchZone.barRect.left - 0.5 || menu.searchZone.fieldIconRect.right > menu.searchZone.inputRect.left + 24) failures.push(`field loupe not positioned inside input left: ${JSON.stringify({ fieldIcon: menu.searchZone.fieldIconRect, input: menu.searchZone.inputRect, bar: menu.searchZone.barRect })}`);
+  if (!menu.searchZone.animationName.includes("nxa-model-search-expand") || menu.searchZone.animationDuration === "0s") failures.push(`search field opening animation missing: ${JSON.stringify({ name: menu.searchZone.animationName, duration: menu.searchZone.animationDuration })}`);
   if (Math.abs(menu.searchZone.inputRect.height - 22) > 1) failures.push(`header search field height not compact 22px: ${JSON.stringify(menu.searchZone.inputRect)}`);
   if (menu.searchZone.inputOutlineStyle !== "none") failures.push(`header search field focus outline not removed: ${menu.searchZone.inputOutlineStyle}`);
   if (menu.headingStyles.length === 2 && Math.abs(menu.headingStyles[0].height - menu.headingStyles[1].height) > 0.5) failures.push(`open search broke header alignment: ${JSON.stringify(menu.headingStyles)}`);
   if (!menu.activeClass.includes("nxa-search-bar-input")) failures.push(`search input not focused on open: ${JSON.stringify({ activeClass: menu.activeClass, activeTag: menu.activeTag })}`);
   if (Math.abs(menu.menuHeight - 360) > 1 || Math.abs(menu.menuWidth - 560) > 1 || Math.abs(menu.providerColWidth - 214) > 1 || Math.abs(menu.modelColWidth - 344) > 1 || menu.menuOverflowX > 1) failures.push(`search zone changed menu geometry: ${JSON.stringify({ h: menu.menuHeight, w: menu.menuWidth, prov: menu.providerColWidth, models: menu.modelColWidth, overflow: menu.menuOverflowX })}`);
   if (menu.searchZone.barRect && (menu.searchZone.barRect.width > menu.modelColWidth + 1 || menu.searchZone.barRect.left < 0)) failures.push(`search bar does not fit model column: ${JSON.stringify({ bar: menu.searchZone.barRect, col: menu.modelColWidth })}`);
+  // Clicking field loupe closes search and restores focus to header toggle; reopen before filters.
+  await page.locator(".nxa-model-search-zone .nxa-search-bar-icon-button").click();
+  await page.waitForTimeout(30);
+  menu = await page.evaluate(() => window.__menu());
+  if (!menu.searchZone.hidden || menu.searchZone.display !== "none" || !menu.searchToggle.visible || menu.searchToggle.expanded !== "false" || !menu.activeClass.includes("nxa-model-search-toggle")) failures.push(`field loupe click did not close search/restore toggle focus: ${JSON.stringify({ zone: menu.searchZone, toggle: menu.searchToggle, activeClass: menu.activeClass })}`);
+  await page.locator(".nxa-model-search-toggle").click();
+  await page.waitForSelector(".nxa-model-search-zone .nxa-search-bar-input", { timeout: 1000 });
+  await page.waitForTimeout(220);
   const searchInput = page.locator(".nxa-model-search-zone .nxa-search-bar-input");
   await searchInput.fill("GEMMA");
   await page.waitForTimeout(20);

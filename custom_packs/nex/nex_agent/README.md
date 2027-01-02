@@ -1064,24 +1064,28 @@ pack. Conventions et provenance : `web/assets/icons/README.md`.
   (`.nxa-search-bar-icon` + `svg search`, `.nxa-search-bar-input`,
   `.nxa-search-bar-clear` `×` masqué si vide), aria, debounce configurable
   (0 = immédiat), `clear({focus, emit})`, `setValue`, `syncClear`, `focus`,
-  `dispose()` (annule le timer et retire les listeners). Styles génériques
-  tokens-only extraits de la barre Sessions, focus sans outline accent
-  (bordure discrète uniquement) ; Chat l'utilise avec
+  `dispose()` (annule le timer et retire les listeners). Option
+  `onIconClick`/`iconLabel` : l'icône devient un bouton (loupe actionnable)
+  avec nettoyage du listener. Styles génériques tokens-only extraits de la
+  barre Sessions, focus sans outline accent (bordure discrète uniquement) ;
+  Chat l'utilise avec
   `className: "nxa-session-search"`, debounce 200 ms et comportement
   clear/Échap/focus inchangé.
 - **Recherche modèles** : loupe `.nxa-model-search-toggle` à droite du header
-  Models (`iconSvg("search")`, `aria-expanded`, `aria-controls` zone) ;
-  ouverture d'un champ `.nxa-model-search-zone` construit avec
-  `createSearchBar` (`Search models…`, debounce 0) **dans le header**, qui se
-  déplie vers la gauche de la loupe (icône/label `Models` masqués pendant la
-  saisie, input compact 22 px, focus sans outline accent) ; focus input à
-  l'ouverture ; filtre local insensible à la casse sur
-  `id`/`label`/`name`/`alias` (ordre, sélection, capacités et métadonnées
-  conservés), état vide `No models match “…”`, bouton `×` et Échap (efface
-  puis ferme le champ avec focus loupe, sans fermer le menu) ; changement de
-  provider et fermeture du menu vident la requête ; ArrowDown depuis l'input
-  va au premier modèle ; les updates périodiques ne reconstruisent pas
-  l'input ; menu 560×360 et colonnes 214/344 inchangés.
+  Models (`iconSvg("search")`, `aria-expanded`, `aria-controls` zone) qui
+  ouvre un champ `.nxa-model-search-zone` construit avec `createSearchBar`
+  (`Search models…`, debounce 0) **dans le header** ; le champ s'ouvre
+  progressivement depuis la droite (`@keyframes nxa-model-search-expand`,
+  `--nex-duration-base`, désactivé en `prefers-reduced-motion`) en masquant
+  icône/label Models et le bouton loupe, avec la **loupe intégrée au champ à
+  gauche** (bouton `onIconClick` « Close model search ») et l'input compact
+  22 px sans outline accent ; clic sur la loupe du champ, Échap ou clear
+  referment/nettoient et rendent le focus au bouton du header ; filtre local
+  insensible à la casse sur `id`/`label`/`name`/`alias` (ordre, sélection,
+  capacités et métadonnées conservés), état vide `No models match “…”`, Échap
+  en deux temps, changement de provider/fermeture vident la requête,
+  ArrowDown depuis l'input va au premier modèle, updates périodiques stables,
+  menu 560×360 et colonnes 214/344 inchangés.
 - **Header** : `.nxa-provider-menu-heading` passe à 12px (contenu 11px),
   padding 8×10, icône 14px, `min-height:39px`/`box-sizing:border-box` pour
   aligner les deux colonnes malgré la loupe ; tokens uniquement.

@@ -226,11 +226,15 @@ Preuves gates complètes T04 : `custom_packs/tests` **552/552**, `spaghui_app/te
 cuda --require-cuda` OK, lint brain 13 notes / 0 erreur,
 `scripts/check_status.py` OK.
 
-Ajustement IRL 2027-01-02 (avant clôture) : la zone de recherche n'est plus
-une rangée sous le header mais un champ intégré au header Models qui se déplie
-vers la gauche depuis la loupe (icône/label masqués, hauteur 22 px) ; l'outline
-accent au focus des champs de recherche est retiré (bordure discrète) ;
-assertions headless ajoutées (géométrie header, focus, alignement).
+Ajustements IRL 2027-01-02 (avant clôture) : la zone de recherche n'est plus
+une rangée sous le header mais un champ intégré au header Models qui s'ouvre
+progressivement depuis la droite (`nxa-model-search-expand`, 180 ms,
+`prefers-reduced-motion` respecté), avec la loupe intégrée au champ à gauche
+(bouton de fermeture, focus restitué au toggle) et icône/label/toggle header
+masqués pendant la saisie ; hauteur compacte 22 px ; l'outline accent au focus
+des champs de recherche est retiré (bordure discrète) ; assertions headless
+ajoutées (animation, loupe dans le champ, géométrie header, focus,
+alignement).
 
 Validation IRL utilisateur (recherche, clavier, header, étroit, thèmes,
 non-régression sélection/sidebar) : **en attente** avant clôture définitive.

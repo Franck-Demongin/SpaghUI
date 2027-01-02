@@ -16,7 +16,7 @@ const html = `<!doctype html><html><head><link rel="stylesheet" href="/assets/to
 <div id="mount"></div>
 <script type="module">
 import { createSearchBar } from "/nex_agent/shared/search-bar.js";
-window.__events = { input: [], clear: 0, escape: 0 };
+window.__events = { input: [], clear: 0, escape: 0, icon: 0 };
 const bar = createSearchBar({
   placeholder: "Search sessions…",
   ariaLabel: "Search sessions",
@@ -30,8 +30,10 @@ const bar = createSearchBar({
 const quick = createSearchBar({
   placeholder: "Filter models…",
   ariaLabel: "Filter models",
+  iconLabel: "Close search",
   debounceMs: 0,
   onInput: value => window.__events.input.push("quick:" + value),
+  onIconClick: () => { window.__events.icon += 1; },
 });
 document.getElementById("mount").append(bar.root, quick.root);
 window.__bar = bar;
@@ -47,6 +49,10 @@ window.__inspect = () => {
     rootClass: root.className,
     childClasses: [...root.children].map(el => el.className),
     iconSvg: Boolean(icon?.querySelector("svg")),
+    iconTag: icon?.tagName || "",
+    iconAriaHidden: icon?.getAttribute("aria-hidden") || "",
+    quickIconTag: document.querySelectorAll(".nxa-search-bar")[1]?.querySelector(".nxa-search-bar-icon")?.tagName || "",
+    quickIconLabel: document.querySelectorAll(".nxa-search-bar")[1]?.querySelector(".nxa-search-bar-icon")?.getAttribute("aria-label") || "",
     placeholder: input.placeholder,
     ariaLabel: input.getAttribute("aria-label"),
     autocomplete: input.autocomplete,
@@ -88,6 +94,7 @@ try {
   const initial = await page.evaluate(() => window.__inspect());
   if (initial.rootClass !== "nxa-search-bar nxa-session-search") failures.push(`root class wrong: ${initial.rootClass}`);
   if (!initial.iconSvg || !initial.childClasses.includes("nxa-search-bar-icon") || !initial.childClasses.includes("nxa-search-bar-input") || !initial.childClasses.includes("nxa-search-bar-clear")) failures.push(`search bar structure wrong: ${JSON.stringify(initial)}`);
+  if (initial.iconTag !== "SPAN" || initial.iconAriaHidden !== "true" || initial.quickIconTag !== "BUTTON" || initial.quickIconLabel !== "Close search") failures.push(`search icon variant wrong: ${JSON.stringify(initial)}`);
   if (initial.placeholder !== "Search sessions…" || initial.ariaLabel !== "Search sessions") failures.push(`labels wrong: ${JSON.stringify(initial)}`);
   if (initial.autocomplete !== "off" || initial.spellcheck !== false) failures.push(`input attributes wrong: ${JSON.stringify(initial)}`);
   if (!initial.clearHidden || initial.clearTitle !== "Clear search" || initial.clearAria !== "Clear search" || initial.clearText !== "×") failures.push(`clear button initial state wrong: ${JSON.stringify(initial)}`);
@@ -122,10 +129,13 @@ try {
   await page.keyboard.press("Escape");
   state = await page.evaluate(() => window.__inspect());
   if (state.events.escape !== 1) failures.push(`Escape empty callback wrong: ${JSON.stringify(state)}`);
-  // Immediate mode calls onInput synchronously.
+  // Immediate mode calls onInput synchronously; optional icon button triggers onIconClick.
   await page.evaluate(() => { const el = document.querySelectorAll(".nxa-search-bar-input")[1]; el.value = "qwen"; el.dispatchEvent(new Event("input", { bubbles: true })); });
   state = await page.evaluate(() => window.__inspect());
   if (!state.events.input.includes("quick:qwen")) failures.push(`immediate mode failed: ${JSON.stringify(state.events)}`);
+  await page.locator(".nxa-search-bar .nxa-search-bar-icon-button").click();
+  state = await page.evaluate(() => window.__inspect());
+  if (state.events.icon !== 1) failures.push(`icon button click callback failed: ${JSON.stringify(state.events)}`);
   // setValue/emit and dispose cancels timer + listeners.
   const lifecycle = await page.evaluate(async () => {
     const bar = window.__bar;

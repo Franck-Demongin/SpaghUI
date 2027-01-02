@@ -12,9 +12,11 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   clear `×`, aria, debounce configurable, clear/Échap/focus, dispose) et styles
   génériques `.nxa-search-bar*` tokens-only ; sidebar Chat migrée sur le
   composant (debounce 200 ms et comportement inchangés) ; loupe à droite du
-  header Models ouvrant un champ dans le header qui se déplie à gauche de la
-  loupe (même composant, icône/label masqués, champ compact 22 px, focus sans
-  outline accent ; filtre local insensible à la casse sur
+  header Models ouvrant un champ dans le header avec ouverture progressive
+  (`nxa-model-search-expand`), loupe intégrée au champ à gauche (bouton de
+  fermeture), icône/label/bouton header masqués pendant la saisie, champ
+  compact 22 px, focus sans outline accent, option `onIconClick`/`iconLabel`
+  du composant partagé ; filtre local insensible à la casse sur
   `id`/`label`/`name`/`alias`, état vide, clear, Échap en deux temps, reset
   provider/fermeture, ArrowDown vers le premier modèle, updates stables) ;
   header Providers/Models agrandi (12px, padding
