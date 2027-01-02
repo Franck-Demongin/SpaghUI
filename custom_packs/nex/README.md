@@ -50,16 +50,19 @@ custom_packs/nex/
 │   │   ├── index.js       # panneau du nœud
 │   │   └── workflow-images.js # inventaire images workflow (interne loader)
 │   └── nex_agent/
-│       ├── index.js       # modale nexAgent + atelier Prompt legacy
-│       ├── shell.js       # coquille modale commune (onglets, overlays)
+│       ├── index.js       # orchestrateur mince (mini-carte, shell, onglets, glue)
+│       ├── shell.js       # coquille modale commune (onglets, overlays, els)
 │       ├── atelier-template.js # gabarit d'atelier (sidebar, composer, slots)
 │       ├── selection-bar.js # barre provider/modèle/Thinking mutualisée
 │       ├── shared/        # interne nexAgent (shell + ateliers)
-│       │   ├── active-atelier.js, autoscroll.js, compaction.js
-│       │   ├── context-stats.js, markdown.js, message-actions.js
-│       │   ├── message-attachments.js, message-nav.js, segments.js
-│       │   ├── session-state.js, thinking.js
+│       │   ├── active-atelier.js, atelier-mounts.js, autoscroll.js
+│       │   ├── compaction.js, context-stats.js, format.js, http.js
+│       │   ├── markdown.js, message-actions.js, message-attachments.js
+│       │   ├── message-nav.js, message-view.js, modal-controls.js
+│       │   ├── provider-config.js, selection-actions.js, segments.js
+│       │   ├── session-state.js, session-turn.js, thinking.js
 │       ├── ateliers/
+│       │   ├── prompt.js  # atelier Prompt (pane, sessions, images, validation)
 │       │   ├── chat.js    # atelier Chat (sessions, brouillon, titre)
 │       │   └── code.js    # atelier Code (sessions, sandbox, approbations)
 └── examples/

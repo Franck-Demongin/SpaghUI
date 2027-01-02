@@ -1,7 +1,7 @@
 # TICKET-01 — Helpers partagés `http.js`/`format.js` et suppression des doublons
 
 - PRD : `PRD-040-nex-agent-ui-refactor`
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2027-01-02
 
@@ -71,5 +71,7 @@ Hors périmètre : extraction de l'atelier Prompt (T02), contrôleur session/tou
       atomique `[PRD-040/TICKET-01]`.
 
 ## Notes / décisions
+
+- Super autonome : livré et validé ; commit `366810c`.
 
 - <Journal de reprise : traitement de la tolérance d'erreur, jeu de labels.>

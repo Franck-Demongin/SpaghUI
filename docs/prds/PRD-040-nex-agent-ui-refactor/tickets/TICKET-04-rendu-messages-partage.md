@@ -1,7 +1,7 @@
 # TICKET-04 — Mutualiser le rendu des messages et pièces jointes
 
 - PRD : `PRD-040-nex-agent-ui-refactor`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T03
 - Dernière maj : 2027-01-02
 
@@ -72,5 +72,7 @@ pièces jointes.
       atomique `[PRD-040/TICKET-04]`.
 
 ## Notes / décisions
+
+- Super autonome : livré et validé ; commit `commit T04`.
 
 - <Journal de reprise : options retenues, écarts DOM constatés.>

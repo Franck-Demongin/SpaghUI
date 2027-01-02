@@ -30,6 +30,32 @@ que les données workflow (`source_prompt`, `instructions`, `prompt`). Voir
 > `providers/LICENSE-AI_Studio.txt`), en bibliothèque standard uniquement
 > (`urllib`, `tomllib`, `dataclasses`).
 
+
+## Architecture web refactorée (PRD-040, 2027-01-02)
+
+- **`web/nex_agent/index.js`** (~570 lignes) : orchestrateur mince — cycle de vie
+  de la mini-carte du nœud, ouverture/fermeture modale, onglets, glue barre de
+  sélection ; aucune logique de conversation ni CSS.
+- **Ateliers** (`web/nex_agent/ateliers/`) : `prompt.js` (pane, sessions,
+  pièces jointes images, validation/compaction), `chat.js`, `code.js`, montés
+  via le registre `ateliers/registry.js`.
+- **Socle partagé interne** (`web/nex_agent/shared/`) :
+  - `http.js` (`fetchJSON`/`postJSON`), `format.js` (durées/stats/statuts,
+    libellés FR Prompt/Code et EN Chat) ;
+  - `session-turn.js` (`createSessionApi(atelier)` pour toutes les routes
+    `/api/nex_agent/<atelier>/…`, `turnBusy`) ;
+  - `message-view.js` (accordéon thinking, marqueur de compaction, signatures
+    d'historique), avec `segments.js`, `thinking.js`, `markdown.js`,
+    `message-actions.js`, `message-attachments.js`, `compaction.js`,
+    `context-stats.js`, `autoscroll.js`, `session-state.js` ;
+  - `provider-config.js` (providers/modèles/config/badges/barre de sélection),
+    `modal-controls.js` (statuts/busy/contrôles), `selection-actions.js`
+    (changements de config), `atelier-mounts.js` (montage Code/Chat).
+- Garde-fous : `custom_packs/tests/test_nex_web_structure.py` (taille de
+  `index.js` ≤ 600 lignes, absence de helpers ré-inlinés, liste blanche des
+  modules `shared/`, imports résolus, symboles morts retirés) et
+  `test_nex_design_tokens.py` pour les styles.
+
 ## Version
 
 `nexAgent` possède sa version de travail dans `custom_packs/nex/nex_agent/VERSION`

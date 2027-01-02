@@ -1,7 +1,7 @@
 # TICKET-06 — Documentation, runtime, gates complètes et validation IRL
 
 - PRD : `PRD-040-nex-agent-ui-refactor`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T05
 - Dernière maj : 2027-01-02
 
@@ -62,5 +62,7 @@ découverte), backend Python (PRD-041).
       `[PRD-040/TICKET-06]`.
 
 ## Notes / décisions
+
+- Super autonome : livré et validé ; commit `commit T06`.
 
 - <Journal de reprise : résultats des gates, retours IRL.>

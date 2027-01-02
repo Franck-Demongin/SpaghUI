@@ -7,6 +7,22 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` UI — refactoring de l'orchestrateur et mutualisation des ateliers (PRD-040)** :
+  `web/nex_agent/index.js` réduit de 2 483 à ~570 lignes (orchestrateur :
+  mini-carte, shell, onglets, glue sélection) ; atelier Prompt extrait dans
+  `ateliers/prompt.js` et monté via le registre ; socle partagé ajouté :
+  `shared/http.js` + `shared/format.js` (helpers HTTP/stats/statuts dédupliqués,
+  libellés FR Prompt/Code et EN Chat conservés), `shared/session-turn.js`
+  (`createSessionApi(atelier)` pour toutes les routes session/tour/compaction,
+  `turnBusy`), `shared/message-view.js` (accordéon thinking, marqueurs de
+  compaction, signatures d'historique), `shared/provider-config.js` +
+  `shared/modal-controls.js` + `shared/selection-actions.js` +
+  `shared/atelier-mounts.js` (config providers/modèles, contrôles modale,
+  actions de sélection, montage Code/Chat) ; code mort UI supprimé
+  (`unregisterAtelier`, `segmentsSignature`, wrappers/imports inutilisés) ;
+  garde-fous : `index.js` ≤ 600 lignes, absence de helpers ré-inlinés, liste
+  blanche `shared/`, symboles morts retirés ; tests statiques/headless migrés ;
+  validé en super autonome, IRL finale en attente.
 - **`nex` — design tokens CSS et extraction des styles du pack (PRD-039)** :
   `custom_packs/nex/web/assets/tokens.css` (source unique de variables
   `--nex-*` par catégories : couleur, typographie, espacement, layout, rayon,

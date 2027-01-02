@@ -1,7 +1,7 @@
 # TICKET-05 — Dégraisser `index.js` en orchestrateur, purger le code mort et poser les garde-fous
 
 - PRD : `PRD-040-nex-agent-ui-refactor`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T04
 - Dernière maj : 2027-01-02
 
@@ -86,6 +86,8 @@ nouveaux modules de tokens (PRD-039).
       atomique `[PRD-040/TICKET-05]`.
 
 ## Notes / décisions
+
+- Super autonome : livré et validé ; commit `1cbc9e7`.
 
 - <Journal de reprise : inventaire code mort, seuil de taille retenu,
   suppressions effectuées.>

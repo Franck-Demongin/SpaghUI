@@ -224,12 +224,12 @@ comportement ni de rendu**.
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Helpers partagés `http.js`/`format.js` et suppression des doublons](tickets/TICKET-01-helpers-partages.md) | — | à faire |
-| T02 | [Extraire l'atelier Prompt de `index.js` vers `ateliers/prompt.js`](tickets/TICKET-02-extraction-atelier-prompt.md) | T01 | à faire |
-| T03 | [Mutualiser le cycle session/tour (Prompt, Code, Chat)](tickets/TICKET-03-controleur-session-turn.md) | T02 | à faire |
-| T04 | [Mutualiser le rendu des messages et pièces jointes](tickets/TICKET-04-rendu-messages-partage.md) | T03 | à faire |
-| T05 | [Dégraisser `index.js` en orchestrateur, purger le code mort et poser les garde-fous](tickets/TICKET-05-degraissage-index-code-mort.md) | T04 | à faire |
-| T06 | [Documentation, runtime, gates complètes et validation IRL](tickets/TICKET-06-docs-runtime-gates-irl.md) | T05 | à faire |
+| T01 | [Helpers partagés `http.js`/`format.js` et suppression des doublons](tickets/TICKET-01-helpers-partages.md) | — | validé (366810c) |
+| T02 | [Extraire l'atelier Prompt de `index.js` vers `ateliers/prompt.js`](tickets/TICKET-02-extraction-atelier-prompt.md) | T01 | validé (e289a57) |
+| T03 | [Mutualiser le cycle session/tour (Prompt, Code, Chat)](tickets/TICKET-03-controleur-session-turn.md) | T02 | validé (5162109) |
+| T04 | [Mutualiser le rendu des messages et pièces jointes](tickets/TICKET-04-rendu-messages-partage.md) | T03 | validé (commit T04) |
+| T05 | [Dégraisser `index.js` en orchestrateur, purger le code mort et poser les garde-fous](tickets/TICKET-05-degraissage-index-code-mort.md) | T04 | validé (1cbc9e7) |
+| T06 | [Documentation, runtime, gates complètes et validation IRL](tickets/TICKET-06-docs-runtime-gates-irl.md) | T05 | validé (IRL finale en attente) |
 
 ### Vérification finale du PRD
 
@@ -246,5 +246,15 @@ comportement ni de rendu**.
 
 ## 7. Validation et clôture
 
-<À remplir à l'issue de l'exécution : preuves, tests, validation IRL,
-réserves.>
+Implémentation livrée le 2027-01-02 en **super autonome** (T01→T06), PRD
+**auto-validé** : `index.js` passé de 2 483 à ~567 lignes (orchestrateur),
+atelier Prompt extrait (`ateliers/prompt.js`), helpers HTTP/format/session-tour/
+rendu messages/config providers mutualisés, code mort UI supprimé
+(`unregisterAtelier`, `segmentsSignature`), garde-fous taille/structure,
+tests statiques/headless migrés, docs/README/CHANGELOG/STATUS à jour, runtime
+recopié, gates complètes au vert.
+
+**Validation IRL finale en attente** (passage en `validé définitif` après IRL
+et accord explicite) : non-régression complète de la modale Prompt/Code/Chat,
+pièces jointes, compaction, HITL Code, sidebar Chat, sélection
+provider/modèle/Thinking, mini-carte nœud et badges providers.

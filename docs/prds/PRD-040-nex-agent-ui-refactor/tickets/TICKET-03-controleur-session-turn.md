@@ -1,7 +1,7 @@
 # TICKET-03 — Mutualiser le cycle session/tour (Prompt, Code, Chat)
 
 - PRD : `PRD-040-nex-agent-ui-refactor`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T02
 - Dernière maj : 2027-01-02
 
@@ -67,5 +67,7 @@ Hors périmètre : rendu DOM des messages (T04), simplification du shell
       atomique `[PRD-040/TICKET-03]`.
 
 ## Notes / décisions
+
+- Super autonome : livré et validé ; commit `5162109`.
 
 - <Journal de reprise : cartographie des différences, hooks retenus.>

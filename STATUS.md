@@ -62,7 +62,16 @@
 
 ## Prochaine action
 
-1. **Super autonome — PRD-039 `nex` design tokens CSS : implémentation livrée (T01→T04), validé en super autonome (IRL finale en attente)** :
+1. **Super autonome — PRD-040 `nexAgent` UI refactor : implémentation livrée (T01→T06), auto-validé (IRL finale en attente)** :
+   `index.js` 2 483 → ~567 lignes orchestrateur ; `ateliers/prompt.js` extrait
+   et monté via registre ; modules partagés `shared/{http,format,session-turn,
+   message-view,provider-config,modal-controls,selection-actions,
+   atelier-mounts}.js` ; code mort UI retiré (`unregisterAtelier`,
+   `segmentsSignature`) ; garde-fous taille/structure ; tests migrés. **Points
+   IRL à valider** : non-régression modale Prompt/Code/Chat (sessions, envoi/
+   poll/stop, édition, pièces jointes, compaction, HITL Code, sidebar Chat,
+   sélection provider/modèle/Thinking, mini-carte nœud, badges providers).
+1. **Super autonome — PRD-039 `nex` design tokens CSS : implémentation livrée (T01→T04), validé en super autonome (IRL finale en attente)** :1. **Super autonome — PRD-039 `nex` design tokens CSS : implémentation livrée (T01→T04), validé en super autonome (IRL finale en attente)** :
    `web/assets/tokens.css` (catégories `--nex-*`, dark défaut + light paritaire),
    `web/assets/nex-ui.css` (CSS extrait des 7 modules JS), `web/shared/styles.js`
    (`ensurePackStyles` + `readPackTheme`/`setPackTheme`), `examples/icons.html`
@@ -256,7 +265,7 @@
 | PRD-038 | `nexAgent` Chat : affichage des pièces jointes dans les messages | terminé (validé IRL 2027-01-02) | `docs/prds/PRD-038-nex-agent-message-attachments-display/` |
 | PRD-033 | `nexAgent` Chat : recherche et pagination des sessions | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-033-nex-agent-chat-sessions-search/` |
 | PRD-039 | `nex` : design tokens CSS, fondation de thèmes et extraction des styles | auto-validé — implémentation livrée, IRL finale en attente | `docs/prds/PRD-039-nex-design-tokens/` |
-| PRD-040 | `nexAgent` UI : dégraissage de `index.js` et mutualisation des ateliers | auto-validé — en cours (super autonome) | `docs/prds/PRD-040-nex-agent-ui-refactor/` |
+| PRD-040 | `nexAgent` UI : dégraissage de `index.js` et mutualisation des ateliers | auto-validé — implémentation livrée, IRL finale en attente | `docs/prds/PRD-040-nex-agent-ui-refactor/` |
 | PRD-041 | `nexAgent` runtime : décomposition de `AgentRuntime` et purge du code mort | auto-validé — en attente (super autonome) | `docs/prds/PRD-041-nex-agent-runtime-refactor/` |
 
 ## Comment reprendre

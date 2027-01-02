@@ -1,7 +1,7 @@
 # TICKET-02 — Extraire l'atelier Prompt de `index.js` vers `ateliers/prompt.js`
 
 - PRD : `PRD-040-nex-agent-ui-refactor`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01
 - Dernière maj : 2027-01-02
 
@@ -65,6 +65,8 @@ branches shell/onglets (T05), tout changement visuel ou de libellé.
       atomique `[PRD-040/TICKET-02]`.
 
 ## Notes / décisions
+
+- Super autonome : livré et validé ; commit `e289a57`.
 
 - <Journal de reprise : fonctions déplacées, dépendances restantes vers
   `index.js`.>
