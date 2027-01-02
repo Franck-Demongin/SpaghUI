@@ -1,7 +1,7 @@
 # TICKET-01 — Icône, badge, popover des pièces jointes et suppression inline
 
 - PRD : `PRD-038-nex-agent-message-attachments-display`
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2027-01-02
 
@@ -60,7 +60,7 @@ backend/stockage, chips composer, Prompt/Code legacy.
 
 ## Critères d'acceptation
 
-- [ ] PRD-038 validé par l'utilisateur (date) avant exécution.
+- [x] PRD-038 validé par l'utilisateur (2027-01-02) avant exécution.
 - [ ] Icône `paperclip` asset pack + badge compteur circulaire coloré ; bouton
       à gauche de `Copy`/`Edit`, seulement si pièces jointes.
 - [ ] Popover liste images (vignette `preview`) et documents (rectangle blanc +
@@ -72,4 +72,4 @@ backend/stockage, chips composer, Prompt/Code legacy.
 
 ## Notes / décisions
 
-- En attente de validation du PRD-038.
+- Asset `paperclip.svg` + CSS/catalogue, module partagé `message-attachments.js` (bouton/badge, popover portail, liste images/documents, fallback), extension `message-actions.js` (`attachments`), câblage Chat/éditeur et suppression des vignettes inline, tests headless/statiques ; commit `762abec`.

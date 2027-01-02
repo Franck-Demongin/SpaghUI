@@ -51,7 +51,8 @@ custom_packs/nex/
 │       ├── shared/        # interne nexAgent (shell + ateliers)
 │       │   ├── active-atelier.js, autoscroll.js, compaction.js
 │       │   ├── context-stats.js, markdown.js, message-actions.js
-│       │   ├── message-nav.js, segments.js, session-state.js, thinking.js
+│       │   ├── message-attachments.js, message-nav.js, segments.js
+│       │   ├── session-state.js, thinking.js
 │       ├── ateliers/
 │       │   ├── chat.js    # atelier Chat (sessions, brouillon, titre)
 │       │   └── code.js    # atelier Code (sessions, sandbox, approbations)
@@ -72,7 +73,8 @@ module propre à un seul nœud ne réside dans `web/shared/`.
   `nex_loader`) — voir `web/shared/README.md`.
 - `web/nex_agent/shared/` : modules internes partagés entre le shell
   `nex_agent` et ses ateliers (gabarit/Chat/Prompt/Code), dont
-  `message-actions.js` (barre d'actions de message PRD-035).
+  `message-actions.js` (barre d'actions de message PRD-035) et
+  `message-attachments.js` (icône/badge + popover/zoom pièces jointes PRD-038).
 - `web/nex_loader/` : `index.js` + `workflow-images.js` (spécifique loader).
 - `web/assets/icons/` : assets pack-level (PRD-036).
 - Garde-fou : `custom_packs/tests/test_nex_web_structure.py` (liste blanche

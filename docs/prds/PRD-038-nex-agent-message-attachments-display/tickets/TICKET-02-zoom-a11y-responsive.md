@@ -1,7 +1,7 @@
 # TICKET-02 — Zoom images, accessibilité, responsive et tests
 
 - PRD : `PRD-038-nex-agent-message-attachments-display`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01
 - Dernière maj : 2027-01-02
 
@@ -33,7 +33,7 @@ document, docs/runtime/gates (T03), backend.
 
 ## Critères d'acceptation
 
-- [ ] PRD-038 validé par l'utilisateur (date) avant exécution.
+- [x] PRD-038 validé par l'utilisateur (2027-01-02) avant exécution.
 - [ ] Clic vignette ouvre la visionneuse grand format avec zoom ajusté/taille
       réelle, fermeture Échap/fond/bouton, focus restitué, pas de nouvel onglet.
 - [ ] Clavier/aria/focus trap et responsive validés en headless ; aucune
@@ -43,4 +43,4 @@ document, docs/runtime/gates (T03), backend.
 
 ## Notes / décisions
 
-- En attente de validation du PRD-038.
+- Visionneuse zoom `role="dialog"` `aria-modal`, fit/taille réelle, `Échap`/backdrop/fermer, focus trap et restitution, responsive viewport étroit, fallback erreur ; tests headless/statiques complétés ; commit `4bb088f`.

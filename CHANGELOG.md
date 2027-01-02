@@ -7,6 +7,19 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` Chat — affichage des pièces jointes dans les messages (PRD-038)** :
+  module partagé `web/nex_agent/shared/message-attachments.js` et icône asset
+  `paperclip` ; bouton pièces jointes avec badge circulaire compteur à gauche
+  de `Copy`/`Edit` (uniquement si le message a des pièces jointes) ; popover
+  portail `position:fixed` ancrée/clampée au viewport listant les pièces
+  jointes (vignettes `preview` pour les images avec zoom en visionneuse
+  `image` ajusté/taille réelle, placeholder rectangle blanc pour les documents
+  avec label/type/taille) ; fermeture clic extérieur/`Échap`/scroll, une seule
+  popover, clavier/focus trap/`aria-modal`/focus restitué, responsive ;
+  suppression des vignettes/chips inline `.nxa-msg-attachments` dans les
+  messages Chat (composer et Prompt/Code legacy inchangés) ; bouton pièces
+  jointes aussi dans l'éditeur de message ; tests headless/statiques ajoutés ;
+  runtime recopié.
 - **`nexAgent` — actions des messages : copie user/LLM et édition utilisateur
   (PRD-035)** : module partagé `web/nex_agent/shared/message-actions.js`
   (barre `.nxa-msg-actions` discrète sous chaque message, icônes du pack

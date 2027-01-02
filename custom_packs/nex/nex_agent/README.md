@@ -810,6 +810,45 @@ pack. Conventions et provenance : `web/assets/icons/README.md`.
   inline clavier/annulation/erreur/stream/pièces jointes) ; non-régression
   optimiste/rail/autoscroll/sessions.
 
+## Affichage des pièces jointes dans les messages (PRD-038, 2027-01-02)
+
+- **Remplacement des vignettes inline** : dans Chat, les pièces jointes des
+  messages ne sont plus affichées en vignettes/chips sous le texte
+  (`.nxa-msg-attachments` supprimé du rendu des messages user/assistant/pending
+  et de l'éditeur) ; les chips du composer (avant envoi) et Prompt/Code legacy
+  restent inchangés.
+- **Icône/badge** : module partagé interne
+  `web/nex_agent/shared/message-attachments.js` (`createAttachmentAction`,
+  `closeAttachmentPopover`, `normalizeAttachmentItems`, `attachmentCount`) +
+  option `attachments` de `createMessageActions` ; bouton icône `paperclip`
+  (asset PRD-036) placé **à gauche** de `Copy`/`Edit` dans `.nxa-msg-actions`,
+  uniquement si le message a des pièces jointes ; badge circulaire accent
+  (`var(--accent,#84efd5)`, texte sombre) avec le nombre ; tooltip/aria
+  `Show attachments (N)`.
+- **Popover** : portail `document.body` en `position:fixed` ancré au bouton et
+  clampé dans le viewport (non rogné par le scroller, ne recouvre pas le rail),
+  une seule popover ouverte, fermeture clic extérieur/`Échap`/scroll extérieur,
+  focus initial sur le premier élément et focus restitué au bouton ; liste
+  `role="list"` : **images** (`asset`) avec vignette
+  `/api/assets/<asset>/preview` + label/dimensions (fallback rectangle blanc si
+  erreur), **documents** (`store_key`, `kind="text"`) avec **placeholder
+  rectangle blanc** + label + type/taille ; aucune ouverture/téléchargement de
+  document en v1.
+- **Zoom images** : clic vignette image → visionneuse `role="dialog"`
+  `aria-modal="true"` (`/api/assets/<asset>/image`) avec barre titre + bouton
+  `Actual size`/`Fit` + fermer ; clic image ou bouton bascule ajusté/taille
+  réelle (scroll), `Échap`/clic fond ferment la visionneuse et restituent le
+  focus sur la vignette, focus trap Tab/Shift+Tab, `prefers-reduced-motion` ;
+  aucun nouvel onglet.
+- **Édition** : en mode édition, le bouton pièces jointes (même popover) est
+  placé à gauche de `Cancel`/`Save & regenerate` ; les pièces jointes restent
+  conservées en lecture seule.
+- **Tests** : `test_nex_message_attachments.py` +
+  `nex_message_attachments_check.mjs` (icône/badge/ordre, popover portail,
+  images/documents placeholder, fallback image cassée, zoom toggle/focus
+  trap/Échap/backdrop, viewport étroit, une popover max) ; non-régression
+  actions/copie/édition/rail/composer.
+
 ## Recherche et pagination des sessions du Chat (PRD-033, 2027-01-01)
 
 - **Plafond conservé** : `MAX_SESSIONS = 50` par atelier et prune des plus

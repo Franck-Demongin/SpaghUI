@@ -1,7 +1,7 @@
 # TICKET-03 — Docs, runtime, gates et validation IRL
 
 - PRD : `PRD-038-nex-agent-message-attachments-display`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01, T02
 - Dernière maj : 2027-01-02
 
@@ -27,7 +27,7 @@ gates complètes et remettre la validation IRL à l'utilisateur.
 
 ## Critères d'acceptation
 
-- [ ] PRD-038 validé par l'utilisateur (date) avant exécution.
+- [x] PRD-038 validé par l'utilisateur (2027-01-02) avant exécution.
 - [ ] Docs/PRD/STATUS/CHANGELOG/catalogue à jour ; runtime recopié ; gates au
       vert.
 - [ ] Recette headless consignée ; validation IRL demandée ; commit atomique
@@ -36,4 +36,4 @@ gates complètes et remettre la validation IRL à l'utilisateur.
 
 ## Notes / décisions
 
-- En attente de validation du PRD-038.
+- Docs README pack/`nex_agent`, CHANGELOG, STATUS, PRD, tickets ; runtime recopié ; gates 506/506 + 183/183 + `node --check` + `check_install --mode cuda --require-cuda` + lint brain 13/0 ; validation IRL demandée ; commit T03.

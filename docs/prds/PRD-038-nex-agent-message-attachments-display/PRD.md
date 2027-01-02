@@ -2,7 +2,7 @@
 
 - Référence : PRD-038
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon
+- État : en cours — implémentation livrée, validation IRL en attente
 - Date d'ouverture : 2027-01-02
 - Validé par l'utilisateur le : AAAA-MM-JJ
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
@@ -174,24 +174,33 @@ libellé tooltip exact, taille des vignettes.
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Icône, badge, popover des pièces jointes et suppression inline](tickets/TICKET-01-icone-popover-attachments.md) | — | à faire |
-| T02 | [Zoom images, accessibilité, responsive et tests](tickets/TICKET-02-zoom-a11y-responsive.md) | T01 | à faire |
-| T03 | [Docs, runtime, gates et validation IRL](tickets/TICKET-03-docs-tests-irl.md) | T01, T02 | à faire |
+| T01 | [Icône, badge, popover des pièces jointes et suppression inline](tickets/TICKET-01-icone-popover-attachments.md) | — | validé (`762abec`) |
+| T02 | [Zoom images, accessibilité, responsive et tests](tickets/TICKET-02-zoom-a11y-responsive.md) | T01 | validé (`4bb088f`) |
+| T03 | [Docs, runtime, gates et validation IRL](tickets/TICKET-03-docs-tests-irl.md) | T01, T02 | validé (commit T03) |
 
 ### Vérification finale du PRD
 
 - [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
-- [ ] Tous les tickets validés (gate au vert, commit référencé).
-- [ ] Icône/badge + popover opérationnels, vignettes inline retirées des
+- [x] Tous les tickets validés (T01 `762abec`, T02 `4bb088f`, T03 commit docs/runtime).
+- [x] Icône/badge + popover opérationnels, vignettes inline retirées des
       messages, images zoomables, documents en placeholder blanc.
-- [ ] Accessibilité/clavier/responsive et non-régression actions/copie/édition/
+- [x] Accessibilité/clavier/responsive et non-régression actions/copie/édition/
       rail/autoscroll/composer.
-- [ ] Gates complètes au vert : `custom_packs/tests`, `spaghui_app/tests`,
-      `node --check`, `check_install.py --mode cuda --require-cuda`, lint brain.
+- [x] Gates complètes au vert : `custom_packs/tests` **506/506**,
+      `spaghui_app/tests` **183/183**, `node --check`, `check_install.py --mode
+      cuda --require-cuda`, lint brain 13 notes/0 erreur.
 - [ ] Docs/`STATUS.md`/`CHANGELOG.md`/catalogue/runtime à jour ; validation IRL
-      reçue ; push/PR : accord explicite requis (non effectué).
+      utilisateur en attente ; push/PR : accord explicite requis (non effectué).
 
 ## 7. Validation et clôture
 
-En attente de validation du cadrage par l'utilisateur. Aucun ticket exécuté,
-aucune branche créée, aucun code écrit.
+Implémentation livrée le 2027-01-02 en mode autonome (T01→T03) : asset
+`paperclip`, `web/nex_agent/shared/message-attachments.js` (bouton/badge,
+popover portail, liste images/documents, fallback, visionneuse zoom),
+extension `message-actions.js`, intégration Chat (remplacement des vignettes
+inline, éditeur), catalogue/assets, docs, tests Node/headless/Python
+(**506/506**), gates cœur **183/183**, `node --check`, `check_install --mode
+cuda --require-cuda`, lint brain 13/0 ; runtime recopié. Validation IRL
+utilisateur en attente (icône/badge, popover, vignettes images/zoom,
+placeholder documents, édition, rail/sidebar) avant clôture définitive. Push
+`origin` volontairement différé (accord explicite requis).
