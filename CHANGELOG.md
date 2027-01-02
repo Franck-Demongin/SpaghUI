@@ -17,7 +17,9 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   180 ms, reduced-motion), loupe intégrée au champ à gauche (`Close session
   search`), input compact 24 px sans outline accent ; Échap (requête ou vide),
   croix `×` ou loupe du champ vident et referment avec focus restitué au bouton
-  header, la fermeture recharge la liste complète ; recherche PRD-033 conservée
+  header (ainsi que clic sur une session de la liste ou sur `New session`),
+  la fermeture recharge la liste complète ; activer la recherche déplie la
+  section `Sessions` si elle était repliée ; recherche PRD-033 conservée
   (debounce 200 ms, serveur, sequence guard, pagination/scroll,
   draft/active, `No matching sessions.`) ; repli sidebar ferme/vide la
   recherche ; tests headless/statiques migrés (CSS hôte réel, pagination/

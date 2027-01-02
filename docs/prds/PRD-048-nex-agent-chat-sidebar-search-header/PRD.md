@@ -203,6 +203,12 @@ Preuves gates complètes T02 : `custom_packs/tests` **552/552**, `spaghui_app/te
 cuda --require-cuda` OK, lint brain 13 notes / 0 erreur,
 `scripts/check_status.py` OK.
 
+Ajustement IRL 2027-01-02 (avant clôture) : la recherche se ferme aussi au
+clic sur une session de la liste et sur `New session` (requête vidée, liste
+complète rechargée, action poursuivie) ; activer la recherche sur la section
+`Sessions` repliée la déplie d'abord (`setExpanded(true)`) ; assertions
+headless ajoutées (session click, New session, section repliée → ouverture).
+
 Validation IRL utilisateur (loupe header avant New session, ouverture/fermeture,
 recherche/pagination, clavier/focus, sidebar repliée, étroit, non-régression
 Prompt/Code et menu providers) : **en attente** avant clôture définitive.

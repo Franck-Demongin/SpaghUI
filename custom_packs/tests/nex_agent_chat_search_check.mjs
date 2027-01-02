@@ -234,7 +234,21 @@ try {
   await page.waitForFunction(() => document.querySelector("#mount .nxa-empty")?.textContent === "No matching sessions.", null, { timeout: 2000 });
   const noMatch = await page.evaluate(() => window.__inspect());
   if (noMatch.rows.length !== 0 || noMatch.emptyText !== "No matching sessions.") failures.push(`no-match state wrong: ${JSON.stringify(noMatch)}`);
+  // 2b. Clicking a session row closes search/clears query and reloads full list.
+  await input.fill("alpha");
+  await page.waitForFunction(() => document.querySelectorAll("#mount .nxa-session-row").length === 2, null, { timeout: 2000 });
+  await page.locator('#mount .nxa-session-row[data-session-id="s1"] .nxa-session-open').click();
+  await page.waitForFunction(() => document.querySelectorAll("#mount .nxa-session-row").length === 4, null, { timeout: 2000 });
+  await page.waitForTimeout(30);
+  const sessionClick = await page.evaluate(() => window.__inspect());
+  if (!sessionClick.zoneHidden || sessionClick.searchOpenClass || sessionClick.value !== "" || !sessionClick.searchButtonVisible || sessionClick.searchButtonExpanded !== "false") failures.push(`session click did not close/clear search: ${JSON.stringify({ hidden: sessionClick.zoneHidden, open: sessionClick.searchOpenClass, value: sessionClick.value, expanded: sessionClick.searchButtonExpanded })}`);
+  if (sessionClick.activeCount !== 1 || !sessionClick.messages.some(text => text.includes("Message de s1"))) failures.push(`session click while searching wrong: ${JSON.stringify({ active: sessionClick.activeCount, messages: sessionClick.messages })}`);
   // 3. Clear cross clears and closes the field, refetches full list, focus restored.
+  await page.locator('#mount [data-action="search-sessions"]').click();
+  await page.waitForSelector("#mount .nxa-sidebar-section-search .nxa-search-bar-input", { timeout: 1000 });
+  await page.waitForTimeout(220);
+  await input.fill("alpha");
+  await page.waitForFunction(() => document.querySelectorAll("#mount .nxa-session-row").length === 2, null, { timeout: 2000 });
   await page.locator("#mount .nxa-sidebar-section-search .nxa-search-bar-clear").click();
   await page.waitForFunction(() => document.querySelectorAll("#mount .nxa-session-row").length === 4, null, { timeout: 2000 });
   await page.waitForTimeout(30);
@@ -272,12 +286,13 @@ try {
   const afterStale = await page.evaluate(() => window.__inspect());
   if (afterStale.rows.length !== 1 || afterStale.rows[0].title !== "Beta session") failures.push(`stale response overwrote current search: ${JSON.stringify(afterStale.rows)}`);
   if (!afterStale.calls.some(c => c.q === "slow") || !afterStale.calls.some(c => c.q === "beta")) failures.push(`sequence guard test requests missing: ${JSON.stringify(afterStale.calls)}`);
-  // 6. Clear closes field; draft preserved across reopened search.
-  await page.locator("#mount .nxa-sidebar-section-search .nxa-search-bar-clear").click();
+  // 6. New session click closes search/clears query; draft preserved across reopened search.
+  await page.locator('#mount [data-action="new-session"]').click();
+  await page.waitForSelector("#mount .nxa-session-draft-hint", { timeout: 1000 });
   await page.waitForFunction(() => document.querySelectorAll("#mount .nxa-session-row").length === 4, null, { timeout: 2000 });
   await page.waitForTimeout(30);
-  await page.evaluate(() => window.__clickNew());
-  await page.waitForSelector("#mount .nxa-session-draft-hint", { timeout: 1000 });
+  const newSessionClick = await page.evaluate(() => window.__inspect());
+  if (!newSessionClick.zoneHidden || newSessionClick.searchOpenClass || newSessionClick.value !== "" || !newSessionClick.searchButtonVisible || newSessionClick.searchButtonExpanded !== "false") failures.push(`new session did not close/clear search: ${JSON.stringify({ hidden: newSessionClick.zoneHidden, open: newSessionClick.searchOpenClass, value: newSessionClick.value, expanded: newSessionClick.searchButtonExpanded })}`);
   await page.locator('#mount [data-action="search-sessions"]').click();
   await page.waitForSelector("#mount .nxa-sidebar-section-search .nxa-search-bar-input", { timeout: 1000 });
   await page.waitForTimeout(220);
@@ -295,6 +310,16 @@ try {
   await page.waitForTimeout(260);
   const expanded = await page.evaluate(() => window.__inspect());
   if (!expanded.searchButtonVisible || !expanded.zoneHidden || expanded.searchOpenClass || expanded.searchButtonExpanded !== "false") failures.push(`sidebar expansion did not show closed search action: ${JSON.stringify({ toggleVisible: expanded.searchButtonVisible, hidden: expanded.zoneHidden, open: expanded.searchOpenClass })}`);
+  // 8. Collapsing the Sessions section and activating search expands the section first.
+  await page.locator('#mount .nxa-sidebar-section[data-section="sessions"] .nxa-sidebar-section-head').click();
+  await page.waitForTimeout(40);
+  const sectionCollapsed = await page.evaluate(() => window.__inspect());
+  if (sectionCollapsed.sectionExpanded || sectionCollapsed.contentVisible) failures.push(`Sessions section did not collapse before search test: ${JSON.stringify({ expanded: sectionCollapsed.sectionExpanded, contentVisible: sectionCollapsed.contentVisible })}`);
+  await page.locator('#mount [data-action="search-sessions"]').click();
+  await page.waitForSelector("#mount .nxa-sidebar-section-search .nxa-search-bar-input", { timeout: 1000 });
+  await page.waitForTimeout(220);
+  const sectionOpened = await page.evaluate(() => window.__inspect());
+  if (!sectionOpened.sectionExpanded || !sectionOpened.contentVisible || sectionOpened.zoneHidden || !sectionOpened.searchOpenClass) failures.push(`activating search did not open Sessions section: ${JSON.stringify({ expanded: sectionOpened.sectionExpanded, contentVisible: sectionOpened.contentVisible, hidden: sectionOpened.zoneHidden, open: sectionOpened.searchOpenClass })}`);
   if (failures.length) {
     console.error("CHAT SESSION SEARCH FAILURES:\n- " + failures.join("\n- "));
     process.exitCode = 1;

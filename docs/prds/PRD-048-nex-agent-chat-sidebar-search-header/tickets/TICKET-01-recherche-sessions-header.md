@@ -106,3 +106,7 @@ serveur/backend, template générique au-delà du nécessaire, nouvelle donnée.
   `nex_agent_chat_pagination_check.mjs`, `test_nex_agent_ui_session_search.py`)
   et gates ciblées (session search/pagination, sidebar sections, search bar,
   web structure, design tokens, chat parity) OK ; `check_status.py` OK.
+  Ajustement IRL 2027-01-02 : fermeture/vidage au clic sur une session de la
+  liste et sur `New session` (action poursuivie), ouverture de la section
+  `Sessions` si repliée lors de l'activation de la recherche ; tests headless
+  ajoutés (clic session, New session, section repliée puis loupe).

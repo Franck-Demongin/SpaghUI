@@ -146,33 +146,34 @@ export function mountChatAtelier(container, {
     },
   });
   els.sidebarList = sessionsSection?.body || null;
+  const applySearchQuery = value => {
+    const query = String(value || "").trim();
+    if (query === state.sessionsQuery && !state.sessionsError) return;
+    refreshSessions({ query }).catch(error => {
+      setStatus(error.message || String(error), true);
+    });
+  };
+  function closeSessionSearch(restoreFocus = false) {
+    state.sessionSearch?.clear({ focus: false, emit: false });
+    if (state.sessionSearchZone) state.sessionSearchZone.hidden = true;
+    state.sessionSearchToggle?.setAttribute("aria-expanded", "false");
+    sessionsSection?.header.classList.remove("search-open");
+    applySearchQuery("");
+    if (restoreFocus) state.sessionSearchToggle?.focus();
+  }
+  function toggleSessionSearch() {
+    if (!state.sessionSearchZone) return;
+    if (!state.sessionSearchZone.hidden) {
+      closeSessionSearch(true);
+      return;
+    }
+    if (sessionsSection && !sessionsSection.isExpanded()) sessionsSection.setExpanded(true);
+    state.sessionSearchZone.hidden = false;
+    state.sessionSearchToggle?.setAttribute("aria-expanded", "true");
+    sessionsSection?.header.classList.add("search-open");
+    state.sessionSearch?.focus();
+  }
   if (sessionsSection) {
-    const applySearchQuery = value => {
-      const query = String(value || "").trim();
-      if (query === state.sessionsQuery && !state.sessionsError) return;
-      refreshSessions({ query }).catch(error => {
-        setStatus(error.message || String(error), true);
-      });
-    };
-    function closeSessionSearch(restoreFocus = false) {
-      state.sessionSearch?.clear({ focus: false, emit: false });
-      if (state.sessionSearchZone) state.sessionSearchZone.hidden = true;
-      state.sessionSearchToggle?.setAttribute("aria-expanded", "false");
-      sessionsSection.header.classList.remove("search-open");
-      applySearchQuery("");
-      if (restoreFocus) state.sessionSearchToggle?.focus();
-    }
-    function toggleSessionSearch() {
-      if (!state.sessionSearchZone) return;
-      if (!state.sessionSearchZone.hidden) {
-        closeSessionSearch(true);
-        return;
-      }
-      state.sessionSearchZone.hidden = false;
-      state.sessionSearchToggle?.setAttribute("aria-expanded", "true");
-      sessionsSection.header.classList.add("search-open");
-      state.sessionSearch?.focus();
-    }
     state.sessionSearchToggle = sessionsSection.addAction({
       id: "search-sessions",
       label: "Search sessions",
@@ -830,6 +831,7 @@ export function mountChatAtelier(container, {
       open.append(title, meta);
       open.addEventListener("click", () => {
         if (sessionActionsBusy()) return;
+        if (state.sessionSearchZone && !state.sessionSearchZone.hidden) closeSessionSearch(false);
         closeSessionMenus();
         loadSession(item.id).catch(error => setStatus(error.message || String(error), true));
       });
@@ -1311,6 +1313,7 @@ export function mountChatAtelier(container, {
 
   async function newSession() {
     if (turnBusy() || state.starting || state.compacting) return;
+    if (state.sessionSearchZone && !state.sessionSearchZone.hidden) closeSessionSearch(false);
     state.pendingUser = null;
     disposeEditing();
     state.sessionId = "";

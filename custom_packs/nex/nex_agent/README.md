@@ -1117,10 +1117,13 @@ pack. Conventions et provenance : `web/assets/icons/README.md`.
   180 ms, `prefers-reduced-motion` respecté), loupe intégrée au champ à gauche
   (bouton « Close session search »), input compact 24 px sans outline accent,
   header stabilisé à 34 px (pas de décalage de liste).
-- **Fermeture et focus** : Échap (avec ou sans requête), clic sur `×` ou sur la
-  loupe du champ vident la requête, referment le champ et restituent le focus
-  au bouton loupe du header ; un clic dans le champ ne toggle pas la section ;
-  la fermeture recharge la liste complète (`q=""`, offset 0).
+- **Fermeture et focus** : Échap (avec ou sans requête), clic sur `×`, sur la
+  loupe du champ, sur une session de la liste ou sur `New session` vident la
+  requête et referment le champ (focus restitué au bouton loupe du header pour
+  Échap/`×`/loupe ; clic session/nouvelle session poursuit l'action) ; un clic
+  dans le champ ne toggle pas la section ; la fermeture recharge la liste
+  complète (`q=""`, offset 0). Activer la recherche sur une section `Sessions`
+  repliée déplie d'abord la section (`setExpanded(true)`).
 - **Recherche inchangée** : sémantique PRD-033 conservée (debounce 200 ms,
   requête serveur `chatApi.sessions`, sequence guard, pagination/scroll,
   session active/brouillon, `No matching sessions.`) ; sidebar repliée :
