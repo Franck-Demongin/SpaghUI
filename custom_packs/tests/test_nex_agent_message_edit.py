@@ -18,6 +18,7 @@ for entry in (ROOT, ROOT / "spaghui_app"):
 from node_extensions import Request  # noqa: E402
 from custom_packs.nex.nex_agent import context_projection  # noqa: E402
 from custom_packs.nex.nex_agent import runtime as runtime_module  # noqa: E402
+from custom_packs.nex.nex_agent import runtime_support  # noqa: E402
 from custom_packs.nex.nex_agent import routes as routes_module  # noqa: E402
 from custom_packs.nex.nex_agent.providers import (  # noqa: E402
     ChatSession,
@@ -122,7 +123,7 @@ def _call_route(method, path, body=None):
 
 class MessageEditTests(unittest.TestCase):
     def setUp(self):
-        patcher = mock.patch.object(runtime_module, "attachment_factory", return_value=FakeAttachmentFactory())
+        patcher = mock.patch.object(runtime_support, "attachment_factory", return_value=FakeAttachmentFactory())
         patcher.start()
         self.addCleanup(patcher.stop)
 

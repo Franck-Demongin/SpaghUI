@@ -1,7 +1,7 @@
 # TICKET-05 — Extraire le moteur de tour et découper `_run_turn`
 
 - PRD : `PRD-041-nex-agent-runtime-refactor`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T04
 - Dernière maj : 2027-01-02
 
@@ -79,6 +79,8 @@ messages user-facing ; release/lifecycle + prompts (T06).
       commit atomique `[PRD-041/TICKET-05]`.
 
 ## Notes / décisions
+
+- Super autonome : livré et validé ; commit `8b76ee6`.
 
 - <Journal de reprise : étapes extraites, invariants vérifiés, tests
   ajoutés.>

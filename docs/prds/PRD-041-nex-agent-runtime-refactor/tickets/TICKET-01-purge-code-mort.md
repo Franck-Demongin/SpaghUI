@@ -1,7 +1,7 @@
 # TICKET-01 — Purger le code mort vérifié du runtime et des modules voisins
 
 - PRD : `PRD-041-nex-agent-runtime-refactor`
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2027-01-02
 
@@ -61,6 +61,8 @@ comportement, tests de méthode privée encore utilisés.
       commit atomique `[PRD-041/TICKET-01]`.
 
 ## Notes / décisions
+
+- Super autonome : livré et validé ; commit `37cf85b`.
 
 - <Journal de reprise : tableau candidat → décision (supprimé/conservé +
   raison).>

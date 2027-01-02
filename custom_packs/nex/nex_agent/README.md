@@ -31,6 +31,33 @@ que les données workflow (`source_prompt`, `instructions`, `prompt`). Voir
 > (`urllib`, `tomllib`, `dataclasses`).
 
 
+
+## Architecture runtime refactorée (PRD-041, 2027-01-02)
+
+`runtime.py` est une **façade mince** (~140 lignes) : `AgentRuntime` compose des
+mixins cohérents sans changer l'API publique (routes, node, tests) :
+
+- `runtime_support.py` : constantes + `serialize_stats`, `context_call_record`,
+  `validate_attachments`, `bounded_input` (ré-exportés par `runtime.py`) ;
+- `sandbox.py` (`SandboxMixin`) : workspace et navigateur de projets sandbox ;
+- `providers/state.py` (`ProviderStateMixin`) : settings/catalogue/factory/
+  payloads providers et statut web tools ;
+- `tools/runner.py` (`ToolsHitlMixin`) : registre d'outils, exécution des tool
+  calls et cycle d'approbation HITL ;
+- `session_ops.py` (`SessionOpsMixin`) : CRUD/config/édition des sessions ;
+- `turn_runner.py` (`TurnRunnerMixin`) : démarrage/stream/compaction/outils/
+  stop/finalisation ; `_run_turn` est un orchestrateur court appuyé sur
+  `_prepare_turn_context`, `_maybe_threshold_compact`, `_call_provider_step`,
+  `_record_step_and_tools`, `_execute_tool_batch`, `_finalize_turn` (et
+  `start_turn` sur `_prepare_start_turn`/`_build_turn`) ;
+- `providers/lifecycle.py` (`ProviderLifecycleMixin`) : release/unload/retry
+  borné + annulation des tours actifs ;
+- `prompt_repair.py` (`PromptRepairMixin`) : `repair_prompt`/`last_assistant`.
+
+Garde-fous : `custom_packs/tests/test_nex_agent_runtime_structure.py` (façade
+≤ 700 lignes, mixins présents, pas d'import circulaire vers `runtime.py`,
+absence des symboles morts retirés, `_run_turn` découpé ≤ 100 lignes).
+
 ## Architecture web refactorée (PRD-040, 2027-01-02)
 
 - **`web/nex_agent/index.js`** (~570 lignes) : orchestrateur mince — cycle de vie

@@ -7,6 +7,21 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` runtime — décomposition de `AgentRuntime` et purge du code mort (PRD-041)** :
+  `nex_agent/runtime.py` réduit de 2 381 à ~140 lignes (façade `AgentRuntime`
+  composant des mixins sans changer l'API publique) ; nouveaux modules
+  `runtime_support.py`, `sandbox.py`, `session_ops.py`, `turn_runner.py`,
+  `prompt_repair.py`, `providers/state.py`, `providers/lifecycle.py`,
+  `tools/runner.py` ; `_run_turn` (309 lignes) découpé en étapes nommées
+  (`_prepare_turn_context`, `_maybe_threshold_compact`, `_call_provider_step`,
+  `_record_step_and_tools`, `_execute_tool_batch`, `_finalize_turn`) et
+  `start_turn` en `_prepare_start_turn`/`_build_turn` ; code mort supprimé
+  (`runtime._record_step`, `runtime._approval_pending`,
+  `routes._request_atelier`, `images.asset_digest`,
+  `providers/contracts.extract_message`) ; garde-fou
+  `test_nex_agent_runtime_structure.py` ; tests adaptés (patch
+  `runtime_support.attachment_factory`, version lue dans
+  `providers/state.py`) ; validé en super autonome, IRL finale en attente.
 - **`nexAgent` UI — refactoring de l'orchestrateur et mutualisation des ateliers (PRD-040)** :
   `web/nex_agent/index.js` réduit de 2 483 à ~570 lignes (orchestrateur :
   mini-carte, shell, onglets, glue sélection) ; atelier Prompt extrait dans

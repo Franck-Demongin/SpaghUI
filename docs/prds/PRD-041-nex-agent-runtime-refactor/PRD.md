@@ -231,12 +231,12 @@ changement de comportement**.
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Purger le code mort vérifié du runtime et des modules voisins](tickets/TICKET-01-purge-code-mort.md) | — | à faire |
-| T02 | [Extraire le workspace sandbox](tickets/TICKET-02-extraction-sandbox.md) | T01 | à faire |
-| T03 | [Extraire l'état providers/catalogue et les payloads](tickets/TICKET-03-extraction-provider-state.md) | T02 | à faire |
-| T04 | [Extraire les outils et la gestion HITL](tickets/TICKET-04-extraction-outils-hitl.md) | T03 | à faire |
-| T05 | [Extraire le moteur de tour et découper `_run_turn`](tickets/TICKET-05-extraction-moteur-tour.md) | T04 | à faire |
-| T06 | [Extraire le cycle de vie providers et prompts, finaliser la façade, docs/runtime/gates/IRL](tickets/TICKET-06-cycle-vie-facade-docs-irl.md) | T05 | à faire |
+| T01 | [Purger le code mort vérifié du runtime et des modules voisins](tickets/TICKET-01-purge-code-mort.md) | — | validé (37cf85b) |
+| T02 | [Extraire le workspace sandbox](tickets/TICKET-02-extraction-sandbox.md) | T01 | validé (aa31ea7) |
+| T03 | [Extraire l'état providers/catalogue et les payloads](tickets/TICKET-03-extraction-provider-state.md) | T02 | validé (4864032) |
+| T04 | [Extraire les outils et la gestion HITL](tickets/TICKET-04-extraction-outils-hitl.md) | T03 | validé (6a2588f) |
+| T05 | [Extraire le moteur de tour et découper `_run_turn`](tickets/TICKET-05-extraction-moteur-tour.md) | T04 | validé (8b76ee6) |
+| T06 | [Extraire le cycle de vie providers et prompts, finaliser la façade, docs/runtime/gates/IRL](tickets/TICKET-06-cycle-vie-facade-docs-irl.md) | T05 | validé (IRL finale en attente) |
 
 ### Vérification finale du PRD
 
@@ -253,5 +253,14 @@ changement de comportement**.
 
 ## 7. Validation et clôture
 
-<À remplir à l'issue de l'exécution : preuves, tests, validation IRL,
-réserves.>
+Implémentation livrée le 2027-01-02 en **super autonome** (T01→T06), PRD
+**auto-validé** : `runtime.py` 2 381 → ~140 lignes (façade + 7 mixins),
+`_run_turn` découpé en étapes (≤ 100 lignes) et `start_turn` en préparation/
+construction, code mort supprimé, garde-fou
+`test_nex_agent_runtime_structure.py`, tests adaptés sans perte de couverture,
+docs/README/CHANGELOG/STATUS à jour, runtime recopié, gates complètes au vert.
+
+**Validation IRL finale en attente** (passage en `validé définitif` après IRL
+et accord explicite) : providers/inventaire/reload, release/switch
+Basalt/Ollama, Chat/Code/Prompt, compaction, HITL, reprise de session et
+mini-carte.

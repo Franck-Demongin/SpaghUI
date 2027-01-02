@@ -1,7 +1,7 @@
 # TICKET-04 — Extraire les outils et la gestion HITL
 
 - PRD : `PRD-041-nex-agent-runtime-refactor`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T03
 - Dernière maj : 2027-01-02
 
@@ -66,5 +66,7 @@ messages d'erreur, le format des événements `tool_call` ; outils eux-mêmes
       commit atomique `[PRD-041/TICKET-04]`.
 
 ## Notes / décisions
+
+- Super autonome : livré et validé ; commit `6a2588f`.
 
 - <Journal de reprise : interface état de tour/verrou, tests migrés.>

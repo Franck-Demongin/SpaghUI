@@ -1,7 +1,7 @@
 # TICKET-02 — Extraire le workspace sandbox
 
 - PRD : `PRD-041-nex-agent-runtime-refactor`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01
 - Dernière maj : 2027-01-02
 
@@ -64,6 +64,8 @@ réponses, l'UI Code (JS) ; extraction d'autres responsabilités (T03+).
       commit atomique `[PRD-041/TICKET-02]`.
 
 ## Notes / décisions
+
+- Super autonome : livré et validé ; commit `aa31ea7`.
 
 - <Journal de reprise : emplacement choisi (sandbox.py vs filesystem.py),
   dépendances injectées.>

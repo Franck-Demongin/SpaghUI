@@ -55,17 +55,10 @@ from .runtime_support import (
 
 
 class TurnRunnerMixin:
-    def start_turn(
-        self,
-        session_id: str | None,
-        message: str,
-        *,
-        atelier: str = DEFAULT_ATELIER,
-        source_prompt: str = "",
-        instructions: str = "",
-        attachments: list[dict[str, Any]] | None = None,
-        _existing_user_entry_id: str | None = None,
-    ) -> dict[str, Any]:
+    def _prepare_start_turn(self, session_id: str | None, message: str, *,
+                             atelier: str, source_prompt: str, instructions: str,
+                             attachments: list[dict[str, Any]] | None,
+                             existing_user_entry_id: str | None) -> dict[str, Any]:
         atelier_id = normalize_atelier(atelier)
         atelier_spec = get_atelier(atelier_id)
         if not isinstance(message, str) or not message.strip():
@@ -100,10 +93,9 @@ class TurnRunnerMixin:
             isinstance(attachment, dict) and attachment.get("asset")
             for item in context_projection.projected_messages(record.get("entries", []))
             if isinstance(item, dict) and item.get("role") == "user"
-            and str(item.get("id") or "") != str(_existing_user_entry_id or "")
+            and str(item.get("id") or "") != str(existing_user_entry_id or "")
             for attachment in (item.get("attachments") or [])
         ))
-        normalized_current = [item.image for item in adapted_images]
         spec = factory.catalog.get(provider_id)
         is_local = resolve_local(spec, model_id)
         if is_local:
@@ -129,14 +121,35 @@ class TurnRunnerMixin:
             pass
         self._load_chat_history(
             record, chat, vision=vision_capable_flag,
-            exclude_entry_id=_existing_user_entry_id,
+            exclude_entry_id=existing_user_entry_id,
         )
-        current_images = [item.data_uri for item in normalized_current]
-        turn_id = "t_" + uuid.uuid4().hex[:16]
-        turn = {
+        return {
+            "atelier_id": atelier_id, "atelier_spec": atelier_spec, "message": message,
+            "factory": factory, "record": record, "provider_id": provider_id,
+            "model_id": model_id, "vision_capable_flag": vision_capable_flag,
+            "adapted_attachments": adapted_attachments, "adapted_images": adapted_images,
+            "adapted_texts": adapted_texts, "history_has_images": history_has_images,
+            "normalized_current": [item.image for item in adapted_images],
+            "current_images": [item.image.data_uri for item in adapted_images],
+            "is_local": is_local, "chosen_thinking": chosen_thinking, "profile": profile,
+            "system_prompt": system_prompt, "registry": registry, "filesystem": filesystem,
+            "web_tool_statuses": web_tool_statuses, "tools_supported": tools_supported,
+            "schemas": schemas, "chat": chat,
+            "existing_user_entry_id": existing_user_entry_id,
+        }
+
+    def _build_turn(self, prep: dict[str, Any], turn_id: str) -> dict[str, Any]:
+        record = prep["record"]
+        provider_id, model_id = prep["provider_id"], prep["model_id"]
+        vision_capable_flag = prep["vision_capable_flag"]
+        tools_supported = prep["tools_supported"]
+        web_tool_statuses = prep["web_tool_statuses"]
+        adapted_attachments = prep["adapted_attachments"]
+        adapted_texts = prep["adapted_texts"]
+        turn: dict[str, Any] = {
             "turn_id": turn_id,
             "session_id": record["id"],
-            "atelier": atelier_id,
+            "atelier": prep["atelier_id"],
             "status": "running",
             "phase": "loading",
             "load_stage": "",
@@ -150,8 +163,8 @@ class TurnRunnerMixin:
             "error": None,
             "provider": provider_id,
             "model": model_id,
-            "thinking": chosen_thinking or "",
-            "prompt_profile": profile,
+            "thinking": prep["chosen_thinking"] or "",
+            "prompt_profile": prep["profile"],
             "created_at": time.time(),
             "updated_at": time.time(),
             "stats": None,
@@ -174,55 +187,73 @@ class TurnRunnerMixin:
             "image_placeholder_warning": (
                 "Modèle sans vision : les images historiques sont remplacées par un placeholder "
                 "[image — asset <label>]."
-                if (history_has_images and not vision_capable_flag) else None
+                if (prep["history_has_images"] and not vision_capable_flag) else None
             ),
             "context_entries": [],
             "attachments": [item.metadata for item in adapted_attachments],
-            "images": current_images,
+            "images": prep["current_images"],
             "user_context_text": (
-                message + ("\n\n" + "\n\n".join(
+                prep["message"] + ("\n\n" + "\n\n".join(
                     item.context_text for item in adapted_texts if item.context_text
                 ) if adapted_texts else "")
             ),
         }
-        if _existing_user_entry_id:
-            turn["existing_user_entry_id"] = str(_existing_user_entry_id)
+        if prep["existing_user_entry_id"]:
+            turn["existing_user_entry_id"] = str(prep["existing_user_entry_id"])
+        return turn
+
+    def start_turn(
+        self,
+        session_id: str | None,
+        message: str,
+        *,
+        atelier: str = DEFAULT_ATELIER,
+        source_prompt: str = "",
+        instructions: str = "",
+        attachments: list[dict[str, Any]] | None = None,
+        _existing_user_entry_id: str | None = None,
+    ) -> dict[str, Any]:
+        prep = self._prepare_start_turn(
+            session_id, message, atelier=atelier, source_prompt=source_prompt,
+            instructions=instructions, attachments=attachments,
+            existing_user_entry_id=_existing_user_entry_id,
+        )
+        turn_id = "t_" + uuid.uuid4().hex[:16]
+        turn = self._build_turn(prep, turn_id)
         cancel = threading.Event()
+        record = prep["record"]
         with self._lock:
-            if is_local:
+            if prep["is_local"]:
                 for active_turn, pair in self._active_local.items():
-                    if active_turn != turn_id and pair != (provider_id, model_id):
+                    if active_turn != turn_id and pair != (prep["provider_id"], prep["model_id"]):
                         raise ValueError(
                             f"Un modèle local différent est déjà actif ({pair[0]}/{pair[1]}). "
-                            f"Arrêtez-le ou attendez sa fin avant {provider_id}/{model_id}."
+                            f"Arrêtez-le ou attendez sa fin avant {prep['provider_id']}/{prep['model_id']}."
                         )
-                self._active_local[turn_id] = (provider_id, model_id)
+                self._active_local[turn_id] = (prep["provider_id"], prep["model_id"])
             self._turns[turn_id] = turn
             self._turn_records[turn_id] = record
             self._cancel[turn_id] = cancel
             self._prune_turns()
         runner = self._turn_runner or self._run_turn
+        args = (turn, prep["factory"], prep["provider_id"], prep["chat"], record,
+                message, cancel, prep["registry"], prep["filesystem"], prep["atelier_spec"])
         if self._turn_runner is None:
-            thread = threading.Thread(
-                target=self._run_turn,
-                args=(turn, factory, provider_id, chat, record, message, cancel,
-                      registry, filesystem, atelier_spec),
-                name=f"nex-agent-{turn_id}", daemon=True,
-            )
+            thread = threading.Thread(target=self._run_turn, args=args,
+                                      name=f"nex-agent-{turn_id}", daemon=True)
             with self._lock:
                 self._threads[turn_id] = thread
             thread.start()
         else:
             try:
-                runner(turn, factory, provider_id, chat, record, message, cancel,
-                       registry, filesystem, atelier_spec)
+                runner(*args)
             finally:
                 with self._lock:
                     self._turn_records.pop(turn_id, None)
         return {
             "turn_id": turn_id,
             "session_id": record["id"],
-            "atelier": atelier_id,
+            "atelier": prep["atelier_id"],
             "status": turn["status"],
         }
 

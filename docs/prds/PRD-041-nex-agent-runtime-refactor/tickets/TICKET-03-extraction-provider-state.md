@@ -1,7 +1,7 @@
 # TICKET-03 — Extraire l'état providers/catalogue et les payloads
 
 - PRD : `PRD-041-nex-agent-runtime-refactor`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T02
 - Dernière maj : 2027-01-02
 
@@ -67,5 +67,7 @@ responsabilités (T04+).
       commit atomique `[PRD-041/TICKET-03]`.
 
 ## Notes / décisions
+
+- Super autonome : livré et validé ; commit `4864032`.
 
 - <Journal de reprise : contrat du collaborateur, accès aux tours actifs.>

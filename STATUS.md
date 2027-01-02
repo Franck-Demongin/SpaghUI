@@ -62,7 +62,17 @@
 
 ## Prochaine action
 
-1. **Super autonome — PRD-040 `nexAgent` UI refactor : implémentation livrée (T01→T06), auto-validé (IRL finale en attente)** :
+1. **Super autonome — PRD-041 `nexAgent` runtime refactor : implémentation livrée (T01→T06), auto-validé (IRL finale en attente)** :
+   `runtime.py` 2 381 → ~140 lignes (façade `AgentRuntime` + mixins
+   `SandboxMixin`, `ProviderStateMixin`, `ToolsHitlMixin`, `SessionOpsMixin`,
+   `TurnRunnerMixin`, `ProviderLifecycleMixin`, `PromptRepairMixin`) ;
+   `_run_turn` découpé en étapes, `start_turn` en préparation/construction ;
+   code mort retiré (`_record_step`, `_approval_pending`, `_request_atelier`,
+   `asset_digest`, `extract_message`) ; garde-fou
+   `test_nex_agent_runtime_structure.py`. **Points IRL à valider** :
+   non-régression providers/inventaire/reload, release/switch Basalt/Ollama,
+   Chat/Code/Prompt, compaction, HITL, reprise de session, mini-carte.
+1. **Super autonome — PRD-040 `nexAgent` UI refactor : implémentation livrée (T01→T06), auto-validé (IRL finale en attente)** :1. **Super autonome — PRD-040 `nexAgent` UI refactor : implémentation livrée (T01→T06), auto-validé (IRL finale en attente)** :
    `index.js` 2 483 → ~567 lignes orchestrateur ; `ateliers/prompt.js` extrait
    et monté via registre ; modules partagés `shared/{http,format,session-turn,
    message-view,provider-config,modal-controls,selection-actions,
@@ -266,7 +276,7 @@
 | PRD-033 | `nexAgent` Chat : recherche et pagination des sessions | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-033-nex-agent-chat-sessions-search/` |
 | PRD-039 | `nex` : design tokens CSS, fondation de thèmes et extraction des styles | auto-validé — implémentation livrée, IRL finale en attente | `docs/prds/PRD-039-nex-design-tokens/` |
 | PRD-040 | `nexAgent` UI : dégraissage de `index.js` et mutualisation des ateliers | auto-validé — implémentation livrée, IRL finale en attente | `docs/prds/PRD-040-nex-agent-ui-refactor/` |
-| PRD-041 | `nexAgent` runtime : décomposition de `AgentRuntime` et purge du code mort | auto-validé — en attente (super autonome) | `docs/prds/PRD-041-nex-agent-runtime-refactor/` |
+| PRD-041 | `nexAgent` runtime : décomposition de `AgentRuntime` et purge du code mort | auto-validé — implémentation livrée, IRL finale en attente | `docs/prds/PRD-041-nex-agent-runtime-refactor/` |
 
 ## Comment reprendre
 

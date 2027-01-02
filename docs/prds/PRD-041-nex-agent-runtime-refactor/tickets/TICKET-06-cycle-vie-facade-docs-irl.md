@@ -1,7 +1,7 @@
 # TICKET-06 — Extraire le cycle de vie providers et prompts, finaliser la façade, docs/runtime/gates/IRL
 
 - PRD : `PRD-041-nex-agent-runtime-refactor`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T05
 - Dernière maj : 2027-01-02
 
@@ -86,5 +86,7 @@ déplacements nécessaires, frontend (PRD-040).
 - [ ] Commit atomique `[PRD-041/TICKET-06]`.
 
 ## Notes / décisions
+
+- Super autonome : livré et validé ; commit `commit T06`.
 
 - <Journal de reprise : résultats des gates, retours IRL, réserves.>

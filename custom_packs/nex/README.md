@@ -23,7 +23,15 @@ custom_packs/nex/
 │   ├── ateliers/          # contrat + registre Chat/Prompt/Code (rôle, outils, UI)
 │   ├── tools/             # registre d'outils, fichiers, blacklist, validation
 │   ├── sessions.py        # sessions isolées par atelier (data/nex_agent/sessions)
-│   ├── runtime.py         # tours, boucle tool-calling, HITL, audit, VRAM
+│   ├── runtime.py         # façade AgentRuntime (composition des mixins, ~140 l.)
+│   ├── runtime_support.py # constantes + helpers stats/contexte/pièces jointes
+│   ├── sandbox.py         # SandboxMixin (workspace + navigateur de projets)
+│   ├── session_ops.py     # SessionOpsMixin (CRUD/config/édition sessions)
+│   ├── turn_runner.py     # TurnRunnerMixin (démarrage/stream/outils/compaction/stop)
+│   ├── prompt_repair.py   # PromptRepairMixin (repair_prompt/last_assistant)
+│   ├── providers/state.py # ProviderStateMixin (settings/catalogue/payloads)
+│   ├── providers/lifecycle.py # ProviderLifecycleMixin (release/unload/cancel)
+│   ├── tools/runner.py    # ToolsHitlMixin (tools + approbations HITL)
 │   ├── routes.py          # /api/nex_agent/* (scopes ateliers uniquement)
 │   ├── images.py          # assets images : validation, normalisation, data URI
 │   ├── prompt_store.py    # manifeste + prompts .md externalisés + overrides + schémas
