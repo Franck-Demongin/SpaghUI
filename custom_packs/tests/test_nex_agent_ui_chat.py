@@ -12,6 +12,7 @@ CORE_SHARED = "\n".join((ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / r
 WEB = ROOT / "custom_packs" / "nex" / "web" / "nex_agent"
 CHAT = WEB / "ateliers" / "chat.js"
 TEMPLATE = WEB / "atelier-template.js"
+COMPOSER = WEB / "shared" / "composer-attachments.js"
 REGISTRY = WEB / "ateliers" / "registry.js"
 INDEX = WEB / "index.js"
 SESSION_TURN = ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "shared" / "session-turn.js"
@@ -70,12 +71,22 @@ class ChatUiTests(unittest.TestCase):
         self.assertIn("getSession: () => state.session", source)
 
     def test_attachments_images_and_text_upload_with_limits_and_chips(self):
-        source = CHAT.read_text(encoding="utf-8")
+        chat_source = CHAT.read_text(encoding="utf-8")
+        composer_source = COMPOSER.read_text(encoding="utf-8")
+        source = chat_source + composer_source
         for needle in (
             '"/api/assets"',
             '"/api/files"',
-            'accept = "image/png,image/jpeg,image/webp"',
-            ".txt,.md,.json,.csv,.yaml,.yml,.xml,.log",
+            "ATTACHMENT_ACCEPT",
+            ".txt",
+            ".md",
+            ".json",
+            ".csv",
+            ".yaml",
+            ".yml",
+            ".xml",
+            ".log",
+            "text/plain",
             'X-File-Name',
             "MAX_ATTACHMENTS = 4",
             "Maximum ${MAX_ATTACHMENTS} attachments per message",
@@ -85,10 +96,21 @@ class ChatUiTests(unittest.TestCase):
             "renderAttachments()",
             "Remove attachment",
             "does not support vision",
+            "classifyAttachmentFiles",
+            "nxa-btn nxa-composer-attach",
+            "nxa-file-input nxa-composer-file-input",
+            "nxa-chat-attachments-count",
+            'attach.setAttribute("aria-label", "Add attachments")',
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, source)
-        self.assertNotIn('.pdf', source.split("accept = ")[1].split(";")[0] if "accept = " in source else "")
+        for forbidden in (
+            "nxa-chat-add-image", "nxa-chat-add-text",
+            "nxa-chat-image-input", "nxa-chat-text-input",
+            "+ Add image", "+ Add text file", ".pdf",
+        ):
+            with self.subTest(forbidden=forbidden):
+                self.assertNotIn(forbidden, source)
 
     def test_conversation_rendering_tools_compaction_and_notifications(self):
         source = CHAT.read_text(encoding="utf-8") + (ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "shared" / "message-view.js").read_text(encoding="utf-8")

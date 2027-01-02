@@ -1,7 +1,7 @@
 # TICKET-01 — Sélecteur unique et classification automatique des pièces jointes
 
 - PRD : `PRD-044-chat-composer-attachments-ui`
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2027-01-02
 
@@ -88,4 +88,17 @@ Prompt/Code legacy, nouveaux formats.
 
 ## Notes / décisions
 
-- À compléter à l'exécution.
+- Implémenté le 2027-01-02 : module `composer-attachments.js` (constantes
+  `MAX_ATTACHMENTS=4`, `ATTACHMENT_ACCEPT` combiné images + textes,
+  classification pure MIME/extension ordonnée) ; slot `composer-extra` Chat
+  remplacé par un bouton rond `nxa-composer-attach` (`plus.svg`) + un seul
+  input `nxa-composer-file-input` ; `uploadFiles(files)` unifié (limite 4 sur
+  fichiers supportés, non supportés refusés explicitement avec statut/notif,
+  images refusées sans vision mais textes du lot mixte acceptés, endpoints
+  `/api/assets` et `/api/files` inchangés) ; compteur `N/4` rendu dans
+  `renderAttachments()` ; bouton/input désactivés via `syncControls()` ;
+  tests Node `nex_agent_composer_attachments.test.mjs` + wrapper Python,
+  `test_nex_web_structure.py` (module ajouté à `NEX_AGENT_SHARED`),
+  `test_nex_agent_ui_chat.py` et `test_nex_agent_ui_chat_parity.py` migrés.
+  Gates : `custom_packs/tests` 532/532 OK, `node --check` OK, checks headless
+  draft et layout OK.

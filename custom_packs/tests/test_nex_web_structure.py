@@ -16,6 +16,7 @@ NEX_AGENT_SHARED = {
     "atelier-mounts.js",
     "autoscroll.js",
     "compaction.js",
+    "composer-attachments.js",
     "context-stats.js",
     "format.js",
     "http.js",

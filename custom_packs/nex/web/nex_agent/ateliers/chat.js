@@ -14,6 +14,9 @@ import { contextStatsLine } from "../shared/context-stats.js";
 import { compactionMarkerText, parseCompactCommand } from "../shared/compaction.js";
 import { createMessageActions } from "../shared/message-actions.js";
 import { closeAttachmentPopover, createAttachmentAction } from "../shared/message-attachments.js";
+import {
+  ATTACHMENT_ACCEPT, MAX_ATTACHMENTS, TEXT_EXTENSIONS, classifyAttachmentFiles,
+} from "../shared/composer-attachments.js";
 import { fetchJSON as httpFetchJSON, postJSON as httpPostJSON } from "../shared/http.js";
 import { createSessionApi, turnBusy as sharedTurnBusy } from "../shared/session-turn.js";
 import {
@@ -33,7 +36,6 @@ import {
 } from "../shared/format.js";
 
 const POLL_MS = 220;
-const MAX_ATTACHMENTS = 4;
 const SESSION_PAGE_SIZE = 30;
 const SESSION_SEARCH_DEBOUNCE_MS = 200;
 let sessionModalSeq = 0;
@@ -218,44 +220,26 @@ export function mountChatAtelier(container, {
     state.sessionSearchClear = searchClear;
   }
   template.slots.register("composer-extra", host => {
-    const imageInput = document.createElement("input");
-    imageInput.type = "file";
-    imageInput.className = "nxa-file-input nxa-chat-image-input";
-    imageInput.accept = "image/png,image/jpeg,image/webp";
-    imageInput.multiple = true;
-    imageInput.hidden = true;
-    const addImage = document.createElement("button");
-    addImage.type = "button";
-    addImage.className = "nxa-btn nxa-add-image nxa-chat-add-image";
-    addImage.title = "Add an image (PNG, JPEG, WebP)";
-    addImage.textContent = "+ Add image";
-    addImage.addEventListener("click", () => imageInput.click());
-    imageInput.addEventListener("change", () => {
-      uploadFiles(imageInput.files, "image");
-      imageInput.value = "";
+    const fileInput = document.createElement("input");
+    fileInput.type = "file";
+    fileInput.className = "nxa-file-input nxa-composer-file-input";
+    fileInput.accept = ATTACHMENT_ACCEPT;
+    fileInput.multiple = true;
+    fileInput.hidden = true;
+    const attach = document.createElement("button");
+    attach.type = "button";
+    attach.className = "nxa-btn nxa-composer-attach";
+    attach.title = "Add attachments (images or text files)";
+    attach.setAttribute("aria-label", "Add attachments");
+    attach.appendChild(iconSvg("plus"));
+    attach.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", () => {
+      uploadFiles(fileInput.files);
+      fileInput.value = "";
     });
-    const textInput = document.createElement("input");
-    textInput.type = "file";
-    textInput.className = "nxa-file-input nxa-chat-text-input";
-    textInput.accept = ".txt,.md,.json,.csv,.yaml,.yml,.xml,.log,text/plain";
-    textInput.multiple = true;
-    textInput.hidden = true;
-    const addText = document.createElement("button");
-    addText.type = "button";
-    addText.className = "nxa-btn nxa-add-image nxa-chat-add-text";
-    addText.title = "Add a text file (.txt, .md, .json, .csv, .yaml, .xml, .log)";
-    addText.textContent = "+ Add text file";
-    addText.addEventListener("click", () => textInput.click());
-    textInput.addEventListener("change", () => {
-      uploadFiles(textInput.files, "text");
-      textInput.value = "";
-    });
-    const count = document.createElement("span");
-    count.className = "nxa-muted nxa-chat-attachments-count";
-    host.append(addImage, addText, imageInput, textInput, count);
-    state.attachmentCount = count;
-    state.imageInput = imageInput;
-    state.textInput = textInput;
+    host.append(attach, fileInput);
+    state.attachButton = attach;
+    state.fileInput = fileInput;
   });
   template.slots.register("sidebar-extra", host => {
     const icon = document.createElement("span");
@@ -553,9 +537,8 @@ export function mountChatAtelier(container, {
         ".nxa-session-open, .nxa-session-menu-btn, .nxa-session-menu-item",
       ).forEach(button => { button.disabled = busy; });
     }
-    if (state.attachmentCount) {
-      state.attachmentCount.textContent = state.attachments.length ? `${state.attachments.length}/${MAX_ATTACHMENTS}` : "";
-    }
+    if (state.attachButton) state.attachButton.disabled = busy;
+    if (state.fileInput) state.fileInput.disabled = busy;
     syncMessageEditActions();
     if (state.lastBusy !== busy) {
       state.lastBusy = busy;
@@ -965,8 +948,11 @@ export function mountChatAtelier(container, {
       chip.append(name, remove);
       els.attachments.appendChild(chip);
     });
-    if (state.attachmentCount) {
-      state.attachmentCount.textContent = state.attachments.length ? `${state.attachments.length}/${MAX_ATTACHMENTS}` : "";
+    if (state.attachments.length) {
+      const count = document.createElement("span");
+      count.className = "nxa-muted nxa-chat-attachments-count";
+      count.textContent = `${state.attachments.length}/${MAX_ATTACHMENTS}`;
+      els.attachments.appendChild(count);
     }
   }
 
@@ -1416,28 +1402,53 @@ export function mountChatAtelier(container, {
     }
   }
 
-  async function uploadFiles(files, kind) {
+  async function uploadFiles(files) {
     if (state.uploading || turnBusy()) return;
     const list = Array.from(files || []);
     if (!list.length) return;
+    const classified = classifyAttachmentFiles(list);
+    const supported = classified.filter(entry => entry.kind !== "unsupported");
+    const unsupportedNames = classified
+      .filter(entry => entry.kind === "unsupported")
+      .map(entry => entry.file.name || "file");
+    if (!supported.length) {
+      const message = `Unsupported attachment(s): ${unsupportedNames.join(", ")}. Allowed: PNG, JPEG, WebP images and ${TEXT_EXTENSIONS.join(", ")} files.`;
+      setStatus(message, true);
+      notify("warning", message);
+      return;
+    }
     const remaining = MAX_ATTACHMENTS - state.attachments.length;
     if (remaining <= 0) {
       setStatus(`Maximum ${MAX_ATTACHMENTS} attachments per message.`, true);
       return;
     }
-    if (list.length > remaining) {
+    if (supported.length > remaining) {
       setStatus(`Maximum ${MAX_ATTACHMENTS} attachments per message (${remaining} slot(s) left).`, true);
       return;
     }
-    if (kind === "image" && getConfig?.().vision === false) {
-      setStatus("This model does not support vision; remove image attachments to send.", true);
+    const vision = getConfig?.().vision !== false;
+    const queue = [];
+    const refusedImages = [];
+    for (const entry of supported) {
+      if (entry.kind === "image" && !vision) {
+        refusedImages.push(entry.file.name || "image");
+      } else {
+        queue.push(entry);
+      }
+    }
+    if (!queue.length) {
+      const message = "This model does not support vision; remove image attachments to send.";
+      setStatus(message, true);
+      notify("warning", message);
       return;
     }
     state.uploading = true;
     syncControls();
+    let added = 0;
     try {
-      for (const file of list) {
-        if (kind === "image") {
+      for (const entry of queue) {
+        const file = entry.file;
+        if (entry.kind === "image") {
           setStatus(`Importing ${file.name || "image"}…`);
           const data = await fetchJSON("/api/assets", {
             method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: file,
@@ -1463,10 +1474,20 @@ export function mountChatAtelier(container, {
             size: file.size || 0,
           });
         }
+        added += 1;
         renderAttachments();
         syncControls();
       }
-      setStatus(`${list.length} attachment(s) added.`);
+      const skipped = [];
+      if (unsupportedNames.length) skipped.push(`unsupported: ${unsupportedNames.join(", ")}`);
+      if (refusedImages.length) skipped.push(`images refused (no vision): ${refusedImages.join(", ")}`);
+      if (skipped.length) {
+        const message = `${added} attachment(s) added; refused ${skipped.join("; ")}.`;
+        setStatus(message, true);
+        notify("warning", message);
+      } else {
+        setStatus(`${added} attachment(s) added.`);
+      }
     } catch (error) {
       setStatus(error.message || String(error), true);
       notify("error", error.message || String(error));
