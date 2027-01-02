@@ -12,6 +12,10 @@ import { contextStatsLine } from "../shared/context-stats.js";
 import { compactionMarkerText, parseCompactCommand } from "../shared/compaction.js";
 import { iconSvg } from "../../shared/icons.js";
 import { createSessionApi, turnBusy } from "../shared/session-turn.js";
+import {
+  appendThinkingAccordion, appendCompactionMarker as appendSharedCompactionMarker,
+  messagesSignature, compactionsSignature,
+} from "../shared/message-view.js";
 
 const promptApi = createSessionApi("prompt");
 import {
@@ -306,19 +310,7 @@ export function mountPromptAtelier(container, api = {}) {
   }
 
   function appendThinking(container, state, key, text) {
-    if (!text) return null;
-    const details = createThinkingAccordion({
-      key,
-      text,
-      open: state.openThinking.has(key),
-      onToggle: (open) => {
-        if (open) state.openThinking.add(key);
-        else state.openThinking.delete(key);
-      },
-    });
-    container.appendChild(details);
-    if (details.open) updateThinkingAccordion(details, text);
-    return details;
+    return appendThinkingAccordion(container, key, text, state.openThinking);
   }
 
   function formatDuration(seconds) {
@@ -368,30 +360,14 @@ export function mountPromptAtelier(container, api = {}) {
     const messages = state.session?.messages || [];
     const compactions = state.session?.compactions || [];
     return [
-      state.session?.id || "",
-      messages.length,
-      ...messages.map(message => [
-        message?.role || "", String(message?.content || "").length,
-        String(message?.reasoning || "").length,
-        Array.isArray(message?.segments) ? message.segments.length : 0,
-        Array.isArray(message?.attachments) ? message.attachments.length : 0,
-        message?.stats ? 1 : 0,
-      ].join(":")),
-      ...compactions.map(compaction => [
-        "cmp", compaction?.id || "", Number(compaction?.tokens_before || 0),
-        Number(compaction?.tokens_after_est || 0), Number(compaction?.display_index || 0),
-      ].join(":")),
+      state.session?.id || "", messages.length,
+      ...messagesSignature(messages, { includeAttachments: true }),
+      ...compactionsSignature(compactions),
     ].join("|");
   }
 
   function appendCompactionMarker(container, compaction) {
-    const line = compactionMarkerText(compaction);
-    if (!line) return;
-    const marker = document.createElement("div");
-    marker.className = "nxa-compaction-marker";
-    marker.dataset.compactionId = String(compaction?.id || "");
-    marker.textContent = line;
-    container.appendChild(marker);
+    return appendSharedCompactionMarker(container, compaction);
   }
 
   function appendPromptFooter(container, state, raw, buttonsDisabled) {

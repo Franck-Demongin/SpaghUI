@@ -90,7 +90,7 @@ class ChatUiTests(unittest.TestCase):
         self.assertNotIn('.pdf', source.split("accept = ")[1].split(";")[0] if "accept = " in source else "")
 
     def test_conversation_rendering_tools_compaction_and_notifications(self):
-        source = CHAT.read_text(encoding="utf-8")
+        source = CHAT.read_text(encoding="utf-8") + (ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "shared" / "message-view.js").read_text(encoding="utf-8")
         for needle in (
             "renderAssistantMarkdown",
             "displaySegments",

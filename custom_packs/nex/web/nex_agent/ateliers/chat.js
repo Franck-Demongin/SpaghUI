@@ -16,6 +16,10 @@ import { createMessageActions } from "../shared/message-actions.js";
 import { closeAttachmentPopover, createAttachmentAction } from "../shared/message-attachments.js";
 import { fetchJSON as httpFetchJSON, postJSON as httpPostJSON } from "../shared/http.js";
 import { createSessionApi, turnBusy as sharedTurnBusy } from "../shared/session-turn.js";
+import {
+  appendThinkingAccordion, appendCompactionMarker as appendSharedCompactionMarker,
+  messagesSignature, compactionsSignature,
+} from "../shared/message-view.js";
 
 const chatApi = createSessionApi("chat");
 import {
@@ -967,14 +971,7 @@ export function mountChatAtelier(container, {
   }
 
   function appendThinking(target, key, text) {
-    if (!text) return null;
-    const details = createThinkingAccordion({
-      key, text, open: state.openThinking.has(key),
-      onToggle: open => { if (open) state.openThinking.add(key); else state.openThinking.delete(key); },
-    });
-    target.appendChild(details);
-    if (details.open) updateThinkingAccordion(details, text);
-    return details;
+    return appendThinkingAccordion(target, key, text, state.openThinking);
   }
 
   function attachmentSignature(items) {
@@ -1003,28 +1000,13 @@ export function mountChatAtelier(container, {
       : "";
     return [
       state.session?.id || "", messages.length, pendingSig,
-      ...messages.map(message => [
-        message?.role || "", message?.entry_id || "", String(message?.content || "").length,
-        String(message?.reasoning || "").length,
-        Array.isArray(message?.segments) ? message.segments.length : 0,
-        message?.stats ? 1 : 0,
-        Array.isArray(message?.attachments) ? message.attachments.length : 0,
-      ].join(":")),
-      ...compactions.map(compaction => [
-        "cmp", compaction?.id || "", Number(compaction?.tokens_before || 0),
-        Number(compaction?.tokens_after_est || 0), Number(compaction?.display_index || 0),
-      ].join(":")),
+      ...messagesSignature(messages, { includeEntryId: true, includeAttachments: true }),
+      ...compactionsSignature(compactions),
     ].join("|");
   }
 
   function appendCompactionMarker(target, compaction) {
-    const line = compactionMarkerText(compaction);
-    if (!line) return;
-    const marker = document.createElement("div");
-    marker.className = "nxa-compaction-marker";
-    marker.dataset.compactionId = String(compaction?.id || "");
-    marker.textContent = line;
-    target.appendChild(marker);
+    return appendSharedCompactionMarker(target, compaction);
   }
 
   function clearLive() {

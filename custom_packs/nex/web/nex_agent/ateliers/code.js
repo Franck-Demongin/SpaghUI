@@ -10,6 +10,10 @@ import { getActiveSession, setActiveSession } from "../shared/session-state.js";
 import { iconSvg } from "../../shared/icons.js";
 import { fetchJSON as httpFetchJSON, postJSON as httpPostJSON } from "../shared/http.js";
 import { createSessionApi, turnBusy as sharedTurnBusy } from "../shared/session-turn.js";
+import {
+  appendThinkingAccordion, appendCompactionMarker as appendSharedCompactionMarker,
+  messagesSignature, compactionsSignature,
+} from "../shared/message-view.js";
 
 const codeApi = createSessionApi("code");
 import {
@@ -276,19 +280,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig, onSessionChange
   }
 
   function appendThinking(container, key, text) {
-    if (!text) return null;
-    const details = createThinkingAccordion({
-      key,
-      text,
-      open: state.openThinking.has(key),
-      onToggle: (open) => {
-        if (open) state.openThinking.add(key);
-        else state.openThinking.delete(key);
-      },
-    });
-    container.appendChild(details);
-    if (details.open) updateThinkingAccordion(details, text);
-    return details;
+    return appendThinkingAccordion(container, key, text, state.openThinking);
   }
 
   function ephemeralToolInfo(turn) {
@@ -382,27 +374,13 @@ export function mountCodeAtelier(container, { nodeId, getConfig, onSessionChange
     const compactions = state.session?.compactions || [];
     return [
       state.session?.id || "", messages.length,
-      ...messages.map(message => [
-        message?.role || "", String(message?.content || "").length,
-        String(message?.reasoning || "").length,
-        Array.isArray(message?.segments) ? message.segments.length : 0,
-        message?.stats ? 1 : 0,
-      ].join(":")),
-      ...compactions.map(compaction => [
-        "cmp", compaction?.id || "", Number(compaction?.tokens_before || 0),
-        Number(compaction?.tokens_after_est || 0), Number(compaction?.display_index || 0),
-      ].join(":")),
+      ...messagesSignature(messages),
+      ...compactionsSignature(compactions),
     ].join("|");
   }
 
   function appendCompactionMarker(container, compaction) {
-    const line = compactionMarkerText(compaction);
-    if (!line) return;
-    const marker = document.createElement("div");
-    marker.className = "nxa-compaction-marker";
-    marker.dataset.compactionId = String(compaction?.id || "");
-    marker.textContent = line;
-    container.appendChild(marker);
+    return appendSharedCompactionMarker(container, compaction);
   }
 
   function renderMessages() {

@@ -37,8 +37,8 @@ class CompactionUiTests(unittest.TestCase):
         self.assertIn("compaction helper tests OK", result.stdout)
 
     def test_prompt_and_code_intercept_compact_command(self):
-        index = INDEX.read_text(encoding="utf-8") + PROMPT.read_text(encoding="utf-8")
-        code = CODE.read_text(encoding="utf-8")
+        index = INDEX.read_text(encoding="utf-8") + PROMPT.read_text(encoding="utf-8") + (ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "shared" / "message-view.js").read_text(encoding="utf-8")
+        code = CODE.read_text(encoding="utf-8") + (ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "shared" / "message-view.js").read_text(encoding="utf-8")
         self.assertIn('from "./shared/compaction.js"', index)
         self.assertIn('from "../shared/compaction.js"', code)
         for source in (index, code):
@@ -61,7 +61,7 @@ class CompactionUiTests(unittest.TestCase):
 
     def test_history_signatures_include_compactions(self):
         for path in (PROMPT, CODE):
-            source = path.read_text(encoding="utf-8")
+            source = path.read_text(encoding="utf-8") + (ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "shared" / "message-view.js").read_text(encoding="utf-8")
             self.assertIn("state.session?.compactions", source)
             self.assertIn('"cmp", compaction?.id', source)
 

@@ -19,6 +19,7 @@ NEX_AGENT_SHARED = {
     "format.js",
     "http.js",
     "markdown.js",
+    "message-view.js",
     "message-actions.js",
     "message-attachments.js",
     "message-nav.js",
