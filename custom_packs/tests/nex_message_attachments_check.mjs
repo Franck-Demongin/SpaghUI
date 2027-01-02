@@ -248,12 +248,31 @@ try {
       hasImg: Boolean(dialog?.querySelector(".nxa-attachment-zoom-img")),
       prevIcon: prev?.querySelector("use")?.getAttribute("href") || "",
       nextIcon: next?.querySelector("use")?.getAttribute("href") || "",
+      barOrder: [...(dialog?.querySelector(".nxa-attachment-zoom-bar")?.children || [])].map(el => {
+        if (el.classList.contains("nxa-attachment-zoom-name")) return "name";
+        if (el.classList.contains("nxa-attachment-zoom-count")) return "count";
+        if (el.dataset?.action === "previous") return "prev";
+        if (el.dataset?.action === "next") return "next";
+        if (el.classList.contains("nxa-attachment-zoom-toggle")) return "toggle";
+        if (el.classList.contains("nxa-attachment-zoom-close")) return "close";
+        return "other";
+      }),
+      headerRightAligned: (() => {
+        const bar = dialog?.querySelector(".nxa-attachment-zoom-bar");
+        const close = dialog?.querySelector(".nxa-attachment-zoom-close");
+        if (!bar || !close) return false;
+        const br = bar.getBoundingClientRect();
+        const cr = close.getBoundingClientRect();
+        return Math.abs(br.right - cr.right) < 60;
+      })(),
     };
   });
   if (docViewer.ariaLabel !== "Document preview: notes.txt" || docViewer.count !== "2 / 2" || !docViewer.content.includes("Contenu du document")) failures.push(`document viewer content wrong: ${JSON.stringify(docViewer)}`);
   if (docViewer.pageBg !== "rgb(255, 255, 255)" || docViewer.hasImg || !docViewer.toggleHidden) failures.push(`document viewer layout wrong: ${JSON.stringify(docViewer)}`);
   if (docViewer.prevDisabled !== false || docViewer.nextDisabled !== true) failures.push(`document viewer navigation bounds wrong: ${JSON.stringify(docViewer)}`);
   if (!docViewer.prevIcon.endsWith("/assets/icons/chevron-left.svg#icon-chevron-left") || !docViewer.nextIcon.endsWith("/assets/icons/chevron-right.svg#icon-chevron-right")) failures.push(`viewer nav icons wrong: ${JSON.stringify(docViewer)}`);
+  if (JSON.stringify(docViewer.barOrder) !== JSON.stringify(["name", "prev", "count", "next", "toggle", "close"])) failures.push(`viewer header order wrong: ${JSON.stringify(docViewer.barOrder)}`);
+  if (!docViewer.headerRightAligned) failures.push(`viewer controls should be concentrated on the right: ${JSON.stringify(docViewer)}`);
   // Previous -> image, Next -> document; Arrow keys also navigate.
   await page.locator('.nxa-attachment-zoom [data-action="previous"]').click();
   await page.waitForSelector(".nxa-attachment-zoom-img", { timeout: 2000 });

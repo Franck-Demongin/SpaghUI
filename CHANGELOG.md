@@ -22,7 +22,10 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   décalé hors de l'icône, fallback rectangle blanc masqué hors erreur, lecture
   des documents texte dans la même visionneuse (`GET /api/nex_agent/attachment`)
   avec navigation précédente/suivante (boutons `chevron-left`/`chevron-right`,
-  compteur, flèches clavier), icône `chevron-right` ajoutée au pack ; tests
+  compteur, flèches clavier), icône `chevron-right` ajoutée au pack ; second
+  passage IRL : badge 14px légèrement chevauchant l'icône, en-tête du
+  visualiseur nom à gauche et tous les contrôles `< n/total >` + taille
+  réelle/fit + fermer concentrés à droite ; tests
   headless/statiques/Python ajoutés ; runtime recopié.
 - **`nexAgent` — actions des messages : copie user/LLM et édition utilisateur
   (PRD-035)** : module partagé `web/nex_agent/shared/message-actions.js`

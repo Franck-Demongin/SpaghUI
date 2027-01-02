@@ -93,7 +93,8 @@ class AttachmentReadTests(unittest.TestCase):
             "ArrowRight",
             "nxa-attachment-zoom-doc-page",
             "nxa-msg-attachment-doc-placeholder[hidden] { display:none; }",
-            "top:-4px; right:-5px;",
+            "top:-3px; right:-4px;",
+            "bar.append(nameEl, navPrev, countEl, navNext, toggle, closeBtn);",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, helper)

@@ -15,9 +15,9 @@ function ensureMessageAttachmentsStyle(doc = typeof document !== "undefined" ? d
   style.id = STYLE_ID;
   style.textContent = `
 .nxa-msg-action-attachments { position:relative; }
-.nxa-msg-attachment-badge { position:absolute; top:-4px; right:-5px; min-width:12px; height:12px;
-  padding:0 2px; border-radius:999px; background:var(--accent,#84efd5); color:#0f1620;
-  font-size:8px; font-weight:700; line-height:12px; text-align:center; box-sizing:border-box;
+.nxa-msg-attachment-badge { position:absolute; top:-3px; right:-4px; min-width:14px; height:14px;
+  padding:0 3px; border-radius:999px; background:var(--accent,#84efd5); color:#0f1620;
+  font-size:9px; font-weight:700; line-height:14px; text-align:center; box-sizing:border-box;
   pointer-events:none; box-shadow:0 0 0 1px rgba(15,22,32,.85); }
 .nxa-msg-attachments-popover { position:fixed; z-index:9400; width:min(320px, calc(100vw - 16px));
   max-height:min(340px, calc(100vh - 16px)); display:flex; flex-direction:column;
@@ -276,7 +276,7 @@ export function createAttachmentAction({ attachments = [], className = "", notif
     closeBtn.textContent = "×";
     closeBtn.title = "Close preview";
     closeBtn.setAttribute("aria-label", "Close preview");
-    bar.append(navPrev, navNext, countEl, nameEl, toggle, closeBtn);
+    bar.append(nameEl, navPrev, countEl, navNext, toggle, closeBtn);
     const stage = document.createElement("div");
     stage.className = "nxa-attachment-zoom-stage";
     dialog.append(bar, stage);

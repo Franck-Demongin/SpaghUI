@@ -823,9 +823,9 @@ pack. Conventions et provenance : `web/assets/icons/README.md`.
   option `attachments` de `createMessageActions` ; bouton icône `paperclip`
   (asset PRD-036) placé **à gauche** de `Copy`/`Edit` dans `.nxa-msg-actions`,
   uniquement si le message a des pièces jointes ; badge circulaire accent
-  (`var(--accent,#84efd5)`, texte sombre, 12px) décalé hors du coin de l'icône
-  (`top:-4px; right:-5px`) pour ne pas masquer le paperclip ; tooltip/aria
-  `Show attachments (N)`.
+  (`var(--accent,#84efd5)`, texte sombre, 14px) décalé (`top:-3px; right:-4px`)
+  pour rester lisible tout en chevauchant légèrement le coin du paperclip ;
+  tooltip/aria `Show attachments (N)`.
 - **Popover** : portail `document.body` en `position:fixed` ancré au bouton et
   clampé dans le viewport (non rogné par le scroller, ne recouvre pas le rail),
   une seule popover ouverte, fermeture clic extérieur/`Échap`/scroll extérieur,
@@ -837,9 +837,10 @@ pack. Conventions et provenance : `web/assets/icons/README.md`.
   document en v1.
 - **Visionneuse images/documents** : clic vignette image ou document →
   visionneuse `role="dialog"` `aria-modal="true"` avec navigation
-  **pièce jointe précédente/suivante** (boutons icônes `chevron-left`/
-  `chevron-right`, compteur `n / total`, flèches clavier ←/→, bornes
-  désactivées), nom de fichier, fermer ; images : `/api/assets/<asset>/image`,
+  **pièce jointe précédente/suivante** (en-tête : nom du fichier à gauche,
+  contrôles concentrés à droite `< n/total >` + taille réelle/fit + fermer ;
+  boutons icônes `chevron-left`/`chevron-right`, compteur `n / total`, flèches
+  clavier ←/→, bornes désactivées), images : `/api/assets/<asset>/image`,
   bouton `Actual size`/`Fit` et clic image pour basculer ajusté/taille réelle
   (scroll) ; documents texte : page blanche lisible (contenu lu via
   `GET /api/nex_agent/attachment?store_key=…`, lecture validée UTF-8 limitée
