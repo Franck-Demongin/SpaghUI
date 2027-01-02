@@ -76,6 +76,7 @@ Natures : `feat` | `process` | `tech` | `docs`.
 | 2027-01-02 | PRD-046 | `nexAgent` : métadonnées des modèles dans le sélecteur providers/models | `docs/prds/PRD-046-nex-agent-model-metadata-menu/` (demande directe, PRD brouillon) |
 | 2027-01-02 | PRD-047 | `nexAgent` : barre de recherche mutualisée, recherche de modèles et header du menu | `docs/prds/PRD-047-nex-agent-menu-search-ui/` (demande directe, PRD brouillon) |
 | 2027-01-02 | PRD-048 | `nexAgent` Chat : recherche des sessions dans le header de la sidebar | `docs/prds/PRD-048-nex-agent-chat-sidebar-search-header/` (demande directe, PRD brouillon) |
+| 2027-01-02 | PRD-049 | `nexAgent` Chat : recherche des sessions limitée au titre | `docs/prds/PRD-049-nex-agent-session-search-title-only/` (correction PRD-033, PRD brouillon) |
 
 ## Entrées
 
