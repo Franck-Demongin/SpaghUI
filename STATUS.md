@@ -68,8 +68,8 @@
    texte/édition réinitialisés à `8px 10px`, cartes utilisateur limitées à
    **75 %** de largeur, messages utilisateur historiques plafonnés à **7
    lignes** avant scroll interne auto ; tests statiques/headless migrés ;
-   `nexAgent` **0.2.1** ; runtime recopié. Validation IRL visuelle Chat à
-   confirmer.
+   `nexAgent` **0.2.1** ; runtime recopié ; **validation IRL Chat OK le
+   2027-01-02** (« Validé, tu peux clore le PRD. ») — PRD clos.
 1. **PRD-039/040/041 — validé définitif (2027-01-02)** : retours IRL VERT
    (Chat hors compaction auto, Code intensif tools, Prompt test minimal avec
    erreur image isolée acceptée car atelier à reconstruire ; providers/modèles,

@@ -155,13 +155,15 @@ avant scroll interne**, sans toucher au rail ni au comportement.
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant exécution (date : …).
-- [ ] Aucune règle `padding-right:22px` de dégagement restante dans l'atelier
+- [x] PRD validé par l'utilisateur avant exécution (date : 2027-01-02, avec amendements 75 % / 7 lignes).
+- [x] Aucune règle `padding-right:22px` de dégagement restante dans l'atelier
       Chat ; padding standard rétabli sur texte et édition.
-- [ ] Carte utilisateur décalée par marge externe, sans chevauchement avec le
+- [x] Carte utilisateur décalée par marge externe, sans chevauchement avec le
       rail (géométrie vérifiée en headless).
-- [ ] Tests migrés, gates complètes au vert, runtime recopié.
-- [ ] Validation IRL Chat (historique, édition, actions, rail, étroit).
+- [x] Tests migrés, gates complètes au vert, runtime recopié (530/530, 183/183,
+      `node --check`, `check_install`, lint brain).
+- [x] Validation IRL Chat (historique, édition, actions, rail, étroit) : OK le
+      2027-01-02.
 
 ## 7. Validation et clôture
 
@@ -176,4 +178,10 @@ historiques plafonnée à 7 lignes avec scroll interne auto, padding standard
 `nexAgent` passé en **0.2.1**, runtime recopié, gates au vert.
 
 Supersession : remplace la décision 12 de PRD-038 (`padding-right:22px` interne
-sur tous les messages Chat). Validation IRL visuelle Chat à confirmer.
+sur tous les messages Chat).
+
+### Validation IRL (2027-01-02)
+
+Validation IRL utilisateur **OK** (« Validé, tu peux clore le PRD. ») après
+contrôle visuel Chat (historique, édition, cartes utilisateur à 75 %, hauteur
+plafonnée avec scroll interne, dégagement du rail). PRD clos.
