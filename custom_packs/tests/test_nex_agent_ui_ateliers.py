@@ -54,7 +54,7 @@ class AtelierTabsStaticTests(unittest.TestCase):
         self.assertNotIn("border:1px dashed #3c4d63; border-radius:5px; overflow:hidden", source)
 
     def test_code_atelier_has_own_sessions_turn_composer_and_approval(self):
-        source = CODE.read_text(encoding="utf-8")
+        source = CODE.read_text(encoding="utf-8") + (ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "shared" / "format.js").read_text(encoding="utf-8")
         for needle in (
             "/api/nex_agent/code/sessions",
             "/api/nex_agent/code/session",

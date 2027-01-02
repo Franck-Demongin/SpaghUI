@@ -54,7 +54,7 @@ class ImageSelectorStaticTests(unittest.TestCase):
         self.assertIn('"/api/assets"', source)
 
     def test_busy_status_spinner_and_phase_labels(self):
-        source = JS.read_text(encoding="utf-8") + (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
+        source = JS.read_text(encoding="utf-8") + (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8") + (ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "shared" / "format.js").read_text(encoding="utf-8")
         self.assertIn(".nxa-status.busy::before", source)
         self.assertIn("nxa-spin", source)
         self.assertIn("setBusyStatus", source)
@@ -63,7 +63,7 @@ class ImageSelectorStaticTests(unittest.TestCase):
         self.assertIn("Waiting for response…", source)
         self.assertIn("Thinking…", source)
         self.assertIn("Generating…", source)
-        self.assertIn('state.turn?.phase', source)
+        self.assertIn('sharedTurnStatusText(state.turn, {', source)
         self.assertIn('setModalStatus(state, text, false, true)', source)
 
 

@@ -8,29 +8,29 @@ import { contextStatsLine } from "../shared/context-stats.js";
 import { compactionMarkerText, parseCompactCommand } from "../shared/compaction.js";
 import { getActiveSession, setActiveSession } from "../shared/session-state.js";
 import { iconSvg } from "../../shared/icons.js";
+import { fetchJSON as httpFetchJSON, postJSON as httpPostJSON } from "../shared/http.js";
+import {
+  esc as escapeHtml,
+  formatDuration as sharedFormatDuration,
+  statsLine as sharedStatsLine,
+  appendStats as sharedAppendStats,
+  turnStatusText as sharedTurnStatusText,
+  FR_STATS_LABELS,
+  FR_CODE_TURN_LABELS,
+} from "../shared/format.js";
 // Mounted inside the shared nexAgent modal shell; no core changes.
 const POLL_MS = 220;
 
 function esc(value) {
-  return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  return escapeHtml(value);
 }
 
 async function fetchJSON(path, options) {
-  const response = await fetch(path, options);
-  let data = {};
-  try { data = await response.json(); } catch {}
-  if (!response.ok || (data && data.error)) {
-    throw new Error((data && data.error) || `HTTP ${response.status}`);
-  }
-  return data;
+  return httpFetchJSON(path, options);
 }
 
 function postJSON(path, body) {
-  return fetchJSON(path, {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+  return httpPostJSON(path, body);
 }
 
 function approvalLabel(decision) {
@@ -40,55 +40,25 @@ function approvalLabel(decision) {
 }
 
 function turnStatusText(turn, localModel = false) {
-  if (!turn) return "";
-  if (turn.compaction?.status === "running") return "Compactage du contexte…";
-  if (turn.status === "stopping") return "Arrêt…";
-  if (turn.status === "awaiting_confirmation") return "Confirmation requise.";
-  const phase = turn.phase || "loading";
-  if (phase === "thinking") return "Réflexion…";
-  if (phase === "tool") return turn.current_tool ? `Outil : ${turn.current_tool}…` : "Exécution d'outil…";
-  if (phase === "generating") return "Génération…";
-  if (phase === "loading") return localModel ? "Chargement du modèle…" : "En attente de réponse…";
-  return "En attente de réponse…";
+  return sharedTurnStatusText(turn, { localModel, labels: FR_CODE_TURN_LABELS });
 }
 
 function formatDuration(seconds) {
-  if (!Number.isFinite(seconds) || seconds < 0) return "";
-  const totalMs = Math.round(seconds * 1000);
-  const ms = String(totalMs % 1000).padStart(3, "0");
-  const totalS = Math.floor(totalMs / 1000);
-  const s = totalS % 60;
-  const m = Math.floor(totalS / 60) % 60;
-  const h = Math.floor(totalS / 3600);
-  if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${ms}`;
-  if (m > 0) return `${m}:${String(s).padStart(2, "0")}.${ms}`;
-  return `${s}.${ms} s`;
+  return sharedFormatDuration(seconds);
 }
 
 function statsLine(stats) {
-  if (!stats || typeof stats !== "object") return "";
-  const parts = [];
-  const contextLine = contextStatsLine(stats);
-  if (contextLine) parts.push(contextLine);
-  if (Number.isFinite(stats.duration_s)) parts.push(`durée ${formatDuration(stats.duration_s)}`);
-  const input = stats.prompt_tokens;
-  const output = stats.completion_tokens;
-  let tokens = `E/S ${input === null || input === undefined ? "—" : input}/${output === null || output === undefined ? "—" : output} tokens`;
-  if (stats.completion_estimated) tokens += " (estimé)";
-  parts.push(tokens);
-  const rate = Number.isFinite(stats.tokens_per_s) ? Number(stats.tokens_per_s).toFixed(1) : "—";
-  parts.push(`${rate} tok/s`);
-  return parts.join(" · ");
+  return sharedStatsLine(stats, {
+    ...FR_STATS_LABELS,
+    contextLine: contextStatsLine,
+  });
 }
 
 function appendStats(container, stats) {
-  const line = statsLine(stats);
-  if (!line) return null;
-  const div = document.createElement("div");
-  div.className = "nxa-stats";
-  div.textContent = line;
-  container.appendChild(div);
-  return div;
+  return sharedAppendStats(container, stats, {
+    ...FR_STATS_LABELS,
+    contextLine: contextStatsLine,
+  });
 }
 
 export function mountCodeAtelier(container, { nodeId, getConfig, onSessionChange, onBusyChange }) {

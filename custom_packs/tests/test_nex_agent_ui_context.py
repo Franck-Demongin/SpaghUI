@@ -48,10 +48,11 @@ class ContextStatsUiTests(unittest.TestCase):
         code = CODE.read_text(encoding="utf-8")
         self.assertIn('from "./shared/context-stats.js"', index)
         self.assertIn('from "../shared/context-stats.js"', code)
+        format_src = (ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "shared" / "format.js").read_text(encoding="utf-8")
         for source in (index, code):
             self.assertIn("function statsLine(stats)", source)
-            self.assertIn("const contextLine = contextStatsLine(stats);", source)
-            self.assertIn("if (contextLine) parts.push(contextLine);", source)
+            self.assertIn("contextLine: contextStatsLine", source)
+            self.assertIn("if (contextLine) parts.push(contextLine);", format_src)
             self.assertNotIn("contextSlider", source)
             self.assertNotIn("setContextWindow", source)
 

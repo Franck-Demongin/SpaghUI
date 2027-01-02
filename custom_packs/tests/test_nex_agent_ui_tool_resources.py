@@ -30,7 +30,7 @@ class ToolResourceUiTests(unittest.TestCase):
         # Internal tool messages are not rendered as assistant cards in either atelier.
         self.assertIn('if (message?.role === "tool") continue;', index)
         self.assertIn('if (!message || message.role === "tool") continue;', code)
-        self.assertIn('phase === "tool"', index)
+        self.assertIn('phase === "tool"', index + (ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "shared" / "format.js").read_text(encoding="utf-8"))
 
     def test_javascript_syntax(self):
         node = shutil.which("node")

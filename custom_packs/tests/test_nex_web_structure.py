@@ -16,6 +16,8 @@ NEX_AGENT_SHARED = {
     "autoscroll.js",
     "compaction.js",
     "context-stats.js",
+    "format.js",
+    "http.js",
     "markdown.js",
     "message-actions.js",
     "message-attachments.js",

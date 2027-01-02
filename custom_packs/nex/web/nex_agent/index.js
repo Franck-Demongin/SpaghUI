@@ -39,6 +39,15 @@ import { compactionMarkerText, parseCompactCommand } from "./shared/compaction.j
 import { getActiveSession, setActiveSession } from "./shared/session-state.js";
 import { iconSvg } from "../shared/icons.js";
 import { ensurePackStyles } from "../shared/styles.js";
+import { fetchJSON as httpFetchJSON, postJSON as httpPostJSON } from "./shared/http.js";
+import {
+  esc as escapeHtml,
+  formatDuration as sharedFormatDuration,
+  statsLine as sharedStatsLine,
+  turnStatusText as sharedTurnStatusText,
+  FR_STATS_LABELS,
+  FR_PROMPT_TURN_LABELS,
+} from "./shared/format.js";
 
 export const replaceFields = true;
 
@@ -89,25 +98,15 @@ if (typeof window !== "undefined") migrateLegacySessions();
 
 
 async function fetchJSON(path, options) {
-  const response = await fetch(path, options);
-  let data = {};
-  try { data = await response.json(); } catch {}
-  if (!response.ok || (data && data.error && !("providers" in data))) {
-    throw new Error((data && data.error) || `HTTP ${response.status}`);
-  }
-  return data;
+  return httpFetchJSON(path, options, { allowUnavailableProviders: true });
 }
 
 function postJSON(path, body) {
-  return fetchJSON(path, {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+  return httpPostJSON(path, body, { allowUnavailableProviders: true });
 }
 
 function esc(value) {
-  return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  return escapeHtml(value);
 }
 
 function graphSnapshot(state) {
@@ -329,13 +328,10 @@ function isLocalModel(state) {
 }
 
 function turnStatusText(state) {
-  if (state.turn?.compaction?.status === "running") return "Compactage du contexte…";
-  if (state.turn?.status === "stopping") return "Stopping…";
-  const phase = state.turn?.phase || "loading";
-  if (phase === "tool") return state.turn?.current_tool ? `Outil : ${state.turn.current_tool}…` : "Exécution d'outil…";
-  if (phase === "thinking") return "Thinking…";
-  if (phase === "generating") return "Generating…";
-  return isLocalModel(state) ? "Loading model…" : "Waiting for response…";
+  return sharedTurnStatusText(state.turn, {
+    localModel: isLocalModel(state),
+    labels: FR_PROMPT_TURN_LABELS,
+  });
 }
 
 function setBusyStatus(state) {
@@ -1014,32 +1010,14 @@ function appendThinking(container, state, key, text) {
 }
 
 function formatDuration(seconds) {
-  if (!Number.isFinite(seconds) || seconds < 0) return "";
-  const totalMs = Math.round(seconds * 1000);
-  const ms = String(totalMs % 1000).padStart(3, "0");
-  const totalS = Math.floor(totalMs / 1000);
-  const s = totalS % 60;
-  const m = Math.floor(totalS / 60) % 60;
-  const h = Math.floor(totalS / 3600);
-  if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${ms}`;
-  if (m > 0) return `${m}:${String(s).padStart(2, "0")}.${ms}`;
-  return `${s}.${ms} s`;
+  return sharedFormatDuration(seconds);
 }
 
 function statsLine(stats) {
-  if (!stats || typeof stats !== "object") return "";
-  const parts = [];
-  const contextLine = contextStatsLine(stats);
-  if (contextLine) parts.push(contextLine);
-  if (Number.isFinite(stats.duration_s)) parts.push(`durée ${formatDuration(stats.duration_s)}`);
-  const input = stats.prompt_tokens;
-  const output = stats.completion_tokens;
-  let tokens = `E/S ${input === null || input === undefined ? "—" : input}/${output === null || output === undefined ? "—" : output} tokens`;
-  if (stats.completion_estimated) tokens += " (estimé)";
-  parts.push(tokens);
-  const rate = Number.isFinite(stats.tokens_per_s) ? Number(stats.tokens_per_s).toFixed(1) : "—";
-  parts.push(`${rate} tok/s`);
-  return parts.join(" · ");
+  return sharedStatsLine(stats, {
+    ...FR_STATS_LABELS,
+    contextLine: contextStatsLine,
+  });
 }
 
 function autoGrowInput(state) {
