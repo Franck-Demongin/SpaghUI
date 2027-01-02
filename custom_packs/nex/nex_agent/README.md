@@ -87,11 +87,11 @@ absence des symboles morts retirés, `_run_turn` découpé ≤ 100 lignes).
 ## Version
 
 `nexAgent` possède sa version de travail dans `custom_packs/nex/nex_agent/VERSION`
-(actuellement **`0.5.0`**, SemVer), lue/validée par `version.py`. Elle est
+(actuellement **`0.6.0`**, SemVer), lue/validée par `version.py`. Elle est
 indépendante du `VERSION` racine SpaghUI (amont) et ne fait l'objet d'aucun tag
 git : le dépôt suit le core + fork, pas les releases du nœud. Le payload
 `GET /api/nex_agent/providers` expose `version` (additif) et l'en-tête de la
-modale affiche `v0.5.0` à côté de `◉ nexAgent`. Bump : `PATCH` corrections/UI,
+modale affiche `v0.6.0` à côté de `◉ nexAgent`. Bump : `PATCH` corrections/UI,
 `MINOR` fonctionnalité rétrocompatible, `MAJOR` rupture.
 
 ## Installation
@@ -1100,6 +1100,41 @@ pack. Conventions et provenance : `web/assets/icons/README.md`.
   blanche).
 - **Version** : `nexAgent` **0.5.0** (MINOR, composant partagé + recherche
   modèles) ; runtime recopié.
+
+## Recherche des sessions dans le header de la sidebar (PRD-048, 2027-01-02)
+
+- **Déclencheur dans le header** : l'action loupe `search-sessions`
+  (`Search sessions`, icône `search`) est ajoutée dans
+  `.nxa-sidebar-section-actions` juste avant `New session` ; la barre fixe
+  au-dessus de la liste a été retirée, `.nxa-sidebar-section-content` contient
+  uniquement la liste.
+- **Champ dans l'espace existant** : le champ partagé `createSearchBar`
+  (`.nxa-sidebar-section-search#nxa-sidebar-session-search`, placeholder
+  `Search sessions…`, aria `Search sessions`) s'ouvre dans
+  `.nxa-sidebar-section-header` à gauche des actions : classe `search-open`,
+  icône/label `Sessions` et bouton loupe header masqués, `New session` et
+  chevron restent visibles ; ouverture progressive (`nxa-model-search-expand`,
+  180 ms, `prefers-reduced-motion` respecté), loupe intégrée au champ à gauche
+  (bouton « Close session search »), input compact 24 px sans outline accent,
+  header stabilisé à 34 px (pas de décalage de liste).
+- **Fermeture et focus** : Échap (avec ou sans requête), clic sur `×` ou sur la
+  loupe du champ vident la requête, referment le champ et restituent le focus
+  au bouton loupe du header ; un clic dans le champ ne toggle pas la section ;
+  la fermeture recharge la liste complète (`q=""`, offset 0).
+- **Recherche inchangée** : sémantique PRD-033 conservée (debounce 200 ms,
+  requête serveur `chatApi.sessions`, sequence guard, pagination/scroll,
+  session active/brouillon, `No matching sessions.`) ; sidebar repliée :
+  recherche fermée/vidée, timer annulé, aucun focus caché, bouton/actions
+  masqués.
+- **Tests** : `test_nex_agent_ui_session_search.py` +
+  `nex_agent_chat_search_check.mjs` migrés sur le CSS hôte réel (loupe avant
+  `New session`, champ header sans rangée content, animation/géométrie/focus,
+  loupe/Échap/`×` ferment+refresh, recherche/débat/stale/draft/état vide,
+  repli sidebar), `nex_agent_chat_sessions_check.mjs`,
+  `nex_agent_chat_pagination_check.mjs`, non-régression sidebar/search
+  bar/parité/tokens/structure.
+- **Version** : `nexAgent` **0.6.0** (MINOR, nouvelle interaction de recherche
+  sessions dans le header) ; runtime recopié.
 
 ## Recherche et pagination des sessions du Chat (PRD-033, 2027-01-01)
 

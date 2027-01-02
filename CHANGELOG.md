@@ -7,6 +7,23 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` Chat — recherche des sessions dans le header de la sidebar (PRD-048, `nexAgent` 0.6.0)** :
+  la loupe migre dans `.nxa-sidebar-section-actions` juste avant `New session` ;
+  le champ partagé `createSearchBar` s'ouvre dans l'espace existant du header
+  `.nxa-sidebar-section-header` (classe `search-open`, icône/label `Sessions`
+  et bouton header masqués, `New session`/chevron conservés, aucune rangée
+  supplémentaire dans `.nxa-sidebar-section-content`, header stabilisé à 34 px
+  sans décalage de liste) avec ouverture progressive (`nxa-model-search-expand`,
+  180 ms, reduced-motion), loupe intégrée au champ à gauche (`Close session
+  search`), input compact 24 px sans outline accent ; Échap (requête ou vide),
+  croix `×` ou loupe du champ vident et referment avec focus restitué au bouton
+  header, la fermeture recharge la liste complète ; recherche PRD-033 conservée
+  (debounce 200 ms, serveur, sequence guard, pagination/scroll,
+  draft/active, `No matching sessions.`) ; repli sidebar ferme/vide la
+  recherche ; tests headless/statiques migrés (CSS hôte réel, pagination/
+  sessions/sidebar/search bar/tokens) ; version pack-local `nexAgent`
+  **0.6.0** (MINOR) ; runtime recopié ; validation IRL utilisateur en attente
+  avant clôture.
 - **`nexAgent` — barre de recherche mutualisée, recherche de modèles et header du menu providers/models (PRD-047, `nexAgent` 0.5.0)** :
   composant partagé `shared/search-bar.js` (`createSearchBar` : icône, input,
   clear `×`, aria, debounce configurable, clear/Échap/focus, dispose) et styles

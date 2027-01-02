@@ -40,9 +40,9 @@
 
 ## Prochaine action
 
-- **PRD-048** : validé le 2027-01-02 (mode autonome) — recherche sessions
-  Chat dans le header de la sidebar (loupe avant New session, champ dans
-  l'espace existant), exécution T01→T02.
+- **PRD-048** : implémentation T01→T02 livrée (`nexAgent` 0.6.0, recherche
+  sessions Chat dans le header de la sidebar, loupe avant New session, champ
+  dans l'espace existant) ; validation IRL en attente.
 - Sur accord explicite : push `origin/main` (commits locaux depuis `b9a73a2`) ;
   PRD-042 i18n validé mais exécution différée.
 

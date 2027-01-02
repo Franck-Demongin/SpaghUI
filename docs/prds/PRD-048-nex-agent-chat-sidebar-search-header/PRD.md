@@ -2,7 +2,7 @@
 
 - Référence : PRD-048
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : validé
+- État : en cours — implémentation terminée, validation IRL en attente
 - Date d'ouverture : 2027-01-02
 - Validé par l'utilisateur le : 2027-01-02
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
@@ -181,4 +181,29 @@ la recherche serveur, le debounce, la pagination et l'état vide existants.
 
 ## 7. Validation et clôture
 
-<À compléter après exécution et validation IRL.>
+Implémentation exécutée le 2027-01-02 (T01 `ae1af75`, T02 à ce commit) :
+
+- **T01 — header sidebar** : bouton loupe `search-sessions` avant `New session`
+  dans les actions, champ `createSearchBar` dans `.nxa-sidebar-section-header`
+  (`.nxa-sidebar-section-search`, `id=nxa-sidebar-session-search`), plus de
+  rangée dans `.nxa-sidebar-section-content` ; ouverture progressive 180 ms,
+  loupe intégrée à gauche (« Close session search »), Échap/`×`/loupe vident
+  et referment avec focus restitué au bouton header, clic champ sans toggle de
+  section, `New session`/chevron conservés, header 34 px sans décalage, input
+  24 px focus sans outline accent ; recherche PRD-033 conservée (debounce
+  200 ms, serveur, sequence guard, pagination/scroll, draft/active, état vide) ;
+  repli sidebar ferme/vide la recherche ; tests/headless migrés sur CSS hôte
+  réel.
+- **T02 — docs/runtime/gates** : READMEs/CHANGELOG/PRD/`STATUS.md`/
+  `docs/prds/README.md` à jour ; `nexAgent` **0.6.0** ; runtime recopié
+  (`diff -rq -x '__pycache__'` vide) ; batterie complète ci-dessous.
+
+Preuves gates complètes T02 : `custom_packs/tests` **552/552**, `spaghui_app/tests`
+**183/183**, `node --check` pack + `.mjs` OK, `scripts/check_install.py --mode
+cuda --require-cuda` OK, lint brain 13 notes / 0 erreur,
+`scripts/check_status.py` OK.
+
+Validation IRL utilisateur (loupe header avant New session, ouverture/fermeture,
+recherche/pagination, clavier/focus, sidebar repliée, étroit, non-régression
+Prompt/Code et menu providers) : **en attente** avant clôture définitive.
+Aucun push effectué.
