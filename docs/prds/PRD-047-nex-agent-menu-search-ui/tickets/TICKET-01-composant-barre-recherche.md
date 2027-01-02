@@ -1,11 +1,11 @@
 # TICKET-01 — Extraire la barre de recherche partagée et migrer la sidebar Chat
 
 - PRD : PRD-047-nex-agent-menu-search-ui
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2027-01-02
 
-> **Prérequis (C-003)** : ne pas exécuter avant que PRD-047 soit `validé`.
+> **Prérequis (C-003)** : PRD-047 validé le 2027-01-02 (mode super autonome).
 
 ## Objectif (atomique)
 
@@ -56,7 +56,7 @@ modification du comportement de recherche backend des sessions.
 
 ## Critères d'acceptation
 
-- [ ] PRD parent validé par l'utilisateur (date) avant exécution.
+- [x] PRD parent validé par l'utilisateur le 2027-01-02.
 - [ ] La sidebar Chat utilise `createSearchBar` ; placeholder/aria, debounce
       200 ms, clear/Échap/focus/état vide strictement inchangés.
 - [ ] Le composant est générique, sans dépendance Chat, et `dispose()` nettoie

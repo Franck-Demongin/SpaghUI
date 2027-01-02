@@ -1,11 +1,11 @@
 # TICKET-01 — Adaptateurs : exposer les métadonnées Ollama/PolyStrata/OpenCode
 
 - PRD : PRD-046-nex-agent-model-metadata-menu
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2027-01-02
 
-> **Prérequis (C-003)** : ne pas exécuter avant que PRD-046 soit `validé`.
+> **Prérequis (C-003)** : PRD-046 validé le 2027-01-02 (mode super autonome).
 
 ## Objectif (atomique)
 
@@ -63,7 +63,7 @@ schéma de session.
 
 ## Critères d'acceptation
 
-- [ ] PRD parent validé par l'utilisateur (date) avant exécution.
+- [x] PRD parent validé par l'utilisateur le 2027-01-02.
 - [ ] `ModelDescriptor.as_dict()` expose les nouveaux champs optionnels sans
       casser les clés existantes ; `capabilities.context_window` reste
       prioritaire sur la sonde.

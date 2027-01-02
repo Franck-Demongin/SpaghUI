@@ -2,19 +2,18 @@
 
 - Référence : PRD-047
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon
+- État : validé
 - Date d'ouverture : 2027-01-02
-- Validé par l'utilisateur le : en attente
+- Validé par l'utilisateur le : 2027-01-02
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
 - Point de reprise global : `STATUS.md`
 
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-047/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : ce PRD est une **proposition** à l'état `brouillon` ;
-> aucun ticket, aucune branche, aucun code/commit avant validation explicite de
-> l'utilisateur (passage à `validé`, champ « Validé par l'utilisateur le »
-> renseigné).
+> **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2027-01-02
+> (propositions validées, mode « super autonome » accordé pour l'exécution
+> des tickets).
 
 ## 1. Contexte et objectif
 
@@ -172,26 +171,26 @@ existant.
 
 | # | Sujet | Statut | Décision / proposition | Date |
 |---|---|---|---|---|
-| 1 | Décomposition | proposé | PRD séparé de PRD-046 (métadonnées/adaptateurs) ; PRD-047 couvre composant de recherche, recherche modèles et header (petit lot UI dans le même PRD pour éviter un 3e PRD) | 2027-01-02 |
-| 2 | Emplacement du composant | proposé | `web/nex_agent/shared/search-bar.js` (consommé par Chat + sélecteur) ; promotion `web/shared/` si un autre nœud que nexAgent l'utilise plus tard | 2027-01-02 |
-| 3 | API du composant | proposé | `createSearchBar({ placeholder, ariaLabel, clearLabel, debounceMs, onInput, onClear, onEscapeEmpty })` + `root/input/clear/value/setValue/clear/focus/dispose` ; classes génériques `.nxa-search-bar*`, wrapper Chat `.nxa-session-search` conservé | 2027-01-02 |
-| 4 | Filtre modèles | proposé | Sous-chaîne insensible à la casse sur `id`, `label`/`name`, `alias` ; pas de recherche dans les métadonnées/capacités | 2027-01-02 |
-| 5 | Cycle de la recherche menu | proposé | Zone fermée par défaut ; fermeture ou changement de provider vide la requête/filtre ; ouverture focus input ; Échap efface puis ferme la zone ; réouverture liste complète | 2027-01-02 |
-| 6 | Header | proposé | Header 12px (contenu 11px), padding 8×10, icône 14px, gras semibold ; même traitement pour les deux colonnes | 2027-01-02 |
-| 7 | Version / ordre | proposé | Exécuter PRD-046 puis PRD-047 ; `nexAgent` **0.5.0** à la clôture de PRD-047 ; aucun push | 2027-01-02 |
+| 1 | Décomposition | validé (utilisateur, 2027-01-02) | PRD séparé de PRD-046 (métadonnées/adaptateurs) ; PRD-047 couvre composant de recherche, recherche modèles et header (petit lot UI dans le même PRD pour éviter un 3e PRD) | 2027-01-02 |
+| 2 | Emplacement du composant | validé (utilisateur, 2027-01-02) | `web/nex_agent/shared/search-bar.js` (consommé par Chat + sélecteur) ; promotion `web/shared/` si un autre nœud que nexAgent l'utilise plus tard | 2027-01-02 |
+| 3 | API du composant | validé (utilisateur, 2027-01-02) | `createSearchBar({ placeholder, ariaLabel, clearLabel, debounceMs, onInput, onClear, onEscapeEmpty })` + `root/input/clear/value/setValue/clear/focus/dispose` ; classes génériques `.nxa-search-bar*`, wrapper Chat `.nxa-session-search` conservé | 2027-01-02 |
+| 4 | Filtre modèles | validé (utilisateur, 2027-01-02) | Sous-chaîne insensible à la casse sur `id`, `label`/`name`, `alias` ; pas de recherche dans les métadonnées/capacités | 2027-01-02 |
+| 5 | Cycle de la recherche menu | validé (utilisateur, 2027-01-02) | Zone fermée par défaut ; fermeture ou changement de provider vide la requête/filtre ; ouverture focus input ; Échap efface puis ferme la zone ; réouverture liste complète | 2027-01-02 |
+| 6 | Header | validé (utilisateur, 2027-01-02) | Header 12px (contenu 11px), padding 8×10, icône 14px, gras semibold ; même traitement pour les deux colonnes | 2027-01-02 |
+| 7 | Version / ordre | validé (utilisateur, 2027-01-02) | Exécuter PRD-046 puis PRD-047 ; `nexAgent` **0.5.0** à la clôture de PRD-047 ; aucun push | 2027-01-02 |
 
 ## 6. Plan d'attaque
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Extraire la barre de recherche partagée et migrer la sidebar Chat](tickets/TICKET-01-composant-barre-recherche.md) | — | à faire |
-| T02 | [Recherche de modèles dans le menu providers/models](tickets/TICKET-02-recherche-modeles-menu.md) | T01 | à faire |
-| T03 | [Agrandir et hiérarchiser les headers du menu](tickets/TICKET-03-header-menu.md) | T02 | à faire |
-| T04 | [Documentation, runtime, version 0.5.0, gates complètes et IRL](tickets/TICKET-04-docs-runtime-gates-irl.md) | T01, T02, T03 | à faire |
+| T01 | [Extraire la barre de recherche partagée et migrer la sidebar Chat](tickets/TICKET-01-composant-barre-recherche.md) | — | validé |
+| T02 | [Recherche de modèles dans le menu providers/models](tickets/TICKET-02-recherche-modeles-menu.md) | T01 | validé |
+| T03 | [Agrandir et hiérarchiser les headers du menu](tickets/TICKET-03-header-menu.md) | T02 | validé |
+| T04 | [Documentation, runtime, version 0.5.0, gates complètes et IRL](tickets/TICKET-04-docs-runtime-gates-irl.md) | T01, T02, T03 | validé |
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
+- [x] PRD validé par l'utilisateur avant l'exécution des tickets (2027-01-02).
 - [ ] Tous les tickets validés (gate ciblée au vert, commit référencé).
 - [ ] Batterie complète exécutée au ticket de finalisation (preuves consignées).
 - [ ] Critères de réussite observés : barre mutualisée utilisée par Chat et

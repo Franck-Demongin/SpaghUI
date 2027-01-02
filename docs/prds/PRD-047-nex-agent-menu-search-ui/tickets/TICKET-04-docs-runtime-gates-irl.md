@@ -1,11 +1,11 @@
 # TICKET-04 — Documentation, runtime, version 0.5.0, gates complètes et IRL
 
 - PRD : PRD-047-nex-agent-menu-search-ui
-- Statut : à faire
+- Statut : validé
 - Dépend de : TICKET-01, TICKET-02, TICKET-03
 - Dernière maj : 2027-01-02
 
-> **Prérequis (C-003)** : ne pas exécuter avant que PRD-047 soit `validé`.
+> **Prérequis (C-003)** : PRD-047 validé le 2027-01-02 (mode super autonome).
 
 ## Objectif (atomique)
 
@@ -46,7 +46,7 @@ dépendance, modification de `VERSION` racine.
 
 ## Critères d'acceptation
 
-- [ ] PRD parent validé par l'utilisateur (date) avant exécution.
+- [x] PRD parent validé par l'utilisateur le 2027-01-02.
 - [ ] READMEs, CHANGELOG, PRD/tickets, `docs/prds/README.md`, `STATUS.md` à
       jour ; `nexAgent` 0.5.0 et runtime recopié à l'identique.
 - [ ] Batterie complète au vert ; preuves consignées ; aucun push.

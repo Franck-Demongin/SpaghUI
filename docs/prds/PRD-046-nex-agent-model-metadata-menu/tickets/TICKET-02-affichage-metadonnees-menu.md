@@ -1,11 +1,11 @@
 # TICKET-02 — Menu : composer et afficher toutes les métadonnées disponibles
 
 - PRD : PRD-046-nex-agent-model-metadata-menu
-- Statut : à faire
+- Statut : validé
 - Dépend de : TICKET-01
 - Dernière maj : 2027-01-02
 
-> **Prérequis (C-003)** : ne pas exécuter avant que PRD-046 soit `validé`.
+> **Prérequis (C-003)** : PRD-046 validé le 2027-01-02 (mode super autonome).
 
 ## Objectif (atomique)
 
@@ -45,7 +45,7 @@ ou des badges.
 
 ## Critères d'acceptation
 
-- [ ] PRD parent validé par l'utilisateur (date) avant exécution.
+- [x] PRD parent validé par l'utilisateur le 2027-01-02.
 - [ ] Un modèle Ollama complet affiche contexte, paramètres, quantification et
       taille ; un modèle sans ces champs n'affiche aucun séparateur ni ligne
       vide ; les payloads partiels restent lisibles.

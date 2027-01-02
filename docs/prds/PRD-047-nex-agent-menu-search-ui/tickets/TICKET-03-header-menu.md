@@ -1,11 +1,11 @@
 # TICKET-03 — Agrandir et hiérarchiser les headers du menu
 
 - PRD : PRD-047-nex-agent-menu-search-ui
-- Statut : à faire
+- Statut : validé
 - Dépend de : TICKET-02
 - Dernière maj : 2027-01-02
 
-> **Prérequis (C-003)** : ne pas exécuter avant que PRD-047 soit `validé`.
+> **Prérequis (C-003)** : PRD-047 validé le 2027-01-02 (mode super autonome).
 
 ## Objectif (atomique)
 
@@ -41,7 +41,7 @@ couleurs de thème, comportement de recherche (T02).
 
 ## Critères d'acceptation
 
-- [ ] PRD parent validé par l'utilisateur (date) avant exécution.
+- [x] PRD parent validé par l'utilisateur le 2027-01-02.
 - [ ] Header lisible et distinct du contenu (12px proposé > 11px), padding et
       icône agrandis, tokens uniquement, colonnes alignées.
 - [ ] Recherche T02 et géométrie 560×360 / colonne 214 inchangées ;

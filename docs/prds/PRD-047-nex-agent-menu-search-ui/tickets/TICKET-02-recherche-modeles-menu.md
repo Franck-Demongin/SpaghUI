@@ -1,11 +1,11 @@
 # TICKET-02 — Recherche de modèles dans le menu providers/models
 
 - PRD : PRD-047-nex-agent-menu-search-ui
-- Statut : à faire
+- Statut : validé
 - Dépend de : TICKET-01
 - Dernière maj : 2027-01-02
 
-> **Prérequis (C-003)** : ne pas exécuter avant que PRD-047 soit `validé`.
+> **Prérequis (C-003)** : PRD-047 validé le 2027-01-02 (mode super autonome).
 
 ## Objectif (atomique)
 
@@ -57,7 +57,7 @@ métadonnées/adaptateurs (PRD-046), filtre des providers ou par capacité.
 
 ## Critères d'acceptation
 
-- [ ] PRD parent validé par l'utilisateur (date) avant exécution.
+- [x] PRD parent validé par l'utilisateur le 2027-01-02.
 - [ ] Loupe à droite du header Models : ouverture/fermeture, focus, zone
       construite via `createSearchBar`, placeholder/aria clairs.
 - [ ] Filtrage id/label/name/alias insensible à la casse ; ordre/sélection/

@@ -31,14 +31,13 @@
 - **PRD-045** : terminé — validé définitif (IRL 2027-01-02, ajustement outline
   focus textarea inclus) ; `nexAgent` 0.3.0, édition des messages utilisateur
   avec composeur unifié et pièces jointes éditables.
-- **Points bloquants** : aucun ; cadrage PRD-046/PRD-047 en attente.
+- **Points bloquants** : aucun.
 
 ## Prochaine action
 
-- **PRD-046 et PRD-047 en attente de validation du cadrage** (brouillons,
-  tickets `à faire`, aucun code/branche) : métadonnées modèles
-  (Ollama/PolyStrata/OpenCode) puis barre de recherche mutualisée + recherche
-  modèles + header du menu providers/models.
+- **PRD-046 et PRD-047 validés le 2027-01-02** (mode super autonome) :
+  exécution PRD-046 (métadonnées modèles) puis PRD-047 (barre de recherche
+  mutualisée + recherche modèles + header).
 - Sur accord explicite : push `origin/main` (commits locaux depuis `b9a73a2`) ;
   PRD-042 i18n validé mais exécution différée.
 

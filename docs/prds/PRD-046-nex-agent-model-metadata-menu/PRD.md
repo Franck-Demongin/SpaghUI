@@ -2,19 +2,18 @@
 
 - Référence : PRD-046
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon
+- État : validé
 - Date d'ouverture : 2027-01-02
-- Validé par l'utilisateur le : en attente
+- Validé par l'utilisateur le : 2027-01-02
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
 - Point de reprise global : `STATUS.md`
 
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-046/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : ce PRD est une **proposition** à l'état `brouillon` ;
-> aucun ticket, aucune branche, aucun code/commit avant validation explicite de
-> l'utilisateur (passage à `validé`, champ « Validé par l'utilisateur le »
-> renseigné).
+> **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2027-01-02
+> (propositions validées, mode « super autonome » accordé pour l'exécution
+> des tickets).
 
 ## 1. Contexte et objectif
 
@@ -179,25 +178,25 @@ ou du menu.
 
 | # | Sujet | Statut | Décision / proposition | Date |
 |---|---|---|---|---|
-| 1 | Décomposition | proposé | Deux PRD : PRD-046 données/métadonnées (adaptateurs + affichage) et PRD-047 ergonomie du menu (header + recherche mutualisée) | 2027-01-02 |
-| 2 | Champs du descripteur | proposé | Ajouter `size_bytes`, `parameters`, `quantization` optionnels à `ModelDescriptor.as_dict()` (additif) ; le contexte reste dans `capabilities.context_window` | 2027-01-02 |
-| 3 | Ordre d'affichage | proposé | `ctx <n> · <parameters> · <quantization> · <taille>` (champs absents omis), erreur/état en fin ; `parameters` vient de `details.parameter_size` Ollama (chaîne telle quelle, ex. `39.8B`) | 2027-01-02 |
-| 4 | Sources Ollama | proposé | `/api/tags` d'abord (size/details/context_length) ; `/api/show` en repli uniquement si champ manquant, timeout court, erreur ignorée | 2027-01-02 |
-| 5 | Sources PolyStrata | proposé | `context_tokens` + `source_config` JSON (`display_name`/`model_name`, `--max-context` repli) ; pas d'inférence params/quant/taille depuis le nom | 2027-01-02 |
-| 6 | Sources OpenCode | proposé | Console `opencode-go`→`opencode` + parseur unifié console/`/v1/models` (`limit.context`, `name`, caps/modalities) ; `limit.context` → contexte (config prioritaire) | 2027-01-02 |
-| 7 | Version / ordre | proposé | PRD-046 livré avant PRD-047 ; `nexAgent` **0.4.0** (MINOR) à la clôture de PRD-046 ; aucun push | 2027-01-02 |
+| 1 | Décomposition | validé (utilisateur, 2027-01-02) | Deux PRD : PRD-046 données/métadonnées (adaptateurs + affichage) et PRD-047 ergonomie du menu (header + recherche mutualisée) | 2027-01-02 |
+| 2 | Champs du descripteur | validé (utilisateur, 2027-01-02) | Ajouter `size_bytes`, `parameters`, `quantization` optionnels à `ModelDescriptor.as_dict()` (additif) ; le contexte reste dans `capabilities.context_window` | 2027-01-02 |
+| 3 | Ordre d'affichage | validé (utilisateur, 2027-01-02) | `ctx <n> · <parameters> · <quantization> · <taille>` (champs absents omis), erreur/état en fin ; `parameters` vient de `details.parameter_size` Ollama (chaîne telle quelle, ex. `39.8B`) | 2027-01-02 |
+| 4 | Sources Ollama | validé (utilisateur, 2027-01-02) | `/api/tags` d'abord (size/details/context_length) ; `/api/show` en repli uniquement si champ manquant, timeout court, erreur ignorée | 2027-01-02 |
+| 5 | Sources PolyStrata | validé (utilisateur, 2027-01-02) | `context_tokens` + `source_config` JSON (`display_name`/`model_name`, `--max-context` repli) ; pas d'inférence params/quant/taille depuis le nom | 2027-01-02 |
+| 6 | Sources OpenCode | validé (utilisateur, 2027-01-02) | Console `opencode-go`→`opencode` + parseur unifié console/`/v1/models` (`limit.context`, `name`, caps/modalities) ; `limit.context` → contexte (config prioritaire) | 2027-01-02 |
+| 7 | Version / ordre | validé (utilisateur, 2027-01-02) | PRD-046 livré avant PRD-047 ; `nexAgent` **0.4.0** (MINOR) à la clôture de PRD-046 ; aucun push | 2027-01-02 |
 
 ## 6. Plan d'attaque
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Adaptateurs : exposer les métadonnées Ollama/PolyStrata/OpenCode](tickets/TICKET-01-adaptateurs-metadonnees.md) | — | à faire |
-| T02 | [Menu : composer et afficher toutes les métadonnées disponibles](tickets/TICKET-02-affichage-metadonnees-menu.md) | T01 | à faire |
-| T03 | [Documentation, runtime, version 0.4.0, gates complètes et IRL](tickets/TICKET-03-docs-runtime-gates-irl.md) | T01, T02 | à faire |
+| T01 | [Adaptateurs : exposer les métadonnées Ollama/PolyStrata/OpenCode](tickets/TICKET-01-adaptateurs-metadonnees.md) | — | validé |
+| T02 | [Menu : composer et afficher toutes les métadonnées disponibles](tickets/TICKET-02-affichage-metadonnees-menu.md) | T01 | validé |
+| T03 | [Documentation, runtime, version 0.4.0, gates complètes et IRL](tickets/TICKET-03-docs-runtime-gates-irl.md) | T01, T02 | validé |
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
+- [x] PRD validé par l'utilisateur avant l'exécution des tickets (2027-01-02).
 - [ ] Tous les tickets validés (gate ciblée au vert, commit référencé).
 - [ ] Batterie complète exécutée au ticket de finalisation (preuves consignées).
 - [ ] Critères de réussite observés : métadonnées Ollama/PolyStrata/OpenCode

@@ -1,11 +1,11 @@
 # TICKET-03 — Documentation, runtime, version 0.4.0, gates complètes et IRL
 
 - PRD : PRD-046-nex-agent-model-metadata-menu
-- Statut : à faire
+- Statut : validé
 - Dépend de : TICKET-01, TICKET-02
 - Dernière maj : 2027-01-02
 
-> **Prérequis (C-003)** : ne pas exécuter avant que PRD-046 soit `validé`.
+> **Prérequis (C-003)** : PRD-046 validé le 2027-01-02 (mode super autonome).
 
 ## Objectif (atomique)
 
@@ -48,7 +48,7 @@ racine.
 
 ## Critères d'acceptation
 
-- [ ] PRD parent validé par l'utilisateur (date) avant exécution.
+- [x] PRD parent validé par l'utilisateur le 2027-01-02.
 - [ ] READMEs, CHANGELOG, PRD/tickets, `docs/prds/README.md`, `STATUS.md` à
       jour ; `nexAgent` 0.4.0 et runtime recopié à l'identique.
 - [ ] Batterie complète au vert ; preuves consignées ; aucun push.

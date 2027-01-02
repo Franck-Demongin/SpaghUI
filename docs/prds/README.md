@@ -77,8 +77,8 @@ de nature `process` (méthode, outillage, harness, skills, brain) vivent dans
 | PRD-043 | `nexAgent` Chat : dégagement du rail par décalage de la carte utilisateur | feat | terminé (validé 2027-01-02) | 2027-01-02 |
 | PRD-044 | `nexAgent` Chat : composeur de pièces jointes unifié (bouton `+`, sélecteur mixte, carte badges) | feat | terminé (validé définitif 2027-01-02) | 2027-01-02 |
 | PRD-045 | `nexAgent` Chat : édition des messages utilisateur avec composeur unifié et pièces jointes éditables | feat | terminé (validé définitif 2027-01-02) | 2027-01-02 |
-| PRD-046 | `nexAgent` : métadonnées des modèles dans le sélecteur providers/models | feat | brouillon | 2027-01-02 |
-| PRD-047 | `nexAgent` : barre de recherche mutualisée, recherche de modèles et header du menu | feat | brouillon | 2027-01-02 |
+| PRD-046 | `nexAgent` : métadonnées des modèles dans le sélecteur providers/models | feat | en cours | 2027-01-02 |
+| PRD-047 | `nexAgent` : barre de recherche mutualisée, recherche de modèles et header du menu | feat | validé (exécution après PRD-046) | 2027-01-02 |
 
 <!-- Une ligne par PRD au lancement, état tenu à jour (brouillon / validé /
      en cours / terminé / mergé). Le détail des tickets reste dans le dossier. -->
