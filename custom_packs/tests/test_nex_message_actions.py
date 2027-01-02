@@ -56,7 +56,7 @@ class MessageActionsTests(unittest.TestCase):
             with self.subTest(needle=needle):
                 self.assertIn(needle, chat)
         self.assertIn("bubble.appendChild(actions.element)", chat)
-        self.assertIn(".nxa-user-turn .nxa-msg.user { justify-self:end; min-width:160px; }", template + "\n" + pack_css)
+        self.assertIn(".nxa-user-turn .nxa-msg.user { justify-self:end; min-width:160px; max-width:75%; box-sizing:border-box; }", template + "\n" + pack_css)
         self.assertNotIn("appendUserCopy", chat)
         self.assertNotIn(".nxa-msg-edit-actions .nxa-btn", helper + "\n" + pack_css)
         self.assertIn(".nxa-msg-edit-actions { display:flex; align-items:center; justify-content:flex-end; gap:var(--nex-space-6); flex-wrap:wrap; }", helper + "\n" + pack_css)

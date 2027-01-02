@@ -7,6 +7,18 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` Chat — dégagement du rail par marge externe et cartes utilisateur plafonnées (PRD-043, `nexAgent` 0.2.1)** :
+  suppression des `padding-right:22px` internes de dégagement du rail
+  (`.nxa-atelier-messages .nxa-msg` et `.nxa-msg.user.nxa-msg-editing`) ;
+  padding standard `8px 10px` rétabli pour le texte et la carte d'édition ;
+  décalage externe `.nxa-user-turn { margin-right: var(--nex-layout-rail-offset) }`
+  (22 px, 4 px de respiration avant le rail) ; largeur des cartes utilisateur
+  (historique + édition) plafonnée à **75 %** ; hauteur des messages
+  utilisateur historiques plafonnée à **7 lignes** avec scroll interne auto
+  (`overflow-y:auto`, `overscroll-behavior:contain`) ; tests statiques et
+  headless migrés (padding 10 px, marge externe, géométrie carte/rail, scroll
+  interne) ; version pack-local `nexAgent` **0.2.1** (PATCH UI) ; runtime
+  recopié.
 - **`nexAgent` — version de travail locale `0.2.0`** : bump **MINOR** (trois
   PRD rétrocompatibles livrés : design tokens/thèmes PRD-039, refactor UI
   `index.js`/ateliers PRD-040, refactor runtime `AgentRuntime`/mixins PRD-041 ;

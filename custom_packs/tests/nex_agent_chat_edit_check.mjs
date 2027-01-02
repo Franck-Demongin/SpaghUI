@@ -153,6 +153,15 @@ window.__inspect = () => {
     normalMessagePaddingRight: turns[0]?.querySelector(".nxa-msg.user")
       ? getComputedStyle(turns[0].querySelector(".nxa-msg.user")).paddingRight : "",
     assistantMessagePaddingRight: assistantCards[0] ? getComputedStyle(assistantCards[0]).paddingRight : "",
+    editorMaxWidth: mount.querySelector(".nxa-msg.user.nxa-msg-editing")
+      ? getComputedStyle(mount.querySelector(".nxa-msg.user.nxa-msg-editing")).maxWidth : "",
+    userTurnMarginRight: turns[0] ? getComputedStyle(turns[0]).marginRight : "",
+    userBubbleMaxWidth: turns[0]?.querySelector(".nxa-msg.user")
+      ? getComputedStyle(turns[0].querySelector(".nxa-msg.user")).maxWidth : "",
+    userBubbleMaxHeight: turns[0]?.querySelector(".nxa-msg.user")
+      ? getComputedStyle(turns[0].querySelector(".nxa-msg.user")).maxHeight : "",
+    userBubbleOverflowY: turns[0]?.querySelector(".nxa-msg.user")
+      ? getComputedStyle(turns[0].querySelector(".nxa-msg.user")).overflowY : "",
     hint: hint?.textContent || "",
     error: error && !error.hidden ? error.textContent : "",
     status: mount.querySelector(".nxa-atelier-status")?.textContent || "",
@@ -212,7 +221,10 @@ try {
   if (!initial.assistantActions.every(actions => JSON.stringify(actions) === JSON.stringify(["copy"]))) failures.push(`assistant actions should be copy-only: ${JSON.stringify(initial.assistantActions)}`);
   if (initial.userTurns.some(turn => JSON.stringify([turn.hasCopy, turn.hasEdit]) !== JSON.stringify([true, true]))) failures.push(`user actions should be copy+edit: ${JSON.stringify(initial.userTurns)}`);
   if (!initial.userActionsInBubble || !initial.assistantActionsInBubble) failures.push(`actions should be inside the message cards: ${JSON.stringify({ user: initial.userActionsInBubble, assistant: initial.assistantActionsInBubble })}`);
-  if (initial.normalMessagePaddingRight !== "22px" || initial.assistantMessagePaddingRight !== "22px") failures.push(`normal messages should reserve right padding for nav rail: ${JSON.stringify({ user: initial.normalMessagePaddingRight, assistant: initial.assistantMessagePaddingRight })}`);
+  if (initial.normalMessagePaddingRight !== "10px" || initial.assistantMessagePaddingRight !== "10px") failures.push(`message text padding should be reset to standard 10px: ${JSON.stringify({ user: initial.normalMessagePaddingRight, assistant: initial.assistantMessagePaddingRight })}`);
+  if (initial.userTurnMarginRight !== "22px") failures.push(`user turn should be offset by external rail margin: ${initial.userTurnMarginRight}`);
+  if (initial.userBubbleMaxWidth !== "75%") failures.push(`user bubble max width should be 75%: ${initial.userBubbleMaxWidth}`);
+  if (initial.userBubbleOverflowY !== "auto" || parseFloat(initial.userBubbleMaxHeight) <= 0) failures.push(`user bubble should cap height with auto scroll: ${JSON.stringify({ maxHeight: initial.userBubbleMaxHeight, overflowY: initial.userBubbleOverflowY })}`);
   if (initial.userActionsJustify !== "flex-start") failures.push(`user actions should be left-aligned in card: ${initial.userActionsJustify}`);
   if (initial.shortBubbleWidth < 150) failures.push(`short user bubble should keep a minimum width: ${initial.shortBubbleWidth}`);
   if (initial.userTurns[1].attachmentCount !== 1) failures.push(`seed attachment badge missing: ${JSON.stringify(initial.userTurns[1])}`);
@@ -225,7 +237,9 @@ try {
   if (opened.saveLabel !== "Save & regenerate" || opened.cancelLabel !== "Cancel") failures.push(`editor buttons wrong: ${JSON.stringify(opened)}`);
   if (!opened.saveRect || opened.saveRect.height < 30 || !opened.cancelRect || opened.cancelRect.height < 30) failures.push(`editor buttons should use standard node size: ${JSON.stringify({ save: opened.saveRect, cancel: opened.cancelRect })}`);
   if (opened.saveFont !== "12px" || opened.cancelFont !== "12px") failures.push(`editor buttons should use standard font size: ${JSON.stringify({ save: opened.saveFont, cancel: opened.cancelFont })}`);
-  if (opened.editorPaddingRight !== "22px") failures.push(`editing card should reserve right padding for nav rail (24px nav + 6px offset - 12px padding + 4px gap = 22px): ${opened.editorPaddingRight}`);
+  if (opened.editorPaddingRight !== "10px") failures.push(`editing card padding should be reset to standard 10px: ${opened.editorPaddingRight}`);
+  if (opened.editorMaxWidth !== "75%") failures.push(`editing card max width should be 75%: ${opened.editorMaxWidth}`);
+  if (opened.userTurnMarginRight !== "22px") failures.push(`editing user turn should keep external rail margin: ${opened.userTurnMarginRight}`);
   if (!opened.hint.includes("removes later messages") || !opened.hint.includes("regenerates")) failures.push(`editor hint missing: ${opened.hint}`);
   if (opened.activeClass !== "nxa-msg-edit-input") failures.push(`editor should receive focus: ${opened.activeClass}`);
   if (opened.userTurns[0].editDisabled !== true || !opened.userTurns[0].editTitle.includes("Finish editing")) failures.push(`other edit buttons should be disabled during edit: ${JSON.stringify(opened.userTurns[0])}`);

@@ -2,9 +2,9 @@
 
 - Référence : PRD-043
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon
+- État : terminé — validé définitif
 - Date d'ouverture : 2027-01-02
-- Validé par l'utilisateur le : AAAA-MM-JJ
+- Validé par l'utilisateur le : 2027-01-02 (validé avec amendements : largeur 75 %, hauteur 6/7 lignes avant scroll interne)
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
 - Point de reprise global : `STATUS.md`
 
@@ -49,9 +49,10 @@ Faits observés (2027-01-02 / code actuel) :
 
 **Objectif unique** : remplacer le padding interne de dégagement par un
 **décalage externe de la carte utilisateur** (marge à droite pour libérer la
-bande du rail) et **réinitialiser les paddings internes** du texte et de la
-carte d'édition (retour au padding standard `.nxa-msg`), sans toucher au rail
-ni au comportement.
+bande du rail), **réinitialiser les paddings internes** du texte et de la
+carte d'édition (retour au padding standard `.nxa-msg`), **plafonner la largeur
+des cartes utilisateur à 75 %** et **limiter leur hauteur à 7 lignes (6/7)
+avant scroll interne**, sans toucher au rail ni au comportement.
 
 ## 2. Périmètre
 
@@ -70,6 +71,13 @@ ni au comportement.
      `.nxa-user-turn` (couvre la carte historique **et** la carte en édition,
      qui vivent toutes deux dans `.nxa-user-turn`) :
      `margin-right: var(--nex-layout-rail-offset);` (22 px, token existant) ;
+   - plafonner la largeur des cartes utilisateur (historique + édition) à
+     **75 %** (`max-width:75%`, et `width:75%` pour la carte d'édition) ;
+   - plafonner la hauteur des messages utilisateur historiques à **7 lignes**
+     (`max-height: calc(7 * (var(--nex-font-size-13) *
+     var(--nex-line-height-relaxed)) + …)`) avec `overflow-y:auto`
+     (`overscroll-behavior:contain`) ; la carte d'édition n'est pas plafonnée
+     en hauteur ;
    - vérifier la géométrie : bord droit de la carte utilisateur ≤ bord gauche
      du rail − 4 px (avec `--nex-layout-rail-offset: 22px`, le calcul
      `wrap.right − 12 (padding msgs) − 22 = wrap.right − 34` vs rail
@@ -128,11 +136,13 @@ ni au comportement.
 
 | # | Sujet | Statut | Décision / proposition | Date |
 |---|---|---|---|---|
-| 1 | Sens du décalage | ouvert | **Proposition** : marge **externe à droite** sur `.nxa-user-turn` (`margin-right: var(--nex-layout-rail-offset)`), qui décale la carte vers l'intérieur/gauche pour libérer le rail à droite. Interprétation à confirmer (formulation « carte décalée à droite ») — si tu visais un déplacement vers la droite du viewport, préciser la cible. | 2027-01-02 |
-| 2 | Valeur de l'offset | ouvert | **Proposition** : réutiliser `--nex-layout-rail-offset: 22px` (token existant, calcul = 24 rail + 6 offset − 12 padding + 4 marge = 22). | 2027-01-02 |
-| 3 | Périmètre cartes | ouvert | **Proposition** : cartes **utilisateur uniquement** (historique + édition via `.nxa-user-turn`) ; cartes assistant et legacy Prompt/Code inchangées. | 2027-01-02 |
-| 4 | Paddings internes | ouvert | **Proposition** : suppression des deux règles `padding-right:22px` ; retour au padding standard `.nxa-msg` (`8px 10px`) pour texte et carte d'édition. | 2027-01-02 |
-| 5 | Exécution | ouvert | **Proposition** : PRD validé puis T01 en direct sur `main` (micro-ajustement) + validation IRL Chat. | 2027-01-02 |
+| 1 | Sens du décalage | tranché (utilisateur) | Validé : marge externe à droite sur `.nxa-user-turn` (`margin-right: var(--nex-layout-rail-offset)`), carte décalée vers l'intérieur pour libérer le rail à droite. | 2027-01-02 |
+| 2 | Valeur de l'offset | tranché | 22 px via `--nex-layout-rail-offset` (24 rail + 6 offset − 12 padding + 4 marge = 22). | 2027-01-02 |
+| 3 | Périmètre cartes | tranché | Cartes utilisateur uniquement (historique + édition via `.nxa-user-turn`) ; assistant et legacy Prompt/Code inchangés. | 2027-01-02 |
+| 4 | Paddings internes | tranché | Suppression des deux règles `padding-right:22px` ; retour au padding standard `.nxa-msg` (`8px 10px`) texte et édition. | 2027-01-02 |
+| 5 | Largeur des cartes utilisateur | tranché (utilisateur) | Limiter à **75 %** (au lieu de 86 %) — historique et carte d'édition. | 2027-01-02 |
+| 6 | Hauteur des messages utilisateur | tranché (utilisateur) | Plafond **7 lignes** (6/7) avant scroll interne automatique (`overflow-y:auto`) sur les cartes utilisateur historiques ; éditeur non plafonné. | 2027-01-02 |
+| 7 | Exécution | tranché | PRD validé puis T01 en direct sur `main` (micro-ajustement) + validation IRL Chat. | 2027-01-02 |
 
 **Points bloquants avant exécution** : validation du PRD et arbitrage 1–3
 (surtout le sens du décalage).
@@ -141,7 +151,7 @@ ni au comportement.
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Remplacer le padding interne par une marge externe de carte utilisateur et réinitialiser les paddings](tickets/TICKET-01-marge-externe-carte-utilisateur.md) | — | à faire |
+| T01 | [Remplacer le padding interne par une marge externe de carte utilisateur et réinitialiser les paddings](tickets/TICKET-01-marge-externe-carte-utilisateur.md) | — | validé (commit T01) |
 
 ### Vérification finale du PRD
 
@@ -155,4 +165,15 @@ ni au comportement.
 
 ## 7. Validation et clôture
 
-<À remplir après validation et exécution.>
+Implémenté et validé le 2027-01-02 (micro-ajustement direct sur `main`) :
+suppression des deux `padding-right:22px` de dégagement dans Chat, marge
+externe `.nxa-user-turn` de 22 px (`--nex-layout-rail-offset`), largeur des
+cartes utilisateur plafonnée à 75 %, hauteur des messages utilisateur
+historiques plafonnée à 7 lignes avec scroll interne auto, padding standard
+`8px 10px` rétabli (édition incluse). Tests statiques/headless migrés
+(`test_nex_agent_ui_chat_parity.py`, `nex_agent_chat_edit_check.mjs`,
+`nex_agent_message_nav_check.mjs` avec géométrie carte/rail et scroll),
+`nexAgent` passé en **0.2.1**, runtime recopié, gates au vert.
+
+Supersession : remplace la décision 12 de PRD-038 (`padding-right:22px` interne
+sur tous les messages Chat). Validation IRL visuelle Chat à confirmer.

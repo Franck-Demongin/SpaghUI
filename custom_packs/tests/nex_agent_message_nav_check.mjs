@@ -100,6 +100,22 @@ window.__inspect = () => {
     railAriaHidden: nav?.getAttribute("aria-hidden") || "",
     rail: rect(nav),
     wrap: rect(wrap),
+    firstUserTurn: rect(anchors[0]),
+    firstUserCard: rect(anchors[0]?.querySelector(".nxa-msg.user")),
+    firstAssistantCard: rect(mount.querySelector(".nxa-msg.assistant")),
+    userTurnMarginRight: anchors[0] ? getComputedStyle(anchors[0]).marginRight : "",
+    userCardPaddingRight: anchors[0]?.querySelector(".nxa-msg.user")
+      ? getComputedStyle(anchors[0].querySelector(".nxa-msg.user")).paddingRight : "",
+    assistantPaddingRight: mount.querySelector(".nxa-msg.assistant")
+      ? getComputedStyle(mount.querySelector(".nxa-msg.assistant")).paddingRight : "",
+    userCardScroll: (() => {
+      const card = anchors[0]?.querySelector(".nxa-msg.user");
+      return card ? {
+        clientHeight: card.clientHeight,
+        scrollHeight: card.scrollHeight,
+        overflowY: getComputedStyle(card).overflowY,
+      } : null;
+    })(),
     jumpHidden: jump?.hidden ?? true,
     jump: rect(jump),
     buttons: buttons.map(b => ({ action: b.dataset.action, disabled: b.disabled, ariaDisabled: b.getAttribute("aria-disabled"), title: b.title, aria: b.getAttribute("aria-label"), rect: rect(b) })),
@@ -176,6 +192,11 @@ try {
   if (!xs.every(x => Math.abs(x - xs[0]) <= 1)) failures.push(`nav buttons not vertically aligned: ${JSON.stringify(xs)}`);
   if (!(initial.buttons[0].rect.top < initial.buttons[1].rect.top && initial.buttons[1].rect.top < initial.buttons[2].rect.top && initial.buttons[2].rect.top < initial.buttons[3].rect.top)) failures.push(`nav buttons not stacked vertically: ${JSON.stringify(initial.buttons.map(b => b.rect.top))}`);
   if (!initial.rail || initial.rail.right > initial.wrap.right + 1) failures.push(`rail overflows messages wrap: ${JSON.stringify({ rail: initial.rail, wrap: initial.wrap })}`);
+  if (initial.userTurnMarginRight !== "22px") failures.push(`user turn should reserve external rail offset: ${initial.userTurnMarginRight}`);
+  if (!initial.firstUserCard || !initial.rail || initial.firstUserCard.right > initial.rail.left - 2) failures.push(`user card overlaps nav rail: ${JSON.stringify({ card: initial.firstUserCard, rail: initial.rail })}`);
+  if (initial.userCardPaddingRight !== "10px") failures.push(`user card text padding should be standard 10px: ${initial.userCardPaddingRight}`);
+  if (initial.assistantPaddingRight !== "10px") failures.push(`assistant card padding should be standard 10px: ${initial.assistantPaddingRight}`);
+  if (!initial.userCardScroll || initial.userCardScroll.overflowY !== "auto" || initial.userCardScroll.scrollHeight <= initial.userCardScroll.clientHeight) failures.push(`long user card should cap height with internal auto scroll: ${JSON.stringify(initial.userCardScroll)}`);
   const firstButton = initial.buttons.find(b => b.action === "first");
   const prevButton = initial.buttons.find(b => b.action === "prev");
   const nextButton = initial.buttons.find(b => b.action === "next");

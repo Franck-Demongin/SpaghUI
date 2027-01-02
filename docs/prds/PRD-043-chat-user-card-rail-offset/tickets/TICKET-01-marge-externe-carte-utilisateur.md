@@ -1,7 +1,7 @@
 # TICKET-01 — Remplacer le padding interne par une marge externe de carte utilisateur et réinitialiser les paddings
 
 - PRD : `PRD-043-chat-user-card-rail-offset`
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2027-01-02
 
@@ -71,4 +71,4 @@ Prompt/Code legacy, hôte, nouveaux tokens.
 
 ## Notes / décisions
 
-- <Journal de reprise : valeurs mesurées, retours IRL.>
+- Implémenté le 2027-01-02 : suppression de `.nxa-atelier-messages .nxa-msg { padding-right:... }` et du `padding-right` de `.nxa-msg.user.nxa-msg-editing` ; `.nxa-user-turn { margin-right: var(--nex-layout-rail-offset) }` ; cartes utilisateur `max-width:75%` (édition `width/max-width:75%`) ; hauteur des messages utilisateur historiques plafonnée à 7 lignes + `overflow-y:auto` ; tests statiques/headless migrés avec contrôles padding 10px, marge 22px, largeur 75 %, non-chevauchement rail et scroll interne ; `nexAgent` 0.2.1 ; runtime recopié. IRL visuelle Chat à confirmer.

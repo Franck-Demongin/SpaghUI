@@ -40,10 +40,10 @@
   démarrage à la demande, unload avant image, rechargement auto, arrêt propre à
   la sortie sans orphelin). Incident v0.12 : `muse-stq30` invisible dans le
   sélecteur → audit providers et **ETUDE-005** ouverte (`brouillon`).
-- **Version `nexAgent`** : version de travail locale **`0.2.0`** dans
+- **Version `nexAgent`** : version de travail locale **`0.2.1`** dans
   `custom_packs/nex/nex_agent/VERSION` (SemVer, sans tag git, indépendante du
   `VERSION` racine SpaghUI), exposée par `/api/nex_agent/providers` et affichée
-  `v0.2.0` dans l'en-tête de l'éditeur.
+  `v0.2.1` dans l'en-tête de l'éditeur.
 - **Catalogue d’icônes** : `custom_packs/nex/examples/icons.html` refondu en
   bibliothèque compacte interactive (grille, recherche/filtres, détail overlay
   3 tailles + métadonnées/usages + copie SVG, thèmes sombre/clair avec bascule
@@ -63,11 +63,13 @@
 ## Prochaine action
 
 1. **PRD-043 — `nexAgent` Chat : dégagement du rail par décalage de la carte utilisateur** :
-   micro-PRD `brouillon` livré (remplace le `padding-right:22px` interne des
-   messages/édition par une marge externe `.nxa-user-turn` via
-   `--nex-layout-rail-offset`, paddings texte/édition réinitialisés ; tests et
-   géométrie à adapter) — **en attente de validation** (point ouvert : sens du
-   décalage / valeur 22px).
+   **terminé et validé (2027-01-02)** — padding interne `22px` supprimé,
+   marge externe `.nxa-user-turn` via `--nex-layout-rail-offset`, paddings
+   texte/édition réinitialisés à `8px 10px`, cartes utilisateur limitées à
+   **75 %** de largeur, messages utilisateur historiques plafonnés à **7
+   lignes** avant scroll interne auto ; tests statiques/headless migrés ;
+   `nexAgent` **0.2.1** ; runtime recopié. Validation IRL visuelle Chat à
+   confirmer.
 1. **PRD-039/040/041 — validé définitif (2027-01-02)** : retours IRL VERT
    (Chat hors compaction auto, Code intensif tools, Prompt test minimal avec
    erreur image isolée acceptée car atelier à reconstruire ; providers/modèles,
@@ -263,7 +265,7 @@
 | PRD-040 | `nexAgent` UI : dégraissage de `index.js` et mutualisation des ateliers | validé définitif (2027-01-02) | `docs/prds/PRD-040-nex-agent-ui-refactor/` |
 | PRD-041 | `nexAgent` runtime : décomposition de `AgentRuntime` et purge du code mort | validé définitif (2027-01-02) | `docs/prds/PRD-041-nex-agent-runtime-refactor/` |
 | PRD-042 | `nex` : cartographie des chaînes, alignement English-first et préparation i18n | validé (msgid EN) — exécution différée | `docs/prds/PRD-042-nex-i18n-cartography/` |
-| PRD-043 | `nexAgent` Chat : dégagement du rail par décalage de la carte utilisateur | brouillon — en attente de validation | `docs/prds/PRD-043-chat-user-card-rail-offset/` |
+| PRD-043 | `nexAgent` Chat : dégagement du rail par décalage de la carte utilisateur | terminé (validé 2027-01-02) | `docs/prds/PRD-043-chat-user-card-rail-offset/` |
 
 ## Comment reprendre
 
