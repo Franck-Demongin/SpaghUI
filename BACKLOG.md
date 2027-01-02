@@ -62,6 +62,7 @@ Natures : `feat` | `process` | `tech` | `docs`.
 | 2027-01-01 | PRD-032 | `nexAgent` UI : providers/modèles, réglages et zones d'information | `docs/prds/PRD-032-nex-agent-ui-providers-zones/` (demande directe, UI post-PRD-029/030) |
 | 2027-01-01 | PRD-033 | `nexAgent` Chat : recherche et pagination des sessions | `docs/prds/PRD-033-nex-agent-chat-sessions-search/` (issu du BACKLOG, propositions validées, plafond 50 conservé) |
 | 2027-01-01 | PRD-034 | `nexAgent` Chat : navigation verticale de message en message | `docs/prds/PRD-034-nex-agent-chat-message-navigation/` (demande directe, cadrage brouillon) |
+| 2027-01-02 | PRD-035 | `nexAgent` Chat : actions des messages (copie et édition utilisateur) | `docs/prds/PRD-035-nex-agent-chat-message-actions/` (demande directe, cadrage brouillon) |
 
 ## Entrées
 
