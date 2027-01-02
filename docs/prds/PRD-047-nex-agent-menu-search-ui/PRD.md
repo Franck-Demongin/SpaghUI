@@ -2,9 +2,9 @@
 
 - Référence : PRD-047
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — implémentation terminée, validation IRL en attente
+- État : terminé — validé définitif
 - Date d'ouverture : 2027-01-02
-- Validé par l'utilisateur le : 2027-01-02
+- Validé par l'utilisateur le : 2027-01-02 (validé IRL, ajustements inclus)
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
 - Point de reprise global : `STATUS.md`
 
@@ -236,6 +236,9 @@ des champs de recherche est retiré (bordure discrète) ; assertions headless
 ajoutées (animation, loupe dans le champ, géométrie header, focus,
 alignement).
 
-Validation IRL utilisateur (recherche, clavier, header, étroit, thèmes,
-non-régression sélection/sidebar) : **en attente** avant clôture définitive.
+Validation IRL utilisateur le 2027-01-02 : **OK** (recherche modèles, clavier,
+header, étroit, thèmes, non-régression sélection/sidebar) après ajustements
+successifs : état `unknown` masqué, champ dans le header à ouverture
+progressive avec loupe intégrée à gauche, focus sans outline accent, fermeture
+par Échap/croix/loupe avec focus restitué, menu laissé ouvert. **PRD clos.**
 Aucun push effectué.

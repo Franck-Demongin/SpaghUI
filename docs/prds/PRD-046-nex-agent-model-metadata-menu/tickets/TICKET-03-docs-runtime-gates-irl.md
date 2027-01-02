@@ -52,7 +52,7 @@ racine.
 - [x] READMEs, CHANGELOG, PRD/tickets, `docs/prds/README.md`, `STATUS.md` à
       jour ; `nexAgent` 0.4.0 et runtime recopié à l'identique.
 - [x] Batterie complète au vert ; preuves consignées ; aucun push.
-- [ ] Validation IRL du menu sur Ollama, PolyStrata et OpenCode Go :
+- [x] Validation IRL du menu sur Ollama, PolyStrata et OpenCode Go :
       métadonnées visibles, libellés/contexte corrects, sélection/thinking
       inchangés.
 - [x] Commit atomique référencé `[PRD-046/TICKET-03]`.
@@ -64,4 +64,5 @@ racine.
   (`custom_packs/tests` 549/549, `spaghui_app/tests` 183/183, `node --check`
   pack + `.mjs`, `check_install.py --mode cuda --require-cuda` OK, lint brain
   13 notes / 0 erreur, `check_status.py` OK). Validation IRL utilisateur et
-  clôture définitive en attente ; aucun push.
+  puis validation IRL utilisateur le 2027-01-02 confirmée (« Validé, très
+  pro »), clôture définitive et `unknown` masqué ; aucun push.

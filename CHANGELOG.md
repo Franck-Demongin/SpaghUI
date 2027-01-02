@@ -23,7 +23,9 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   header Providers/Models agrandi (12px, padding
   8×10, icône 14px, colonnes alignées) ; tests dédiés + headless sélection/
   session migrés et étendus ; version pack-local `nexAgent` **0.5.0** (MINOR) ;
-  runtime recopié ; validation IRL utilisateur en attente avant clôture.
+  runtime recopié ; validé IRL le 2027-01-02 (ajustements : champ dans le
+  header à ouverture progressive avec loupe intégrée, fermeture Échap/croix,
+  focus sans outline accent).
 - **`nexAgent` — métadonnées des modèles dans le sélecteur providers/models (PRD-046, `nexAgent` 0.4.0)** :
   `ModelDescriptor.as_dict()` expose `size_bytes`, `parameters`, `quantization`
   (additifs, `null` si absents) ; Ollama lit `size`/`details.*`/`context_length`
@@ -37,8 +39,8 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   omis, état `unknown` masqué, erreur/état en fin) au lieu de choisir un seul
   champ ; tests
   descripteur/adaptateurs/cache + headless menu mis à jour ; version
-  pack-local `nexAgent` **0.4.0** (MINOR) ; runtime recopié ; validation IRL
-  utilisateur en attente avant clôture.
+  pack-local `nexAgent` **0.4.0** (MINOR) ; runtime recopié ; validé IRL le
+  2027-01-02 (état `unknown` masqué).
 - **`nexAgent` Chat — édition des messages utilisateur avec composeur unifié et pièces jointes éditables (PRD-045, `nexAgent` 0.3.0)** :
   contrôleur partagé `createComposerAttachments` dans `shared/composer-attachments.js`
   (bouton `+`/input unique, upload `/api/assets` et `/api/files`, quota 4,
