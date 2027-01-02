@@ -12,7 +12,7 @@ from node_extensions import Routes, web
 
 from . import prompts
 from .attachments import read_text_attachment
-from .ateliers import get_atelier, list_ateliers_payload
+from .ateliers import list_ateliers_payload
 from .providers import ProviderConfigError, ProviderUnavailableError
 from .runtime import AgentRuntime, default_runtime
 
@@ -38,10 +38,6 @@ async def _body(request) -> dict:
     if not isinstance(data, dict):
         raise ValueError("JSON object expected.")
     return data
-
-
-def _request_atelier(value: object = None) -> str:
-    return get_atelier(value).id
 
 
 @ROUTES.get("/api/nex_agent/web_tools")

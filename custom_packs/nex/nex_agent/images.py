@@ -8,7 +8,6 @@ ratio restriction), max encoded weight 4 MiB, alpha -> PNG else JPEG.
 from __future__ import annotations
 
 import base64
-import hashlib
 import io
 import re
 from dataclasses import dataclass
@@ -141,6 +140,3 @@ def normalize_asset(asset: str, *, label: str = "") -> NormalizedImage:
     asset = validate_asset_id(asset)
     return normalize_image_bytes(load_asset_bytes(asset), asset=asset, label=label)
 
-
-def asset_digest(raw: bytes) -> str:
-    return hashlib.sha256(raw).hexdigest()

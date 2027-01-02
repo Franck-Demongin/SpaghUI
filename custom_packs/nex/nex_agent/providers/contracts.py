@@ -208,18 +208,6 @@ def extract_usage(chunk: dict[str, Any]) -> tuple[int | None, int | None]:
     )
 
 
-def extract_message(data: dict[str, Any]) -> str | None:
-    choices = data.get("choices") or []
-    if not choices or not isinstance(choices[0], dict):
-        return None
-    message = choices[0].get("message")
-    if isinstance(message, dict):
-        content = message.get("content")
-        if isinstance(content, str):
-            return content
-    return None
-
-
 @dataclass
 class ChatSession:
     url: str = ""

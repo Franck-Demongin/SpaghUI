@@ -829,10 +829,6 @@ class AgentRuntime:
 
         return validate_sandbox_node(self.project_root, self.sandbox_root(), raw_path)
 
-    def _approval_pending(self, turn: dict[str, Any]) -> dict[str, Any] | None:
-        pending = turn.get("pending_approval")
-        return dict(pending) if isinstance(pending, dict) else None
-
     def approve_turn(self, turn_id: str, approval_id: str, decision: str) -> dict[str, Any]:
         if decision not in {"once", "session", "reject"}:
             raise ValueError("decision must be once, session or reject.")
@@ -1346,21 +1342,6 @@ class AgentRuntime:
         if tool_calls:
             entry["tool_calls"] = tool_calls
         return entry
-
-    def _record_step(self, turn: dict[str, Any], *, content_before: int,
-                     reasoning_before: int, segment_before: int,
-                     separate: bool, tool_calls: list[dict[str, Any]]) -> None:
-        content = str(turn.get("content") or "")[content_before:]
-        reasoning = str(turn.get("reasoning") or "")[reasoning_before:]
-        if separate and content_before > 0 and content.startswith("\n\n"):
-            content = content[2:]
-        if separate and reasoning_before > 0 and reasoning.startswith("\n\n"):
-            reasoning = reasoning[2:]
-        segments = [dict(item) for item in (turn.get("segments") or [])[segment_before:]]
-        turn.setdefault("context_entries", []).append(self._step_entry(
-            turn, content=content, reasoning=reasoning,
-            segments=segments, tool_calls=tool_calls,
-        ))
 
     def _load_chat_history(self, record: dict[str, Any], chat: Any, *,
                            vision: bool = True, exclude_entry_id: str | None = None) -> None:
