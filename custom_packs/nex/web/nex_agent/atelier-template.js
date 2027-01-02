@@ -260,6 +260,7 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-msg-nav-center-dot { width:13px; height:13px; border-radius:50%;
   background:var(--accent,#84efd5); opacity:.72; display:block; }
 @media (prefers-reduced-motion:reduce) { .nxa-msg-nav { transition:none; } }
+.nxa-atelier-messages .nxa-msg { padding-right:22px; }
 .nxa-user-turn { display:grid; justify-items:end; gap:3px; min-width:0; }
 .nxa-user-turn .nxa-msg.user { justify-self:end; min-width:160px; }
 .nxa-session-draft-hint { margin:2px 4px 6px; padding:6px 8px; border:1px dashed #3c4d63;

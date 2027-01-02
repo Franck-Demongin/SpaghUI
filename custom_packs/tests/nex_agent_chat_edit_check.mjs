@@ -150,6 +150,9 @@ window.__inspect = () => {
     cancelFont: cancel ? getComputedStyle(cancel).fontSize : "",
     editorPaddingRight: mount.querySelector(".nxa-msg.user.nxa-msg-editing")
       ? getComputedStyle(mount.querySelector(".nxa-msg.user.nxa-msg-editing")).paddingRight : "",
+    normalMessagePaddingRight: turns[0]?.querySelector(".nxa-msg.user")
+      ? getComputedStyle(turns[0].querySelector(".nxa-msg.user")).paddingRight : "",
+    assistantMessagePaddingRight: assistantCards[0] ? getComputedStyle(assistantCards[0]).paddingRight : "",
     hint: hint?.textContent || "",
     error: error && !error.hidden ? error.textContent : "",
     status: mount.querySelector(".nxa-atelier-status")?.textContent || "",
@@ -209,6 +212,7 @@ try {
   if (!initial.assistantActions.every(actions => JSON.stringify(actions) === JSON.stringify(["copy"]))) failures.push(`assistant actions should be copy-only: ${JSON.stringify(initial.assistantActions)}`);
   if (initial.userTurns.some(turn => JSON.stringify([turn.hasCopy, turn.hasEdit]) !== JSON.stringify([true, true]))) failures.push(`user actions should be copy+edit: ${JSON.stringify(initial.userTurns)}`);
   if (!initial.userActionsInBubble || !initial.assistantActionsInBubble) failures.push(`actions should be inside the message cards: ${JSON.stringify({ user: initial.userActionsInBubble, assistant: initial.assistantActionsInBubble })}`);
+  if (initial.normalMessagePaddingRight !== "22px" || initial.assistantMessagePaddingRight !== "22px") failures.push(`normal messages should reserve right padding for nav rail: ${JSON.stringify({ user: initial.normalMessagePaddingRight, assistant: initial.assistantMessagePaddingRight })}`);
   if (initial.userActionsJustify !== "flex-start") failures.push(`user actions should be left-aligned in card: ${initial.userActionsJustify}`);
   if (initial.shortBubbleWidth < 150) failures.push(`short user bubble should keep a minimum width: ${initial.shortBubbleWidth}`);
   if (initial.userTurns[1].attachmentCount !== 1) failures.push(`seed attachment badge missing: ${JSON.stringify(initial.userTurns[1])}`);

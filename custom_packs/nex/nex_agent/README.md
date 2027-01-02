@@ -812,6 +812,10 @@ pack. Conventions et provenance : `web/assets/icons/README.md`.
 
 ## Affichage des pièces jointes dans les messages (PRD-038, 2027-01-02)
 
+- **Dégagement du rail** : en dehors de l'édition, tous les messages Chat
+  réservent `padding-right:22px` sur leur contenu (calcul : rail 24px + offset
+  6px - padding messages 12px + 4px de marge) sans changer la carte
+  (fond/bordure/width conservés) ; le mode édition conserve le même dégagement.
 - **Remplacement des vignettes inline** : dans Chat, les pièces jointes des
   messages ne sont plus affichées en vignettes/chips sous le texte
   (`.nxa-msg-attachments` supprimé du rendu des messages user/assistant/pending

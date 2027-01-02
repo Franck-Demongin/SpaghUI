@@ -36,6 +36,7 @@ class ChatVisualParityTests(unittest.TestCase):
             ".nxa-atelier-sidebar.collapsed .nxa-atelier-sidebar-footer { flex-direction:column; align-items:flex-start;",
             ".nxa-sidebar-toggle { box-sizing:border-box; width:24px; height:24px; min-width:24px; min-height:24px;",
             ".nxa-pane-chat .nxa-compose { align-items:flex-start; }",
+            ".nxa-atelier-messages .nxa-msg { padding-right:22px; }",
             ".nxa-atelier-attachments { display:contents; }",
             ".nxa-slot-actions:empty { display:none; }",
             ".nxa-atelier-template.sidebar-collapsed .nxa-atelier-sidebar .nxa-code-bar",
