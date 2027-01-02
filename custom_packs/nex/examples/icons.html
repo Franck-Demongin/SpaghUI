@@ -3,6 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+(() => {
+  try {
+    const saved = localStorage.getItem("spaghui.icons.theme");
+    if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved;
+  } catch {}
+})();
+</script>
 <title>SpaghUI — bibliothèque d’icônes</title>
 <style>
   :root {
@@ -10,6 +18,24 @@
     --bg:#0b1118; --panel:#141c27; --panel2:#192331; --panel3:#1f2b3a;
     --line:#2a3849; --line2:#3c4d63; --text:#e2e8f2; --muted:#93a4b8;
     --dim:#6f8195; --accent:#84efd5; --accent2:#7cc9ba;
+    --header-bg:rgba(11,17,24,.92); --ink-strong:#dce6f2; --card-selected:#172733;
+    --preview-bg:#0f1620; --code-bg:#0a1016; --code-text:#cfe7e1;
+    --meta-code:#b9e8dc; --usage-text:#cbd7e5; --badge-ink:#0f1620;
+    --legacy-text:#f2c879; --legacy-border:#6f5a2c; --scrim:rgba(4,8,14,.58);
+    --hover-tint:rgba(255,255,255,.06); --focus-ring:rgba(132,239,213,.12);
+    --shadow:rgba(0,0,0,.45);
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg:#f3f6fa; --panel:#ffffff; --panel2:#f2f6fa; --panel3:#e8eff6;
+    --line:#d6e0ea; --line2:#b7c6d6; --text:#1b2632; --muted:#5f7083;
+    --dim:#8191a3; --accent:#0f766e; --accent2:#0d9488;
+    --header-bg:rgba(255,255,255,.92); --ink-strong:#1d2936; --card-selected:#e7f5f2;
+    --preview-bg:#f7fafc; --code-bg:#f7fafc; --code-text:#1f4a44;
+    --meta-code:#0f766e; --usage-text:#2b3a49; --badge-ink:#ffffff;
+    --legacy-text:#8a5a00; --legacy-border:#d8b25f; --scrim:rgba(24,38,54,.38);
+    --hover-tint:rgba(15,118,110,.08); --focus-ring:rgba(15,118,110,.16);
+    --shadow:rgba(15,30,45,.22);
   }
   * { box-sizing:border-box; }
   html, body { margin:0; min-height:100%; }
@@ -21,15 +47,26 @@
   code, pre { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
 
   .catalog-header {
-    position:sticky; top:0; z-index:20; background:rgba(11,17,24,.92);
+    position:sticky; top:0; z-index:20; background:var(--header-bg);
     border-bottom:1px solid var(--line); backdrop-filter:blur(10px);
   }
   .header-inner { max-width:1480px; margin:0 auto; padding:16px 24px 13px; display:grid; gap:12px; }
   .header-top { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; }
   .brand h1 { margin:0; font-size:18px; letter-spacing:.01em; }
   .brand p { margin:3px 0 0; color:var(--muted); font-size:12px; }
+  .header-actions { display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
   .header-stats { color:var(--muted); font-size:11px; white-space:nowrap; }
   .header-stats strong { color:var(--text); font-weight:600; }
+  .theme-toggle { display:inline-flex; align-items:center; gap:6px; height:30px; padding:0 10px;
+    border:1px solid var(--line); border-radius:999px; background:var(--panel); color:var(--muted);
+    cursor:pointer; font-size:11px; white-space:nowrap; }
+  .theme-toggle:hover { color:var(--text); border-color:var(--line2); background:var(--panel2); }
+  .theme-toggle:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .theme-toggle svg { width:14px; height:14px; display:block; flex:0 0 auto; }
+  .theme-toggle .icon-sun { display:block; }
+  .theme-toggle .icon-moon { display:none; }
+  :root[data-theme="light"] .theme-toggle .icon-sun { display:none; }
+  :root[data-theme="light"] .theme-toggle .icon-moon { display:block; }
   .filters { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
   .search-box { position:relative; flex:1 1 260px; max-width:440px; min-width:210px; }
   .search-box svg { position:absolute; left:11px; top:50%; transform:translateY(-50%); width:14px; height:14px; color:var(--muted); pointer-events:none; }
@@ -38,12 +75,12 @@
     background:var(--panel); color:var(--text); outline:none; font-size:12px;
   }
   .search-box input::placeholder { color:var(--dim); }
-  .search-box input:focus-visible { border-color:var(--accent); box-shadow:0 0 0 2px rgba(132,239,213,.12); }
+  .search-box input:focus-visible { border-color:var(--accent); box-shadow:0 0 0 2px var(--focus-ring); }
   .clear-search {
     position:absolute; right:7px; top:50%; transform:translateY(-50%); width:22px; height:22px; padding:0;
     border:0; border-radius:4px; background:transparent; color:var(--muted); cursor:pointer; line-height:1;
   }
-  .clear-search:hover { color:var(--text); background:rgba(255,255,255,.06); }
+  .clear-search:hover { color:var(--text); background:var(--hover-tint); }
   .clear-search[hidden] { display:none; }
   .chip-row { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
   .filter-chip {
@@ -51,7 +88,7 @@
     background:var(--panel); color:var(--muted); cursor:pointer; font-size:11px; white-space:nowrap;
   }
   .filter-chip:hover { color:var(--text); border-color:var(--line2); }
-  .filter-chip[aria-pressed="true"] { color:#0f1620; background:var(--accent); border-color:var(--accent); font-weight:600; }
+  .filter-chip[aria-pressed="true"] { color:var(--badge-ink); background:var(--accent); border-color:var(--accent); font-weight:600; }
   .usage-select {
     height:28px; padding:0 24px 0 9px; border:1px solid var(--line); border-radius:6px;
     background:var(--panel); color:var(--muted); font-size:11px; outline:none; cursor:pointer;
@@ -71,15 +108,15 @@
   }
   .icon-card:hover { background:var(--panel2); border-color:var(--line2); transform:translateY(-1px); }
   .icon-card:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-  .icon-card.selected { border-color:var(--accent); background:#172733; box-shadow:0 0 0 1px var(--accent) inset; }
+  .icon-card.selected { border-color:var(--accent); background:var(--card-selected); box-shadow:0 0 0 1px var(--accent) inset; }
   .icon-stage {
     width:24px; height:24px; margin:0 auto 15px; display:flex; align-items:center; justify-content:center;
-    color:#dce6f2; flex:0 0 auto;
+    color:var(--ink-strong); flex:0 0 auto;
   }
   .icon-stage svg { width:24px; height:24px; display:block; }
   .icon-card.selected .icon-stage { color:var(--accent); }
   .icon-card-name {
-    width:100%; min-width:0; font-size:11px; font-weight:600; line-height:1.3; color:#dce6f2;
+    width:100%; min-width:0; font-size:11px; font-weight:600; line-height:1.3; color:var(--ink-strong);
     overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
   }
   .icon-card-meta { margin-top:4px; width:100%; min-width:0; font-size:9px; color:var(--dim);
@@ -88,13 +125,13 @@
   .empty-state[hidden] { display:none; }
 
   .drawer-scrim {
-    position:fixed; inset:0; z-index:80; background:rgba(4,8,14,.58); backdrop-filter:blur(2px);
+    position:fixed; inset:0; z-index:80; background:var(--scrim); backdrop-filter:blur(2px);
   }
   .drawer-scrim[hidden] { display:none; }
   .detail-drawer {
     position:fixed; top:0; right:0; z-index:90; height:100vh; width:min(400px, 94vw);
     display:flex; flex-direction:column; background:var(--panel); border-left:1px solid var(--line2);
-    box-shadow:-18px 0 48px rgba(0,0,0,.45); transform:translateX(105%);
+    box-shadow:-18px 0 48px var(--shadow); transform:translateX(105%);
     transition:transform 200ms cubic-bezier(.2,.7,.2,1); visibility:hidden;
   }
   .detail-drawer.open { transform:translateX(0); visibility:visible; }
@@ -106,37 +143,37 @@
   .badges { display:flex; flex-wrap:wrap; gap:4px; }
   .badge { display:inline-flex; align-items:center; height:18px; padding:0 6px; border-radius:999px;
     border:1px solid var(--line2); color:var(--muted); font-size:9px; line-height:1; }
-  .badge.accent { color:#0f1620; background:var(--accent); border-color:var(--accent); font-weight:600; }
-  .badge.legacy { color:#f2c879; border-color:#6f5a2c; }
+  .badge.accent { color:var(--badge-ink); background:var(--accent); border-color:var(--accent); font-weight:600; }
+  .badge.legacy { color:var(--legacy-text); border-color:var(--legacy-border); }
   .drawer-close { flex:0 0 28px; width:28px; height:28px; padding:0; border:1px solid var(--line2);
     border-radius:5px; background:transparent; color:var(--muted); cursor:pointer; font-size:16px; line-height:1; }
-  .drawer-close:hover { color:var(--text); border-color:var(--accent); background:rgba(255,255,255,.04); }
+  .drawer-close:hover { color:var(--text); border-color:var(--accent); background:var(--hover-tint); }
   .drawer-body { flex:1; min-height:0; overflow:auto; padding:14px 16px 22px; display:grid; gap:18px; align-content:start; }
   .sizes-panel { display:flex; align-items:flex-end; justify-content:space-around; gap:10px;
-    padding:16px 10px 12px; background:#0f1620; border:1px solid var(--line); border-radius:8px; }
-  .size-sample { display:grid; justify-items:center; gap:8px; min-width:0; color:#dce6f2; }
+    padding:16px 10px 12px; background:var(--preview-bg); border:1px solid var(--line); border-radius:8px; }
+  .size-sample { display:grid; justify-items:center; gap:8px; min-width:0; color:var(--ink-strong); }
   .size-sample .sample-svg { display:flex; align-items:center; justify-content:center; }
   .size-sample .sample-svg svg { display:block; width:var(--sz); height:var(--sz); max-width:100%; }
   .size-sample span { color:var(--dim); font-size:9px; }
   .section-title { margin:0 0 8px; font-size:10px; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); }
   .detail-meta { margin:0; display:grid; grid-template-columns:auto 1fr; gap:6px 10px; font-size:11px; }
   .detail-meta dt { color:var(--dim); }
-  .detail-meta dd { margin:0; min-width:0; overflow-wrap:anywhere; color:#cbd7e5; }
-  .detail-meta code { color:#b9e8dc; font-size:10.5px; }
+  .detail-meta dd { margin:0; min-width:0; overflow-wrap:anywhere; color:var(--usage-text); }
+  .detail-meta code { color:var(--meta-code); font-size:10.5px; }
   .usage-list { margin:0; padding:0; list-style:none; display:grid; gap:5px; }
   .usage-list li { padding:5px 8px; border:1px solid var(--line); border-radius:5px; background:var(--panel2);
-    color:#cbd7e5; font-size:11px; line-height:1.35; }
+    color:var(--usage-text); font-size:11px; line-height:1.35; }
   .tag-row { display:flex; flex-wrap:wrap; gap:4px; }
   .tag { padding:2px 6px; border-radius:4px; background:var(--panel2); border:1px solid var(--line);
     color:var(--muted); font-size:9px; }
   .code-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
   .code-head .section-title { margin:0; }
   .copy-svg { height:26px; padding:0 9px; border:1px solid var(--line2); border-radius:5px;
-    background:var(--panel2); color:#dce6f2; cursor:pointer; font-size:10px; white-space:nowrap; }
-  .copy-svg:hover { border-color:var(--accent); color:#eef4fb; }
+    background:var(--panel2); color:var(--ink-strong); cursor:pointer; font-size:10px; white-space:nowrap; }
+  .copy-svg:hover { border-color:var(--accent); color:var(--text); }
   .copy-svg.copied { color:var(--accent); border-color:var(--accent); }
-  .svg-code { margin:0; padding:11px 12px; background:#0a1016; border:1px solid var(--line); border-radius:7px;
-    color:#cfe7e1; font-size:10.5px; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; max-height:260px; overflow:auto; }
+  .svg-code { margin:0; padding:11px 12px; background:var(--code-bg); border:1px solid var(--line); border-radius:7px;
+    color:var(--code-text); font-size:10.5px; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; max-height:260px; overflow:auto; }
   .copy-feedback { min-height:16px; margin-top:5px; color:var(--muted); font-size:10px; }
   @media (prefers-reduced-motion:reduce) {
     .detail-drawer, .icon-card { transition:none; }
@@ -158,7 +195,14 @@
         <h1>SpaghUI · bibliothèque d’icônes</h1>
         <p>Icônes SVG du cœur SpaghUI et du pack <code>nex</code> — aperçu, usages, code et copie.</p>
       </div>
-      <div class="header-stats" id="stats" aria-live="polite"></div>
+      <div class="header-actions">
+        <div class="header-stats" id="stats" aria-live="polite"></div>
+        <button id="themeToggle" class="theme-toggle" type="button" aria-pressed="false" title="Passer en mode clair" aria-label="Passer en mode clair">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+          <span id="themeLabel">Clair</span>
+        </button>
+      </div>
     </div>
     <div class="filters">
       <label class="search-box">
@@ -1217,10 +1261,31 @@ const filterChips = [...document.querySelectorAll(".filter-chip")];
 const drawer = document.getElementById("drawer");
 const scrim = document.getElementById("scrim");
 const closeDrawerBtn = document.getElementById("closeDrawer");
+const themeToggle = document.getElementById("themeToggle");
+const themeLabel = document.getElementById("themeLabel");
 
 let activeFilter = "all";
 let selectedId = "";
 let lastSelectedCard = null;
+
+function applyTheme(theme, persist = true) {
+  const light = theme === "light";
+  if (light) document.documentElement.dataset.theme = "light";
+  else document.documentElement.removeAttribute("data-theme");
+  themeToggle.setAttribute("aria-pressed", String(light));
+  const action = light ? "Passer en mode sombre" : "Passer en mode clair";
+  themeToggle.title = action;
+  themeToggle.setAttribute("aria-label", action);
+  themeLabel.textContent = light ? "Sombre" : "Clair";
+  if (persist) {
+    try { localStorage.setItem("spaghui.icons.theme", light ? "light" : "dark"); } catch {}
+  }
+}
+
+themeToggle.addEventListener("click", () => {
+  applyTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
+});
+applyTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark", false);
 
 function normalize(value) {
   return String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();

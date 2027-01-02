@@ -38,6 +38,51 @@ try {
   await page.goto(`http://127.0.0.1:${port}/icons.html`);
   await page.waitForFunction(() => document.querySelectorAll(".icon-card").length === 46, null, { timeout: 5000 });
   const failures = [];
+  // Theme toggle: dark -> light -> persistence on reload -> back to dark.
+  const initialTheme = await page.evaluate(() => ({
+    theme: document.documentElement.dataset.theme || "",
+    bg: getComputedStyle(document.body).backgroundColor,
+    label: document.getElementById("themeLabel").textContent,
+    pressed: document.getElementById("themeToggle").getAttribute("aria-pressed"),
+  }));
+  if (initialTheme.theme !== "" || initialTheme.bg !== "rgb(11, 17, 24)" || initialTheme.label !== "Clair" || initialTheme.pressed !== "false") failures.push(`initial dark theme wrong: ${JSON.stringify(initialTheme)}`);
+  await page.click("#themeToggle");
+  await page.waitForFunction(() => document.documentElement.dataset.theme === "light", null, { timeout: 2000 });
+  await page.waitForTimeout(180);
+  const light = await page.evaluate(() => {
+    const card = document.querySelector(".icon-card");
+    return {
+      theme: document.documentElement.dataset.theme,
+      bg: getComputedStyle(document.body).backgroundColor,
+      cardBg: getComputedStyle(card).backgroundColor,
+      cardText: getComputedStyle(card.querySelector(".icon-card-name")).color,
+      label: document.getElementById("themeLabel").textContent,
+      pressed: document.getElementById("themeToggle").getAttribute("aria-pressed"),
+      stored: localStorage.getItem("spaghui.icons.theme"),
+      sunDisplay: getComputedStyle(document.querySelector(".theme-toggle .icon-sun")).display,
+      moonDisplay: getComputedStyle(document.querySelector(".theme-toggle .icon-moon")).display,
+    };
+  });
+  if (light.theme !== "light" || light.bg !== "rgb(243, 246, 250)" || light.cardBg !== "rgb(255, 255, 255)" || light.cardText !== "rgb(29, 41, 54)") failures.push(`light theme colors wrong: ${JSON.stringify(light)}`);
+  if (light.label !== "Sombre" || light.pressed !== "true" || light.stored !== "light" || light.sunDisplay !== "none" || light.moonDisplay !== "block") failures.push(`light theme toggle state wrong: ${JSON.stringify(light)}`);
+  await page.reload();
+  await page.waitForFunction(() => document.querySelectorAll(".icon-card").length === 46, null, { timeout: 5000 });
+  const reloadedTheme = await page.evaluate(() => ({
+    theme: document.documentElement.dataset.theme || "",
+    label: document.getElementById("themeLabel").textContent,
+    bg: getComputedStyle(document.body).backgroundColor,
+  }));
+  if (reloadedTheme.theme !== "light" || reloadedTheme.label !== "Sombre" || reloadedTheme.bg !== "rgb(243, 246, 250)") failures.push(`light theme persistence wrong: ${JSON.stringify(reloadedTheme)}`);
+  await page.click("#themeToggle");
+  await page.waitForFunction(() => !document.documentElement.dataset.theme, null, { timeout: 2000 });
+  await page.waitForTimeout(180);
+  const backDark = await page.evaluate(() => ({
+    bg: getComputedStyle(document.body).backgroundColor,
+    label: document.getElementById("themeLabel").textContent,
+    pressed: document.getElementById("themeToggle").getAttribute("aria-pressed"),
+    stored: localStorage.getItem("spaghui.icons.theme"),
+  }));
+  if (backDark.bg !== "rgb(11, 17, 24)" || backDark.label !== "Clair" || backDark.pressed !== "false" || backDark.stored !== "dark") failures.push(`back to dark theme wrong: ${JSON.stringify(backDark)}`);
   const inspectCard = () => page.evaluate(() => {
     const card = document.querySelector(".icon-card");
     const stage = card.querySelector(".icon-stage");

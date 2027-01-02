@@ -141,8 +141,10 @@ Pour `nexAgent`, créer ensuite `data/nex_agent/settings.toml` (exemple :
   `nex` (`web/assets/icons/`) : grille compacte de cartes centrées 24×24,
   recherche en en-tête et filtres (portée Cœur/Pack nex/Legacy, node/usage),
   colonne de détail escamotable en overlay (3 tailles 24/48/96, métadonnées,
-  nodes/usages, tags, code SVG copiable). À ouvrir directement dans un
-  navigateur ou depuis la carte [`docs/README.md`](../../docs/README.md).
+  nodes/usages, tags, code SVG copiable), thèmes **sombre/clair** avec bascule
+  en en-tête et préférence persistée (`spaghui.icons.theme`). À ouvrir
+  directement dans un navigateur ou depuis la carte
+  [`docs/README.md`](../../docs/README.md).
 - [`web/assets/icons/README.md`](web/assets/icons/README.md) — conventions
   d'ajout d'une icône, usage JS inline (`iconSvg`) et CSS (`mask`), provenance.
 

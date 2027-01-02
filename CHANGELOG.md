@@ -13,7 +13,9 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   node/usage, colonne de détail escamotable en overlay (sans déplacement de
   la grille) affichant l’icône en 24/48/96 px, métadonnées (ID, portée,
   origine, fichier/source, ViewBox, taille initiale, style/trait, legacy, tags),
-  nodes/usages et code SVG copiable ; 46 icônes (21 cœur + 25 pack) ; tests
+  nodes/usages et code SVG copiable ; thème **light** complet (variables CSS,
+  bascule soleil/lune en en-tête, préférence persistée `spaghui.icons.theme`)
+  en plus du thème sombre ; 46 icônes (21 cœur + 25 pack) ; tests
   statiques/headless ajoutés.
 - **`nexAgent` — version de travail locale `0.1.0`** : fichier source
   `custom_packs/nex/nex_agent/VERSION` (SemVer, indépendant du `VERSION` racine
