@@ -72,6 +72,7 @@ Natures : `feat` | `process` | `tech` | `docs`.
 | 2027-01-02 | PRD-042 | `nex` : cartographie des chaînes, alignement English-first et préparation i18n | `docs/prds/PRD-042-nex-i18n-cartography/` (demande directe, cadrage brouillon) |
 | 2027-01-02 | PRD-043 | `nexAgent` Chat : dégagement du rail par décalage de la carte utilisateur | `docs/prds/PRD-043-chat-user-card-rail-offset/` (demande directe, micro-PRD brouillon) |
 | 2027-01-02 | PRD-044 | `nexAgent` Chat : composeur de pièces jointes unifié (bouton `+`, sélecteur mixte, carte badges) | `docs/prds/PRD-044-chat-composer-attachments-ui/` (demande directe, PRD brouillon) |
+| 2027-01-02 | PRD-045 | `nexAgent` Chat : édition des messages utilisateur avec composeur unifié et pièces jointes éditables | `docs/prds/PRD-045-chat-edit-user-message-composer/` (demande directe, PRD brouillon) |
 
 ## Entrées
 
