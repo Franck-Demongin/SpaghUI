@@ -2,18 +2,18 @@
 
 - Référence : PRD-036
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon
+- État : en cours — validé, exécution en mode autonome
 - Date d'ouverture : 2027-01-02
-- Validé par l'utilisateur le : AAAA-MM-JJ
+- Validé par l'utilisateur le : 2027-01-02
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
 - Point de reprise global : `STATUS.md`
 
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-036/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : PRD `brouillon` avec tickets `à faire` ; l'agent
-> s'arrête après le cadrage et attend la validation explicite de l'utilisateur
-> avant toute branche, tout code et tout commit de ticket.
+> **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2027-01-02
+> (« Validé, démarre PRD-036. Mode Autonome. ») ; exécution autonome T01→T03,
+> arrêt au dernier ticket et remise de la main pour validation IRL.
 
 ## 1. Contexte et objectif
 
@@ -141,13 +141,13 @@ fonctionnelle**.
 | # | Sujet | Statut | Décision / proposition | Date |
 |---|---|---|---|---|
 | 1 | Emplacement | tranché (utilisateur) | Pack dans les assets web du node : `custom_packs/nex/web/assets/icons/` (servi par `/nodes/<kind>/web/assets/icons/...`), pas de dossier Python ni de route cœur. | 2027-01-02 |
-| 2 | Format | proposé (à valider) | Un fichier `name.svg` par icône (`viewBox 24×24`, `id="icon-name"`, `currentColor`, dimensions pilotées CSS) + `icons.css` (classes `.nxi-<name>` via mask) + `shared/icons.js` (`iconSvg` via `<use>` inline, `iconUrl`, `ensureIconStyles`). | 2027-01-02 |
-| 3 | API JS | proposé (à valider) | `iconSvg(name, options)` retourne un `<svg><use href="…#icon-name">` synchrone (pas de fetch/paths dans les JS) ; validations strictes ; label/aria optionnels. | 2027-01-02 |
-| 4 | Périmètre migration | proposé (à valider) | Migrer toutes les icônes SVG inline actuelles de `nexAgent` (template, sélection, Chat, Prompt/Code legacy) ; ne pas toucher aux glyphes Unicode/disques CSS ni au cœur. | 2027-01-02 |
-| 5 | Provenance/licence | proposé (à valider) | Icônes locales existantes conservées à l'identique ; nouvelles icônes créées localement (géométrie simple) ou provenant d'un jeu libre avec licence documentée dans le README/assets. | 2027-01-02 |
-| 6 | Mode d'exécution | ouvert | Ticket par ticket ou mode autonome explicite après validation du PRD (et lien avec PRD-035). | 2027-01-02 |
+| 2 | Format | tranché (utilisateur) | Un fichier `name.svg` par icône (`viewBox 24×24`, `id="icon-name"`, `currentColor`, dimensions pilotées CSS) + `icons.css` (classes `.nxi-<name>` via mask) + `shared/icons.js` (`iconSvg` via `<use>` inline, `iconUrl`, `ensureIconStyles`). | 2027-01-02 |
+| 3 | API JS | tranché (utilisateur) | `iconSvg(name, options)` retourne un `<svg><use href="…#icon-name">` synchrone (pas de fetch/paths dans les JS) ; validations strictes ; label/aria optionnels. | 2027-01-02 |
+| 4 | Périmètre migration | tranché (utilisateur) | Migrer toutes les icônes SVG inline actuelles de `nexAgent` (template, sélection, Chat, Prompt/Code legacy) ; ne pas toucher aux glyphes Unicode/disques CSS ni au cœur. | 2027-01-02 |
+| 5 | Provenance/licence | tranché (utilisateur) | Icônes locales existantes conservées à l'identique ; nouvelles icônes créées localement (géométrie simple) ou provenant d'un jeu libre avec licence documentée dans le README/assets. | 2027-01-02 |
+| 6 | Mode d'exécution | tranché (utilisateur) | Mode autonome explicite accordé le 2027-01-02 ; exécution T01→T03, arrêt au dernier ticket, validation IRL utilisateur remise. | 2027-01-02 |
 
-**Points bloquants avant exécution** : validation explicite du présent cadrage.
+**Points bloquants avant exécution** : aucun (PRD validé le 2027-01-02).
 **Non bloquants** : nom exact des classes CSS, présence d'un manifest JSON
 optionnel, mise en forme du catalogue.
 
@@ -161,7 +161,7 @@ optionnel, mise en forme du catalogue.
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
+- [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2027-01-02).
 - [ ] Tous les tickets validés (gate au vert, commit référencé).
 - [ ] Pack `web/assets/icons/` complet, servi en HTTP, utilisable JS inline
       (`<svg><use>`) et CSS (`mask`/`currentColor`), sans chemin inline dans
