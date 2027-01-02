@@ -85,7 +85,7 @@ class MessageAttachmentsTests(unittest.TestCase):
         css = (ICONS / "icons.css").read_text(encoding="utf-8")
         self.assertIn(".nxi-paperclip", css)
         catalog = CATALOG.read_text(encoding="utf-8")
-        self.assertIn('["paperclip",', catalog)
+        self.assertIn('"id": "paperclip"', catalog)
 
     def test_headless_attachments(self):
         node, npm = shutil.which("node"), shutil.which("npm")
