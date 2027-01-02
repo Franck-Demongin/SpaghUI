@@ -1,12 +1,11 @@
 # TICKET-01 — Mutualiser le contrôleur et les styles du composeur de pièces jointes
 
 - PRD : `PRD-045-chat-edit-user-message-composer`
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2027-01-02
 
-> **Prérequis (C-003)** : ne pas exécuter ce ticket avant que PRD-045 soit
-> passé à `validé` par accord explicite de l'utilisateur.
+> **Prérequis (C-003)** : PRD-045 validé le 2027-01-02 (mode autonomie).
 
 ## Objectif (atomique)
 
@@ -90,7 +89,7 @@ changement de comportement ou de libellés du composeur, Prompt/Code legacy.
 
 ## Critères d'acceptation
 
-- [ ] PRD-045 validé par l'utilisateur (date) avant exécution.
+- [x] PRD-045 validé par l'utilisateur le 2027-01-02.
 - [ ] Contrôleur de pièces jointes partagé dans
       `shared/composer-attachments.js` ; `chat.js` ne duplique plus upload/rendu.
 - [ ] Styles carte/badges/bouton partagés (classes communes, tokens seulement,

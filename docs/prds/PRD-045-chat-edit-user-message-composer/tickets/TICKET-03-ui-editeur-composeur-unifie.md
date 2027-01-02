@@ -1,12 +1,11 @@
 # TICKET-03 — UI : éditeur inline avec composeur unifié et pièces jointes éditables
 
 - PRD : `PRD-045-chat-edit-user-message-composer`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01, T02
 - Dernière maj : 2027-01-02
 
-> **Prérequis (C-003)** : ne pas exécuter ce ticket avant que PRD-045 soit
-> passé à `validé` par accord explicite de l'utilisateur.
+> **Prérequis (C-003)** : PRD-045 validé le 2027-01-02 (mode autonomie).
 
 ## Objectif (atomique)
 
@@ -90,7 +89,7 @@ Prompt/Code legacy, édition assistant, nettoyage assets, nouveaux formats.
 
 ## Critères d'acceptation
 
-- [ ] PRD-045 validé par l'utilisateur (date) avant exécution.
+- [x] PRD-045 validé par l'utilisateur le 2027-01-02.
 - [ ] Éditeur = même carte/contrôle que le composeur (badges au-dessus, bouton
       centré sur la rangée, `padding-left:40`, viewer partagé, quota, vision),
       avec hint/erreur/Save & regenerate/Cancel, largeur 75 %/rail et

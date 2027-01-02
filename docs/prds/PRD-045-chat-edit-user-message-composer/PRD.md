@@ -2,19 +2,17 @@
 
 - Référence : PRD-045
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon
+- État : validé
 - Date d'ouverture : 2027-01-02
-- Validé par l'utilisateur le : AAAA-MM-JJ
+- Validé par l'utilisateur le : 2027-01-02
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
 - Point de reprise global : `STATUS.md`
 
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-045/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : ce PRD est une **proposition** (`brouillon`, tickets
-> `à faire`). L'agent s'arrête après sa rédaction et attend la validation
-> explicite de l'utilisateur avant toute branche, tout code ou tout commit de
-> ticket.
+> **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2027-01-02, mode
+> autonomie explicitement accordé pour l'exécution des tickets T01→T04.
 
 ## 1. Contexte et objectif
 
@@ -242,8 +240,8 @@ d'édition PRD-035 (troncature, régénération, titre inchangé, rollback).
 | 7 | Version / runtime | proposé | `nexAgent` **0.3.0** (MINOR : nouvelle capacité d'édition des pièces jointes + champ API additif), runtime recopié, aucun push. | 2027-01-02 |
 | 8 | Gates de test | validé (utilisateur, 2027-01-02) | Set ciblé par ticket (commandes exactes dans les tickets) ; batterie complète au ticket de finalisation T04 et sur changement de contrat partagé ; harnais headless fidèles (CSS hôte réel). | 2027-01-02 |
 
-**Points bloquants avant exécution** : validation explicite du PRD et
-confirmation des propositions 1, 3, 4, 5 et 7.
+**Points bloquants avant exécution** : aucun — PRD validé le 2027-01-02,
+propositions 1, 3, 4, 5 et 7 confirmées (« Choix validé »).
 
 ## 6. Plan d'attaque
 
@@ -256,7 +254,7 @@ confirmation des propositions 1, 3, 4, 5 et 7.
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
+- [x] PRD validé par l'utilisateur avant l'exécution des tickets (2027-01-02).
 - [ ] Contrôleur et styles des pièces jointes mutualisés entre composeur et
       éditeur, sans duplication ni régression composeur/messages.
 - [ ] Édition : ajout/suppression image/document dans la limite 4, quota

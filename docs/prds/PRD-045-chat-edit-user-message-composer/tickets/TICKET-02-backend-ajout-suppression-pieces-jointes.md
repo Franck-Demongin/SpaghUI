@@ -1,12 +1,11 @@
 # TICKET-02 — Backend : accepter et valider les pièces jointes à l'édition
 
 - PRD : `PRD-045-chat-edit-user-message-composer`
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2027-01-02
 
-> **Prérequis (C-003)** : ne pas exécuter ce ticket avant que PRD-045 soit
-> passé à `validé` par accord explicite de l'utilisateur.
+> **Prérequis (C-003)** : PRD-045 validé le 2027-01-02 (mode autonomie).
 
 ## Objectif (atomique)
 
@@ -74,7 +73,7 @@ legacy.
 
 ## Critères d'acceptation
 
-- [ ] PRD-045 validé par l'utilisateur (date) avant exécution.
+- [x] PRD-045 validé par l'utilisateur le 2027-01-02.
 - [ ] `attachments` optionnel : absent = conservé (compat PRD-035), fourni =
       remplace (dont `[]`).
 - [ ] Validation avant mutation : max 4, types/extensions, assets/store_keys,

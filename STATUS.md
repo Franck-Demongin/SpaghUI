@@ -32,10 +32,9 @@
 
 ## Prochaine action
 
-- **Attendre la validation utilisateur de PRD-045** (`brouillon` : édition des
-  messages utilisateur avec composeur unifié et pièces jointes éditables,
-  tickets T01→T04 `à faire`) avant toute exécution ; aucun autre PRD/ticket
-  actif.
+- **PRD-045 validé, exécution en mode autonome** : enchaîner T01→T04 (édition
+  des messages utilisateur avec composeur unifié et pièces jointes éditables),
+  un commit par ticket, gates ciblées puis batterie complète en T04.
 - Sur accord explicite : push `origin/main` (commits locaux depuis `b9a73a2`) ;
   PRD-042 i18n validé mais exécution différée.
 

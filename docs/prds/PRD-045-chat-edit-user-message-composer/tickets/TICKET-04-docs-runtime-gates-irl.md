@@ -1,12 +1,11 @@
 # TICKET-04 — Documentation, version 0.3.0, gates complètes et validation IRL
 
 - PRD : `PRD-045-chat-edit-user-message-composer`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01, T02, T03
 - Dernière maj : 2027-01-02
 
-> **Prérequis (C-003)** : ne pas exécuter ce ticket avant que PRD-045 soit
-> passé à `validé` par accord explicite de l'utilisateur.
+> **Prérequis (C-003)** : PRD-045 validé le 2027-01-02 (mode autonomie).
 
 ## Objectif (atomique)
 
@@ -57,7 +56,7 @@ du cœur.
 
 ## Critères d'acceptation
 
-- [ ] PRD-045 validé par l'utilisateur (date) avant exécution.
+- [x] PRD-045 validé par l'utilisateur le 2027-01-02.
 - [ ] READMEs, CHANGELOG, PRD/tickets, `docs/prds/README.md`, `STATUS.md` à jour.
 - [ ] `nexAgent` 0.3.0, runtime recopié et diff vide.
 - [ ] Batterie complète au vert (liste ci-dessus) ; relecture sans code mort ni
