@@ -32,11 +32,13 @@ class ChatComposerAttachmentsTests(unittest.TestCase):
         for needle in (
             ".nxa-atelier-composer .nxa-compose-main { position:relative;",
             ".nxa-atelier-composer .nxa-atelier-attachments { display:flex;",
+            "min-height:calc(var(--nex-space-24) + var(--nex-space-6));",
             "padding-left:var(--nex-space-40); }",
+            ".nxa-atelier-composer .nxa-attachment { min-height:calc(var(--nex-space-24) + var(--nex-space-6)); box-sizing:border-box; }",
             ".nxa-atelier-composer .nxa-atelier-attachments:empty { display:none; }",
             ".nxa-atelier-composer .nxa-composer-field { min-width:0; }",
             ".nxa-atelier-composer .nxa-composer-field textarea { padding-left:var(--nex-space-40);",
-            ".nxa-atelier-composer .nxa-composer-attach { position:absolute; top:var(--nex-space-8); left:var(--nex-space-14);",
+            ".nxa-atelier-composer .nxa-composer-attach { position:absolute; top:calc(var(--nex-space-8) + var(--nex-space-2)); left:var(--nex-space-14);",
             ".nxa-atelier-composer .nxa-attachment-open {",
             "border-radius:var(--nex-radius-round);",
         ):

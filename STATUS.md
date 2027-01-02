@@ -34,8 +34,8 @@
 
 - **PRD-044 implémenté (mode autonome)** : T01→T03 livrés, gates au vert,
   `nexAgent` 0.2.2 ; IRL Chat fonctionnelle, ajustements du 2027-01-02
-  appliqués (alignement badges/bouton, bouton inactif au quota 4, viewer
-  partagé sur badges) — validation finale des ajustements en attente ; aucun
+  appliqués (alignement horizontal/vertical badges/bouton, bouton inactif au
+  quota 4, viewer partagé sur badges) — validation finale des ajustements en attente ; aucun
   autre PRD/ticket actif.
 - Sur accord explicite : push `origin/main` (commits locaux depuis `b9a73a2`) ;
   PRD-042 i18n validé mais exécution différée.

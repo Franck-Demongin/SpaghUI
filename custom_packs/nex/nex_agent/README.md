@@ -954,7 +954,9 @@ pack. Conventions et provenance : `web/assets/icons/README.md`.
   scopés `.nxa-atelier-composer` via tokens uniquement, sans modifier Prompt/Code
   legacy ni les marqueurs CSS partagés. Ajustements IRL : bouton `+` positionné
   par rapport à la carte (reste en haut de carte quand les badges apparaissent),
-  badges alignés au-dessus du textarea (même retrait gauche que le texte),
+  badges alignés au-dessus du textarea (même retrait gauche que le texte) et
+  centrés verticalement avec le bouton `+` (rangée/badges 30 px, bouton décalé
+  de 2 px, chips image/document uniformisés),
   bouton/input désactivés au quota 4 atteint (`Maximum 4 attachments reached`),
   badges cliquables `.nxa-attachment-open` ouvrant le même visualiseur que les
   messages émis (`openAttachmentViewer`/`closeAttachmentViewer` partagés dans

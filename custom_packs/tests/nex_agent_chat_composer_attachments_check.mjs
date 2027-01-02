@@ -256,6 +256,13 @@ try {
       failures.push(`badges not aligned above input text start: ${JSON.stringify({ badgeLeft: mixed.badgeRects[0].left, textStart: mixed.input.left + padLeft })}`);
     }
     if (mixed.badgeRects[0].left < mixed.button.right + 2) failures.push("badges overlap attach button");
+    const buttonCenterY = (mixed.button.top + mixed.button.bottom) / 2;
+    for (const rect of mixed.badgeRects) {
+      const badgeCenterY = (rect.top + rect.bottom) / 2;
+      if (!near(badgeCenterY, buttonCenterY, 1)) {
+        failures.push(`badge not vertically centered with attach button: ${JSON.stringify({ buttonCenterY, badgeCenterY })}`);
+      }
+    }
     for (const rect of mixed.badgeRects) {
       if (!(rect.left >= mixed.card.left - 1 && rect.right <= mixed.card.right + 1
         && rect.top >= mixed.card.top - 1 && rect.bottom <= mixed.card.bottom + 1)) {
@@ -464,10 +471,15 @@ try {
     if (narrow.badgeRects.length && Math.abs(narrow.badgeRects[0].left - (narrow.input.left + narrowPadLeft)) > 2) {
       failures.push("narrow badges not aligned above input text start");
     }
+    const narrowButtonCenterY = (narrow.button.top + narrow.button.bottom) / 2;
     for (const rect of narrow.badgeRects) {
       if (!(rect.left >= narrow.card.left - 1 && rect.right <= narrow.card.right + 1
         && rect.top >= narrow.card.top - 1 && rect.bottom <= narrow.card.bottom + 1)) {
         failures.push(`narrow badge outside card: ${JSON.stringify({ rect, card: narrow.card })}`);
+      }
+      const narrowBadgeCenterY = (rect.top + rect.bottom) / 2;
+      if (!near(narrowBadgeCenterY, narrowButtonCenterY, 1)) {
+        failures.push(`narrow badge not vertically centered with attach button: ${JSON.stringify({ narrowButtonCenterY, narrowBadgeCenterY })}`);
       }
     }
     if (!(narrow.action.left >= narrow.card.right - 1)) failures.push("narrow send button overlaps card");

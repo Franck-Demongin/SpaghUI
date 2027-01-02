@@ -362,15 +362,17 @@
   background:var(--nex-color-bg-input); }
 .nxa-atelier-composer .nxa-compose-main:focus-within { border-color:var(--nex-color-accent); }
 .nxa-atelier-composer .nxa-atelier-attachments { display:flex; flex-wrap:wrap; align-items:center;
-  gap:var(--nex-space-6); min-height:0; padding-left:var(--nex-space-40); }
+  gap:var(--nex-space-6); min-height:calc(var(--nex-space-24) + var(--nex-space-6));
+  padding-left:var(--nex-space-40); }
 .nxa-atelier-composer .nxa-atelier-attachments:empty { display:none; }
+.nxa-atelier-composer .nxa-attachment { min-height:calc(var(--nex-space-24) + var(--nex-space-6)); box-sizing:border-box; }
 .nxa-atelier-composer .nxa-chat-attachments-count { margin-left:auto; flex:0 0 auto; }
 .nxa-atelier-composer .nxa-composer-field { min-width:0; }
 .nxa-atelier-composer .nxa-composer-field .nxa-slot,
 .nxa-atelier-composer .nxa-composer-field .nxa-slot-entry { display:contents; }
 .nxa-atelier-composer .nxa-composer-field textarea { padding-left:var(--nex-space-40);
   border:0; background:transparent; outline:none; }
-.nxa-atelier-composer .nxa-composer-attach { position:absolute; top:var(--nex-space-8); left:var(--nex-space-14);
+.nxa-atelier-composer .nxa-composer-attach { position:absolute; top:calc(var(--nex-space-8) + var(--nex-space-2)); left:var(--nex-space-14);
   z-index:1; box-sizing:border-box; width:var(--nex-space-26); height:var(--nex-space-26);
   min-width:var(--nex-space-26); min-height:var(--nex-space-26); padding:0;
   display:inline-flex; align-items:center; justify-content:center;

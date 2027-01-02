@@ -123,3 +123,9 @@ version/IRL (T03), Prompt/Code legacy, nouveau design de badges, backend.
   `message-attachments.js` avec `closeAttachmentViewer`) ; check headless
   composeur étendu (stabilité position bouton, alignement badges, quota,
   viewer image/document/Échap/focus).
+- Polish IRL 2027-01-02 : centrage vertical exact bouton/badges
+  (`min-height` 30 px sur la rangée `.nxa-atelier-attachments` et les badges
+  `.nxa-attachment`, bouton `top:calc(var(--nex-space-8) + var(--nex-space-2))`
+  soit centre identique à la rangée ; chips document et image uniformisés à
+  30 px) ; contrôle headless supplémentaire sur les centres verticaux en
+  largeur nominale et étroite.
