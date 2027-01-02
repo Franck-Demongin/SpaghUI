@@ -12,8 +12,8 @@
   `orion4d/SpaghUI` (lecture seule), `main` = intégration locale, worktree PR
   amont `/home/franck/Dev/SpaghUI-upstream`. Hook pré-commit actif
   (`core.hooksPath = scripts/git-hooks` : lint brain + gate `STATUS.md`).
-- **Git** : `main` locale a **4 commits d'avance sur `origin/main`**
-  (`0bfc16b`→`fe6da0e`) — push en attente d'accord explicite. Base amont
+- **Git** : `main` locale a **5 commits d'avance sur `origin/main`**
+  (`0bfc16b`→`fc40092`) — push en attente d'accord explicite. Base amont
   SpaghUI **`0.1.9`** synchronisée (`VERSION` = `0.1.9`, tag de repli
   `pre-upstream-0.1.9`).
 - **Pack custom `nex`** : actif dans `data/custom_nodes/nex/` (source
@@ -32,7 +32,7 @@
 ## Prochaine action
 
 - Aucun PRD ou ticket actif.
-- En attente d'accord explicite : push `origin/main` (4 commits) ; lancement
+- En attente d'accord explicite : push `origin/main` (5 commits) ; lancement
   d'une nouvelle initiative (PRD-042 i18n validé mais exécution différée,
   entrées `BACKLOG.md` / études).
 
