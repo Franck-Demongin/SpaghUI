@@ -22,7 +22,7 @@ Micro-ajustement UI de la nouvelle structure d'atelier (Chat actuellement),
 après usage réel : le dégagement du rail de navigation verticale par padding
 **interne** aux cartes de message n'est pas satisfaisant.
 
-Faits observés (2026-01-02 / code actuel) :
+Faits observés (2027-01-02 / code actuel) :
 
 - Le rail vertical `.nxa-msg-nav` est positionné à droite dans `.nxa-msgs-wrap`
   (`right: 6px`, boutons 24×24, largeur occupée 24 px, `z-index: 3`).
