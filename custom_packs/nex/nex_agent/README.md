@@ -86,11 +86,11 @@ absence des symboles morts retirés, `_run_turn` découpé ≤ 100 lignes).
 ## Version
 
 `nexAgent` possède sa version de travail dans `custom_packs/nex/nex_agent/VERSION`
-(actuellement **`0.1.0`**, SemVer), lue/validée par `version.py`. Elle est
+(actuellement **`0.2.0`**, SemVer), lue/validée par `version.py`. Elle est
 indépendante du `VERSION` racine SpaghUI (amont) et ne fait l'objet d'aucun tag
 git : le dépôt suit le core + fork, pas les releases du nœud. Le payload
 `GET /api/nex_agent/providers` expose `version` (additif) et l'en-tête de la
-modale affiche `v0.1.0` à côté de `◉ nexAgent`. Bump : `PATCH` corrections/UI,
+modale affiche `v0.2.0` à côté de `◉ nexAgent`. Bump : `PATCH` corrections/UI,
 `MINOR` fonctionnalité rétrocompatible, `MAJOR` rupture.
 
 ## Installation

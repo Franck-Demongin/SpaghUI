@@ -7,6 +7,12 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` — version de travail locale `0.2.0`** : bump **MINOR** (trois
+  PRD rétrocompatibles livrés : design tokens/thèmes PRD-039, refactor UI
+  `index.js`/ateliers PRD-040, refactor runtime `AgentRuntime`/mixins PRD-041 ;
+  PRD-042 i18n cadré avec `msgid` = texte anglais complet, exécution différée) ;
+  `VERSION` pack-local, READMEs et tests alignés ; validé définitif IRL le
+  2027-01-02.
 - **`nexAgent` runtime — décomposition de `AgentRuntime` et purge du code mort (PRD-041)** :
   `nex_agent/runtime.py` réduit de 2 381 à ~140 lignes (façade `AgentRuntime`
   composant des mixins sans changer l'API publique) ; nouveaux modules

@@ -40,10 +40,10 @@
   démarrage à la demande, unload avant image, rechargement auto, arrêt propre à
   la sortie sans orphelin). Incident v0.12 : `muse-stq30` invisible dans le
   sélecteur → audit providers et **ETUDE-005** ouverte (`brouillon`).
-- **Version `nexAgent`** : version de travail locale **`0.1.0`** dans
+- **Version `nexAgent`** : version de travail locale **`0.2.0`** dans
   `custom_packs/nex/nex_agent/VERSION` (SemVer, sans tag git, indépendante du
   `VERSION` racine SpaghUI), exposée par `/api/nex_agent/providers` et affichée
-  `v0.1.0` dans l'en-tête de l'éditeur.
+  `v0.2.0` dans l'en-tête de l'éditeur.
 - **Catalogue d’icônes** : `custom_packs/nex/examples/icons.html` refondu en
   bibliothèque compacte interactive (grille, recherche/filtres, détail overlay
   3 tailles + métadonnées/usages + copie SVG, thèmes sombre/clair avec bascule
@@ -62,46 +62,15 @@
 
 ## Prochaine action
 
-1. **Validation IRL partielle reçue le 2027-01-02 — en attente d'accord explicite pour `validé définitif`** :
-   - Chat : toutes fonctionnalités sauf compaction auto — VERT ;
-   - Code : usage intensif tools lecture/écriture/édition — VERT ;
-   - Prompt : test minimaliste, erreur isolée ajout d'image acceptée (atelier à reconstruire avec les briques récentes) ;
-   - providers/modèles, sessions, sidebar : aucune régression.
-   Reste : compaction auto (Chat) + accord explicite. **Push `origin` en attente d'accord explicite.**
-1. **PRD-042 — `nex` : cartographie des chaînes, English-first et préparation i18n** :
-   cadrage `brouillon` livré (`CARTOGRAPHIE.md` : ~118 occurrences FR web dans
-   11 fichiers JS, ~116 côté Python dans 23 fichiers ; prompts système déjà EN ;
-   propositions clés/`.po` gettext, traduction en PRD séparé après IRL des 3
-   refactors) — **en attente de validation** avant exécution.1. **Super autonome — PRD-041 `nexAgent` runtime refactor : implémentation livrée (T01→T06), auto-validé (IRL finale en attente)** :
-   `runtime.py` 2 381 → ~140 lignes (façade `AgentRuntime` + mixins
-   `SandboxMixin`, `ProviderStateMixin`, `ToolsHitlMixin`, `SessionOpsMixin`,
-   `TurnRunnerMixin`, `ProviderLifecycleMixin`, `PromptRepairMixin`) ;
-   `_run_turn` découpé en étapes, `start_turn` en préparation/construction ;
-   code mort retiré (`_record_step`, `_approval_pending`, `_request_atelier`,
-   `asset_digest`, `extract_message`) ; garde-fou
-   `test_nex_agent_runtime_structure.py`. **Points IRL à valider** :
-   non-régression providers/inventaire/reload, release/switch Basalt/Ollama,
-   Chat/Code/Prompt, compaction, HITL, reprise de session, mini-carte.
-1. **Super autonome — PRD-040 `nexAgent` UI refactor : implémentation livrée (T01→T06), auto-validé (IRL finale en attente)** :1. **Super autonome — PRD-040 `nexAgent` UI refactor : implémentation livrée (T01→T06), auto-validé (IRL finale en attente)** :
-   `index.js` 2 483 → ~567 lignes orchestrateur ; `ateliers/prompt.js` extrait
-   et monté via registre ; modules partagés `shared/{http,format,session-turn,
-   message-view,provider-config,modal-controls,selection-actions,
-   atelier-mounts}.js` ; code mort UI retiré (`unregisterAtelier`,
-   `segmentsSignature`) ; garde-fous taille/structure ; tests migrés. **Points
-   IRL à valider** : non-régression modale Prompt/Code/Chat (sessions, envoi/
-   poll/stop, édition, pièces jointes, compaction, HITL Code, sidebar Chat,
-   sélection provider/modèle/Thinking, mini-carte nœud, badges providers).
-1. **Super autonome — PRD-039 `nex` design tokens CSS : implémentation livrée (T01→T04), validé en super autonome (IRL finale en attente)** :1. **Super autonome — PRD-039 `nex` design tokens CSS : implémentation livrée (T01→T04), validé en super autonome (IRL finale en attente)** :
-   `web/assets/tokens.css` (catégories `--nex-*`, dark défaut + light paritaire),
-   `web/assets/nex-ui.css` (CSS extrait des 7 modules JS), `web/shared/styles.js`
-   (`ensurePackStyles` + `readPackTheme`/`setPackTheme`), `examples/icons.html`
-   aligné sur les tokens, gates `test_nex_design_tokens.py` (10 tests) +
-   `nex_design_tokens_check.mjs` ; tests migrés ; runtime recopié ; gates
-   complètes au vert. **Points IRL à valider** : rendu sombre non régressé
-   (modale shell/Prompt/Code/Chat, loader/galerie, toasts, pièces jointes),
-   bascule clair/sombre du catalogue `examples/icons.html`, contrôle visuel
-   mode clair de la modale (`document.documentElement.dataset.theme = "light"`).
-   Bascule en `validé définitif` après IRL + accord explicite.
+1. **PRD-039/040/041 — validé définitif (2027-01-02)** : retours IRL VERT
+   (Chat hors compaction auto, Code intensif tools, Prompt test minimal avec
+   erreur image isolée acceptée car atelier à reconstruire ; providers/modèles,
+   sessions, sidebar sans régression). Bascule `validé définitif` actée après
+   accord explicite ; push `origin` effectué le 2027-01-02.
+1. **PRD-042 — `nex` : cartographie i18n / English-first** : cadrage **validé**
+   (2027-01-02) avec **`msgid` = texte anglais complet** (gettext `.po`, aucun
+   fichier de traduction généré pour l'instant) ; **exécution non lancée**
+   (tickets `à faire`, priorités plus hautes). `CARTOGRAPHIE.md` sert de base.
 1. **Refactoring UI/runtime — PRD-039/040/041 auto-validés en super autonome (IRL finale en attente)** :
    - **PRD-039 — `nex` : design tokens CSS** (`web/assets/tokens.css` par catégories couleur/typo/espacement/rayon/ombre/motion/z-index, palettes dark+light paritaires, extraction des 7 blocs CSS embarqués dans les JS vers `nex-ui.css` + `shared/styles.js`, gates anti-littéraux) — priorité n°1 demandée ;
    - **PRD-040 — `nexAgent` UI : dégraissage de `index.js`** (2 483 → cible ≤ ~600 lignes orchestrateur ; extraction `ateliers/prompt.js`, helpers `http.js`/`format.js`, cycle session/tour et rendu messages mutualisés Prompt/Code/Chat, chasse au code mort UI) ;
@@ -284,10 +253,10 @@
 | PRD-037 | `nex` : refactorisation de la structure web du pack | terminé (validé IRL 2027-01-02) | `docs/prds/PRD-037-nex-web-structure-refactor/` |
 | PRD-038 | `nexAgent` Chat : affichage des pièces jointes dans les messages | terminé (validé IRL 2027-01-02) | `docs/prds/PRD-038-nex-agent-message-attachments-display/` |
 | PRD-033 | `nexAgent` Chat : recherche et pagination des sessions | en cours — implémentation livrée, validation IRL en attente | `docs/prds/PRD-033-nex-agent-chat-sessions-search/` |
-| PRD-039 | `nex` : design tokens CSS, fondation de thèmes et extraction des styles | auto-validé — implémentation livrée, IRL finale en attente | `docs/prds/PRD-039-nex-design-tokens/` |
-| PRD-040 | `nexAgent` UI : dégraissage de `index.js` et mutualisation des ateliers | auto-validé — implémentation livrée, IRL finale en attente | `docs/prds/PRD-040-nex-agent-ui-refactor/` |
-| PRD-041 | `nexAgent` runtime : décomposition de `AgentRuntime` et purge du code mort | auto-validé — implémentation livrée, IRL finale en attente | `docs/prds/PRD-041-nex-agent-runtime-refactor/` |
-| PRD-042 | `nex` : cartographie des chaînes, alignement English-first et préparation i18n | brouillon — en attente de validation | `docs/prds/PRD-042-nex-i18n-cartography/` |
+| PRD-039 | `nex` : design tokens CSS, fondation de thèmes et extraction des styles | validé définitif (2027-01-02) | `docs/prds/PRD-039-nex-design-tokens/` |
+| PRD-040 | `nexAgent` UI : dégraissage de `index.js` et mutualisation des ateliers | validé définitif (2027-01-02) | `docs/prds/PRD-040-nex-agent-ui-refactor/` |
+| PRD-041 | `nexAgent` runtime : décomposition de `AgentRuntime` et purge du code mort | validé définitif (2027-01-02) | `docs/prds/PRD-041-nex-agent-runtime-refactor/` |
+| PRD-042 | `nex` : cartographie des chaînes, alignement English-first et préparation i18n | validé (msgid EN) — exécution différée | `docs/prds/PRD-042-nex-i18n-cartography/` |
 
 ## Comment reprendre
 
