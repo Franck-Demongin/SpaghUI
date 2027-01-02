@@ -72,21 +72,37 @@ serveur/backend, template générique au-delà du nécessaire, nouvelle donnée.
 ## Critères d'acceptation
 
 - [x] PRD parent validé par l'utilisateur le 2027-01-02.
-- [ ] Bouton loupe dans `.nxa-sidebar-section-actions` juste avant
+- [x] Bouton loupe dans `.nxa-sidebar-section-actions` juste avant
       `New session` ; champ dans le header (espace existant), aucune rangée
       dans `.nxa-sidebar-section-content`, liste non décalée.
-- [ ] Interaction PRD-047 : ouverture progressive, loupe dans le champ à
+- [x] Interaction PRD-047 : ouverture progressive, loupe dans le champ à
       gauche, `×`/Échap/loupe vident et ferment, focus restitué au bouton
       header, clic champ ne toggle pas la section, `New session`/chevron
       accessibles.
-- [ ] Recherche PRD-033 strictement conservée (debounce 200 ms, serveur,
+- [x] Recherche PRD-033 strictement conservée (debounce 200 ms, serveur,
       sequence guard, pagination/scroll, draft/active, `No matching
       sessions.`) ; fermeture recharge la liste complète.
-- [ ] Sidebar repliée : recherche fermée/vidée, timer annulé, aucun focus
+- [x] Sidebar repliée : recherche fermée/vidée, timer annulé, aucun focus
       caché ; non-régression Prompt/Code/menu providers.
-- [ ] Gate ciblée du ticket au vert : commandes exactes ci-dessus.
-- [ ] Commit atomique référencé `[PRD-048/TICKET-01]`.
+- [x] Gate ciblée du ticket au vert : commandes exactes ci-dessus.
+- [x] Commit atomique référencé `[PRD-048/TICKET-01]`.
 
 ## Notes / décisions
 
-- À compléter à l'exécution.
+- Exécuté le 2027-01-02 : `chat.js` crée l'action loupe `search-sessions`
+  (`Search sessions`, icône `search`) juste avant `new-session` dans
+  `sessionsSection.actions`, insère le champ `createSearchBar` dans
+  `sessionsSection.header` (`.nxa-sidebar-section-search`,
+  `id=nxa-sidebar-session-search`, caché par défaut) et retire la rangée fixe
+  de `sessionsSection.content` ; ouverture progressive (`nxa-model-search-expand`,
+  180 ms), loupe à gauche dans le champ (`Close session search`), Échap/`×`/
+  loupe vident et referment en restituant le focus au bouton header, clic champ
+  sans toggle de section, `New session`/chevron visibles ; recherche
+  PRD-033 conservée (debounce 200 ms, serveur, sequence guard, pagination,
+  draft/active/scroll, état vide) ; repli sidebar ferme/vide la recherche ;
+  CSS tokens-only, header sans décalage (min-height 34 px, input 24 px), focus
+  sans outline accent. Tests migrés/étendus (`nex_agent_chat_search_check.mjs`
+  sur CSS hôte réel, `nex_agent_chat_sessions_check.mjs`,
+  `nex_agent_chat_pagination_check.mjs`, `test_nex_agent_ui_session_search.py`)
+  et gates ciblées (session search/pagination, sidebar sections, search bar,
+  web structure, design tokens, chat parity) OK ; `check_status.py` OK.

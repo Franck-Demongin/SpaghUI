@@ -272,7 +272,8 @@ try {
   await page.waitForTimeout(160);
   const sectionState = await page.evaluate(() => {
     const section = document.querySelector('#mount .nxa-sidebar-section[data-section="sessions"]');
-    const search = section.querySelector(".nxa-session-search");
+    const search = section.querySelector('[data-action="search-sessions"]');
+    const searchZone = section.querySelector(".nxa-sidebar-section-search");
     const style = getComputedStyle(section);
     const header = section.querySelector(".nxa-sidebar-section-header");
     const content = section.querySelector(".nxa-sidebar-section-content");
@@ -280,6 +281,7 @@ try {
     const providersHeader = providers?.querySelector(".nxa-sidebar-section-header");
     return {
       searchVisibleOpen: Boolean(search && search.getClientRects().length),
+      searchZoneHidden: Boolean(searchZone?.hidden),
       borderTopWidth: style.borderTopWidth,
       borderTopStyle: style.borderTopStyle,
       borderTopColor: style.borderTopColor,
@@ -294,7 +296,7 @@ try {
       footerBorderTopWidth: getComputedStyle(document.querySelector("#mount .nxa-atelier-sidebar-footer")).borderTopWidth,
     };
   });
-  if (!sectionState.searchVisibleOpen) failures.push(`search bar hidden while Sessions is expanded: ${JSON.stringify(sectionState)}`);
+  if (!sectionState.searchVisibleOpen || !sectionState.searchZoneHidden) failures.push(`search action/closed field wrong while Sessions is expanded: ${JSON.stringify(sectionState)}`);
   if (sectionState.headerBg !== "rgb(13, 21, 30)") failures.push(`expanded section header background should be #0d151e: ${JSON.stringify(sectionState)}`);
   if (parseFloat(sectionState.headerBorderBottomWidth || "0") !== 0) failures.push(`header still owns border-bottom: ${JSON.stringify(sectionState)}`);
   if (parseFloat(sectionState.contentBorderTopWidth || "0") <= 0) failures.push(`content wrapper missing header/content border-top: ${JSON.stringify(sectionState)}`);
@@ -314,7 +316,7 @@ try {
   await page.waitForTimeout(40);
   const collapsedSection = await page.evaluate(() => {
     const section = document.querySelector('#mount .nxa-sidebar-section[data-section="sessions"]');
-    const search = section.querySelector(".nxa-session-search");
+    const search = section.querySelector('[data-action="search-sessions"]');
     return {
       expanded: section.classList.contains("expanded"),
       bodyHidden: section.querySelector(".nxa-sidebar-section-body")?.hidden,
@@ -331,7 +333,7 @@ try {
   await page.waitForTimeout(40);
   const reopened = await page.evaluate(() => {
     const section = document.querySelector('#mount .nxa-sidebar-section[data-section="sessions"]');
-    const search = section.querySelector(".nxa-session-search");
+    const search = section.querySelector('[data-action="search-sessions"]');
     return {
       expanded: section.classList.contains("expanded"),
       contentHidden: section.querySelector(".nxa-sidebar-section-content")?.hidden,
@@ -339,7 +341,7 @@ try {
       lastBottomBorderWidth: getComputedStyle(section).borderBottomWidth,
     };
   });
-  if (!reopened.expanded || reopened.contentHidden || !reopened.searchVisible) failures.push(`search bar did not return after reopening Sessions: ${JSON.stringify(reopened)}`);
+  if (!reopened.expanded || reopened.contentHidden || !reopened.searchVisible) failures.push(`search action did not return after reopening Sessions: ${JSON.stringify(reopened)}`);
   if (parseFloat(reopened.lastBottomBorderWidth || "0") !== 0) failures.push(`last expanded section bottom border should drop above footer: ${JSON.stringify(reopened)}`);
   if (failures.length) {
     console.error("CHAT SESSIONS UI FAILURES:\n- " + failures.join("\n- "));

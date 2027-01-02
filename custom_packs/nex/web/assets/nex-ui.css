@@ -306,6 +306,18 @@
   color:var(--nex-color-text-strong); cursor:pointer; font:inherit; font-size:var(--nex-font-size-11); font-weight:var(--nex-font-weight-semibold); text-align:left; }
 .nxa-sidebar-section-head:hover { background:transparent; }
 .nxa-sidebar-section-head:focus-visible { outline:2px solid var(--nex-color-accent); outline-offset:-2px; }
+.nxa-sidebar-section-header.search-open { min-height:34px; }
+.nxa-sidebar-section-header.search-open > .nxa-sidebar-section-head { display:none; }
+.nxa-sidebar-section-header.search-open .nxa-sidebar-section-actions [data-action="search-sessions"] { display:none; }
+.nxa-sidebar-section-search { flex:1 1 auto; min-width:0; min-height:34px; box-sizing:border-box; display:flex; align-items:center;
+  transform-origin:right center; padding-left:var(--nex-space-2); }
+.nxa-sidebar-section-search[hidden] { display:none; }
+.nxa-sidebar-section-header.search-open .nxa-sidebar-section-search { animation:nxa-model-search-expand var(--nex-duration-base) ease-out; }
+.nxa-sidebar-section-search .nxa-search-bar { flex:1 1 auto; min-width:0; padding:var(--nex-space-2) var(--nex-space-4); border-bottom:0; background:transparent; gap:0; }
+.nxa-sidebar-section-search .nxa-search-bar-icon { left:var(--nex-space-10); width:14px; height:14px; color:var(--nex-color-text-dim); }
+.nxa-sidebar-section-search .nxa-search-bar-icon svg { width:14px; height:14px; }
+.nxa-sidebar-section-search .nxa-search-bar .nxa-search-bar-input { height:24px; min-height:0; padding:var(--nex-space-2) var(--nex-space-26) var(--nex-space-2) var(--nex-space-28); font-size:var(--nex-font-size-11); }
+.nxa-sidebar-section-search .nxa-search-bar-clear { right:var(--nex-space-8); }
 .nxa-sidebar-section-actions { display:flex; align-items:center; gap:var(--nex-space-2); padding-right:var(--nex-space-2); flex:0 0 auto; }
 .nxa-sidebar-section-actions:empty { display:none; }
 .nxa-sidebar-section-action { box-sizing:border-box; width:24px; height:24px; min-width:24px; min-height:24px;
@@ -615,6 +627,7 @@
   .nxa-selector-badge, .nxa-provider-option, .nxa-model-option, .nxa-thinking-option { transition:none; }
   .nxa-provider-spinner { animation:none; border-top-color:var(--nex-color-accent-ok); }
   .nxa-provider-menu-heading.search-open .nxa-model-search-zone { animation:none; }
+  .nxa-sidebar-section-header.search-open .nxa-sidebar-section-search { animation:none; }
 }
 
 /* === nex_agent/shared/message-attachments.js — Message attachments button, popover and viewer === */

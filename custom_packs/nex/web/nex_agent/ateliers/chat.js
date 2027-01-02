@@ -121,6 +121,7 @@ export function mountChatAtelier(container, {
     sessionsLoading: false, sessionsError: "",
     sessionsTotal: 0, sessionsHasMore: false, sessionsQuery: "",
     sessionsLoadingMore: false, sessionsRequestSeq: 0, sessionSearch: null,
+    sessionSearchZone: null, sessionSearchToggle: null,
     composer: null,
   };
   let els = null;
@@ -146,6 +147,43 @@ export function mountChatAtelier(container, {
   });
   els.sidebarList = sessionsSection?.body || null;
   if (sessionsSection) {
+    const applySearchQuery = value => {
+      const query = String(value || "").trim();
+      if (query === state.sessionsQuery && !state.sessionsError) return;
+      refreshSessions({ query }).catch(error => {
+        setStatus(error.message || String(error), true);
+      });
+    };
+    function closeSessionSearch(restoreFocus = false) {
+      state.sessionSearch?.clear({ focus: false, emit: false });
+      if (state.sessionSearchZone) state.sessionSearchZone.hidden = true;
+      state.sessionSearchToggle?.setAttribute("aria-expanded", "false");
+      sessionsSection.header.classList.remove("search-open");
+      applySearchQuery("");
+      if (restoreFocus) state.sessionSearchToggle?.focus();
+    }
+    function toggleSessionSearch() {
+      if (!state.sessionSearchZone) return;
+      if (!state.sessionSearchZone.hidden) {
+        closeSessionSearch(true);
+        return;
+      }
+      state.sessionSearchZone.hidden = false;
+      state.sessionSearchToggle?.setAttribute("aria-expanded", "true");
+      sessionsSection.header.classList.add("search-open");
+      state.sessionSearch?.focus();
+    }
+    state.sessionSearchToggle = sessionsSection.addAction({
+      id: "search-sessions",
+      label: "Search sessions",
+      title: "Search sessions",
+      icon: host => {
+        host.appendChild(iconSvg("search"));
+      },
+      onClick: () => toggleSessionSearch(),
+    });
+    state.sessionSearchToggle.setAttribute("aria-expanded", "false");
+    state.sessionSearchToggle.setAttribute("aria-controls", "nxa-sidebar-session-search");
     state.newBtn = sessionsSection.addAction({
       id: "new-session",
       label: "New session",
@@ -155,26 +193,31 @@ export function mountChatAtelier(container, {
       },
       onClick: () => newSession(),
     });
-  }
-  if (sessionsSection) {
-    const applySearchQuery = value => {
-      const query = String(value || "").trim();
-      if (query === state.sessionsQuery && !state.sessionsError) return;
-      refreshSessions({ query }).catch(error => {
-        setStatus(error.message || String(error), true);
-      });
-    };
     const searchBar = createSearchBar({
       placeholder: "Search sessions…",
       ariaLabel: "Search sessions",
       clearLabel: "Clear search",
+      iconLabel: "Close session search",
       className: "nxa-session-search",
       debounceMs: SESSION_SEARCH_DEBOUNCE_MS,
       onInput: applySearchQuery,
-      onClear: () => applySearchQuery(""),
+      onClear: () => closeSessionSearch(true),
+      onEscapeEmpty: () => closeSessionSearch(true),
+      onIconClick: () => closeSessionSearch(true),
     });
-    sessionsSection.content.insertBefore(searchBar.root, sessionsSection.body);
+    const searchZone = document.createElement("div");
+    searchZone.className = "nxa-sidebar-section-search";
+    searchZone.id = "nxa-sidebar-session-search";
+    searchZone.hidden = true;
+    searchZone.appendChild(searchBar.root);
+    sessionsSection.header.insertBefore(searchZone, sessionsSection.actions);
     state.sessionSearch = searchBar;
+    state.sessionSearchZone = searchZone;
+    els.sidebarToggle?.addEventListener("click", () => {
+      if (template.isSidebarCollapsed() && state.sessionSearchZone && !state.sessionSearchZone.hidden) {
+        closeSessionSearch(false);
+      }
+    });
   }
   state.composer = createComposerAttachments({
     items: state.attachments,
@@ -1629,6 +1672,8 @@ export function mountChatAtelier(container, {
       if (state.polling) { clearTimeout(state.polling); state.polling = null; }
       state.sessionSearch?.dispose();
       state.sessionSearch = null;
+      state.sessionSearchZone = null;
+      state.sessionSearchToggle = null;
       if (sessionObserver) { sessionObserver.disconnect(); sessionObserver = null; }
       document.removeEventListener("click", onDocumentClick);
       state.composer?.dispose();

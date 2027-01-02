@@ -1,6 +1,7 @@
-// Headless check (PRD-033 T02): fixed search bar in Sessions section,
-// server-side filtering with debounce, stale response guard, clear/Escape,
-// no-match state, and preservation of active session/draft.
+// Headless check (PRD-048 / PRD-033): Sessions search integrated in the section
+// header (loupe before New session), progressive opening, close on Escape/×/
+// loupe, server filtering with debounce, stale guard, pagination/no-match,
+// active session/draft preservation and collapsed sidebar handling.
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -16,12 +17,13 @@ try {
   process.exit(0);
 }
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "nex", "web");
-const html = `<!doctype html><html><head><link rel="stylesheet" href="/assets/tokens.css"><link rel="stylesheet" href="/assets/nex-ui.css"><style>/* simulate core input/button rules */ input[type=text] { color:inherit; background:#293344; border:1px solid #485970; border-radius:5px; min-height:32px; padding:4px 9px; } button { color:inherit; background:#293344; border:1px solid #485970; border-radius:5px; min-height:32px; padding:4px 9px; cursor:pointer; } button:hover { background:#364458; }</style></head><body style="margin:0;background:#141c27">
+const hostCss = fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "spaghui_app", "web", "style.css"), "utf8");
+const html = `<!doctype html><html><head><link rel="stylesheet" href="/host.css"><link rel="stylesheet" href="/assets/tokens.css"><link rel="stylesheet" href="/assets/nex-ui.css"><meta charset="utf-8"></head><body style="margin:0;background:#141c27">
 <div id="mount" style="height:640px;display:flex"></div>
 <script type="module">
 import { mountChatAtelier } from "/nex_agent/ateliers/chat.js";
 const now = Date.now() / 1000;
-let sessions = [
+const sessions = [
   { id: "s1", atelier: "chat", title: "Alpha session", provider: "ollama", model: "qwen3:8b", updated_at: now, message_count: 2, preview: "bonjour le monde" },
   { id: "s2", atelier: "chat", title: "Beta session", provider: "basalt", model: "muse-stq30", updated_at: now - 60, message_count: 1, preview: "code python" },
   { id: "s3", atelier: "chat", title: "Gamma alpha", provider: "ollama", model: "lfm3", updated_at: now - 120, message_count: 4, preview: "paysage" },
@@ -70,27 +72,65 @@ const chat = mountChatAtelier(mount, {
 });
 chat.setActive(true);
 window.__inspect = () => {
-  const search = mount.querySelector(".nxa-session-search");
-  const input = mount.querySelector(".nxa-search-bar-input");
-  const clear = mount.querySelector(".nxa-search-bar-clear");
-  const body = mount.querySelector(".nxa-sidebar-section[data-section='sessions'] .nxa-sidebar-section-body");
+  const section = mount.querySelector(".nxa-sidebar-section[data-section='sessions']");
+  const header = section?.querySelector(".nxa-sidebar-section-header");
+  const head = header?.querySelector(".nxa-sidebar-section-head");
+  const actions = header?.querySelector(".nxa-sidebar-section-actions");
+  const searchButton = actions?.querySelector('[data-action="search-sessions"]');
+  const newButton = actions?.querySelector('[data-action="new-session"]');
+  const zone = header?.querySelector(".nxa-sidebar-section-search");
+  const search = zone?.querySelector(".nxa-session-search");
+  const input = zone?.querySelector(".nxa-search-bar-input");
+  const clear = zone?.querySelector(".nxa-search-bar-clear");
+  const icon = zone?.querySelector(".nxa-search-bar-icon");
+  const body = section?.querySelector(".nxa-sidebar-section-body");
+  const content = section?.querySelector(".nxa-sidebar-section-content");
+  const headerRect = header?.getBoundingClientRect();
+  const listRect = body?.getBoundingClientRect();
+  const buttonRect = searchButton?.getBoundingClientRect();
+  const newRect = newButton?.getBoundingClientRect();
+  const zoneRect = zone?.getBoundingClientRect();
+  const style = el => el ? getComputedStyle(el) : null;
+  const rect = el => { const r = el?.getBoundingClientRect(); return r ? { left:r.left, right:r.right, top:r.top, bottom:r.bottom, width:r.width, height:r.height } : null; };
   return {
     searchPresent: Boolean(search),
     searchInSidebar: Boolean(search?.closest(".nxa-atelier-sidebar")),
+    searchInHeader: Boolean(search?.closest(".nxa-sidebar-section-header")),
+    searchInContent: Boolean(search?.closest(".nxa-sidebar-section-content")),
     searchOutsideScrollingList: Boolean(search && !search.closest(".nxa-atelier-sidebar-list")),
-    searchInCollapsibleContent: Boolean(search && search.closest(".nxa-sidebar-section-content")),
-    contentHidden: Boolean(search?.closest(".nxa-sidebar-section-content")?.hidden),
-    contentVisible: Boolean(search?.closest(".nxa-sidebar-section-content")?.getClientRects().length),
+    headerClass: header?.className || "",
+    searchOpenClass: Boolean(header?.classList.contains("search-open")),
+    zoneHidden: Boolean(zone?.hidden),
     searchVisible: Boolean(search && search.getClientRects().length),
-    searchBeforeBody: Boolean(search && body && (search.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING)),
+    searchDisplay: search ? getComputedStyle(search).display : "",
+    headerHeight: headerRect?.height || 0,
+    listTop: listRect?.top || 0,
+    headerRect: rect(header),
+    zoneRect: rect(zone),
+    searchButtonPresent: Boolean(searchButton),
+    searchButtonVisible: Boolean(searchButton && searchButton.getClientRects().length),
+    searchButtonExpanded: searchButton?.getAttribute("aria-expanded") || "",
+    searchButtonControls: searchButton?.getAttribute("aria-controls") || "",
+    searchButtonLabel: searchButton?.getAttribute("aria-label") || "",
+    searchButtonTitle: searchButton?.title || "",
+    searchButtonIcon: Boolean(searchButton?.querySelector("svg")),
+    searchBeforeNew: Boolean(searchButton && newButton && buttonRect && newRect && buttonRect.left < newRect.left),
+    newButtonVisible: Boolean(newButton && newButton.getClientRects().length),
+    headVisible: Boolean(head && head.getClientRects().length),
+    fieldIconVisible: Boolean(icon && icon.getClientRects().length),
+    fieldIconTag: icon?.tagName || "",
+    fieldIconLabel: icon?.getAttribute("aria-label") || "",
+    fieldIconSvg: Boolean(icon?.querySelector("svg")),
     placeholder: input?.placeholder || "",
     ariaLabel: input?.getAttribute("aria-label") || "",
     value: input?.value || "",
     clearHidden: Boolean(clear?.hidden),
-    searchDisplay: search ? getComputedStyle(search).display : "",
-    icon: (() => { const el = mount.querySelector(".nxa-search-bar-icon"); const r = el?.getBoundingClientRect(); return r ? { left: r.left, right: r.right, top: r.top, bottom: r.bottom, height: r.height } : null; })(),
-    inputBox: (() => { const r = input?.getBoundingClientRect(); const style = input ? getComputedStyle(input) : null; return r ? { left: r.left, right: r.right, width: r.width, height: r.height, paddingLeft: style.paddingLeft, paddingRight: style.paddingRight, background: style.backgroundColor, borderRadius: style.borderRadius } : null; })(),
-    clearBox: (() => { const r = clear && !clear.hidden ? clear.getBoundingClientRect() : null; const style = clear ? getComputedStyle(clear) : null; return r ? { left: r.left, right: r.right, width: r.width, height: r.height, backgroundColor: style.backgroundColor, borderWidth: style.borderTopWidth, borderStyle: style.borderTopStyle } : null; })(),
+    animationName: zone ? getComputedStyle(zone).animationName : "",
+    animationDuration: zone ? getComputedStyle(zone).animationDuration : "",
+    inputOutlineStyle: input ? getComputedStyle(input).outlineStyle : "",
+    icon: rect(icon),
+    inputBox: (() => { const r = input?.getBoundingClientRect(); const s = style(input); return r ? { left:r.left, right:r.right, top:r.top, bottom:r.bottom, width:r.width, height:r.height, paddingLeft:s.paddingLeft, paddingRight:s.paddingRight, background:s.backgroundColor, borderRadius:s.borderRadius } : null; })(),
+    clearBox: (() => { const r = clear && !clear.hidden ? clear.getBoundingClientRect() : null; const s = style(clear); return r ? { left:r.left, right:r.right, top:r.top, bottom:r.bottom, width:r.width, height:r.height, backgroundColor:s.backgroundColor, borderWidth:s.borderTopWidth, borderStyle:s.borderTopStyle } : null; })(),
     rows: [...mount.querySelectorAll(".nxa-session-row")].map(row => ({
       id: row.dataset.sessionId,
       title: row.querySelector(".nxa-session-title")?.textContent || "",
@@ -100,6 +140,10 @@ window.__inspect = () => {
     messages: [...mount.querySelectorAll(".nxa-msg")].map(el => el.textContent),
     emptyText: mount.querySelector(".nxa-empty")?.textContent || "",
     draftHint: Boolean(mount.querySelector(".nxa-session-draft-hint")),
+    sectionExpanded: Boolean(section?.classList.contains("expanded")),
+    contentVisible: Boolean(content && content.getClientRects().length),
+    contentHidden: Boolean(content?.hidden),
+    activeClass: document.activeElement?.className || "",
     calls: JSON.parse(JSON.stringify(window.__calls)),
     newCalls: window.__newCalls,
   };
@@ -109,13 +153,10 @@ window.__ready = true;
 </script></body></html>`;
 const server = http.createServer((req, res) => {
   const urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
-  if (urlPath === "/" || urlPath === "/harness.html") {
-    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }); res.end(html); return;
-  }
+  if (urlPath === "/" || urlPath === "/harness.html") { res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }); res.end(html); return; }
+  if (urlPath === "/host.css") { res.writeHead(200, { "Content-Type": "text/css; charset=utf-8" }); res.end(hostCss); return; }
   const target = path.resolve(root, "." + urlPath);
-  if (!target.startsWith(root) || !fs.existsSync(target) || !fs.statSync(target).isFile()) {
-    res.writeHead(404); res.end("not found"); return;
-  }
+  if (!target.startsWith(root) || !fs.existsSync(target) || !fs.statSync(target).isFile()) { res.writeHead(404); res.end("not found"); return; }
   res.writeHead(200, { "Content-Type": target.endsWith(".js") ? "text/javascript; charset=utf-8" : target.endsWith(".css") ? "text/css; charset=utf-8" : target.endsWith(".svg") ? "image/svg+xml" : "text/plain; charset=utf-8" });
   res.end(fs.readFileSync(target));
 });
@@ -131,23 +172,41 @@ try {
   const failures = [];
   const initial = await page.evaluate(() => window.__inspect());
   if (!initial.searchPresent || !initial.searchInSidebar) failures.push(`search bar missing from sidebar: ${JSON.stringify(initial)}`);
-  if (!initial.searchOutsideScrollingList || !initial.searchBeforeBody || !initial.searchInCollapsibleContent) failures.push(`search bar not fixed above list inside collapsible content: ${JSON.stringify(initial)}`);
-  if (initial.placeholder !== "Search sessions…" || initial.ariaLabel !== "Search sessions") failures.push(`search labels wrong: ${JSON.stringify(initial)}`);
+  if (!initial.searchInHeader || initial.searchInContent || !initial.searchOutsideScrollingList) failures.push(`search bar not in section header / still in content: ${JSON.stringify({ inHeader: initial.searchInHeader, inContent: initial.searchInContent })}`);
+  if (!initial.searchButtonPresent || !initial.searchButtonVisible ||!initial.searchButtonIcon || initial.searchButtonLabel !== "Search sessions" || initial.searchButtonTitle !== "Search sessions" || initial.searchButtonExpanded !== "false" || initial.searchButtonControls !== "nxa-sidebar-session-search") failures.push(`search header action missing/wrong: ${JSON.stringify({ present: initial.searchButtonPresent, visible: initial.searchButtonVisible, label: initial.searchButtonLabel, title: initial.searchButtonTitle, expanded: initial.searchButtonExpanded })}`);
+  if (!initial.searchBeforeNew || !initial.newButtonVisible || !initial.headVisible) failures.push(`search action order/header wrong: ${JSON.stringify({ beforeNew: initial.searchBeforeNew, newVisible: initial.newButtonVisible, headVisible: initial.headVisible })}`);
+  if (!initial.zoneHidden || initial.searchVisible || initial.searchOpenClass) failures.push(`search field should start closed in header: ${JSON.stringify({ hidden: initial.zoneHidden, visible: initial.searchVisible, open: initial.searchOpenClass })}`);
+  if (initial.placeholder !== "Search sessions…" || initial.ariaLabel !== "Search sessions" || initial.fieldIconTag !== "BUTTON" || initial.fieldIconLabel !== "Close session search") failures.push(`search labels/icon wrong: ${JSON.stringify({ placeholder: initial.placeholder, aria: initial.ariaLabel, tag: initial.fieldIconTag, iconLabel: initial.fieldIconLabel })}`);
   if (!initial.clearHidden) failures.push("clear button should be hidden initially");
-  if (!initial.icon || !initial.inputBox) failures.push(`search icon/input missing: ${JSON.stringify(initial)}`);
-  else {
-    if (initial.icon.left < initial.inputBox.left - 0.5 || initial.icon.right > initial.inputBox.right + 0.5) failures.push(`search icon not inside input field: ${JSON.stringify({ icon: initial.icon, input: initial.inputBox })}`);
-    if (initial.icon.top < initial.inputBox.top - 0.5 || initial.icon.bottom > initial.inputBox.bottom + 0.5) failures.push(`search icon not vertically inside input field: ${JSON.stringify({ icon: initial.icon, input: initial.inputBox })}`);
-    const textLeft = initial.inputBox.left + 1 + parseFloat(initial.inputBox.paddingLeft || "0");
-    if (initial.icon.right > textLeft - 1) failures.push(`search icon overlaps input text area: ${JSON.stringify({ iconRight: initial.icon.right, textLeft })}`);
-  }
-  if (parseFloat(initial.inputBox?.paddingLeft || "0") < 24) failures.push(`search input left padding too small for icon: ${initial.inputBox?.paddingLeft}`);
-  if (initial.inputBox?.background !== "rgb(15, 22, 32)" || initial.inputBox?.borderRadius !== "4px" || Math.abs((initial.inputBox?.height || 0) - 28) > 1) failures.push(`search input core rule override failed: ${JSON.stringify(initial.inputBox)}`);
-  if (parseFloat(initial.inputBox?.paddingRight || "0") < 32) failures.push(`search input right padding too small for overlay clear button: ${initial.inputBox?.paddingRight}`);
   if (initial.calls[0]?.limit !== 30 || initial.calls[0]?.offset !== 0) failures.push(`initial sessions request not paginated: ${JSON.stringify(initial.calls[0])}`);
   if (initial.activeCount !== 1 || initial.rows.find(r => r.id === "s1")?.active !== true) failures.push(`initial active session wrong: ${JSON.stringify(initial.rows)}`);
   if (!initial.messages.some(text => text.includes("Message de s1"))) failures.push("initial session messages missing");
-  const input = page.locator("#mount .nxa-search-bar-input");
+  // Open header search: progressive animation, loupe inside field, compact header, list does not move.
+  await page.locator('#mount [data-action="search-sessions"]').click();
+  await page.waitForSelector("#mount .nxa-sidebar-section-search .nxa-search-bar-input", { timeout: 1000 });
+  await page.waitForTimeout(220);
+  const opened = await page.evaluate(() => window.__inspect());
+  if (opened.zoneHidden || !opened.searchVisible || !opened.searchOpenClass || opened.searchButtonExpanded !== "true" || opened.searchButtonVisible || !opened.newButtonVisible || opened.headVisible) failures.push(`header search did not open correctly: ${JSON.stringify({ hidden: opened.zoneHidden, open: opened.searchOpenClass, expanded: opened.searchButtonExpanded, toggleVisible: opened.searchButtonVisible, newVisible: opened.newButtonVisible, headVisible: opened.headVisible })}`);
+  if (!opened.activeClass.includes("nxa-search-bar-input")) failures.push(`search input not focused on open: ${JSON.stringify(opened.activeClass)}`);
+  if (!opened.fieldIconVisible || opened.fieldIconTag !== "BUTTON" || opened.fieldIconLabel !== "Close session search") failures.push(`field loupe missing/wrong: ${JSON.stringify({ visible: opened.fieldIconVisible, tag: opened.fieldIconTag, label: opened.fieldIconLabel })}`);
+  if (!opened.animationName.includes("nxa-model-search-expand") || opened.animationDuration === "0s") failures.push(`header search opening animation missing: ${JSON.stringify({ name: opened.animationName, duration: opened.animationDuration })}`);
+  if (Math.abs(opened.headerHeight - initial.headerHeight) > 0.5 || Math.abs(opened.listTop - initial.listTop) > 0.5) failures.push(`header search shifted the list/header: ${JSON.stringify({ before: { header: initial.headerHeight, listTop: initial.listTop }, after: { header: opened.headerHeight, listTop: opened.listTop } })}`);
+  if (!opened.sectionExpanded || !opened.contentVisible) failures.push(`opening search toggled/collapsed the section: ${JSON.stringify({ expanded: opened.sectionExpanded, contentVisible: opened.contentVisible })}`);
+  if (!opened.inputBox || Math.abs(opened.inputBox.height - 24) > 1 || parseFloat(opened.inputBox.paddingLeft) < 24 || parseFloat(opened.inputBox.paddingRight) < 24) failures.push(`search input sizing/padding wrong: ${JSON.stringify(opened.inputBox)}`);
+  if (opened.inputBox?.background !== "rgb(15, 22, 32)" || opened.inputBox?.borderRadius !== "4px") failures.push(`search input core rule override failed: ${JSON.stringify(opened.inputBox)}`);
+  if (opened.inputOutlineStyle !== "none") failures.push(`search input focus outline should be removed: ${opened.inputOutlineStyle}`);
+  if (!opened.icon || !opened.inputBox || opened.icon.left < opened.inputBox.left - 0.5 || opened.icon.right > opened.inputBox.right + 0.5 || opened.icon.top < opened.inputBox.top - 0.5 || opened.icon.bottom > opened.inputBox.bottom + 0.5) failures.push(`field loupe not inside input: ${JSON.stringify({ icon: opened.icon, input: opened.inputBox })}`);
+  const openedTextLeft = opened.inputBox.left + parseFloat(opened.inputBox.paddingLeft || "0") - 1;
+  if (opened.icon && opened.icon.right > openedTextLeft) failures.push(`field loupe overlaps input text area: ${JSON.stringify({ iconRight: opened.icon.right, textLeft: openedTextLeft })}`);
+  // Clicking field loupe closes search and restores focus to header search action.
+  await page.locator("#mount .nxa-sidebar-section-search .nxa-search-bar-icon-button").click();
+  await page.waitForTimeout(30);
+  const closedByIcon = await page.evaluate(() => window.__inspect());
+  if (!closedByIcon.zoneHidden || closedByIcon.searchOpenClass || !closedByIcon.searchButtonVisible || closedByIcon.searchButtonExpanded !== "false" || !closedByIcon.activeClass.includes("nxa-sidebar-section-action")) failures.push(`field loupe did not close search/restore header focus: ${JSON.stringify({ hidden: closedByIcon.zoneHidden, open: closedByIcon.searchOpenClass, expanded: closedByIcon.searchButtonExpanded, active: closedByIcon.activeClass })}`);
+  await page.locator('#mount [data-action="search-sessions"]').click();
+  await page.waitForSelector("#mount .nxa-sidebar-section-search .nxa-search-bar-input", { timeout: 1000 });
+  await page.waitForTimeout(220);
+  const input = page.locator("#mount .nxa-sidebar-section-search .nxa-search-bar-input");
   // 1. Search by title (debounced server request), active content preserved.
   await input.fill("alpha");
   await page.waitForFunction(() => window.__calls.some(c => c.q === "alpha"), null, { timeout: 2000 });
@@ -156,13 +215,12 @@ try {
   if (JSON.stringify(byTitle.rows.map(r => r.title).sort()) !== JSON.stringify(["Alpha session", "Gamma alpha"])) failures.push(`title search results wrong: ${JSON.stringify(byTitle.rows)}`);
   if (!byTitle.calls.some(c => c.q === "alpha" && c.limit === 30 && c.offset === 0)) failures.push(`search request missing q/limit/offset: ${JSON.stringify(byTitle.calls)}`);
   if (byTitle.clearHidden) failures.push("clear button should be visible with query");
-  if (Math.abs((byTitle.inputBox?.width || 0) - (initial.inputBox?.width || 0)) > 1) failures.push(`search input shrinks when clear appears: ${JSON.stringify({ initial: initial.inputBox, withClear: byTitle.inputBox })}`);
+  if (Math.abs((byTitle.inputBox?.width || 0) - (opened.inputBox?.width || 0)) > 1) failures.push(`search input shrinks when clear appears: ${JSON.stringify({ initial: opened.inputBox, withClear: byTitle.inputBox })}`);
   if (!byTitle.clearBox || !byTitle.inputBox || byTitle.clearBox.left < byTitle.inputBox.left || byTitle.clearBox.right > byTitle.inputBox.right) failures.push(`clear button not overlaid inside input: ${JSON.stringify({ input: byTitle.inputBox, clear: byTitle.clearBox })}`);
   if (byTitle.clearBox && (byTitle.clearBox.backgroundColor !== "rgba(0, 0, 0, 0)" || byTitle.clearBox.borderWidth !== "0px" || byTitle.clearBox.borderStyle !== "none")) failures.push(`clear button has background/border: ${JSON.stringify(byTitle.clearBox)}`);
   if (byTitle.clearBox && (Math.abs(byTitle.clearBox.width - 18) > 0.5 || Math.abs(byTitle.clearBox.height - 18) > 0.5)) failures.push(`clear button click zone not square 18 despite core button min-height: ${JSON.stringify(byTitle.clearBox)}`);
   const textSafeRight = (byTitle.inputBox?.right || 0) - parseFloat(byTitle.inputBox?.paddingRight || "0") - 1;
   if (byTitle.clearBox && textSafeRight > byTitle.clearBox.left + 0.5) failures.push(`input text padding-right does not clear overlay button: ${JSON.stringify({ textSafeRight, clearLeft: byTitle.clearBox.left })}`);
-  if (byTitle.icon.right > byTitle.inputBox.left + 1 + parseFloat(byTitle.inputBox.paddingLeft || "0") - 1) failures.push(`icon overlaps text area with query: ${JSON.stringify({ icon: byTitle.icon, input: byTitle.inputBox })}`);
   if (!byTitle.messages.some(text => text.includes("Message de s1"))) failures.push(`active session content lost during search: ${JSON.stringify(byTitle.messages)}`);
   if (byTitle.activeCount !== 1 || byTitle.rows.find(row => row.id === "s1")?.active !== true) failures.push(`filtered page changed active session: ${JSON.stringify(byTitle.rows)}`);
   // 2. Provider/model search + preview search + no result.
@@ -176,21 +234,36 @@ try {
   await page.waitForFunction(() => document.querySelector("#mount .nxa-empty")?.textContent === "No matching sessions.", null, { timeout: 2000 });
   const noMatch = await page.evaluate(() => window.__inspect());
   if (noMatch.rows.length !== 0 || noMatch.emptyText !== "No matching sessions.") failures.push(`no-match state wrong: ${JSON.stringify(noMatch)}`);
-  // 3. Clear button resets list and hides itself.
-  await page.locator("#mount .nxa-search-bar-clear").click();
+  // 3. Clear cross clears and closes the field, refetches full list, focus restored.
+  await page.locator("#mount .nxa-sidebar-section-search .nxa-search-bar-clear").click();
   await page.waitForFunction(() => document.querySelectorAll("#mount .nxa-session-row").length === 4, null, { timeout: 2000 });
+  await page.waitForTimeout(30);
   const cleared = await page.evaluate(() => window.__inspect());
-  if (cleared.value !== "" || !cleared.clearHidden) failures.push(`clear search failed: ${JSON.stringify({ value: cleared.value, hidden: cleared.clearHidden })}`);
+  if (!cleared.zoneHidden || cleared.searchOpenClass || cleared.value !== "" || !cleared.clearHidden || !cleared.searchButtonVisible || cleared.searchButtonExpanded !== "false" || !cleared.activeClass.includes("nxa-sidebar-section-action")) failures.push(`clear cross did not close search/restore focus: ${JSON.stringify({ hidden: cleared.zoneHidden, open: cleared.searchOpenClass, value: cleared.value, clearHidden: cleared.clearHidden, expanded: cleared.searchButtonExpanded, active: cleared.activeClass })}`);
   if (!cleared.calls.some(c => c.q === "" && c.offset === 0)) failures.push(`clear did not refetch full list: ${JSON.stringify(cleared.calls)}`);
-  // 4. Escape clears query and restores full list.
+  // 4. Escape clears and closes; Escape on empty also closes; full list restored.
+  await page.locator('#mount [data-action="search-sessions"]').click();
+  await page.waitForSelector("#mount .nxa-sidebar-section-search .nxa-search-bar-input", { timeout: 1000 });
+  await page.waitForTimeout(220);
   await input.fill("alpha");
   await page.waitForFunction(() => document.querySelectorAll("#mount .nxa-session-row").length === 2, null, { timeout: 2000 });
   await input.focus();
   await page.keyboard.press("Escape");
   await page.waitForFunction(() => document.querySelectorAll("#mount .nxa-session-row").length === 4, null, { timeout: 2000 });
+  await page.waitForTimeout(30);
   const escaped = await page.evaluate(() => window.__inspect());
-  if (escaped.value !== "" || !escaped.clearHidden) failures.push(`Escape did not clear search: ${JSON.stringify({ value: escaped.value, hidden: escaped.clearHidden })}`);
+  if (!escaped.zoneHidden || escaped.searchOpenClass || escaped.value !== "" || !escaped.clearHidden || !escaped.searchButtonVisible || !escaped.activeClass.includes("nxa-sidebar-section-action")) failures.push(`Escape did not close/clear search: ${JSON.stringify({ hidden: escaped.zoneHidden, open: escaped.searchOpenClass, value: escaped.value, active: escaped.activeClass })}`);
+  await page.locator('#mount [data-action="search-sessions"]').click();
+  await page.waitForSelector("#mount .nxa-sidebar-section-search .nxa-search-bar-input", { timeout: 1000 });
+  await page.waitForTimeout(220);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(30);
+  const escapedEmpty = await page.evaluate(() => window.__inspect());
+  if (!escapedEmpty.zoneHidden || escapedEmpty.searchOpenClass || !escapedEmpty.searchButtonVisible || !escapedEmpty.activeClass.includes("nxa-sidebar-section-action")) failures.push(`Escape empty did not close search: ${JSON.stringify({ hidden: escapedEmpty.zoneHidden, active: escapedEmpty.activeClass })}`);
   // 5. Stale response ignored: slow request must not overwrite later "beta".
+  await page.locator('#mount [data-action="search-sessions"]').click();
+  await page.waitForSelector("#mount .nxa-sidebar-section-search .nxa-search-bar-input", { timeout: 1000 });
+  await page.waitForTimeout(220);
   await input.fill("slow");
   await page.waitForTimeout(260);
   await input.fill("beta");
@@ -199,21 +272,29 @@ try {
   const afterStale = await page.evaluate(() => window.__inspect());
   if (afterStale.rows.length !== 1 || afterStale.rows[0].title !== "Beta session") failures.push(`stale response overwrote current search: ${JSON.stringify(afterStale.rows)}`);
   if (!afterStale.calls.some(c => c.q === "slow") || !afterStale.calls.some(c => c.q === "beta")) failures.push(`sequence guard test requests missing: ${JSON.stringify(afterStale.calls)}`);
-  // 6. Clear, then draft preserved across search.
-  await page.locator("#mount .nxa-search-bar-clear").click();
+  // 6. Clear closes field; draft preserved across reopened search.
+  await page.locator("#mount .nxa-sidebar-section-search .nxa-search-bar-clear").click();
   await page.waitForFunction(() => document.querySelectorAll("#mount .nxa-session-row").length === 4, null, { timeout: 2000 });
+  await page.waitForTimeout(30);
   await page.evaluate(() => window.__clickNew());
   await page.waitForSelector("#mount .nxa-session-draft-hint", { timeout: 1000 });
+  await page.locator('#mount [data-action="search-sessions"]').click();
+  await page.waitForSelector("#mount .nxa-sidebar-section-search .nxa-search-bar-input", { timeout: 1000 });
+  await page.waitForTimeout(220);
   await input.fill("beta");
   await page.waitForFunction(() => document.querySelectorAll("#mount .nxa-session-row").length === 1, null, { timeout: 2000 });
   const draftSearch = await page.evaluate(() => window.__inspect());
-  if (!draftSearch.draftHint || draftSearch.rows.length !== 1 || draftSearch.activeCount !== 0) failures.push(`draft/search state wrong: ${JSON.stringify(draftSearch)}`);
+  if (!draftSearch.draftHint || draftSearch.rows.length !== 1 || draftSearch.activeCount !== 0 || draftSearch.zoneHidden || !draftSearch.searchOpenClass) failures.push(`draft/search state wrong: ${JSON.stringify({ draft: draftSearch.draftHint, rows: draftSearch.rows, hidden: draftSearch.zoneHidden, open: draftSearch.searchOpenClass })}`);
   if (draftSearch.newCalls !== 0) failures.push("search created a session");
-  // 7. Search bar hidden when sidebar collapsed.
+  // 7. Collapsing sidebar closes search/clears timer/focus; expanding leaves field closed with list restored.
   await page.locator("#mount .nxa-sidebar-toggle").click();
   await page.waitForTimeout(260);
   const collapsed = await page.evaluate(() => window.__inspect());
-  if (collapsed.searchVisible || collapsed.contentVisible) failures.push(`search bar visible in collapsed sidebar: ${JSON.stringify({ visible: collapsed.searchVisible, contentVisible: collapsed.contentVisible })}`);
+  if (!collapsed.zoneHidden || collapsed.searchOpenClass || collapsed.searchButtonVisible || collapsed.newButtonVisible || collapsed.contentVisible || collapsed.value !== "") failures.push(`search not closed/hidden in collapsed sidebar: ${JSON.stringify({ hidden: collapsed.zoneHidden, open: collapsed.searchOpenClass, toggleVisible: collapsed.searchButtonVisible, contentVisible: collapsed.contentVisible, value: collapsed.value })}`);
+  await page.locator("#mount .nxa-sidebar-toggle").click();
+  await page.waitForTimeout(260);
+  const expanded = await page.evaluate(() => window.__inspect());
+  if (!expanded.searchButtonVisible || !expanded.zoneHidden || expanded.searchOpenClass || expanded.searchButtonExpanded !== "false") failures.push(`sidebar expansion did not show closed search action: ${JSON.stringify({ toggleVisible: expanded.searchButtonVisible, hidden: expanded.zoneHidden, open: expanded.searchOpenClass })}`);
   if (failures.length) {
     console.error("CHAT SESSION SEARCH FAILURES:\n- " + failures.join("\n- "));
     process.exitCode = 1;

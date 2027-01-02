@@ -20,6 +20,7 @@ class ChatSessionSearchUiTests(unittest.TestCase):
         template = TEMPLATE.read_text(encoding="utf-8")
         pack_css = (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
         search_bar = (WEB / "shared" / "search-bar.js").read_text(encoding="utf-8")
+        search_bar = (WEB / "shared" / "search-bar.js").read_text(encoding="utf-8")
         for needle in (
             "const SESSION_PAGE_SIZE = 30;",
             "const SESSION_SEARCH_DEBOUNCE_MS = 200;",
@@ -27,6 +28,7 @@ class ChatSessionSearchUiTests(unittest.TestCase):
             'placeholder: "Search sessions…",',
             'ariaLabel: "Search sessions",',
             'clearLabel: "Clear search",',
+            'iconLabel: "Close session search",',
             'className: "nxa-session-search",',
             "debounceMs: SESSION_SEARCH_DEBOUNCE_MS,",
             "refreshSessions({ query })",
@@ -35,7 +37,27 @@ class ChatSessionSearchUiTests(unittest.TestCase):
             'chatApi.sessions({ limit: SESSION_PAGE_SIZE, offset: 0, q: cleanQuery });',
             'state.emptyText',
             "No matching sessions.",
-            "sessionsSection.content.insertBefore(searchBar.root, sessionsSection.body);",
+            'id: "search-sessions",',
+            'label: "Search sessions",',
+            'title: "Search sessions",',
+            'host.appendChild(iconSvg("search"));',
+            'state.sessionSearchToggle.setAttribute("aria-expanded", "false");',
+            'state.sessionSearchToggle.setAttribute("aria-controls", "nxa-sidebar-session-search");',
+            "function closeSessionSearch(restoreFocus = false) {",
+            "state.sessionSearch?.clear({ focus: false, emit: false });",
+            'sessionsSection.header.classList.remove("search-open");',
+            "applySearchQuery(\"\");",
+            "function toggleSessionSearch() {",
+            'sessionsSection.header.classList.add("search-open");',
+            "state.sessionSearch?.focus();",
+            'searchZone.className = "nxa-sidebar-section-search";',
+            'searchZone.id = "nxa-sidebar-session-search";',
+            "sessionsSection.header.insertBefore(searchZone, sessionsSection.actions);",
+            "onClear: () => closeSessionSearch(true),",
+            "onEscapeEmpty: () => closeSessionSearch(true),",
+            "onIconClick: () => closeSessionSearch(true),",
+            "template.isSidebarCollapsed()",
+            "closeSessionSearch(false);",
             "state.sessionSearch?.syncClear();",
             "state.sessionSearch?.dispose();",
             "state.sessionsQuery = cleanQuery;",
@@ -47,6 +69,7 @@ class ChatSessionSearchUiTests(unittest.TestCase):
                 continue
             with self.subTest(needle=needle):
                 self.assertIn(needle, chat)
+        self.assertNotIn("sessionsSection.content.insertBefore(searchBar.root, sessionsSection.body);", chat)
         for needle in (
             "export function createSearchBar",
             'root.className = ["nxa-search-bar", String(className || "").trim()].filter(Boolean).join(" ");',
@@ -56,6 +79,7 @@ class ChatSessionSearchUiTests(unittest.TestCase):
             "input.addEventListener(\"input\", onInputEvent);",
             "input.addEventListener(\"keydown\", onKeydown);",
             "clearButton.addEventListener(\"click\", onClearClick);",
+            "if (onIconClick) icon.addEventListener(\"click\", onIconClickHandler);",
             "if (event.key !== \"Escape\") return;",
             "clearButton.removeEventListener(\"click\", onClearClick);",
         ):
@@ -72,6 +96,17 @@ class ChatSessionSearchUiTests(unittest.TestCase):
             "align-items:center; justify-content:center; border:0; border-radius:0; background:transparent;",
             ".nxa-search-bar-clear:hover { color:var(--nex-color-text); background:transparent; }",
             ".nxa-search-bar-clear[hidden] { display:none; }",
+            ".nxa-search-bar .nxa-search-bar-input:focus-visible { outline:none; border-color:var(--nex-color-border-hover); }",
+            ".nxa-sidebar-section-header.search-open { min-height:34px; }",
+            ".nxa-sidebar-section-header.search-open > .nxa-sidebar-section-head { display:none; }",
+            ".nxa-sidebar-section-header.search-open .nxa-sidebar-section-actions [data-action=\"search-sessions\"] { display:none; }",
+            ".nxa-sidebar-section-search { flex:1 1 auto; min-width:0; min-height:34px; box-sizing:border-box; display:flex; align-items:center;",
+            ".nxa-sidebar-section-search[hidden] { display:none; }",
+            ".nxa-sidebar-section-header.search-open .nxa-sidebar-section-search { animation:nxa-model-search-expand var(--nex-duration-base) ease-out; }",
+            ".nxa-sidebar-section-search .nxa-search-bar { flex:1 1 auto; min-width:0; padding:var(--nex-space-2) var(--nex-space-4); border-bottom:0; background:transparent; gap:0; }",
+            ".nxa-sidebar-section-search .nxa-search-bar .nxa-search-bar-input { height:24px; min-height:0; padding:var(--nex-space-2) var(--nex-space-26) var(--nex-space-2) var(--nex-space-28); font-size:var(--nex-font-size-11); }",
+            ".nxa-sidebar-section-search .nxa-search-bar-clear { right:var(--nex-space-8); }",
+            ".nxa-sidebar-section-header.search-open .nxa-sidebar-section-search { animation:none; }",
             ".nxa-sidebar-section-content { display:flex; flex-direction:column; flex:1; min-height:0;",
             ".nxa-sidebar-section-content[hidden] { display:none; }",
             ".nxa-atelier-sidebar.collapsed .nxa-sidebar-section-content { display:none; }",
