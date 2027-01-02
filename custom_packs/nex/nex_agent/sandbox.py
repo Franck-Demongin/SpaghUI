@@ -105,7 +105,6 @@ class SandboxMixin:
         return folder.resolve()
 
     @staticmethod
-
     def _tree_entries(current: Path, base: Path, *, prefix: str = "", skip: set[str] | None = None,
                      limit: int = 500) -> list[dict[str, Any]]:
         skip = skip or set()
@@ -198,8 +197,6 @@ class SandboxMixin:
         if b"\x00" in raw[:4096]:
             raise ValueError("Binary file refused.")
         return {"project": name, "path": text, "content": raw.decode("utf-8", "replace")}
-
-    @staticmethod
 
     def sandbox_listing(self, limit: int = 500) -> list[dict[str, Any]]:
         root = self.sandbox_root()

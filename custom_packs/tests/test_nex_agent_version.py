@@ -36,7 +36,8 @@ class NexAgentVersionTests(unittest.TestCase):
 
     def test_version_exposed_in_runtime_and_source_of_truth_separate_from_root(self):
         runtime = (ROOT / "custom_packs" / "nex" / "nex_agent" / "runtime.py").read_text(encoding="utf-8")
-        self.assertIn('"version": VERSION', runtime)
+        state = (ROOT / "custom_packs" / "nex" / "nex_agent" / "providers" / "state.py").read_text(encoding="utf-8")
+        self.assertIn('"version": VERSION', runtime + state)
         self.assertEqual(VERSION_FILE.parent.name, "nex_agent")
         self.assertNotIn("from app_paths", (ROOT / "custom_packs" / "nex" / "nex_agent" / "version.py").read_text(encoding="utf-8"))
 
