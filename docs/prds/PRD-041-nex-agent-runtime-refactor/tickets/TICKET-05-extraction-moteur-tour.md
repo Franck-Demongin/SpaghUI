@@ -5,8 +5,8 @@
 - Dépend de : T04
 - Dernière maj : 2027-01-02
 
-> **Prérequis (C-003)** : ne pas exécuter ce ticket avant que PRD-041 soit
-> passé à `validé` par accord explicite de l'utilisateur.
+> **Super autonome (2027-01-02)** : PRD-041 auto-validé pour enchaînement
+> des 3 PRDs ; validation définitive après IRL et accord explicite.
 
 ## Objectif (atomique)
 

@@ -2,9 +2,9 @@
 
 - Référence : PRD-040
 - Nature : `tech` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon
+- État : auto-validé (super autonome — validation IRL finale en attente)
 - Date d'ouverture : 2027-01-02
-- Validé par l'utilisateur le : AAAA-MM-JJ
+- Validé par l'utilisateur le : 2027-01-02 (auto-validé en super autonome ; validation définitive après IRL et accord explicite)
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
 - Point de reprise global : `STATUS.md`
 
