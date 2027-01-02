@@ -62,7 +62,16 @@
 
 ## Prochaine action
 
-1. **Super autonome — PRD-041 `nexAgent` runtime refactor : implémentation livrée (T01→T06), auto-validé (IRL finale en attente)** :
+1. **Attente validation IRL finale des 3 PRD auto-validés (super autonome)** :
+   PRD-039 (design tokens CSS), PRD-040 (UI refactor `index.js`/ateliers),
+   PRD-041 (runtime `AgentRuntime`/mixins) — implémentations livrées, tests
+   automatiques verts ; bascule en `validé définitif` après tests IRL et accord
+   explicite. **Push `origin` toujours en attente d'accord explicite.**
+1. **PRD-042 — `nex` : cartographie des chaînes, English-first et préparation i18n** :
+   cadrage `brouillon` livré (`CARTOGRAPHIE.md` : ~118 occurrences FR web dans
+   11 fichiers JS, ~116 côté Python dans 23 fichiers ; prompts système déjà EN ;
+   propositions clés/`.po` gettext, traduction en PRD séparé après IRL des 3
+   refactors) — **en attente de validation** avant exécution.1. **Super autonome — PRD-041 `nexAgent` runtime refactor : implémentation livrée (T01→T06), auto-validé (IRL finale en attente)** :
    `runtime.py` 2 381 → ~140 lignes (façade `AgentRuntime` + mixins
    `SandboxMixin`, `ProviderStateMixin`, `ToolsHitlMixin`, `SessionOpsMixin`,
    `TurnRunnerMixin`, `ProviderLifecycleMixin`, `PromptRepairMixin`) ;
@@ -277,6 +286,7 @@
 | PRD-039 | `nex` : design tokens CSS, fondation de thèmes et extraction des styles | auto-validé — implémentation livrée, IRL finale en attente | `docs/prds/PRD-039-nex-design-tokens/` |
 | PRD-040 | `nexAgent` UI : dégraissage de `index.js` et mutualisation des ateliers | auto-validé — implémentation livrée, IRL finale en attente | `docs/prds/PRD-040-nex-agent-ui-refactor/` |
 | PRD-041 | `nexAgent` runtime : décomposition de `AgentRuntime` et purge du code mort | auto-validé — implémentation livrée, IRL finale en attente | `docs/prds/PRD-041-nex-agent-runtime-refactor/` |
+| PRD-042 | `nex` : cartographie des chaînes, alignement English-first et préparation i18n | brouillon — en attente de validation | `docs/prds/PRD-042-nex-i18n-cartography/` |
 
 ## Comment reprendre
 
