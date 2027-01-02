@@ -113,7 +113,9 @@ window.__inspect = () => {
         editTitle: edit ? edit.title : "",
         hasCopy: Boolean(copy),
         hasEdit: Boolean(edit),
-        attachments: [...turn.querySelectorAll(".nxa-attachment-name")].map(el => el.textContent),
+        attachmentCount: Number(turn.querySelector(".nxa-msg-action-attachments .nxa-msg-attachment-badge")?.textContent || 0),
+        inlineAttachments: turn.querySelectorAll(".nxa-msg-attachments").length,
+        editorAttachmentButton: Boolean(turn.querySelector('.nxa-msg-edit-actions [data-action="attachments"]')),
       };
     }),
     assistantActions: assistantCards.map(card => [...card.querySelectorAll(".nxa-msg-action")].map(b => b.dataset.action)),
@@ -200,7 +202,7 @@ try {
   await page.waitForFunction(() => window.__ready === true, null, { timeout: 10000 });
   await page.waitForFunction(() => {
     const info = window.__inspect();
-    return info.userTurns.length === 2 && info.userTurns.every(turn => turn.hasEdit && turn.hasCopy) && info.userTurns[0].attachments.length === 0;
+    return info.userTurns.length === 2 && info.userTurns.every(turn => turn.hasEdit && turn.hasCopy) && info.userTurns[0].attachmentCount === 0;
   }, null, { timeout: 4000 });
   const failures = [];
   const initial = await page.evaluate(() => window.__inspect());
@@ -209,7 +211,8 @@ try {
   if (!initial.userActionsInBubble || !initial.assistantActionsInBubble) failures.push(`actions should be inside the message cards: ${JSON.stringify({ user: initial.userActionsInBubble, assistant: initial.assistantActionsInBubble })}`);
   if (initial.userActionsJustify !== "flex-start") failures.push(`user actions should be left-aligned in card: ${initial.userActionsJustify}`);
   if (initial.shortBubbleWidth < 150) failures.push(`short user bubble should keep a minimum width: ${initial.shortBubbleWidth}`);
-  if (!initial.userTurns[1].attachments.includes("note.txt")) failures.push(`seed attachment missing: ${JSON.stringify(initial.userTurns[1])}`);
+  if (initial.userTurns[1].attachmentCount !== 1) failures.push(`seed attachment badge missing: ${JSON.stringify(initial.userTurns[1])}`);
+  if (initial.userTurns.some(turn => turn.inlineAttachments !== 0)) failures.push(`inline attachments should be removed: ${JSON.stringify(initial.userTurns)}`);
   // Open editor on second user message.
   await page.evaluate(() => window.__clickEdit("u2"));
   await page.waitForSelector(".nxa-msg-edit-input", { timeout: 2000 });
@@ -222,7 +225,7 @@ try {
   if (!opened.hint.includes("removes later messages") || !opened.hint.includes("regenerates")) failures.push(`editor hint missing: ${opened.hint}`);
   if (opened.activeClass !== "nxa-msg-edit-input") failures.push(`editor should receive focus: ${opened.activeClass}`);
   if (opened.userTurns[0].editDisabled !== true || !opened.userTurns[0].editTitle.includes("Finish editing")) failures.push(`other edit buttons should be disabled during edit: ${JSON.stringify(opened.userTurns[0])}`);
-  if (!opened.userTurns[1].attachments.includes("note.txt")) failures.push(`editor should keep attachments visible: ${JSON.stringify(opened.userTurns[1])}`);
+  if (!opened.userTurns[1].editorAttachmentButton) failures.push(`editor should expose attachment button: ${JSON.stringify(opened.userTurns[1])}`);
   // Empty save disabled, then valid input enables save.
   await page.evaluate(() => window.__setEditorValue("   "));
   const empty = await page.evaluate(() => window.__inspect());
@@ -247,7 +250,7 @@ try {
   const streaming = await page.evaluate(() => window.__inspect());
   if (streaming.userTurns.length !== 2 || streaming.userTurns[1].text.includes("Deuxième question") === false) failures.push(`edited user not rendered after save: ${JSON.stringify(streaming.userTurns)}`);
   if (!streaming.userTurns[1].text.includes("Deuxième question modifiée")) failures.push(`edited user content wrong: ${JSON.stringify(streaming.userTurns)}`);
-  if (!streaming.userTurns[1].attachments.includes("note.txt")) failures.push(`attachments not preserved after edit: ${JSON.stringify(streaming.userTurns[1])}`);
+  if (streaming.userTurns[1].attachmentCount !== 1) failures.push(`attachments not preserved after edit: ${JSON.stringify(streaming.userTurns[1])}`);
   if (streaming.userTurns[0].editDisabled !== true || !streaming.userTurns[0].editTitle.includes("generating")) failures.push(`edit should be disabled during regenerated stream: ${JSON.stringify(streaming.userTurns[0])}`);
   if (!streaming.assistantActions.some(actions => actions.includes("copy"))) failures.push(`assistant live copy missing: ${JSON.stringify(streaming.assistantActions)}`);
   if (streaming.jumpHidden !== true) failures.push(`sticky should follow regenerated stream (badge hidden): ${JSON.stringify(streaming)}`);
@@ -259,7 +262,7 @@ try {
   }, null, { timeout: 4000 });
   const done = await page.evaluate(() => window.__inspect());
   if (done.userTurns.length !== 2 || done.assistantActions.length !== 2) failures.push(`final regenerated history wrong: ${JSON.stringify(done)}`);
-  if (!done.userTurns[1].text.includes("Deuxième question modifiée") || !done.userTurns[1].attachments.includes("note.txt")) failures.push(`final edited message lost content/attachments: ${JSON.stringify(done.userTurns[1])}`);
+  if (!done.userTurns[1].text.includes("Deuxième question modifiée") || done.userTurns[1].attachmentCount !== 1) failures.push(`final edited message lost content/attachments: ${JSON.stringify(done.userTurns[1])}`);
   // Validation error keeps editor open with error and history unchanged; Cancel restores.
   await page.evaluate(() => window.__clickEdit("u1"));
   await page.waitForSelector(".nxa-msg-edit-input", { timeout: 2000 });

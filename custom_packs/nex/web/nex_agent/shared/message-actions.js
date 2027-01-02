@@ -3,6 +3,7 @@
 // with icon pack integration, clipboard copy feedback and optional edit action.
 
 import { iconSvg } from "../../shared/icons.js";
+import { createAttachmentAction } from "./message-attachments.js";
 
 const STYLE_ID = "nxa-message-actions-style";
 const COPY_FEEDBACK_MS = 1200;
@@ -82,6 +83,7 @@ function actionButton(action, label) {
 export function createMessageActions({
   role = "assistant",
   content = "",
+  attachments = [],
   getContent = null,
   canEdit = false,
   editDisabled = false,
@@ -111,6 +113,7 @@ export function createMessageActions({
     return String((typeof getContent === "function" ? getContent() : currentContent) ?? "");
   }
 
+  const attachmentAction = createAttachmentAction({ attachments, notify });
   const copyButton = actionButton("copy", copyTitle);
   const feedback = document.createElement("span");
   feedback.className = "nxa-msg-action-feedback";
@@ -161,6 +164,7 @@ export function createMessageActions({
     editButton.setAttribute("aria-label", title);
   }
 
+  if (attachmentAction) element.appendChild(attachmentAction.button);
   element.appendChild(copyButton);
   if (canEdit) {
     editButton = actionButton("edit", editTitle);
@@ -177,6 +181,7 @@ export function createMessageActions({
 
   return {
     element,
+    attachmentAction,
     copyButton,
     editButton,
     setContent(next) {
@@ -194,6 +199,7 @@ export function createMessageActions({
     dispose() {
       if (feedbackTimer) clearTimeout(feedbackTimer);
       feedbackTimer = null;
+      attachmentAction?.dispose?.();
     },
   };
 }

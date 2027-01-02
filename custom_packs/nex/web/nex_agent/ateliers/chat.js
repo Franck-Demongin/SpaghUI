@@ -13,6 +13,7 @@ import {
 import { contextStatsLine } from "../shared/context-stats.js";
 import { compactionMarkerText, parseCompactCommand } from "../shared/compaction.js";
 import { createMessageActions } from "../shared/message-actions.js";
+import { closeAttachmentPopover, createAttachmentAction } from "../shared/message-attachments.js";
 
 const POLL_MS = 220;
 const MAX_ATTACHMENTS = 4;
@@ -423,7 +424,7 @@ export function mountChatAtelier(container, {
       }
     });
     bubble.appendChild(textarea);
-    messageAttachments(bubble, message?.attachments);
+    const attachmentAction = createAttachmentAction({ attachments: message?.attachments || [], notify });
     const hint = document.createElement("div");
     hint.className = "nxa-msg-edit-hint";
     hint.textContent = "Saving removes later messages and regenerates the response.";
@@ -446,6 +447,7 @@ export function mountChatAtelier(container, {
     cancel.textContent = "Cancel";
     cancel.disabled = Boolean(edit.busy);
     cancel.addEventListener("click", () => cancelEdit());
+    if (attachmentAction) actions.appendChild(attachmentAction.button);
     actions.append(save, cancel);
     bubble.append(hint, error, actions);
     wrap.appendChild(bubble);
@@ -542,11 +544,11 @@ export function mountChatAtelier(container, {
     bubble.className = "nxa-msg user";
     if (pending) bubble.dataset.pending = "1";
     if (message?.content) bubble.appendChild(document.createTextNode(message.content));
-    messageAttachments(bubble, message?.attachments);
     const blocked = editBlockedReason();
     const actions = createMessageActions({
       role: "user",
       content: message?.content || "",
+      attachments: message?.attachments || [],
       canEdit: !pending && Boolean(message?.entry_id),
       editDisabled: Boolean(blocked),
       editDisabledTitle: blocked || "Edit message",
@@ -1006,37 +1008,6 @@ export function mountChatAtelier(container, {
     return details;
   }
 
-  function messageAttachments(container, attachments) {
-    if (!Array.isArray(attachments) || !attachments.length) return;
-    const row = document.createElement("div");
-    row.className = "nxa-msg-attachments";
-    for (const item of attachments) {
-      if (!item || typeof item !== "object") continue;
-      if (item.asset) {
-        const link = document.createElement("a");
-        link.href = `/api/assets/${encodeURIComponent(item.asset)}/image`;
-        link.target = "_blank";
-        link.rel = "noopener";
-        const img = document.createElement("img");
-        img.src = `/api/assets/${encodeURIComponent(item.asset)}/preview`;
-        img.alt = item.label || "Attached image";
-        img.title = item.label || item.asset;
-        link.appendChild(img);
-        row.appendChild(link);
-        continue;
-      }
-      const chip = document.createElement("span");
-      chip.className = "nxa-attachment";
-      const label = document.createElement("span");
-      label.className = "nxa-attachment-name";
-      label.textContent = item.label || "file";
-      label.title = item.label || item.store_key || "file";
-      chip.appendChild(label);
-      row.appendChild(chip);
-    }
-    container.appendChild(row);
-  }
-
   function attachmentSignature(items) {
     return (Array.isArray(items) ? items : []).map(item => {
       if (!item || typeof item !== "object") return "";
@@ -1198,6 +1169,7 @@ export function mountChatAtelier(container, {
     const scrollSnapshot = template.scroll?.capture() || null;
     const signature = historySignature();
     if (signature !== state.historySig) {
+      closeAttachmentPopover();
       els.messages.replaceChildren();
       clearLive();
       const history = state.session?.messages || [];
@@ -1239,9 +1211,11 @@ export function mountChatAtelier(container, {
             timeline.appendChild(contentDiv);
           });
           div.appendChild(timeline);
-          messageAttachments(div, message.attachments);
           div.appendChild(createMessageActions({
-            role: "assistant", content: String(message.content || ""), notify,
+            role: "assistant",
+            content: String(message.content || ""),
+            attachments: message.attachments || [],
+            notify,
           }).element);
         }
         els.messages.appendChild(div);
