@@ -2,9 +2,9 @@
 
 - Référence : PRD-050
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — implémentation terminée, validation IRL en attente
+- État : terminé — validé définitif
 - Date d'ouverture : 2027-01-02
-- Validé par l'utilisateur le : 2027-01-02
+- Validé par l'utilisateur le : 2027-01-02 (validé IRL, ajustements inclus)
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
 - Point de reprise global : `STATUS.md`
 
@@ -264,6 +264,8 @@ statut (`--nex-color-bg-toast-info/success/warning/alert` sombre/clair) et
 texte limité à deux lignes avec ellipse ; assertions headless ajoutées
 (ancrage dans l'éditeur, fonds distincts par niveau, clamp 2 lignes).
 
-Validation IRL utilisateur (Toast placement/animations/TTL/close, footer flow
-neutre + prefill, absence de doublons, zones inline conservées, non-régression
-ateliers) : **en attente** avant clôture définitive. Aucun push effectué.
+Validation IRL utilisateur le 2027-01-02 : **OK** (composant Toast, footer flow
+neutre + `Prefill…`/`Done`/`Stopped`, absence de doublons, zones inline
+conservées, non-régression ateliers) après ajustements : ancrage sous le bord
+de l'éditeur (`.nxa-panel`), fonds saturés par statut, texte limité à 2 lignes,
+démo console multi-toasts validée. **PRD clos.** Aucun push effectué.

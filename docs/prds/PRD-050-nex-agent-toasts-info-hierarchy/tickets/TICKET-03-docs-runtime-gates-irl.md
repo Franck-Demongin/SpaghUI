@@ -43,7 +43,7 @@ Hors périmètre : Prompt/Code migration complète si backlog, push, dépendance
 - [x] Docs/CHANGELOG/PRD/INDEX/STATUS à jour ; `nexAgent` 0.7.0 et runtime
       recopié à l'identique.
 - [x] Batterie complète au vert ; preuves consignées ; aucun push.
-- [ ] Validation IRL : toasts (placement testable, niveaux, 5 s, croix, pile/
+- [x] Validation IRL : toasts (placement testable, niveaux, 5 s, croix, pile/
       animations, thèmes), footer flow neutre, absence de doublons, zones
       inline conservées, non-régression ateliers.
 - [x] Commit atomique référencé `[PRD-050/TICKET-03]`.
@@ -55,4 +55,5 @@ Hors périmètre : Prompt/Code migration complète si backlog, push, dépendance
   (`custom_packs/tests` 556/556, `spaghui_app/tests` 183/183, `node --check`
   pack + `.mjs`, `check_install.py --mode cuda --require-cuda` OK, lint brain
   13 notes / 0 erreur, `check_status.py` OK). Validation IRL utilisateur et
-  clôture définitive en attente ; aucun push.
+  puis validation IRL utilisateur le 2027-01-02 confirmée, clôture définitive ;
+  aucun push.
