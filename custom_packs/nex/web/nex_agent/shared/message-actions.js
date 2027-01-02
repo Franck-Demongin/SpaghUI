@@ -29,7 +29,7 @@ function ensureMessageActionsStyle(doc = typeof document !== "undefined" ? docum
 .nxa-msg-action.copied { color:var(--accent,#84efd5); }
 .nxa-msg-action-feedback { position:absolute; width:1px; height:1px; margin:-1px; padding:0;
   overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
-.nxa-msg.user.nxa-msg-editing { width:86%; max-width:86%; display:grid; gap:6px; padding-right:36px; }
+.nxa-msg.user.nxa-msg-editing { width:86%; max-width:86%; display:grid; gap:6px; padding-right:22px; }
 .nxa-msg-edit-input { width:100%; box-sizing:border-box; min-height:64px; resize:vertical;
   background:#0f1620; color:#e2e8f2; border:1px solid #3c4d63; border-radius:5px;
   padding:6px 8px; font:inherit; font-size:13px; line-height:1.4; }
