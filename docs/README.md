@@ -17,8 +17,11 @@ pilotage du fork sont marquées comme telles.
 - [`../custom_packs/README.md`](../custom_packs/README.md) — custom nodes du
   fork (packs autonomes ; la doc d'un nœud vit dans son `README.md`).
   Référence UI : [`../custom_packs/nex/examples/icons.html`](../custom_packs/nex/examples/icons.html)
-  — catalogue autonome des icônes SVG utilisées par l'UI cœur et le pack `nex`
-  (aperçus, snippets copiables, style stroke/fill).
+  — bibliothèque interactive offline des icônes SVG du cœur et du pack `nex` :
+  grille compacte de cartes centrées 24×24, recherche et filtres (portée
+  Cœur/Pack nex/Legacy, node/usage), volet de détail en overlay (3 tailles
+  24/48/96, métadonnées, nodes/usages, tags, code SVG copiable), thèmes
+  sombre/clair avec bascule en en-tête et préférence persistée.
 - `../brain/` — connaissance (notes, sources brutes, index, log) ;
   `../.agents/skills/` — skills `documentaliste`, `relecteur`, `upstream-pr`.
 - `../.agent-workflow-kit/` — kit d'origine du cadre (à ne pas mettre dans une PR

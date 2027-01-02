@@ -25,6 +25,13 @@ Icônes SVG centralisées de l'UI des nœuds `nex`, servies par SpaghUI via
 - `ensureIconStyles()` injecte `icons.css` une seule fois ; `iconUrl(name)`
   expose l'URL absolue de l'asset.
 
+## Catalogue
+
+La bibliothèque interactive [`../../../examples/icons.html`](../../../examples/icons.html)
+présente toutes les icônes du cœur et du pack : grille compacte, recherche et
+filtres, détail en overlay (3 tailles 24/48/96, métadonnées, usages, tags, code
+SVG copiable) et thèmes sombre/clair persistants.
+
 ## Provenance
 
 Icônes locales du fork SpaghUI (géométrie 24×24 simple, créées/adaptées dans le
