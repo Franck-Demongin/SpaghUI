@@ -2,7 +2,7 @@
 
 - Référence : PRD-036
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — implémentation livrée, validation IRL en attente
+- État : terminé — validé IRL le 2027-01-02
 - Date d'ouverture : 2027-01-02
 - Validé par l'utilisateur le : 2027-01-02
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
@@ -171,8 +171,9 @@ optionnel, mise en forme du catalogue.
 - [x] Gates complètes au vert : `custom_packs/tests` **487/487**,
       `spaghui_app/tests` **183/183**, `node --check`, `check_install.py --mode
       cuda --require-cuda`, lint brain 13 notes/0 erreur.
-- [ ] Docs/`STATUS.md`/`CHANGELOG.md`/catalogue/runtime à jour ; validation IRL
-      utilisateur en attente ; push/PR : accord explicite requis (non effectué).
+- [x] Docs/`STATUS.md`/`CHANGELOG.md`/catalogue/runtime à jour ; **validation
+      IRL utilisateur OK le 2027-01-02** (« Validé pour les icones ») ; push/PR :
+      accord explicite requis (non effectué).
 
 ## 7. Validation et clôture
 
@@ -180,7 +181,14 @@ Implémentation livrée le 2027-01-02 en mode autonome (T01→T03) :
 `web/assets/icons/` (19 SVG + `icons.css` + README), helper partagé
 `web/shared/icons.js`, migration de tous les consommateurs `nexAgent` et
 `nex_loader`, catalogue `examples/icons.html` actualisé, tests Node/statiques/
-headless (487 tests pack) et runtime recopié. Validation IRL utilisateur en
-attente (icônes Chat/sidebar/sélection/nav/loader, hover/couleurs, responsive)
-avant clôture définitive. Push `origin` volontairement différé (accord explicite
-requis).
+headless (487 tests pack) et runtime recopié.
+
+### Validation IRL (2027-01-02)
+
+Validation IRL utilisateur **OK** (« Validé pour les icones ») après test des
+icônes SVG migrées dans l'UI (Chat, sidebar, rail, sélection provider/modèle,
+Prompt/Code legacy, `nex_loader`). Commits : T01 `adbe2eb`, T02 `230bf35`, T03
+`84ad628`. Gates finales : `custom_packs/tests` **487/487**, `spaghui_app/tests`
+**183/183**, `node --check` OK, `check_install --mode cuda --require-cuda` OK,
+lint brain 13 notes/0 erreur ; runtime recopié et assets vérifiés en HTTP.
+Push `origin` volontairement différé (accord explicite requis).

@@ -35,7 +35,7 @@ les gates complètes et remettre la validation IRL à l'utilisateur.
       servis vérifiés ; gates au vert.
 - [ ] Recette headless consignée ; validation IRL demandée ; commit atomique
       `[PRD-036/TICKET-03]`.
-- [ ] Clôture documentaire du PRD après validation IRL (« validé »).
+- [x] Clôture documentaire du PRD après validation IRL (« Validé pour les icones »).
 
 ## Notes / décisions
 

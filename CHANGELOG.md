@@ -18,7 +18,8 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   barre de sélection, Prompt/Code legacy, boutons loader) sont migrées dans les
   assets ; les glyphes Unicode et disques CSS du rail restent inchangés.
   Catalogue `examples/icons.html` mis à jour, garde-fou statique contre les
-  chemins inline et tests Node/headless/HTTP ajoutés ; runtime recopié.
+  chemins inline et tests Node/headless/HTTP ajoutés ; runtime recopié ;
+  validé IRL utilisateur le 2027-01-02 (« Validé pour les icones »).
 - **`nexAgent` — navigation verticale de message en message dans le Chat (PRD-034)** :
   rail discret à droite de `.nxa-msgs-wrap` (`.nxa-msg-nav`, 4 boutons carrés
   24×24 : premier/précédent/suivant/dernier, tooltips/aria anglais, opacité
