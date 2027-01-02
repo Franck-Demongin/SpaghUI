@@ -693,7 +693,6 @@ button.nxa-msg-attachment-thumb { cursor:zoom-in; }
 .nxa-msg.user.nxa-msg-editing { width:75%; max-width:75%; display:grid; gap:var(--nex-space-6); }
 .nxa-msg-edit-input { width:100%; box-sizing:border-box; min-height:64px; resize:vertical;
   color:var(--nex-color-text); font:inherit; font-size:var(--nex-font-size-13); line-height:var(--nex-line-height-relaxed); }
-.nxa-msg-edit-input:focus-visible { outline:2px solid var(--nex-color-text-muted); outline-offset:-2px; }
 .nxa-msg-edit-hint { font-size:var(--nex-font-size-10); color:var(--nex-color-text-muted); line-height:var(--nex-line-height-medium); white-space:normal; }
 .nxa-msg-edit-error { font-size:var(--nex-font-size-11); color:var(--nex-color-danger); white-space:normal; }
 .nxa-msg-edit-error[hidden] { display:none; }

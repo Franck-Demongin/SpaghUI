@@ -187,6 +187,9 @@ window.__inspect = () => {
     editorFileInputMultiple: Boolean(editorFileInput?.multiple),
     editorFileInputDisabled: editorFileInput?.disabled ?? null,
     editorInputPaddingLeft: editor ? getComputedStyle(editor).paddingLeft : "",
+    editorInputBorderTopWidth: editor ? getComputedStyle(editor).borderTopWidth : "",
+    editorInputOutlineStyle: editor ? getComputedStyle(editor).outlineStyle : "",
+    editorInputOutlineWidth: editor ? getComputedStyle(editor).outlineWidth : "",
     editorAttachRadius: editorAttach ? getComputedStyle(editorAttach).borderRadius : "",
     editorCardBorderWidth: editorCard ? getComputedStyle(editorCard).borderTopWidth : "",
     editorBadgesDisplay: editorAttachments ? getComputedStyle(editorAttachments).display : "",
@@ -329,6 +332,7 @@ try {
   if (opened.editorBadgeLabels.join("|") !== "note.txt|photo.png" || opened.editorBadgeImages.join("|") !== "false|true") failures.push(`editor initial badges wrong: ${JSON.stringify({ labels: opened.editorBadgeLabels, images: opened.editorBadgeImages })}`);
   if (opened.editorCountText !== "2/4" || opened.editorPreviewButtons !== 2) failures.push(`editor initial counter/viewer wrong: ${JSON.stringify({ count: opened.editorCountText, preview: opened.editorPreviewButtons })}`);
   if (opened.editorInputPaddingLeft !== "40px" || !/50%|13px/.test(opened.editorAttachRadius)) failures.push(`editor field/button styles wrong: ${JSON.stringify({ padding: opened.editorInputPaddingLeft, radius: opened.editorAttachRadius })}`);
+  if (opened.editorInputBorderTopWidth !== "0px" || opened.editorInputOutlineStyle !== "none") failures.push(`editor textarea must stay borderless/outline-free on focus (shared card focus only): ${JSON.stringify({ border: opened.editorInputBorderTopWidth, outlineStyle: opened.editorInputOutlineStyle })}`);
   if (!opened.editorCardRect || !opened.editorAttachRect || !opened.editorInputRect || !opened.editorFieldRect || !opened.editorBadgesRect) failures.push("missing editor geometry");
   else {
     if (!(opened.editorAttachRect.width > 0 && opened.editorAttachRect.height > 0 && near(opened.editorAttachRect.width, opened.editorAttachRect.height))) failures.push("editor attach button not square");
