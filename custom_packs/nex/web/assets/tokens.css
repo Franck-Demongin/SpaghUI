@@ -1,0 +1,311 @@
+/* nex design tokens — source of truth for the pack UI (PRD-039).
+ *
+ * Categories: color, typography, spacing, layout, radius, border, elevation,
+ * motion, z-index. Dark is the default (matches the SpaghUI host); the light
+ * palette is complete and selected with :root[data-theme="light"] (or
+ * :root[data-theme="dark"] to force dark when the host exposes a theme).
+ * Colors only change between modes; every other category is mode-independent.
+ * Rules:
+ * - no literal color value outside this file;
+ * - every --nex-* reference must be defined below;
+ * - dark and light blocks must declare exactly the same color keys (gate test).
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* ---------------------------------------------------------------- color --
+   * Surfaces */
+  --nex-color-bg-root: #0b1118;
+  --nex-color-bg-panel: #141c27;
+  --nex-color-bg-raised: #192331;
+  --nex-color-bg-inset: #111a24;
+  --nex-color-bg-input: #0f1620;
+  --nex-color-bg-content: #16202d;
+  --nex-color-bg-assistant: #1b2634;
+  --nex-color-bg-user: #22404a;
+  --nex-color-bg-button: #202b39;
+  --nex-color-bg-button-primary: #23424a;
+  --nex-color-bg-sidebar: #111a24;
+  --nex-color-bg-header-expanded: #0d151e;
+  --nex-color-bg-header-expanded-hover: #16212e;
+  --nex-color-bg-active-row: #1b2a3a;
+  --nex-color-bg-active-project: #1b2c36;
+  --nex-color-bg-hover-strong: #24384b;
+  --nex-color-bg-badge: #162131;
+  --nex-color-bg-selector-hover: #172230;
+  --nex-color-bg-warning: #332516;
+  --nex-color-bg-warning-soft: #2a2116;
+  --nex-color-bg-danger: #2a1717;
+  --nex-color-bg-toast: #2b3a4e;
+  --nex-color-bg-loader-preview: #19212d;
+  --nex-color-bg-loader-preview-active: #223140;
+  --nex-color-bg-doc-page: #ffffff;
+  --nex-color-bg-card-selected: #172733;
+
+  /* Borders and dividers */
+  --nex-color-border: #2a3849;
+  --nex-color-border-strong: #3c4d63;
+  --nex-color-border-subtle: #2a3a4c;
+  --nex-color-border-side: #3a4d63;
+  --nex-color-border-hover: #485970;
+  --nex-color-border-button: #40546c;
+  --nex-color-border-warning: #7a5a2e;
+  --nex-color-border-danger: #7f4343;
+  --nex-color-border-danger-strong: #8a3b3b;
+  --nex-color-border-ok: #2c4c45;
+  --nex-color-border-success: #2f6b4a;
+  --nex-color-border-warning-strong: #7a6128;
+  --nex-color-border-info: #35526f;
+  --nex-color-border-user: #2f6170;
+  --nex-color-border-assistant: #2e3e52;
+  --nex-color-border-content: #28384b;
+  --nex-color-border-table: #34465a;
+  --nex-color-border-hr: #3a4a5f;
+  --nex-color-border-row: #233244;
+  --nex-color-border-divider: #1f2c3b;
+
+  /* Text and icons */
+  --nex-color-text: #e2e8f2;
+  --nex-color-text-strong: #dce6f2;
+  --nex-color-text-bright: #eef4fb;
+  --nex-color-text-bright-hover: #f0f6fc;
+  --nex-color-text-soft: #b9c7d6;
+  --nex-color-text-muted: #93a4b8;
+  --nex-color-text-dim: #7f90a3;
+  --nex-color-text-field: #a8b8ca;
+  --nex-color-text-file: #cbd7e6;
+  --nex-color-text-faint: #5c6c7f;
+  --nex-color-text-toast: #e8eef6;
+  --nex-color-text-toast-close: #a9bacd;
+  --nex-color-text-dir: #b9e3f5;
+  --nex-color-text-doc-page: #111827;
+  --nex-color-text-on-accent: #ffffff;
+  --nex-color-text-pure: #ffffff;
+
+  /* Accents and statuses */
+  --nex-color-accent: #84efd5;
+  --nex-color-accent-ok: #7cc9ba;
+  --nex-color-danger: #fca5a5;
+  --nex-color-danger-strong: #b91c1c;
+  --nex-color-warning: #f2c879;
+  --nex-color-warning-soft: #f2d29b;
+  --nex-color-kind-input: #9ae5c5;
+  --nex-color-kind-preview: #b3c8f9;
+  --nex-color-badge-ink: #0f1620;
+
+  /* Scrims and translucent tints */
+  --nex-color-scrim: rgba(4, 8, 14, .72);
+  --nex-color-scrim-soft: rgba(4, 8, 14, .6);
+  --nex-color-scrim-strong: rgba(4, 8, 14, .82);
+  --nex-color-scrim-medium: rgba(4, 8, 14, .62);
+  --nex-color-tint-hover: rgba(255, 255, 255, .04);
+  --nex-color-tint-hover-alt: rgba(255, 255, 255, .045);
+  --nex-color-tint-hover-strong: rgba(255, 255, 255, .06);
+  --nex-color-tint-active: rgba(255, 255, 255, .08);
+  --nex-color-focus-ring: rgba(132, 239, 213, .12);
+  --nex-color-header-bg: rgba(11, 17, 24, .92);
+
+  /* ----------------------------------------------------------- typography -- */
+  --nex-font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Inter", sans-serif;
+  --nex-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --nex-font-size-9: 9px;
+  --nex-font-size-10: 10px;
+  --nex-font-size-11: 11px;
+  --nex-font-size-12: 12px;
+  --nex-font-size-13: 13px;
+  --nex-font-size-14: 14px;
+  --nex-font-size-15: 15px;
+  --nex-font-size-16: 16px;
+  --nex-font-size-18: 18px;
+  --nex-font-weight-normal: 400;
+  --nex-font-weight-medium: 500;
+  --nex-font-weight-semibold: 600;
+  --nex-font-weight-bold: 700;
+  --nex-line-height-tight: 1.2;
+  --nex-line-height-snug: 1.25;
+  --nex-line-height-normal: 1.3;
+  --nex-line-height-medium: 1.35;
+  --nex-line-height-relaxed: 1.4;
+  --nex-line-height-loose: 1.45;
+
+  /* -------------------------------------------------------------- spacing -- */
+  --nex-space-1: 1px;
+  --nex-space-2: 2px;
+  --nex-space-3: 3px;
+  --nex-space-4: 4px;
+  --nex-space-5: 5px;
+  --nex-space-6: 6px;
+  --nex-space-7: 7px;
+  --nex-space-8: 8px;
+  --nex-space-9: 9px;
+  --nex-space-10: 10px;
+  --nex-space-12: 12px;
+  --nex-space-14: 14px;
+  --nex-space-16: 16px;
+  --nex-space-18: 18px;
+  --nex-space-20: 20px;
+  --nex-space-22: 22px;
+  --nex-space-24: 24px;
+  --nex-space-26: 26px;
+  --nex-space-28: 28px;
+  --nex-space-32: 32px;
+  --nex-space-40: 40px;
+  --nex-space-48: 48px;
+
+  /* --------------------------------------------------------------- layout -- */
+  --nex-layout-control-height: 32px;
+  --nex-layout-panel-width: 980px;
+  --nex-layout-panel-height: 760px;
+  --nex-layout-sidebar-min: 190px;
+  --nex-layout-sidebar-max: 250px;
+  --nex-layout-message-max-width: 86%;
+  --nex-layout-rail-offset: 22px;
+
+  /* --------------------------------------------------------------- radius -- */
+  --nex-radius-1: 1px;
+  --nex-radius-2: 2px;
+  --nex-radius-3: 3px;
+  --nex-radius-4: 4px;
+  --nex-radius-5: 5px;
+  --nex-radius-6: 6px;
+  --nex-radius-7: 7px;
+  --nex-radius-8: 8px;
+  --nex-radius-10: 10px;
+  --nex-radius-12: 12px;
+  --nex-radius-14: 14px;
+  --nex-radius-pill: 999px;
+  --nex-radius-round: 50%;
+  --nex-radius-tabs: 5px 5px 0 0;
+
+  /* --------------------------------------------------------------- border -- */
+  --nex-border-width: 1px;
+  --nex-border-width-strong: 2px;
+
+  /* ------------------------------------------------------------ elevation -- */
+  --nex-shadow-modal: 0 18px 48px rgba(0, 0, 0, .55);
+  --nex-shadow-modal-soft: 0 18px 48px rgba(0, 0, 0, .5);
+  --nex-shadow-popover: 0 10px 26px rgba(0, 0, 0, .45);
+  --nex-shadow-lg: 0 12px 32px rgba(0, 0, 0, .45);
+  --nex-shadow-md: 0 8px 20px rgba(0, 0, 0, .4);
+  --nex-shadow-toast: 0 6px 20px rgba(0, 0, 0, .35);
+  --nex-shadow-sm: 0 4px 12px rgba(0, 0, 0, .35);
+  --nex-shadow-xs: 0 2px 12px rgba(0, 0, 0, .3);
+  --nex-shadow-ring-dark: 0 0 0 1px rgba(0, 0, 0, .25);
+  --nex-shadow-ring-panel: 0 0 0 1px rgba(15, 22, 32, .85);
+  --nex-shadow-accent-inset: 0 0 0 1px var(--nex-color-accent) inset;
+
+  /* --------------------------------------------------------------- motion -- */
+  --nex-duration-fast: 120ms;
+  --nex-duration-base: 180ms;
+  --nex-duration-spin: 800ms;
+  --nex-ease-standard: ease;
+  --nex-ease-out: ease-out;
+  --nex-ease-sidebar: cubic-bezier(.2, .7, .2, 1);
+  /* Reduced motion: components disable transitions/animations in this mode. */
+
+  /* -------------------------------------------------------------- z-index -- */
+  --nex-z-badge: 2;
+  --nex-z-popover: 50;
+  --nex-z-modal: 9000;
+  --nex-z-busy: 9100;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  /* Surfaces */
+  --nex-color-bg-root: #f3f6fa;
+  --nex-color-bg-panel: #ffffff;
+  --nex-color-bg-raised: #f2f6fa;
+  --nex-color-bg-inset: #f7fafc;
+  --nex-color-bg-input: #f7fafc;
+  --nex-color-bg-content: #eef4f9;
+  --nex-color-bg-assistant: #ffffff;
+  --nex-color-bg-user: #e6f4f1;
+  --nex-color-bg-button: #eef2f7;
+  --nex-color-bg-button-primary: #d9eeea;
+  --nex-color-bg-sidebar: #f2f6fa;
+  --nex-color-bg-header-expanded: #e8eff6;
+  --nex-color-bg-header-expanded-hover: #dde8f2;
+  --nex-color-bg-active-row: #e7f5f2;
+  --nex-color-bg-active-project: #e7f5f2;
+  --nex-color-bg-hover-strong: #dde8f2;
+  --nex-color-bg-badge: #f2f6fa;
+  --nex-color-bg-selector-hover: #eaf1f7;
+  --nex-color-bg-warning: #fff4dc;
+  --nex-color-bg-warning-soft: #fff7e6;
+  --nex-color-bg-danger: #fdeaea;
+  --nex-color-bg-toast: #ffffff;
+  --nex-color-bg-loader-preview: #f7fafc;
+  --nex-color-bg-loader-preview-active: #e6f4f1;
+  --nex-color-bg-doc-page: #ffffff;
+  --nex-color-bg-card-selected: #e7f5f2;
+
+  /* Borders and dividers */
+  --nex-color-border: #d6e0ea;
+  --nex-color-border-strong: #b7c6d6;
+  --nex-color-border-subtle: #dde5ee;
+  --nex-color-border-side: #c5d2e0;
+  --nex-color-border-hover: #9db2c7;
+  --nex-color-border-button: #b7c6d6;
+  --nex-color-border-warning: #d8b25f;
+  --nex-color-border-danger: #d99a9a;
+  --nex-color-border-danger-strong: #c26b6b;
+  --nex-color-border-ok: #8fc9b9;
+  --nex-color-border-success: #7bbfa9;
+  --nex-color-border-warning-strong: #d9b25a;
+  --nex-color-border-info: #9db9d6;
+  --nex-color-border-user: #9fcfc8;
+  --nex-color-border-assistant: #d6e0ea;
+  --nex-color-border-content: #dde5ed;
+  --nex-color-border-table: #cfdbe6;
+  --nex-color-border-hr: #cfdbe6;
+  --nex-color-border-row: #e3ebf2;
+  --nex-color-border-divider: #e3ebf2;
+
+  /* Text and icons */
+  --nex-color-text: #1b2632;
+  --nex-color-text-strong: #1d2936;
+  --nex-color-text-bright: #0f1720;
+  --nex-color-text-bright-hover: #0f1720;
+  --nex-color-text-soft: #2b3a49;
+  --nex-color-text-muted: #5f7083;
+  --nex-color-text-dim: #8191a3;
+  --nex-color-text-field: #4b5c6e;
+  --nex-color-text-file: #2f4052;
+  --nex-color-text-faint: #93a1b1;
+  --nex-color-text-toast: #1d2936;
+  --nex-color-text-toast-close: #5f7083;
+  --nex-color-text-dir: #1e5f8a;
+  --nex-color-text-doc-page: #111827;
+  --nex-color-text-on-accent: #ffffff;
+  --nex-color-text-pure: #ffffff;
+
+  /* Accents and statuses */
+  --nex-color-accent: #0f766e;
+  --nex-color-accent-ok: #0d9488;
+  --nex-color-danger: #b91c1c;
+  --nex-color-danger-strong: #b91c1c;
+  --nex-color-warning: #8a5a00;
+  --nex-color-warning-soft: #7a4e00;
+  --nex-color-kind-input: #0f766e;
+  --nex-color-kind-preview: #3b63c9;
+  --nex-color-badge-ink: #ffffff;
+
+  /* Scrims and translucent tints */
+  --nex-color-scrim: rgba(24, 38, 54, .38);
+  --nex-color-scrim-soft: rgba(24, 38, 54, .28);
+  --nex-color-scrim-strong: rgba(24, 38, 54, .5);
+  --nex-color-scrim-medium: rgba(24, 38, 54, .32);
+  --nex-color-tint-hover: rgba(15, 118, 110, .06);
+  --nex-color-tint-hover-alt: rgba(15, 118, 110, .07);
+  --nex-color-tint-hover-strong: rgba(15, 118, 110, .1);
+  --nex-color-tint-active: rgba(15, 118, 110, .12);
+  --nex-color-focus-ring: rgba(15, 118, 110, .16);
+  --nex-color-header-bg: rgba(255, 255, 255, .92);
+}
