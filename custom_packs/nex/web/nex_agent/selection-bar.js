@@ -267,10 +267,7 @@ export function createSelectionBar({
       searchQuery = String(value || "");
       renderProviderMenu(true);
     },
-    onClear: () => {
-      searchQuery = "";
-      renderProviderMenu(true);
-    },
+    onClear: () => closeModelSearch(true),
     onEscapeEmpty: () => closeModelSearch(true),
     onIconClick: () => closeModelSearch(true),
     iconLabel: "Close model search",

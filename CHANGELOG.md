@@ -16,7 +16,8 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   (`nxa-model-search-expand`), loupe intégrée au champ à gauche (bouton de
   fermeture), icône/label/bouton header masqués pendant la saisie, champ
   compact 22 px, focus sans outline accent, option `onIconClick`/`iconLabel`
-  du composant partagé ; filtre local insensible à la casse sur
+  du composant partagé ; Échap ou clic sur le `×` vident et referment le champ
+  (focus restitué au bouton du header, menu ouvert) ; filtre local insensible à la casse sur
   `id`/`label`/`name`/`alias`, état vide, clear, Échap en deux temps, reset
   provider/fermeture, ArrowDown vers le premier modèle, updates stables) ;
   header Providers/Models agrandi (12px, padding

@@ -28,6 +28,7 @@ class SearchBarComponentTests(unittest.TestCase):
             "debounceMs = 0",
             "cancelTimer()",
             "syncClear()",
+            "if (focus && input.isConnected && input.getClientRects().length) input.focus();",
             "input.addEventListener(\"input\", onInputEvent);",
             "input.addEventListener(\"keydown\", onKeydown);",
             "clearButton.addEventListener(\"click\", onClearClick);",

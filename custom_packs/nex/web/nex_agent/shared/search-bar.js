@@ -77,7 +77,7 @@ export function createSearchBar({
       if (onClear) onClear();
       else onInput?.("");
     }
-    if (focus) input.focus();
+    if (focus && input.isConnected && input.getClientRects().length) input.focus();
   }
   function setValue(value, { emit = false } = {}) {
     cancelTimer();

@@ -424,17 +424,30 @@ try {
   await searchInput.fill("gemma");
   await page.waitForTimeout(20);
   await page.keyboard.press("Escape");
-  await page.waitForTimeout(20);
+  await page.waitForTimeout(30);
   menu = await page.evaluate(() => window.__menu());
-  if (menu.providerHidden || !menu.searchZone.hidden === false || menu.searchZone.value !== "" || menu.modelOptions.length !== 2 || menu.searchZone.clearHidden !== true) failures.push(`Escape with query should clear but keep menu/search open: ${JSON.stringify({ hidden: menu.providerHidden, zone: menu.searchZone, options: menu.modelOptions })}`);
-  await page.keyboard.press("Escape");
-  await page.waitForTimeout(20);
-  menu = await page.evaluate(() => window.__menu());
-  if (menu.providerHidden || !menu.searchZone.hidden || menu.searchZone.display !== "none" || menu.searchToggle.expanded !== "false" || menu.searchToggle.title !== menu.searchToggle.title) failures.push(`Escape empty should close search zone only: ${JSON.stringify({ hidden: menu.providerHidden, zone: menu.searchZone, toggle: menu.searchToggle })}`);
-  if (!menu.activeClass.includes("nxa-model-search-toggle")) failures.push(`closing search zone did not restore focus to toggle: ${JSON.stringify(menu.activeClass)}`);
-  // Reopen, ArrowDown moves from input to first model; provider switch clears query.
+  if (menu.providerHidden || !menu.searchZone.hidden || menu.searchZone.display !== "none" || menu.searchZone.value !== "" || menu.modelOptions.length !== 2 || !menu.searchToggle.visible || menu.searchToggle.expanded !== "false") failures.push(`Escape with query should clear and close search field (menu stays open): ${JSON.stringify({ hidden: menu.providerHidden, zone: menu.searchZone, toggle: menu.searchToggle, options: menu.modelOptions })}`);
+  if (!menu.activeClass.includes("nxa-model-search-toggle")) failures.push(`Escape close did not restore focus to toggle: ${JSON.stringify(menu.activeClass)}`);
+  // Reopen; Escape on empty input closes field too; clear cross closes field; then ArrowDown from input.
   await page.locator(".nxa-model-search-toggle").click();
   await page.waitForSelector(".nxa-model-search-zone .nxa-search-bar-input", { timeout: 1000 });
+  await page.waitForTimeout(220);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(30);
+  menu = await page.evaluate(() => window.__menu());
+  if (menu.providerHidden || !menu.searchZone.hidden || !menu.searchToggle.visible || !menu.activeClass.includes("nxa-model-search-toggle")) failures.push(`Escape empty should close search field only: ${JSON.stringify({ hidden: menu.providerHidden, zone: menu.searchZone, toggle: menu.searchToggle, activeClass: menu.activeClass })}`);
+  await page.locator(".nxa-model-search-toggle").click();
+  await page.waitForSelector(".nxa-model-search-zone .nxa-search-bar-input", { timeout: 1000 });
+  await page.waitForTimeout(220);
+  await searchInput.fill("gemma");
+  await page.waitForTimeout(20);
+  await page.locator(".nxa-model-search-zone .nxa-search-bar-clear").click();
+  await page.waitForTimeout(30);
+  menu = await page.evaluate(() => window.__menu());
+  if (menu.providerHidden || !menu.searchZone.hidden || menu.searchZone.value !== "" || menu.modelOptions.length !== 2 || !menu.searchToggle.visible || menu.searchToggle.expanded !== "false" || !menu.activeClass.includes("nxa-model-search-toggle")) failures.push(`clear cross should clear and close search field: ${JSON.stringify({ hidden: menu.providerHidden, zone: menu.searchZone, toggle: menu.searchToggle, options: menu.modelOptions, activeClass: menu.activeClass })}`);
+  await page.locator(".nxa-model-search-toggle").click();
+  await page.waitForSelector(".nxa-model-search-zone .nxa-search-bar-input", { timeout: 1000 });
+  await page.waitForTimeout(220);
   await searchInput.fill("gemma");
   await page.waitForTimeout(20);
   await page.keyboard.press("ArrowDown");

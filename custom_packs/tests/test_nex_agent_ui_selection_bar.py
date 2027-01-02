@@ -67,6 +67,7 @@ class SelectionBarUiTests(unittest.TestCase):
             ".nxa-provider-menu-heading.search-open > .nxa-provider-menu-heading-label { display:none; }",
             ".nxa-search-bar-icon-button {",
             "onIconClick: () => closeModelSearch(true)",
+            "onClear: () => closeModelSearch(true),",
             'iconLabel: "Close model search"',
             ".nxa-provider-menu-heading.search-open > .nxa-model-search-toggle { display:none; }",
             ".nxa-model-search-zone .nxa-search-bar { flex:1 1 auto; min-width:0; padding:0; border-bottom:0; background:transparent; gap:0; }",

@@ -98,4 +98,7 @@ métadonnées/adaptateurs (PRD-046), filtre des providers ou par capacité.
   `onIconClick`/`iconLabel` du composant (bouton de fermeture, focus restitué
   au toggle du header), icône/label/toggle header masqués pendant la saisie ;
   assertions headless ajoutées (animation, loupe bouton dans le champ à
-  gauche, fermeture par loupe + focus).
+  gauche, fermeture par loupe + focus). Dernier ajustement IRL 2027-01-02 :
+  Échap (avec ou sans requête) et clic sur le `×` vident et referment le champ
+  (focus restitué au bouton du header, menu ouvert) ; test headless ajouté pour
+  Échap requête/empty et clic croix.

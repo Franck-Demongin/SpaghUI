@@ -1079,8 +1079,9 @@ pack. Conventions et provenance : `web/assets/icons/README.md`.
   `--nex-duration-base`, désactivé en `prefers-reduced-motion`) en masquant
   icône/label Models et le bouton loupe, avec la **loupe intégrée au champ à
   gauche** (bouton `onIconClick` « Close model search ») et l'input compact
-  22 px sans outline accent ; clic sur la loupe du champ, Échap ou clear
-  referment/nettoient et rendent le focus au bouton du header ; filtre local
+  22 px sans outline accent ; Échap (avec ou sans requête), clic sur la loupe
+  du champ ou sur le `×` de clear vident et referment le champ en rendant le
+  focus au bouton du header (le menu reste ouvert) ; filtre local
   insensible à la casse sur `id`/`label`/`name`/`alias` (ordre, sélection,
   capacités et métadonnées conservés), état vide `No models match “…”`, Échap
   en deux temps, changement de provider/fermeture vident la requête,
