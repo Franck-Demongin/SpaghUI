@@ -29,6 +29,16 @@ function ensureMessageActionsStyle(doc = typeof document !== "undefined" ? docum
 .nxa-msg-action.copied { color:var(--accent,#84efd5); }
 .nxa-msg-action-feedback { position:absolute; width:1px; height:1px; margin:-1px; padding:0;
   overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
+.nxa-msg.user.nxa-msg-editing { width:86%; max-width:86%; display:grid; gap:6px; }
+.nxa-msg-edit-input { width:100%; box-sizing:border-box; min-height:64px; resize:vertical;
+  background:#0f1620; color:#e2e8f2; border:1px solid #3c4d63; border-radius:5px;
+  padding:6px 8px; font:inherit; font-size:13px; line-height:1.4; }
+.nxa-msg-edit-input:focus-visible { outline:2px solid #93a4b8; outline-offset:-2px; }
+.nxa-msg-edit-hint { font-size:10px; color:#93a4b8; line-height:1.35; white-space:normal; }
+.nxa-msg-edit-error { font-size:11px; color:#fca5a5; white-space:normal; }
+.nxa-msg-edit-error[hidden] { display:none; }
+.nxa-msg-edit-actions { display:flex; align-items:center; justify-content:flex-end; gap:4px; flex-wrap:wrap; }
+.nxa-msg-edit-actions .nxa-btn { font-size:10px; padding:2px 7px; min-height:0; }
 @media (prefers-reduced-motion:reduce) { .nxa-msg-actions { transition:none; } }
 `;
   doc.head.appendChild(style);

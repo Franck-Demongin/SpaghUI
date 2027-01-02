@@ -142,7 +142,7 @@ export function mountChatAtelier(container, {
     toolFlashKey: "", scrollSession: "", pollErrors: 0, lastBusy: null,
     active: false, loaded: false, noticeKey: "",
     webTools: null, webToolsError: "", webToolsNoticeKey: "", webToolWarnKey: "",
-    pendingUser: null, draft: false, openMenuId: "", modal: null,
+    pendingUser: null, editing: null, draft: false, openMenuId: "", modal: null,
     sessionsLoading: false, sessionsError: "",
     sessionsTotal: 0, sessionsHasMore: false, sessionsQuery: "",
     sessionsLoadingMore: false, sessionsRequestSeq: 0, sessionsSearchTimer: null,
@@ -347,16 +347,213 @@ export function mountChatAtelier(container, {
     }
   }
 
-  function userTurnElement(message, { pending = false } = {}) {
+  function editBusyReason() {
+    if (turnBusy()) return "Edit unavailable while generating a response";
+    if (state.starting || state.compacting || state.uploading) {
+      return "Edit unavailable while the conversation is busy";
+    }
+    return "";
+  }
+
+  function editBlockedReason() {
+    const busyReason = editBusyReason();
+    if (busyReason) return busyReason;
+    if (state.editing?.busy) return "Edit unavailable while the conversation is busy";
+    if (state.editing) return "Finish editing the current message first";
+    return "";
+  }
+
+  function syncMessageEditActions() {
+    if (!els?.messages) return;
+    const reason = editBlockedReason();
+    for (const button of els.messages.querySelectorAll('.nxa-msg-actions-user [data-action="edit"]')) {
+      button.disabled = Boolean(reason);
+      const title = reason || "Edit message";
+      button.title = title;
+      button.setAttribute("aria-label", title);
+    }
+  }
+
+  function focusEditButton(entryId) {
+    if (!entryId || !els?.messages) return;
+    const wrap = [...els.messages.querySelectorAll(".nxa-user-turn")]
+      .find(node => node.dataset.entryId === String(entryId));
+    wrap?.querySelector('[data-action="edit"]')?.focus();
+  }
+
+  function updateEditorControls() {
+    const edit = state.editing;
+    if (!edit) return;
+    const input = els.messages?.querySelector(".nxa-msg-edit-input");
+    const save = els.messages?.querySelector(".nxa-msg-edit-save");
+    const cancel = els.messages?.querySelector(".nxa-msg-edit-cancel");
+    if (input) input.disabled = Boolean(edit.busy);
+    if (cancel) cancel.disabled = Boolean(edit.busy);
+    if (save) save.disabled = Boolean(edit.busy) || !String(edit.content || "").trim();
+  }
+
+  function userEditorElement(message, edit) {
     const wrap = document.createElement("div");
     wrap.className = "nxa-user-turn";
+    if (message?.entry_id) wrap.dataset.entryId = String(message.entry_id);
+    const bubble = document.createElement("div");
+    bubble.className = "nxa-msg user nxa-msg-editing";
+    const textarea = document.createElement("textarea");
+    textarea.className = "nxa-msg-edit-input";
+    textarea.rows = 3;
+    textarea.value = String(edit.content || "");
+    textarea.disabled = Boolean(edit.busy);
+    textarea.setAttribute("aria-label", "Edit message");
+    textarea.addEventListener("input", () => {
+      edit.content = textarea.value;
+      edit.error = "";
+      const error = bubble.querySelector(".nxa-msg-edit-error");
+      if (error) { error.textContent = ""; error.hidden = true; }
+      updateEditorControls();
+    });
+    textarea.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        cancelEdit();
+      } else if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        event.stopPropagation();
+        saveEdit();
+      }
+    });
+    bubble.appendChild(textarea);
+    messageAttachments(bubble, message?.attachments);
+    const hint = document.createElement("div");
+    hint.className = "nxa-msg-edit-hint";
+    hint.textContent = "Saving removes later messages and regenerates the response.";
+    const error = document.createElement("div");
+    error.className = "nxa-msg-edit-error";
+    error.setAttribute("role", "alert");
+    error.textContent = String(edit.error || "");
+    error.hidden = !edit.error;
+    const actions = document.createElement("div");
+    actions.className = "nxa-msg-edit-actions";
+    const save = document.createElement("button");
+    save.type = "button";
+    save.className = "nxa-btn primary nxa-msg-edit-save";
+    save.textContent = "Save & regenerate";
+    save.disabled = Boolean(edit.busy) || !String(edit.content || "").trim();
+    save.addEventListener("click", () => saveEdit());
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.className = "nxa-btn nxa-msg-edit-cancel";
+    cancel.textContent = "Cancel";
+    cancel.disabled = Boolean(edit.busy);
+    cancel.addEventListener("click", () => cancelEdit());
+    actions.append(save, cancel);
+    bubble.append(hint, error, actions);
+    wrap.appendChild(bubble);
+    return wrap;
+  }
+
+  function startEdit(message) {
+    if (!message?.entry_id || !state.sessionId) return;
+    if (editBlockedReason()) return;
+    state.editing = {
+      sessionId: state.sessionId,
+      entryId: String(message.entry_id),
+      content: String(message.content || ""),
+      busy: false,
+      error: "",
+    };
+    state.historySig = "";
+    renderMessages();
+    syncControls();
+    const input = els.messages?.querySelector(".nxa-msg-edit-input");
+    if (input) {
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    }
+  }
+
+  function cancelEdit() {
+    const edit = state.editing;
+    if (!edit || edit.busy) return;
+    state.editing = null;
+    state.historySig = "";
+    renderMessages();
+    syncControls();
+    focusEditButton(edit.entryId);
+  }
+
+  async function saveEdit() {
+    const edit = state.editing;
+    if (!edit || edit.busy) return;
+    const text = String(edit.content || "").trim();
+    if (!text) { updateEditorControls(); return; }
+    if (editBusyReason()) return;
+    edit.busy = true;
+    edit.error = "";
+    syncControls();
+    updateEditorControls();
+    setStatus("Saving edited message…", false, true);
+    try {
+      const result = await postJSON("/api/nex_agent/chat/session/edit", {
+        session_id: edit.sessionId,
+        entry_id: edit.entryId,
+        message: text,
+      });
+      if (!result?.session || !result?.turn?.turn_id) throw new Error("Invalid edit response.");
+      state.editing = null;
+      state.session = result.session;
+      state.pendingUser = null;
+      state.historySig = "";
+      state.turn = {
+        turn_id: result.turn.turn_id,
+        session_id: result.turn.session_id || result.session.id,
+        status: result.turn.status || "running",
+        phase: result.turn.phase || "loading",
+        content: result.turn.content || "",
+        reasoning: result.turn.reasoning || "",
+      };
+      template.scroll?.reset();
+      state.scrollSession = result.session.id || state.sessionId;
+      syncControls();
+      renderMessages();
+      setStatus(turnStatusText(state.turn, getConfig?.().local), false, true);
+      state.polling = setTimeout(() => pollTurn(), POLL_MS);
+    } catch (error) {
+      edit.busy = false;
+      edit.error = error?.message || String(error);
+      state.historySig = "";
+      syncControls();
+      renderMessages();
+      syncControls();
+      setStatus(edit.error, true);
+      notify("error", edit.error);
+      const input = els.messages?.querySelector(".nxa-msg-edit-input");
+      input?.focus();
+    }
+  }
+
+  function userTurnElement(message, { pending = false } = {}) {
+    const editing = !pending && state.editing?.entryId === String(message?.entry_id || "");
+    if (editing) return userEditorElement(message, state.editing);
+    const wrap = document.createElement("div");
+    wrap.className = "nxa-user-turn";
+    if (message?.entry_id) wrap.dataset.entryId = String(message.entry_id);
     const bubble = document.createElement("div");
     bubble.className = "nxa-msg user";
     if (pending) bubble.dataset.pending = "1";
     if (message?.content) bubble.appendChild(document.createTextNode(message.content));
     messageAttachments(bubble, message?.attachments);
     wrap.appendChild(bubble);
-    const actions = createMessageActions({ role: "user", content: message?.content || "", notify });
+    const blocked = editBlockedReason();
+    const actions = createMessageActions({
+      role: "user",
+      content: message?.content || "",
+      canEdit: !pending && Boolean(message?.entry_id),
+      editDisabled: Boolean(blocked),
+      editDisabledTitle: blocked || "Edit message",
+      onEdit: () => startEdit(message),
+      notify,
+    });
     wrap.appendChild(actions.element);
     return wrap;
   }
@@ -368,7 +565,7 @@ export function mountChatAtelier(container, {
   function syncControls() {
     const active = turnBusy();
     const stopping = state.turn?.status === "stopping";
-    const busy = Boolean(active || state.starting || state.compacting || state.uploading);
+    const busy = Boolean(active || state.starting || state.compacting || state.uploading || state.editing?.busy);
     template.scroll?.setBadgeEnabled?.(active);
     template.setBusy(active);
     if (els.action) {
@@ -384,6 +581,7 @@ export function mountChatAtelier(container, {
     if (state.attachmentCount) {
       state.attachmentCount.textContent = state.attachments.length ? `${state.attachments.length}/${MAX_ATTACHMENTS}` : "";
     }
+    syncMessageEditActions();
     if (state.lastBusy !== busy) {
       state.lastBusy = busy;
       onBusyChange?.(busy);
@@ -866,7 +1064,7 @@ export function mountChatAtelier(container, {
     return [
       state.session?.id || "", messages.length, pendingSig,
       ...messages.map(message => [
-        message?.role || "", String(message?.content || "").length,
+        message?.role || "", message?.entry_id || "", String(message?.content || "").length,
         String(message?.reasoning || "").length,
         Array.isArray(message?.segments) ? message.segments.length : 0,
         message?.stats ? 1 : 0,
@@ -1148,6 +1346,7 @@ export function mountChatAtelier(container, {
   }
 
   async function loadSession(id) {
+    if (state.editing && state.editing.sessionId !== id) state.editing = null;
     if (!id) {
       state.session = null;
       state.pendingUser = null;
@@ -1223,6 +1422,7 @@ export function mountChatAtelier(container, {
   async function newSession() {
     if (turnBusy() || state.starting || state.compacting) return;
     state.pendingUser = null;
+    state.editing = null;
     state.sessionId = "";
     state.session = null;
     state.turn = null;
@@ -1252,6 +1452,7 @@ export function mountChatAtelier(container, {
         state.session = null;
         state.turn = null;
         state.pendingUser = null;
+        state.editing = null;
         state.draft = true;
         state.attachments = [];
         state.sessions = state.sessions.filter(item => item.id !== targetId);
@@ -1652,7 +1853,7 @@ export function mountChatAtelier(container, {
     isDraft: () => state.draft,
     updateConfig,
     showStatus: (text, error = false) => setStatus(text, error),
-    isBusy: () => Boolean(turnBusy() || state.starting || state.compacting || state.uploading),
+    isBusy: () => Boolean(turnBusy() || state.starting || state.compacting || state.uploading || state.editing?.busy),
     resetScroll: () => template.scroll?.reset(),
   };
 }
