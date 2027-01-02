@@ -12,7 +12,7 @@ try { playwright = require("playwright"); } catch {
   console.log("SKIP: playwright module not available"); process.exit(0);
 }
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "nex", "web");
-const html = `<!doctype html><html><head><meta charset="utf-8"><style>
+const html = `<!doctype html><html><head><link rel="stylesheet" href="/assets/tokens.css"><link rel="stylesheet" href="/assets/nex-ui.css"><meta charset="utf-8"><style>
 * { box-sizing:border-box; }
 button, select, textarea, input { font:inherit; color:inherit; background:#293344; border:1px solid #485970; border-radius:5px; min-height:32px; padding:4px 9px; }
 .nxa-btn { padding:3px 8px; border:1px solid var(--line,#485970); border-radius:4px; background:#202b39; color:var(--text,#e2e8f2); cursor:pointer; font-size:12px; }

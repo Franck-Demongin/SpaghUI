@@ -19,6 +19,7 @@ HEADLESS = Path(__file__).with_name("nex_message_attachments_check.mjs")
 class MessageAttachmentsTests(unittest.TestCase):
     def test_static_contract(self):
         attach = ATTACH.read_text(encoding="utf-8")
+        pack_css = (WEB / "assets" / "nex-ui.css").read_text(encoding="utf-8")
         actions = ACTIONS.read_text(encoding="utf-8")
         chat = CHAT.read_text(encoding="utf-8")
         for needle in (
@@ -57,7 +58,7 @@ class MessageAttachmentsTests(unittest.TestCase):
             "nxa-msg-attachment-doc-placeholder[hidden] { display:none; }",
         ):
             with self.subTest(needle=needle):
-                self.assertIn(needle, attach)
+                self.assertIn(needle, attach + "\n" + pack_css)
         for needle in (
             'from "./message-attachments.js"',
             "createAttachmentAction({ attachments, notify })",
@@ -65,7 +66,7 @@ class MessageAttachmentsTests(unittest.TestCase):
             "attachmentAction?.dispose?.()",
         ):
             with self.subTest(needle=needle):
-                self.assertIn(needle, actions)
+                self.assertIn(needle, actions + "\n" + pack_css)
         for needle in (
             'from "../shared/message-attachments.js"',
             "closeAttachmentPopover",

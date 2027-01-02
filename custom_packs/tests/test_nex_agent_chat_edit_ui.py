@@ -17,6 +17,7 @@ class ChatEditUiTests(unittest.TestCase):
     def test_static_contract(self):
         chat = CHAT.read_text(encoding="utf-8")
         actions = ACTIONS.read_text(encoding="utf-8")
+        pack_css = (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
         for needle in (
             "state.editing",
             "editBlockedReason",
@@ -57,7 +58,7 @@ class ChatEditUiTests(unittest.TestCase):
             ".nxa-msg.user.nxa-msg-editing",
         ):
             with self.subTest(needle=needle):
-                self.assertIn(needle, actions)
+                self.assertIn(needle, actions + "\n" + pack_css)
 
     def test_headless_chat_edit(self):
         node, npm = shutil.which("node"), shutil.which("npm")

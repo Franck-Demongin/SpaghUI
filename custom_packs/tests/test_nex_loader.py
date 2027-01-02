@@ -135,6 +135,8 @@ class NexLoaderWebStaticTests(unittest.TestCase):
     def test_last_render_button_and_shared_helper(self):
         js = ROOT / "custom_packs" / "nex" / "web" / "nex_loader" / "index.js"
         source = js.read_text(encoding="utf-8")
+        pack_css = (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
+        source = source + "\n" + pack_css
         self.assertIn('from "../shared/render-source.js"', source)
         self.assertIn("currentRender(context)", source)
         self.assertIn("uploadRenderAsset(render)", source)

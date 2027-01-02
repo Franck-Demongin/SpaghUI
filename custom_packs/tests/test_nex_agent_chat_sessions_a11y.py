@@ -17,6 +17,7 @@ class ChatSessionsAccessibilityTests(unittest.TestCase):
     def test_states_accessibility_and_responsive_contracts(self):
         chat = CHAT.read_text(encoding="utf-8")
         template = TEMPLATE.read_text(encoding="utf-8")
+        pack_css = (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
         for needle in (
             'hint.textContent = "New session draft — send a message to save it."',
             'error.textContent = `Unable to load sessions: ${state.sessionsError}`',
@@ -57,7 +58,7 @@ class ChatSessionsAccessibilityTests(unittest.TestCase):
             ".nxa-session-title { min-width:0; font-size:11px; font-weight:600; color:#dce6f2; overflow:hidden;",
         ):
             with self.subTest(needle=needle):
-                self.assertIn(needle, template)
+                self.assertIn(needle, template + "\n" + pack_css)
 
     def test_headless_a11y_responsive_states_when_playwright_is_available(self):
         node = shutil.which("node")

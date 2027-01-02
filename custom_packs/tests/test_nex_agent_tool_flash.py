@@ -64,7 +64,7 @@ class EphemeralToolFlashTests(unittest.TestCase):
         self.assertIn("nxa-code-approval", source)
 
     def test_flash_css_animation_and_error_styles(self):
-        source = INDEX.read_text(encoding="utf-8")
+        source = INDEX.read_text(encoding="utf-8") + (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
         self.assertIn(".nxa-tool-flash {", source)
         self.assertIn(".nxa-tool-flash.error", source)
         self.assertIn(".nxa-tool-flash.rejected", source)

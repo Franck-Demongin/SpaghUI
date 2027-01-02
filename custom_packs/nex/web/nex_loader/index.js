@@ -1,6 +1,7 @@
 import { currentRender, uploadRenderAsset } from "../shared/render-source.js";
 import { collectWorkflowImages } from "./workflow-images.js";
 import { iconSvg } from "../shared/icons.js";
+import { ensurePackStyles } from "../shared/styles.js";
 
 export const replaceFields = true;
 
@@ -8,54 +9,6 @@ const ASSET_ID = /^[a-f0-9]{64}$/;
 const RENDER_POLL_MS = 700;
 const GALLERY_POLL_MS = 700;
 
-function ensureGalleryStyle() {
-  if (document.getElementById("nex-loader-gallery-style")) return;
-  const style = document.createElement("style");
-  style.id = "nex-loader-gallery-style";
-  style.textContent = `
-    .nex-gallery-backdrop { position:fixed; inset:0; z-index:9300; background:rgba(4,8,14,.72);
-      display:flex; align-items:center; justify-content:center; padding:18px; }
-    .nex-gallery-panel { width:min(820px,94vw); max-height:86vh; display:flex; flex-direction:column;
-      background:#141c27; color:#e2e8f2; border:1px solid #3c4d63; border-radius:10px;
-      box-shadow:0 18px 48px rgba(0,0,0,.5); overflow:hidden; outline:none; }
-    .nex-gallery-head { display:flex; align-items:center; gap:8px; padding:10px 12px;
-      border-bottom:1px solid #2a3849; background:#192331; }
-    .nex-gallery-head h2 { margin:0; font-size:14px; flex:1; }
-    .nex-gallery-btn { padding:3px 8px; border:1px solid var(--line,#485970); border-radius:4px;
-      background:#202b39; color:var(--text,#e2e8f2); cursor:pointer; font-size:12px; }
-    .nex-gallery-btn:hover { border-color:var(--accent,#84efd5); }
-    .nex-gallery-body { overflow:auto; padding:10px 12px 14px; display:grid; gap:8px; min-height:80px;
-      align-content:start; }
-    .nex-gallery-grid { display:flex; flex-wrap:wrap; gap:8px; align-content:flex-start;
-      align-items:flex-start; justify-content:flex-start; }
-    .nex-gallery-card { position:relative; flex:0 0 var(--nex-gallery-card-width,150px);
-      width:var(--nex-gallery-card-width,150px); max-width:100%; min-width:0;
-      display:grid; gap:4px; padding:5px; text-align:left; cursor:pointer;
-      border:1px solid #2a3849; border-radius:7px; background:#192331; color:#e2e8f2; }
-    .nex-gallery-card:hover:not(:disabled) { border-color:var(--accent,#84efd5); }
-    .nex-gallery-card.current { border-color:var(--accent,#84efd5); box-shadow:0 0 0 1px var(--accent,#84efd5) inset; }
-    .nex-gallery-card:disabled { cursor:default; opacity:.7; }
-    .nex-gallery-thumb { position:relative; display:flex; align-items:center; justify-content:center;
-      width:100%; aspect-ratio:4/3; background:#0f1620; border-radius:5px; overflow:hidden;
-      color:#7f90a3; font-size:10px; text-align:center; padding:4px; }
-    .nex-gallery-thumb img { display:block; width:100%; height:100%; object-fit:contain; }
-    .nex-gallery-badge { position:absolute; right:3px; bottom:3px; padding:1px 4px; border-radius:4px;
-      background:rgba(15,22,32,.85); color:#b9c7d6; font-size:9px; }
-    .nex-gallery-kind { position:absolute; left:8px; top:8px; z-index:1; padding:1px 4px;
-      border-radius:4px; background:rgba(15,22,32,.85); color:#b9c7d6; font-size:9px; }
-    .nex-gallery-card[data-kind="input"] .nex-gallery-kind { color:#9ae5c5; }
-    .nex-gallery-card[data-kind="preview"] .nex-gallery-kind { color:#b3c8f9; }
-    .nex-gallery-name { font-size:11px; line-height:1.25; overflow:hidden; text-overflow:ellipsis;
-      white-space:nowrap; }
-    .nex-gallery-meta { font-size:9px; color:#7f90a3; overflow:hidden; text-overflow:ellipsis;
-      white-space:nowrap; }
-    .nex-gallery-empty { color:#7f90a3; font-size:11px; padding:4px 0 8px; }
-    .nex-gallery-status { padding:4px 12px; font-size:11px; color:#93a4b8; background:#141c27;
-      border-top:1px solid #2a3849; min-height:16px; }
-    .nex-gallery-status.error { color:#fca5a5; }
-  `;
-  document.head.appendChild(style);
-}
 
 function iconButton(label, iconName, action, className) {
   const item = document.createElement("button");
@@ -560,7 +513,7 @@ export function render(panel, context) {
   function openGallery() {
     if (disposed || busy) return;
     closeGallery();
-    ensureGalleryStyle();
+    ensurePackStyles();
     const backdrop = document.createElement("div");
     backdrop.className = "nex-gallery-backdrop";
     const panel = document.createElement("div");

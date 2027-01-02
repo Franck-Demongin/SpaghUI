@@ -11,7 +11,7 @@ try { playwright = require("playwright"); } catch {
   console.log("SKIP: playwright module not available"); process.exit(0);
 }
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "nex", "web");
-const html = `<!doctype html><html><head><meta charset="utf-8"></head>
+const html = `<!doctype html><html><head><link rel="stylesheet" href="/assets/tokens.css"><link rel="stylesheet" href="/assets/nex-ui.css"><meta charset="utf-8"></head>
 <body style="margin:0;color:rgb(0,128,0);font-size:20px"><div id="mount"></div>
 <script type="module">
 import { iconSvg, iconEl, ensureIconStyles, iconUrl, iconStylesUrl } from "/shared/icons.js";

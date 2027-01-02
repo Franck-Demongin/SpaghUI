@@ -13,7 +13,7 @@ try { playwright = require("playwright"); } catch {
 }
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "nex", "web");
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
-const html = `<!doctype html><html><head><meta charset="utf-8"></head>
+const html = `<!doctype html><html><head><link rel="stylesheet" href="/assets/tokens.css"><link rel="stylesheet" href="/assets/nex-ui.css"><meta charset="utf-8"></head>
 <body style="margin:0;background:#141c27;color:#e2e8f2"><div id="mount" style="height:500px;display:flex;align-items:flex-end"></div>
 <script type="module">
 import { createAttachmentAction, closeAttachmentPopover, attachmentCount } from "/nex_agent/shared/message-attachments.js";

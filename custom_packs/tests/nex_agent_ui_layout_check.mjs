@@ -17,14 +17,9 @@ try {
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "nex", "web");
 const indexSource = fs.readFileSync(path.join(root, "nex_agent", "index.js"), "utf8");
-const cssMatch = indexSource.match(/style\.textContent = `([\s\S]*?)`;\s*\n\s*document\.head\.appendChild\(style\);/);
-if (!cssMatch) {
-  console.error("Could not extract legacy CSS");
-  process.exit(2);
-}
-const legacyCss = cssMatch[1];
+const legacyCss = fs.readFileSync(path.join(root, "assets", "tokens.css"), "utf8") + "\n" + fs.readFileSync(path.join(root, "assets", "nex-ui.css"), "utf8");
 
-const html = `<!doctype html><html><head><meta charset="utf-8">
+const html = `<!doctype html><html><head><link rel="stylesheet" href="/assets/tokens.css"><link rel="stylesheet" href="/assets/nex-ui.css"><meta charset="utf-8">
 <link rel="stylesheet" href="/legacy.css">
 </head><body><div id="mount"></div>
 <script type="module">

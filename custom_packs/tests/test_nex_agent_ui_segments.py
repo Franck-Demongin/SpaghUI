@@ -45,7 +45,7 @@ class SegmentUiTests(unittest.TestCase):
             self.assertIn(needle, source)
 
     def test_prompt_and_code_render_single_card_internal_segments(self):
-        index = INDEX.read_text(encoding="utf-8")
+        index = INDEX.read_text(encoding="utf-8") + (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
         code = CODE.read_text(encoding="utf-8")
         self.assertIn('from "./shared/segments.js"', index)
         self.assertIn('from "../shared/segments.js"', code)

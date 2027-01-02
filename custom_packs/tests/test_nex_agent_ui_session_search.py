@@ -18,6 +18,7 @@ class ChatSessionSearchUiTests(unittest.TestCase):
     def test_search_bar_and_server_query_contracts(self):
         chat = CHAT.read_text(encoding="utf-8")
         template = TEMPLATE.read_text(encoding="utf-8")
+        pack_css = (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
         for needle in (
             "const SESSION_PAGE_SIZE = 30;",
             "const SESSION_SEARCH_DEBOUNCE_MS = 200;",
@@ -63,7 +64,7 @@ class ChatSessionSearchUiTests(unittest.TestCase):
             ".nxa-atelier-sidebar.collapsed .nxa-sidebar-section-content { display:none; }",
         ):
             with self.subTest(needle=needle):
-                self.assertIn(needle, template)
+                self.assertIn(needle, template + "\n" + pack_css)
 
     def test_headless_search_when_playwright_is_available(self):
         node = shutil.which("node")

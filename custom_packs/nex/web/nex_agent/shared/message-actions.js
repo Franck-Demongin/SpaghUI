@@ -3,46 +3,11 @@
 // with icon pack integration, clipboard copy feedback and optional edit action.
 
 import { iconSvg } from "../../shared/icons.js";
+import { ensurePackStyles } from "../../shared/styles.js";
 import { createAttachmentAction } from "./message-attachments.js";
 
-const STYLE_ID = "nxa-message-actions-style";
 const COPY_FEEDBACK_MS = 1200;
 
-function ensureMessageActionsStyle(doc = typeof document !== "undefined" ? document : null) {
-  if (!doc?.head || doc.getElementById?.(STYLE_ID)) return;
-  const style = doc.createElement("style");
-  style.id = STYLE_ID;
-  style.textContent = `
-.nxa-msg-actions { display:flex; align-items:center; gap:2px; min-height:20px;
-  opacity:.72; transition:opacity 120ms ease; }
-.nxa-msg-actions-user,
-.nxa-msg-actions-assistant { justify-content:flex-start; margin-top:4px; }
-.nxa-msg-actions:hover, .nxa-msg-actions:focus-within { opacity:1; }
-.nxa-msg-action { box-sizing:border-box; width:24px; height:24px; min-width:24px; min-height:0;
-  padding:0; display:inline-flex; align-items:center; justify-content:center; border:0;
-  border-radius:4px; background:transparent; color:#93a4b8; cursor:pointer; font:inherit; line-height:1; }
-.nxa-msg-action:hover, .nxa-msg-action:focus-visible, .nxa-msg-action:disabled {
-  background:transparent; border:0; }
-.nxa-msg-action:hover:not(:disabled) { color:#e2e8f2; }
-.nxa-msg-action:disabled { opacity:.32; cursor:default; }
-.nxa-msg-action:focus-visible { outline:2px solid #93a4b8; outline-offset:-2px; }
-.nxa-msg-action svg { width:14px; height:14px; display:block; }
-.nxa-msg-action.copied { color:var(--accent,#84efd5); }
-.nxa-msg-action-feedback { position:absolute; width:1px; height:1px; margin:-1px; padding:0;
-  overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
-.nxa-msg.user.nxa-msg-editing { width:86%; max-width:86%; display:grid; gap:6px; padding-right:22px; }
-.nxa-msg-edit-input { width:100%; box-sizing:border-box; min-height:64px; resize:vertical;
-  background:#0f1620; color:#e2e8f2; border:1px solid #3c4d63; border-radius:5px;
-  padding:6px 8px; font:inherit; font-size:13px; line-height:1.4; }
-.nxa-msg-edit-input:focus-visible { outline:2px solid #93a4b8; outline-offset:-2px; }
-.nxa-msg-edit-hint { font-size:10px; color:#93a4b8; line-height:1.35; white-space:normal; }
-.nxa-msg-edit-error { font-size:11px; color:#fca5a5; white-space:normal; }
-.nxa-msg-edit-error[hidden] { display:none; }
-.nxa-msg-edit-actions { display:flex; align-items:center; justify-content:flex-end; gap:6px; flex-wrap:wrap; }
-@media (prefers-reduced-motion:reduce) { .nxa-msg-actions { transition:none; } }
-`;
-  doc.head.appendChild(style);
-}
 
 export async function copyTextToClipboard(text) {
   const value = String(text || "");
@@ -97,7 +62,7 @@ export function createMessageActions({
   if (typeof document === "undefined") {
     throw new TypeError("createMessageActions requires a DOM document.");
   }
-  ensureMessageActionsStyle();
+  ensurePackStyles();
   const safeRole = role === "user" ? "user" : "assistant";
   const element = document.createElement("div");
   element.className = `nxa-msg-actions nxa-msg-actions-${safeRole}`;

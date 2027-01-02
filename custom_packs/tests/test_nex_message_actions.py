@@ -20,10 +20,11 @@ class MessageActionsTests(unittest.TestCase):
         helper = HELPER.read_text(encoding="utf-8")
         chat = CHAT.read_text(encoding="utf-8")
         template = TEMPLATE.read_text(encoding="utf-8")
+        pack_css = (WEB / "assets" / "nex-ui.css").read_text(encoding="utf-8")
         for needle in (
             "export async function copyTextToClipboard",
             "export function createMessageActions",
-            "ensureMessageActionsStyle",
+            "ensurePackStyles",
             'iconSvg(action)',
             ".nxa-msg-actions",
             ".nxa-msg-actions-user",
@@ -43,7 +44,7 @@ class MessageActionsTests(unittest.TestCase):
             "prefers-reduced-motion:reduce",
         ):
             with self.subTest(needle=needle):
-                self.assertIn(needle, helper)
+                self.assertIn(needle, helper + "\n" + pack_css)
         for needle in (
             'from "../shared/message-actions.js"',
             "createMessageActions",
@@ -55,10 +56,10 @@ class MessageActionsTests(unittest.TestCase):
             with self.subTest(needle=needle):
                 self.assertIn(needle, chat)
         self.assertIn("bubble.appendChild(actions.element)", chat)
-        self.assertIn(".nxa-user-turn .nxa-msg.user { justify-self:end; min-width:160px; }", template)
+        self.assertIn(".nxa-user-turn .nxa-msg.user { justify-self:end; min-width:160px; }", template + "\n" + pack_css)
         self.assertNotIn("appendUserCopy", chat)
-        self.assertNotIn(".nxa-msg-edit-actions .nxa-btn", helper)
-        self.assertIn(".nxa-msg-edit-actions { display:flex; align-items:center; justify-content:flex-end; gap:6px; flex-wrap:wrap; }", helper)
+        self.assertNotIn(".nxa-msg-edit-actions .nxa-btn", helper + "\n" + pack_css)
+        self.assertIn(".nxa-msg-edit-actions { display:flex; align-items:center; justify-content:flex-end; gap:6px; flex-wrap:wrap; }", helper + "\n" + pack_css)
         self.assertNotIn("copyTextToClipboard", chat)
         self.assertNotIn("nxa-user-copy", template)
         for name in ("copy.svg", "edit.svg"):

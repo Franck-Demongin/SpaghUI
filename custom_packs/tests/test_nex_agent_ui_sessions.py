@@ -18,6 +18,7 @@ class ChatSessionsUiTests(unittest.TestCase):
     def test_sidebar_action_rows_menu_and_modals_present(self):
         chat = CHAT.read_text(encoding="utf-8")
         template = TEMPLATE.read_text(encoding="utf-8")
+        pack_css = (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
         for needle in (
             "sessionsSection.addAction({",
             'id: "new-session"',
@@ -98,7 +99,7 @@ class ChatSessionsUiTests(unittest.TestCase):
             ".nxa-session-modal {",
         ):
             with self.subTest(needle=needle):
-                self.assertIn(needle, template)
+                self.assertIn(needle, template + "\n" + pack_css)
 
     def test_headless_sessions_ui_when_playwright_is_available(self):
         node = shutil.which("node")

@@ -3,6 +3,8 @@
 // window.notice fallback are thin adapters around it. The SpaghUI core
 // (spaghui_app/web/app.js) is never modified.
 
+import { ensurePackStyles } from "../shared/styles.js";
+
 export const NOTIFICATION_LEVELS = ["info", "success", "warning", "error"];
 
 const DEFAULT_TTL_MS = { info: 4000, success: 4000, warning: 6000, error: 0 };
@@ -73,24 +75,6 @@ export function createNotificationService({ now = () => Date.now(), historyLimit
   };
 }
 
-function ensureToastStyle(documentRef) {
-  if (!documentRef?.head || !documentRef.createElement) return;
-  if (documentRef.getElementById?.("nxa-toast-style")) return;
-  const style = documentRef.createElement("style");
-  style.id = "nxa-toast-style";
-  style.textContent = `
-.nxa-toast-stack { position:fixed; right:16px; bottom:16px; z-index:10050; display:flex; flex-direction:column; gap:8px; max-width:min(420px, calc(100vw - 32px)); pointer-events:none; }
-.nxa-toast { pointer-events:auto; display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border-radius:8px; border:1px solid #2b3a4e; background:#16202d; color:#e8eef6; font:12px/1.4 system-ui, sans-serif; box-shadow:0 6px 20px rgba(0,0,0,.35); }
-.nxa-toast-info { border-color:#35526f; }
-.nxa-toast-success { border-color:#2f6b4a; }
-.nxa-toast-warning { border-color:#7a6128; }
-.nxa-toast-error { border-color:#8a3b3b; }
-.nxa-toast-text { flex:1; white-space:pre-wrap; overflow-wrap:anywhere; }
-.nxa-toast-close { border:0; background:transparent; color:#a9bacd; cursor:pointer; font-size:14px; line-height:1; padding:0 2px; }
-.nxa-toast-close:hover, .nxa-toast-close:focus-visible { color:#fff; }
-`;
-  documentRef.head.appendChild(style);
-}
 
 export function createToastRenderer(service, {
   document: documentRef = globalThis.document,
@@ -99,7 +83,7 @@ export function createToastRenderer(service, {
   if (!documentRef?.createElement || !documentRef?.body) {
     return { destroy: () => {}, _elements: () => new Map() };
   }
-  ensureToastStyle(documentRef);
+  ensurePackStyles(documentRef);
   const stack = documentRef.createElement("div");
   stack.className = "nxa-toast-stack";
   documentRef.body.appendChild(stack);

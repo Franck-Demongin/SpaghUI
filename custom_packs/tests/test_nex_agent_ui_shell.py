@@ -83,7 +83,7 @@ class ShellAndRegistryTests(unittest.TestCase):
                 self.assertIn(needle, source)
 
     def test_pane_host_sizes_panes_and_keeps_their_scroll(self):
-        source = INDEX.read_text(encoding="utf-8")
+        source = INDEX.read_text(encoding="utf-8") + (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
         self.assertIn(
             ".nxa-pane-host { display:flex; flex-direction:column; flex:1 1 auto; min-height:0; min-width:0; overflow:hidden; }",
             source,

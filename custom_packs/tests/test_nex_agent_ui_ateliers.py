@@ -16,7 +16,7 @@ SHELL = WEB / "shell.js"
 
 class AtelierTabsStaticTests(unittest.TestCase):
     def test_shared_modal_has_prompt_and_code_tabs(self):
-        source = INDEX.read_text(encoding="utf-8")
+        source = INDEX.read_text(encoding="utf-8") + (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
         shell = SHELL.read_text(encoding="utf-8")
         self.assertIn('from "./ateliers/code.js"', source)
         self.assertIn('from "./shell.js"', source)

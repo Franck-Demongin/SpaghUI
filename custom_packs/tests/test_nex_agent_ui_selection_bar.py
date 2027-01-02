@@ -18,6 +18,7 @@ SCRIPT = Path(__file__).with_name("nex_agent_selection_bar_check.mjs")
 class SelectionBarUiTests(unittest.TestCase):
     def test_selection_bar_module_and_shell_contracts(self):
         source = MODULE.read_text(encoding="utf-8")
+        pack_css = (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
         shell = SHELL.read_text(encoding="utf-8")
         index = INDEX.read_text(encoding="utf-8")
         for needle in (
@@ -76,7 +77,7 @@ class SelectionBarUiTests(unittest.TestCase):
             "prefers-reduced-motion",
         ):
             with self.subTest(needle=needle):
-                self.assertIn(needle, source)
+                self.assertIn(needle, source + pack_css)
         for needle in (
             'class="nxa-tabs-bar"',
             'class="nxa-tabs-status"',
@@ -112,7 +113,7 @@ class SelectionBarUiTests(unittest.TestCase):
             "meta?.draft && state.activeAtelier === \"chat\"",
         ):
             with self.subTest(needle=needle):
-                self.assertIn(needle, index)
+                self.assertIn(needle, index + pack_css)
         chat = (WEB / "ateliers" / "chat.js").read_text(encoding="utf-8")
         self.assertIn("isDraft: () => state.draft", chat)
         self.assertIn("onSessionChange?.(null, { draft: true })", chat)

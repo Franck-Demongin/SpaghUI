@@ -62,6 +62,7 @@ class ChatWebToolsUiTests(unittest.TestCase):
         index = INDEX.read_text(encoding="utf-8")
         self.assertIn("state.chatAtelier?.refreshWebTools?.();", index)
         template = TEMPLATE.read_text(encoding="utf-8")
+        pack_css = (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
         for needle in (
             'class="nxa-atelier-sidebar-footer"',
             ".nxa-atelier-sidebar-footer { display:flex; flex-direction:row; align-items:center;",
@@ -74,8 +75,8 @@ class ChatWebToolsUiTests(unittest.TestCase):
             ".nxa-web-tools-icon.inactive, .nxa-footer-icon.inactive { color:#5c6c7f; }",
         ):
             with self.subTest(needle=needle):
-                self.assertIn(needle, template)
-        self.assertNotIn(".nxa-web-tools-status", template)
+                self.assertIn(needle, template + "\n" + pack_css)
+        self.assertNotIn(".nxa-web-tools-status", template + pack_css)
 
     def test_javascript_syntax(self):
         node = shutil.which("node")

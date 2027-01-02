@@ -50,6 +50,7 @@ class AutoscrollUiTests(unittest.TestCase):
 
     def test_prompt_and_code_integrate_shared_autoscroll_and_badge(self):
         index = INDEX.read_text(encoding="utf-8")
+        pack_css = (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
         code = CODE.read_text(encoding="utf-8")
         self.assertIn('from "./shared/autoscroll.js"', index)
         self.assertIn('from "../shared/autoscroll.js"', code)
@@ -65,9 +66,9 @@ class AutoscrollUiTests(unittest.TestCase):
                 self.assertIn("state.scroll?.reset()", source)
                 self.assertIn("state.scroll?.dispose", source)
                 self.assertIn("scrollSession", source)
-        self.assertIn(".nxa-msgs-wrap { flex:1; min-height:0; position:relative;", index)
-        self.assertIn(".nxa-jump-bottom { position:absolute;", index)
-        self.assertIn(".nxa-jump-bottom[hidden] { display:none; }", index)
+        self.assertIn(".nxa-msgs-wrap { flex:1; min-height:0; position:relative;", index + pack_css)
+        self.assertIn(".nxa-jump-bottom { position:absolute;", index + pack_css)
+        self.assertIn(".nxa-jump-bottom[hidden] { display:none; }", index + pack_css)
         self.assertIn("resetScroll() { state.scroll?.reset(); }", code)
         self.assertIn("state.codeAtelier?.resetScroll?.()", index)
         # Independent controllers: Prompt modal + Code atelier each own their state.

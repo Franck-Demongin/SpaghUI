@@ -42,6 +42,7 @@ class ThinkingAccordionTests(unittest.TestCase):
 
     def test_prompt_and_code_use_shared_thinking_accordion(self):
         index = INDEX.read_text(encoding="utf-8")
+        pack_css = (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
         code = CODE.read_text(encoding="utf-8")
         self.assertIn('from "./shared/thinking.js"', index)
         self.assertIn('from "../shared/thinking.js"', code)
@@ -58,8 +59,8 @@ class ThinkingAccordionTests(unittest.TestCase):
         self.assertIn("history:${state.session?.id || \"\"}:${index}", code)
         self.assertIn("live:${turnId}", index)
         self.assertIn("live:${turnId}", code)
-        self.assertIn(".nxa-cot > summary", index)
-        self.assertIn("max-height:168px", index)
+        self.assertIn(".nxa-cot > summary", index + pack_css)
+        self.assertIn("max-height:168px", index + pack_css)
 
 
 if __name__ == "__main__":

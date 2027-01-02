@@ -12,7 +12,7 @@ try { playwright = require("playwright"); } catch {
   console.log("SKIP: playwright module not available"); process.exit(0);
 }
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "nex", "web");
-const html = `<!doctype html><html><head><meta charset="utf-8"></head>
+const html = `<!doctype html><html><head><link rel="stylesheet" href="/assets/tokens.css"><link rel="stylesheet" href="/assets/nex-ui.css"><meta charset="utf-8"></head>
 <body style="margin:0;background:#141c27;color:#e2e8f2"><div id="mount"></div>
 <script type="module">
 import { createMessageActions, copyTextToClipboard } from "/nex_agent/shared/message-actions.js";
@@ -85,7 +85,7 @@ try {
       feedbackRole: user.element.querySelector(".nxa-msg-action-feedback")?.getAttribute("role") || "",
       feedbackLive: user.element.querySelector(".nxa-msg-action-feedback")?.getAttribute("aria-live") || "",
       userJustify: getComputedStyle(user.element).justifyContent,
-      cssRules: document.getElementById("nxa-message-actions-style")?.sheet?.cssRules.length || 0,
+      cssRules: [...document.styleSheets].reduce((n, sheet) => { try { return n + sheet.cssRules.length; } catch { return n; } }, 0),
     };
   });
   if (setup.userTag.toUpperCase() !== "DIV" || !setup.userClass.includes("nxa-msg-actions-user") || setup.userRole !== "user") failures.push(`user actions markup wrong: ${JSON.stringify(setup)}`);

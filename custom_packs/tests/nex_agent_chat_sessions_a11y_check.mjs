@@ -15,7 +15,7 @@ try {
   process.exit(0);
 }
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "nex", "web");
-const html = `<!doctype html><html><body style="margin:0;background:#141c27">
+const html = `<!doctype html><html><head><link rel="stylesheet" href="/assets/tokens.css"><link rel="stylesheet" href="/assets/nex-ui.css"></head><body style="margin:0;background:#141c27">
 <div id="mount" style="height:640px;display:flex"></div>
 <div id="mount2" style="height:300px;display:flex"></div>
 <div id="mount3" style="height:300px;display:flex"></div>
@@ -136,7 +136,7 @@ const server = http.createServer((req, res) => {
   if (!target.startsWith(root) || !fs.existsSync(target) || !fs.statSync(target).isFile()) {
     res.writeHead(404); res.end("not found"); return;
   }
-  res.writeHead(200, { "Content-Type": target.endsWith(".js") ? "text/javascript; charset=utf-8" : "text/plain; charset=utf-8" });
+  res.writeHead(200, { "Content-Type": target.endsWith(".js") ? "text/javascript; charset=utf-8" : target.endsWith(".css") ? "text/css; charset=utf-8" : target.endsWith(".svg") ? "image/svg+xml" : "text/plain; charset=utf-8" });
   res.end(fs.readFileSync(target));
 });
 await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));

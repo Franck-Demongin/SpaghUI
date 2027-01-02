@@ -10,7 +10,7 @@ SHARED = WEB / "shared"
 AGENT_SHARED = WEB / "nex_agent" / "shared"
 LOADER = WEB / "nex_loader"
 
-PACK_SHARED = {"icons.js", "render-source.js"}
+PACK_SHARED = {"icons.js", "render-source.js", "styles.js"}
 NEX_AGENT_SHARED = {
     "active-atelier.js",
     "autoscroll.js",

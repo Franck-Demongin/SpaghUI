@@ -14,9 +14,8 @@ try { playwright = require("playwright"); } catch {
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "nex", "web");
 const coreCss = fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "spaghui_app", "web", "style.css"), "utf8");
 const indexSource = fs.readFileSync(path.join(root, "nex_agent", "index.js"), "utf8");
-const cssMatch = indexSource.match(/style\.textContent = `([\s\S]*?)`;\s*\n\s*document\.head\.appendChild\(style\);/);
-if (!cssMatch) { console.error("Could not extract modal CSS"); process.exit(2); }
-const html = `<!doctype html><html><head><meta charset="utf-8"><style>${coreCss}</style><style>${cssMatch[1]}</style></head><body style="margin:0">
+const packCss = fs.readFileSync(path.join(root, "assets", "nex-ui.css"), "utf8");
+const html = `<!doctype html><html><head><link rel="stylesheet" href="/assets/tokens.css"><link rel="stylesheet" href="/assets/nex-ui.css"><meta charset="utf-8"><style>${coreCss}</style><style>${packCss}</style></head><body style="margin:0">
 <div id="mount" style="height:520px;display:flex"></div>
 <script type="module">
 import { createModalShell, renderShellTabs } from "/nex_agent/shell.js";
@@ -125,7 +124,7 @@ const server = http.createServer((req, res) => {
   if (!target.startsWith(root) || !fs.existsSync(target) || !fs.statSync(target).isFile()) {
     res.writeHead(404); res.end("not found"); return;
   }
-  res.writeHead(200, { "Content-Type": target.endsWith(".js") ? "text/javascript; charset=utf-8" : "text/plain; charset=utf-8" });
+  res.writeHead(200, { "Content-Type": target.endsWith(".js") ? "text/javascript; charset=utf-8" : target.endsWith(".css") ? "text/css; charset=utf-8" : target.endsWith(".svg") ? "image/svg+xml" : "text/plain; charset=utf-8" });
   res.end(fs.readFileSync(target));
 });
 await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));

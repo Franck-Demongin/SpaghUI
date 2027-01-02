@@ -26,6 +26,7 @@ class MessageNavHelperTests(unittest.TestCase):
 
     def test_template_and_chat_contracts(self):
         template = TEMPLATE.read_text(encoding="utf-8")
+        pack_css = (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
         chat = CHAT.read_text(encoding="utf-8")
         helper = HELPER.read_text(encoding="utf-8")
         autoscroll = AUTOSCROLL.read_text(encoding="utf-8")
@@ -74,7 +75,7 @@ class MessageNavHelperTests(unittest.TestCase):
                 if needle in ("template.messageNav?.refresh?.()", "template.scroll?.setBadgeEnabled?.(active)"):
                     self.assertIn(needle, chat)
                 else:
-                    self.assertIn(needle, template)
+                    self.assertIn(needle, template + "\n" + pack_css)
         for needle in ("function setBadgeEnabled(enabled)", "setBadgeEnabled,"):
             with self.subTest(needle=needle):
                 self.assertIn(needle, autoscroll)

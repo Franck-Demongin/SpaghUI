@@ -82,6 +82,7 @@ class AttachmentReadTests(unittest.TestCase):
 
     def test_static_ui_contract_for_document_viewer_and_navigation(self):
         helper = (ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "shared" / "message-attachments.js").read_text(encoding="utf-8")
+        pack_css = (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
         for needle in (
             "/api/nex_agent/attachment?store_key=",
             '${isImage ? "Image" : "Document"} preview: ${label}',
@@ -99,7 +100,7 @@ class AttachmentReadTests(unittest.TestCase):
             "bar.append(nameEl, navPrev, countEl, navNext, toggle, closeBtn);",
         ):
             with self.subTest(needle=needle):
-                self.assertIn(needle, helper)
+                self.assertIn(needle, helper + "\n" + pack_css)
         for name in ("chevron-right.svg", "paperclip.svg", "actual-size.svg", "fit.svg"):
             self.assertTrue((ROOT / "custom_packs" / "nex" / "web" / "assets" / "icons" / name).is_file())
         css = (ROOT / "custom_packs" / "nex" / "web" / "assets" / "icons" / "icons.css").read_text(encoding="utf-8")

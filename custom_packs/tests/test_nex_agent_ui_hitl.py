@@ -68,7 +68,7 @@ class HitlBadgeUiTests(unittest.TestCase):
         self.assertNotIn('class="nxa-hitl-control"', source)
 
     def test_hitl_css_states_and_accessibility(self):
-        source = INDEX.read_text(encoding="utf-8")
+        source = INDEX.read_text(encoding="utf-8") + (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
         for needle in (
             ".nxa-hitl-control { display:inline-flex;",
             ".nxa-hitl-control[hidden] { display:none; }",

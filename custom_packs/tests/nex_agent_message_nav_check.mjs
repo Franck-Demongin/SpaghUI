@@ -13,15 +13,14 @@ try { playwright = require("playwright"); } catch {
 }
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "nex", "web");
 const indexSource = fs.readFileSync(path.join(root, "nex_agent", "index.js"), "utf8");
-const cssMatch = indexSource.match(/style\.textContent = `([\s\S]*?)`;\s*\n\s*document\.head\.appendChild\(style\);/);
-if (!cssMatch) { console.error("Could not extract modal CSS"); process.exit(2); }
-const html = `<!doctype html><html><head><style>
+const packCss = fs.readFileSync(path.join(root, "assets", "nex-ui.css"), "utf8");
+const html = `<!doctype html><html><head><link rel="stylesheet" href="/assets/tokens.css"><link rel="stylesheet" href="/assets/nex-ui.css"><style>
 button, select, textarea, input[type=number], input[type=text], input[type=search] {
   color:inherit; background:#293344; border:1px solid #485970; border-radius:5px; min-height:32px; padding:4px 9px;
 }
 button:hover { background:#364458; }
 * { box-sizing:border-box; }
-${cssMatch[1]}
+${packCss}
 </style></head><body style="margin:0;background:#141c27">
 <div id="mount" style="height:640px;display:flex"></div>
 <script type="module">
@@ -148,7 +147,7 @@ const server = http.createServer((req, res) => {
   if (!target.startsWith(root) || !fs.existsSync(target) || !fs.statSync(target).isFile()) {
     res.writeHead(404); res.end("not found"); return;
   }
-  res.writeHead(200, { "Content-Type": target.endsWith(".js") ? "text/javascript; charset=utf-8" : "text/plain; charset=utf-8" });
+  res.writeHead(200, { "Content-Type": target.endsWith(".js") ? "text/javascript; charset=utf-8" : target.endsWith(".css") ? "text/css; charset=utf-8" : target.endsWith(".svg") ? "image/svg+xml" : "text/plain; charset=utf-8" });
   res.end(fs.readFileSync(target));
 });
 await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));

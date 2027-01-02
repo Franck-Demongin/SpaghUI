@@ -18,6 +18,7 @@ class ChatSessionPaginationUiTests(unittest.TestCase):
     def test_pagination_load_more_sentinel_and_counter_contracts(self):
         chat = CHAT.read_text(encoding="utf-8")
         template = TEMPLATE.read_text(encoding="utf-8")
+        pack_css = (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
         for needle in (
             "const SESSION_PAGE_SIZE = 30;",
             "async function loadMoreSessions()",
@@ -54,7 +55,7 @@ class ChatSessionPaginationUiTests(unittest.TestCase):
             'text-align:center;',
         ):
             with self.subTest(needle=needle):
-                self.assertIn(needle, template)
+                self.assertIn(needle, template + "\n" + pack_css)
 
     def test_headless_pagination_when_playwright_is_available(self):
         node = shutil.which("node")

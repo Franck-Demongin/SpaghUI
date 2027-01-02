@@ -16,6 +16,7 @@ TEMPLATE = WEB / "atelier-template.js"
 class ChatVisualParityTests(unittest.TestCase):
     def test_template_uses_legacy_pane_structure_and_classes(self):
         source = TEMPLATE.read_text(encoding="utf-8")
+        pack_css = (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
         for needle in (
             'class="nxa-pane-toolbar nxa-slot nxa-slot-toolbar"',
             'class="nxa-msgs-wrap"',
@@ -49,11 +50,11 @@ class ChatVisualParityTests(unittest.TestCase):
             "translate(${dx}px, ${dy}px)",
         ):
             with self.subTest(needle=needle):
-                self.assertIn(needle, source)
+                self.assertIn(needle, source + pack_css)
         # The ad-hoc layout overrides that diverged from legacy panes are gone.
-        self.assertNotIn("width:230px", source)
-        self.assertNotIn("flex:0 0 230px", source)
-        self.assertNotIn("border-radius:6px; padding:2px 6px; font-size:11px", source)
+        self.assertNotIn("width:230px", source + pack_css)
+        self.assertNotIn("flex:0 0 230px", source + pack_css)
+        self.assertNotIn("border-radius:6px; padding:2px 6px; font-size:11px", source + pack_css)
 
     def test_chat_uses_legacy_buttons_chips_sidebar_and_message_attachments(self):
         source = CHAT.read_text(encoding="utf-8")
@@ -81,7 +82,7 @@ class ChatVisualParityTests(unittest.TestCase):
         self.assertNotIn("nxa-atelier-chip", source)
 
     def test_legacy_css_markers_stay_intact(self):
-        source = INDEX.read_text(encoding="utf-8")
+        source = INDEX.read_text(encoding="utf-8") + (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
         for needle in (
             ".nxa-pane-prompt .nxa-compose, .nxa-pane-code .nxa-compose { align-items:flex-start; }",
             ".nxa-compose { display:flex; gap:8px; padding:10px 12px;",

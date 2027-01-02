@@ -15,6 +15,7 @@ CHAT = WEB / "ateliers" / "chat.js"
 class SidebarSectionsTests(unittest.TestCase):
     def test_template_exposes_sidebar_sections_with_accordion(self):
         source = TEMPLATE.read_text(encoding="utf-8")
+        pack_css = (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
         for needle in (
             'class="nxa-sidebar-sections"',
             "function addSidebarSection({ id, label, icon = null, open = true } = {})",
@@ -48,7 +49,7 @@ class SidebarSectionsTests(unittest.TestCase):
             ".nxa-atelier-sidebar .nxa-code-bar { justify-content:flex-end; }",
         ):
             with self.subTest(needle=needle):
-                self.assertIn(needle, source)
+                self.assertIn(needle, source + "\n" + pack_css)
         # Footer stays the dedicated place for footer icons.
         footer_index = source.index('class="nxa-atelier-sidebar-footer"')
         sections_index = source.index('class="nxa-sidebar-sections"')
@@ -57,7 +58,7 @@ class SidebarSectionsTests(unittest.TestCase):
         chat = CHAT.read_text(encoding="utf-8")
         self.assertNotIn('id: "providers"', chat)
         self.assertNotIn("mockSection", chat)
-        self.assertNotIn("nxa-sidebar-mock-form", source)
+        self.assertNotIn("nxa-sidebar-mock-form", source + pack_css)
         self.assertNotIn("nxa-sidebar-mock-form", chat)
         self.assertIn('id: "sessions"', chat)
 
