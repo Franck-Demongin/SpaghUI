@@ -86,6 +86,7 @@ export function createSearchBar({
   const onKeydown = event => {
     if (event.key !== "Escape") return;
     event.preventDefault();
+    event.stopPropagation();
     if (input.value) clear();
     else if (onEscapeEmpty) onEscapeEmpty(event);
     else input.blur();

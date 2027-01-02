@@ -65,6 +65,25 @@ window.__menu = () => {
     headingLabels: [...document.querySelectorAll(".nxa-provider-menu-heading-label")].map(el => el.textContent),
     modelCaps: [...document.querySelectorAll(".nxa-model-option")].map(el => [...el.querySelectorAll(".nxa-model-cap")].map(c => c.dataset.capability)),
     modelMetas: [...document.querySelectorAll(".nxa-model-option")].map(el => el.querySelector(".nxa-model-meta")?.textContent || ""),
+    emptyText: document.querySelector(".nxa-provider-menu .nxa-menu-empty")?.textContent || "",
+    searchToggle: (() => {
+      const el = document.querySelector(".nxa-model-search-toggle");
+      const r = el?.getBoundingClientRect();
+      const heading = el?.closest(".nxa-provider-menu-heading")?.getBoundingClientRect();
+      const col = el?.closest(".nxa-provider-menu-models")?.getBoundingClientRect();
+      return el ? { ariaLabel: el.getAttribute("aria-label"), title: el.title, expanded: el.getAttribute("aria-expanded"), controls: el.getAttribute("aria-controls"), icon: Boolean(el.querySelector("svg")), rect: r ? { left:r.left, right:r.right, top:r.top, bottom:r.bottom } : null, headingRight: heading?.right || 0, colRight: col?.right || 0 } : null;
+    })(),
+    searchZone: (() => {
+      const zone = document.querySelector(".nxa-model-search-zone");
+      const input = zone?.querySelector(".nxa-search-bar-input");
+      const clear = zone?.querySelector(".nxa-search-bar-clear");
+      const bar = zone?.querySelector(".nxa-search-bar");
+      const r = zone?.getBoundingClientRect();
+      return zone ? { hidden: zone.hidden, id: zone.id, inputPresent: Boolean(input), placeholder: input?.placeholder || "", ariaLabel: input?.getAttribute("aria-label") || "", value: input?.value || "", clearHidden: clear?.hidden, display: getComputedStyle(zone).display, barRect: r ? { left:r.left, right:r.right, top:r.top, bottom:r.bottom, width:r.width } : null } : null;
+    })(),
+    activeId: document.activeElement?.id || "",
+    activeTitle: document.activeElement?.title || "",
+    activeText: document.activeElement?.textContent || "",
     menuHeight: document.querySelector(".nxa-provider-menu")?.getBoundingClientRect().height || 0,
     menuWidth: document.querySelector(".nxa-provider-menu")?.getBoundingClientRect().width || 0,
     providerColWidth: document.querySelector(".nxa-provider-menu-providers")?.getBoundingClientRect().width || 0,
@@ -240,7 +259,7 @@ try {
     await page.evaluate(() => window.__updateBar({
       providers: [
         { id: "ollama", inventory_state: "ok", models: [
-          { id: "gemma:e4b", label: "Gemma", state: "ready", local: true,
+          { id: "gemma:e4b", label: "Gemma", alias: "gemma-alias", state: "ready", local: true,
             capabilities: { tools: true, vision: true, context_window: 131072 },
             parameters: "39.8B", quantization: "Q4_K_M", size_bytes: 24166853011,
             thinking: { supported: true, values: ["off", "low", "high"], default: "low" } },
@@ -292,7 +311,7 @@ try {
     window.__updateBar({
       providers: [
         { id: "ollama", inventory_state: "ok", models: [
-          { id: "gemma:e4b", label: "Gemma", state: "ready", local: true,
+          { id: "gemma:e4b", label: "Gemma", alias: "gemma-alias", state: "ready", local: true,
             capabilities: { tools: true, vision: true, context_window: 131072 },
             parameters: "39.8B", quantization: "Q4_K_M", size_bytes: 24166853011,
             thinking: { supported: true, values: ["off", "low", "high"], default: "low" } },
@@ -335,6 +354,98 @@ try {
   menu = await page.evaluate(() => window.__menu());
   if (!menu.activeClass.includes("nxa-model-option")) failures.push(`ArrowRight did not move focus to models: ${JSON.stringify(menu)}`);
   await page.keyboard.press("Escape");
+
+  // PRD-047 T02: model search toggle/zone/filter/keyboard/reset.
+  await setMenuData();
+  await page.locator("#mount .nxa-provider-badge").click();
+  await page.waitForSelector(".nxa-provider-menu:not([hidden])", { timeout: 1000 });
+  menu = await page.evaluate(() => window.__menu());
+  if (!menu.searchToggle || !menu.searchToggle.icon || menu.searchToggle.ariaLabel !== "Search models" || menu.searchToggle.title !== "Search models" || menu.searchToggle.expanded !== "false" || menu.searchToggle.controls !== "nxa-model-search-zone") failures.push(`model search toggle missing/wrong: ${JSON.stringify(menu.searchToggle)}`);
+  if (!menu.searchToggle.rect || !menu.searchToggle.rect.right || menu.searchToggle.rect.right > menu.searchToggle.colRight + 1 || menu.searchToggle.rect.right < menu.searchToggle.headingRight - 45) failures.push(`model search toggle not at right of Models header: ${JSON.stringify(menu.searchToggle)}`);
+  if (!menu.searchZone || !menu.searchZone.hidden || menu.searchZone.display !== "none" || !menu.searchZone.inputPresent) failures.push(`model search zone initial state wrong: ${JSON.stringify(menu.searchZone)}`);
+  await page.locator(".nxa-model-search-toggle").click();
+  await page.waitForSelector(".nxa-model-search-zone .nxa-search-bar-input", { timeout: 1000 });
+  menu = await page.evaluate(() => window.__menu());
+  if (menu.searchZone.hidden || menu.searchZone.display === "none" || menu.searchToggle.expanded !== "true" || menu.searchZone.placeholder !== "Search models…" || menu.searchZone.ariaLabel !== "Search models") failures.push(`model search zone did not open: ${JSON.stringify({ toggle: menu.searchToggle, zone: menu.searchZone })}`);
+  if (!menu.activeClass.includes("nxa-search-bar-input")) failures.push(`search input not focused on open: ${JSON.stringify({ activeClass: menu.activeClass, activeTag: menu.activeTag })}`);
+  if (Math.abs(menu.menuHeight - 360) > 1 || Math.abs(menu.menuWidth - 560) > 1 || Math.abs(menu.providerColWidth - 214) > 1 || Math.abs(menu.modelColWidth - 344) > 1 || menu.menuOverflowX > 1) failures.push(`search zone changed menu geometry: ${JSON.stringify({ h: menu.menuHeight, w: menu.menuWidth, prov: menu.providerColWidth, models: menu.modelColWidth, overflow: menu.menuOverflowX })}`);
+  if (menu.searchZone.barRect && (menu.searchZone.barRect.width > menu.modelColWidth + 1 || menu.searchZone.barRect.left < 0)) failures.push(`search bar does not fit model column: ${JSON.stringify({ bar: menu.searchZone.barRect, col: menu.modelColWidth })}`);
+  const searchInput = page.locator(".nxa-model-search-zone .nxa-search-bar-input");
+  await searchInput.fill("GEMMA");
+  await page.waitForTimeout(20);
+  menu = await page.evaluate(() => window.__menu());
+  if (menu.modelOptions.length !== 1 || !menu.modelOptions[0].includes("gemma:e4b") || !menu.modelOptions[0].includes("ctx 131k")) failures.push(`case-insensitive search filter wrong: ${JSON.stringify(menu.modelOptions)}`);
+  if (menu.searchZone.clearHidden) failures.push("model search clear should show with query");
+  await searchInput.fill("gemma-alias");
+  await page.waitForTimeout(20);
+  menu = await page.evaluate(() => window.__menu());
+  if (menu.modelOptions.length !== 1 || !menu.modelOptions[0].includes("gemma:e4b")) failures.push(`alias search filter wrong: ${JSON.stringify(menu.modelOptions)}`);
+  await searchInput.fill("zzz-none");
+  await page.waitForTimeout(20);
+  menu = await page.evaluate(() => window.__menu());
+  if (menu.modelOptions.length !== 0 || menu.emptyText !== "No models match “zzz-none”.") failures.push(`model search empty state wrong: ${JSON.stringify({ options: menu.modelOptions, empty: menu.emptyText })}`);
+  await searchInput.fill("gemma");
+  await page.waitForTimeout(20);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(20);
+  menu = await page.evaluate(() => window.__menu());
+  if (menu.providerHidden || !menu.searchZone.hidden === false || menu.searchZone.value !== "" || menu.modelOptions.length !== 2 || menu.searchZone.clearHidden !== true) failures.push(`Escape with query should clear but keep menu/search open: ${JSON.stringify({ hidden: menu.providerHidden, zone: menu.searchZone, options: menu.modelOptions })}`);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(20);
+  menu = await page.evaluate(() => window.__menu());
+  if (menu.providerHidden || !menu.searchZone.hidden || menu.searchZone.display !== "none" || menu.searchToggle.expanded !== "false" || menu.searchToggle.title !== menu.searchToggle.title) failures.push(`Escape empty should close search zone only: ${JSON.stringify({ hidden: menu.providerHidden, zone: menu.searchZone, toggle: menu.searchToggle })}`);
+  if (!menu.activeClass.includes("nxa-model-search-toggle")) failures.push(`closing search zone did not restore focus to toggle: ${JSON.stringify(menu.activeClass)}`);
+  // Reopen, ArrowDown moves from input to first model; provider switch clears query.
+  await page.locator(".nxa-model-search-toggle").click();
+  await page.waitForSelector(".nxa-model-search-zone .nxa-search-bar-input", { timeout: 1000 });
+  await searchInput.fill("gemma");
+  await page.waitForTimeout(20);
+  await page.keyboard.press("ArrowDown");
+  await page.waitForTimeout(20);
+  menu = await page.evaluate(() => window.__menu());
+  if (!menu.activeClass.includes("nxa-model-option")) failures.push(`ArrowDown from search input did not focus first model: ${JSON.stringify({ activeClass: menu.activeClass, activeText: menu.activeText })}`);
+  await page.locator('.nxa-provider-option[data-provider="basalt"]').click();
+  await page.waitForTimeout(30);
+  menu = await page.evaluate(() => window.__menu());
+  if (menu.searchZone.value !== "" || menu.modelOptions.length !== 1 || !menu.modelOptions[0].includes("qwen4-stq4")) failures.push(`provider switch did not reset model search: ${JSON.stringify({ zone: menu.searchZone, options: menu.modelOptions })}`);
+  // Close menu, reopen resets search zone closed/empty; periodic update keeps input node/query.
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(20);
+  await page.locator("#mount .nxa-provider-badge").click();
+  await page.waitForSelector(".nxa-provider-menu:not([hidden])", { timeout: 1000 });
+  menu = await page.evaluate(() => window.__menu());
+  if (!menu.searchZone.hidden || menu.searchZone.value !== "") failures.push(`reopening menu did not reset search: ${JSON.stringify(menu.searchZone)}`);
+  await page.locator(".nxa-model-search-toggle").click();
+  await page.waitForSelector(".nxa-model-search-zone .nxa-search-bar-input", { timeout: 1000 });
+  await searchInput.fill("gemma");
+  await page.waitForTimeout(20);
+  const stableSearch = await page.evaluate(() => {
+    const input = document.querySelector(".nxa-model-search-zone .nxa-search-bar-input");
+    window.__searchInput = input;
+    window.__updateBar({
+      providers: [
+        { id: "ollama", inventory_state: "ok", models: [
+          { id: "gemma:e4b", label: "Gemma", alias: "gemma-alias", state: "ready", local: true,
+            capabilities: { tools: true, vision: true, context_window: 131072 },
+            parameters: "39.8B", quantization: "Q4_K_M", size_bytes: 24166853011,
+            thinking: { supported: true, values: ["off", "low", "high"], default: "low" } },
+          { id: "failing", state: "failed", error: "boom", local: true, capabilities: { tools: true } },
+        ]},
+        { id: "basalt", inventory_state: "ok", models: [{ id: "qwen4-stq4", state: "unloaded", local: true, capabilities: { tools: true, context_window: 32768 }, parameters: "35B" }] },
+      ],
+      provider: "ollama", model: "gemma:e4b", thinking: "high",
+      status: { state: "active", title: "ready" }, disabled: false,
+    });
+    const after = document.querySelector(".nxa-model-search-zone .nxa-search-bar-input");
+    return { sameNode: Boolean(after && after === window.__searchInput), value: after?.value || "", options: [...document.querySelectorAll(".nxa-model-option")].map(el => el.dataset.model) };
+  });
+  if (!stableSearch.sameNode || stableSearch.value !== "gemma" || JSON.stringify(stableSearch.options) !== JSON.stringify(["gemma:e4b"])) failures.push(`periodic update disturbed search input/filter: ${JSON.stringify(stableSearch)}`);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await page.locator("#mount .nxa-provider-badge").click();
+  await page.waitForSelector(".nxa-provider-menu:not([hidden])", { timeout: 1000 });
+  await page.locator(".nxa-provider-option[data-provider='ollama']").click();
   // Thinking menu dynamic and selection callback.
   await setMenuData();
   await page.locator("#mount .nxa-thinking-badge").click();

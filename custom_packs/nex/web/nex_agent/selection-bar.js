@@ -5,6 +5,7 @@
 
 import { iconSvg } from "../shared/icons.js";
 import { ensurePackStyles } from "../shared/styles.js";
+import { createSearchBar } from "./shared/search-bar.js";
 
 
 function makeElement(tag, className = "", text = "") {
@@ -220,10 +221,21 @@ export function createSelectionBar({
   const modelsCol = makeElement("div", "nxa-provider-menu-col nxa-provider-menu-models");
   const providersHeading = makeHeading("Providers", "providers");
   const modelsHeading = makeHeading("Models", "models");
+  const modelSearchToggle = makeElement("button", "nxa-model-search-toggle");
+  modelSearchToggle.type = "button";
+  modelSearchToggle.setAttribute("aria-label", "Search models");
+  modelSearchToggle.title = "Search models";
+  modelSearchToggle.setAttribute("aria-expanded", "false");
+  modelSearchToggle.setAttribute("aria-controls", "nxa-model-search-zone");
+  modelSearchToggle.appendChild(iconSvg("search"));
+  modelsHeading.appendChild(modelSearchToggle);
+  const modelSearchZone = makeElement("div", "nxa-model-search-zone");
+  modelSearchZone.id = "nxa-model-search-zone";
+  modelSearchZone.hidden = true;
   const providersList = makeElement("div", "nxa-provider-menu-list");
   const modelsList = makeElement("div", "nxa-provider-menu-list");
   providersCol.append(providersHeading, providersList);
-  modelsCol.append(modelsHeading, modelsList);
+  modelsCol.append(modelsHeading, modelSearchZone, modelsList);
   providerMenu.append(providersCol, modelsCol);
 
   const thinkingMenu = makeElement("div", "nxa-thinking-menu");
@@ -242,6 +254,25 @@ export function createSelectionBar({
   let lastTrigger = null;
   let providerMenuSig = "";
   let thinkingMenuSig = "";
+  let searchOpen = false;
+  let searchQuery = "";
+  const searchBar = createSearchBar({
+    placeholder: "Search models…",
+    ariaLabel: "Search models",
+    clearLabel: "Clear search",
+    className: "nxa-model-search",
+    debounceMs: 0,
+    onInput: value => {
+      searchQuery = String(value || "");
+      renderProviderMenu(true);
+    },
+    onClear: () => {
+      searchQuery = "";
+      renderProviderMenu(true);
+    },
+    onEscapeEmpty: () => closeModelSearch(true),
+  });
+  modelSearchZone.appendChild(searchBar.root);
 
   const providerList = () => (Array.isArray(data.providers) ? data.providers : []).filter(
     item => item && typeof item === "object" && item.id,
@@ -306,6 +337,8 @@ export function createSelectionBar({
       provider: data.provider,
       model: data.model,
       disabled: data.disabled,
+      searchOpen,
+      searchQuery,
       providers: providerList().map(provider => ({
         id: provider.id,
         error: provider.error || "",
@@ -354,7 +387,8 @@ export function createSelectionBar({
       button.addEventListener("click", event => {
         event.stopPropagation();
         menuProvider = id;
-        renderProviderMenu();
+        resetModelSearch({ close: false });
+        renderProviderMenu(true);
         focusProviderOption(id);
       });
       providersList.appendChild(button);
@@ -370,7 +404,21 @@ export function createSelectionBar({
         provider.error || provider.warning || "No models for this provider."));
       return;
     }
-    for (const model of models) {
+    const query = searchQuery.trim().toLowerCase();
+    const visibleModels = query ? models.filter(model => {
+      const haystack = [model?.id, model?.label, model?.name, model?.alias]
+        .filter(value => value !== null && value !== undefined)
+        .map(value => String(value))
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(query);
+    }) : models;
+    if (!visibleModels.length) {
+      modelsList.appendChild(makeElement("div", "nxa-menu-empty",
+        `No models match “${searchQuery.trim()}”.`));
+      return;
+    }
+    for (const model of visibleModels) {
       const id = String(model.id || "");
       const button = makeElement("button", "nxa-model-option");
       button.type = "button";
@@ -458,11 +506,18 @@ export function createSelectionBar({
 
   function menuFocusables(menu) {
     return [...menu.querySelectorAll(
-      "button:not(:disabled), [role=menuitem]:not([aria-disabled=true]), [role=menuitemradio]:not([aria-disabled=true])",
+      "button:not(:disabled):not(.nxa-model-search-toggle), [role=menuitem]:not([aria-disabled=true]), [role=menuitemradio]:not([aria-disabled=true])",
     )].filter(el => !el.disabled);
   }
 
   function handleMenuKeydown(event, menu) {
+    if (menu === providerMenu && event.target === searchBar.input) {
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        menuFocusables(modelsList)[0]?.focus();
+      }
+      if (event.key !== "Tab") return;
+    }
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
@@ -499,6 +554,34 @@ export function createSelectionBar({
     }
   }
 
+  function resetModelSearch({ close = true } = {}) {
+    searchQuery = "";
+    searchBar.clear({ focus: false, emit: false });
+    if (close) {
+      searchOpen = false;
+      modelSearchZone.hidden = true;
+      modelSearchToggle.setAttribute("aria-expanded", "false");
+    }
+  }
+
+  function closeModelSearch(restoreFocus = false) {
+    resetModelSearch({ close: true });
+    renderProviderMenu(true);
+    if (restoreFocus) modelSearchToggle.focus();
+  }
+
+  function toggleModelSearch() {
+    if (searchOpen) {
+      closeModelSearch(false);
+      return;
+    }
+    searchOpen = true;
+    modelSearchZone.hidden = false;
+    modelSearchToggle.setAttribute("aria-expanded", "true");
+    renderProviderMenu(true);
+    searchBar.focus();
+  }
+
   function closeMenus(restoreFocus = false) {
     const trigger = lastTrigger;
     openName = "";
@@ -506,6 +589,7 @@ export function createSelectionBar({
     thinkingMenu.hidden = true;
     providerBadge.setAttribute("aria-expanded", "false");
     thinkingBadge.setAttribute("aria-expanded", "false");
+    resetModelSearch({ close: true });
     if (restoreFocus && trigger && typeof trigger.focus === "function") trigger.focus();
   }
 
@@ -516,6 +600,7 @@ export function createSelectionBar({
     openName = kind;
     lastTrigger = trigger;
     if (kind === "provider") {
+      resetModelSearch({ close: true });
       menuProvider = findProvider(data.provider)?.id || providerList()[0]?.id || "";
       renderProviderMenu(true);
       providerMenu.hidden = false;
@@ -562,13 +647,19 @@ export function createSelectionBar({
   };
   const onDocumentKeydown = event => {
     if (!openName || event.key !== "Escape") return;
+    if (searchOpen && event.target === searchBar.input) return;
     event.preventDefault();
     event.stopPropagation();
     closeMenus(true);
   };
 
+  const onModelSearchToggle = event => {
+    event.stopPropagation();
+    toggleModelSearch();
+  };
   providerBadge.addEventListener("click", onProviderBadgeClick);
   thinkingBadge.addEventListener("click", onThinkingBadgeClick);
+  modelSearchToggle.addEventListener("click", onModelSearchToggle);
   providerBadge.addEventListener("keydown", onBadgeKeydown("provider", providerBadge));
   thinkingBadge.addEventListener("keydown", onBadgeKeydown("thinking", thinkingBadge));
   providerMenu.addEventListener("keydown", event => handleMenuKeydown(event, providerMenu));
@@ -590,6 +681,7 @@ export function createSelectionBar({
       providerBadge, providerDot: dot, providerSpinner: spinner, providerLabel, providerChevron,
       thinkingBadge, thinkingLabel, thinkingChevron,
       optionsBtn, providerMenu, providersList, modelsList, thinkingMenu,
+      modelSearchToggle, modelSearchZone,
     },
     update(next = {}) {
       data = {
@@ -610,6 +702,8 @@ export function createSelectionBar({
     isMenuOpen: () => openName,
     dispose: () => {
       closeMenus(false);
+      searchBar.dispose();
+      modelSearchToggle.removeEventListener("click", onModelSearchToggle);
       document.removeEventListener("pointerdown", onDocumentPointer, true);
       document.removeEventListener("keydown", onDocumentKeydown, true);
       root.remove();

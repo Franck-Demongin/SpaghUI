@@ -58,19 +58,32 @@ métadonnées/adaptateurs (PRD-046), filtre des providers ou par capacité.
 ## Critères d'acceptation
 
 - [x] PRD parent validé par l'utilisateur le 2027-01-02.
-- [ ] Loupe à droite du header Models : ouverture/fermeture, focus, zone
+- [x] Loupe à droite du header Models : ouverture/fermeture, focus, zone
       construite via `createSearchBar`, placeholder/aria clairs.
-- [ ] Filtrage id/label/name/alias insensible à la casse ; ordre/sélection/
+- [x] Filtrage id/label/name/alias insensible à la casse ; ordre/sélection/
       capacités/métadonnées conservés ; état vide explicite ; clear et Échap
       conformes ; changement de provider et fermeture vident la recherche.
-- [ ] Clavier : saisie libre, ArrowDown vers premier modèle, navigation
+- [x] Clavier : saisie libre, ArrowDown vers premier modèle, navigation
       existante non régressive ; mises à jour périodiques ne reconstruisent
       pas l'input.
-- [ ] Géométrie du menu (560×360, providers 214) et non-régression
+- [x] Géométrie du menu (560×360, providers 214) et non-régression
       sélection/thinking vérifiées ; tests headless + statiques au vert.
-- [ ] Gate ciblée du ticket au vert : commandes exactes ci-dessus.
-- [ ] Commit atomique référencé `[PRD-047/TICKET-02]`.
+- [x] Gate ciblée du ticket au vert : commandes exactes ci-dessus.
+- [x] Commit atomique référencé `[PRD-047/TICKET-02]`.
 
 ## Notes / décisions
 
-- À compléter à l'exécution.
+- Exécuté le 2027-01-02 : `selection-bar.js` importe `createSearchBar` ; bouton
+  loupe `.nxa-model-search-toggle` à droite du header Models (aria-label/title,
+  `aria-expanded`, `aria-controls="nxa-model-search-zone"`, icône search,
+  `min-height:0`) ; zone `.nxa-model-search-zone` sous le header (composant
+  partagé, `debounceMs: 0`, placeholder/aria `Search models…`/`Search models`) ;
+  filtre local insensible à la casse sur `id`/`label`/`name`/`alias` ; état vide
+  `No models match “…”` ; fermeture/changement provider vident la requête ;
+  Échap dans l'input efface puis ferme la zone (capture document et propagation
+  gérées) avec focus restitué à la loupe ; ArrowDown depuis l'input va au
+  premier modèle ; signature et rendu préservent l'input/focus lors des mises à
+  jour ; CSS tokens-only et menu 560×360/colonne 214 conservés. Check headless
+  étendu (toggle/zone/géométrie, filtre casse/alias, vide, clear/Échap, provider,
+  update stable, ArrowDown) ; tests sélection/design tokens/chat/search bar/
+  session search/parité et `check_status.py` OK.
