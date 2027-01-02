@@ -45,9 +45,9 @@
 
 ## Prochaine action
 
-- **PRD-050** : validé le 2027-01-02 (mode autonome) — composant Toast
-  nexAgent + hiérarchie des messages (toasts ponctuels / footer flow partagé /
-  zones inline), phase `prefill`, exécution T01→T03.
+- **PRD-050** : implémentation T01→T03 livrée (`nexAgent` 0.7.0, composant
+  Toast + footer flow partagé + phase `prefill`, routage Chat/shell) ;
+  validation IRL en attente.
 - Sur accord explicite : push `origin/main` (commits locaux depuis `b9a73a2`) ;
   PRD-042 i18n validé mais exécution différée.
 

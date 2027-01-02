@@ -2,7 +2,7 @@
 
 - Référence : PRD-050
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : validé
+- État : en cours — implémentation terminée, validation IRL en attente
 - Date d'ouverture : 2027-01-02
 - Validé par l'utilisateur le : 2027-01-02
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
@@ -235,4 +235,28 @@ ateliers (Prompt/Code à terme).
 
 ## 7. Validation et clôture
 
-<À compléter après exécution et validation IRL.>
+Implémentation exécutée le 2027-01-02 (T01 `4862f35`, T02 `9d6236b`, T03 à ce
+commit) :
+
+- **T01 — Toast** : composant `shared/toast.js` (positions, pile récente côté
+  ancrage, TTL, croix, animations FLIP, reduced-motion, placement/conteneur),
+  `notifications.js` niveaux `info/success/warning/alert`, TTL 5 s, plus de
+  fallback `window.notice`, CSS tokens-only, tests service/headless.
+- **T02 — flow/routage** : `shared/flow-status.js` neutre dans le gabarit
+  (`setFlowStatus`, suppression slot vide), phases `loading/prefill/thinking/
+  tool/generating/compacting/stopping/awaiting/reconnecting/done/stopped`,
+  `prefill` backend (`turn_runner.py`) + libellé, Chat/composer/message-actions/
+  index routés toasts vs footer vs inline sans doublon, Prompt/Code legacy non
+  modifiés, tests headless/statiques/routes.
+- **T03 — docs/runtime/gates** : READMEs/CHANGELOG/PRD/STATUS/INDEX à jour ;
+  `nexAgent` **0.7.0** ; runtime recopié (`diff -rq -x '__pycache__'` vide) ;
+  batterie complète ci-dessous.
+
+Preuves gates complètes T03 : `custom_packs/tests` **556/556**, `spaghui_app/tests`
+**183/183**, `node --check` pack + `.mjs` OK, `scripts/check_install.py --mode
+cuda --require-cuda` OK, lint brain 13 notes / 0 erreur,
+`scripts/check_status.py` OK.
+
+Validation IRL utilisateur (Toast placement/animations/TTL/close, footer flow
+neutre + prefill, absence de doublons, zones inline conservées, non-régression
+ateliers) : **en attente** avant clôture définitive. Aucun push effectué.

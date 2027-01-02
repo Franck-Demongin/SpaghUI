@@ -40,14 +40,19 @@ Hors périmètre : Prompt/Code migration complète si backlog, push, dépendance
 ## Critères d'acceptation
 
 - [x] PRD parent validé par l'utilisateur le 2027-01-02.
-- [ ] Docs/CHANGELOG/PRD/INDEX/STATUS à jour ; `nexAgent` 0.7.0 et runtime
+- [x] Docs/CHANGELOG/PRD/INDEX/STATUS à jour ; `nexAgent` 0.7.0 et runtime
       recopié à l'identique.
-- [ ] Batterie complète au vert ; preuves consignées ; aucun push.
+- [x] Batterie complète au vert ; preuves consignées ; aucun push.
 - [ ] Validation IRL : toasts (placement testable, niveaux, 5 s, croix, pile/
       animations, thèmes), footer flow neutre, absence de doublons, zones
       inline conservées, non-régression ateliers.
-- [ ] Commit atomique référencé `[PRD-050/TICKET-03]`.
+- [x] Commit atomique référencé `[PRD-050/TICKET-03]`.
 
 ## Notes / décisions
 
-- À compléter à l'exécution.
+- Exécuté le 2027-01-02 : docs/README/CHANGELOG/PRD/INDEX/STATUS, version
+  `0.7.0`, runtime recopié (diff vide), batterie complète au vert
+  (`custom_packs/tests` 556/556, `spaghui_app/tests` 183/183, `node --check`
+  pack + `.mjs`, `check_install.py --mode cuda --require-cuda` OK, lint brain
+  13 notes / 0 erreur, `check_status.py` OK). Validation IRL utilisateur et
+  clôture définitive en attente ; aucun push.

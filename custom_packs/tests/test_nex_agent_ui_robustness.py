@@ -46,7 +46,7 @@ class UiRobustnessTests(unittest.TestCase):
         self.assertIn("els.releaseBtn.disabled = Boolean(state.releasing", source)
         self.assertIn("if (state.turn && !active) state.turn = null;", source)
         self.assertIn("state.polling = setTimeout(() => state.promptAtelier.pollTurn(), 120);", source)
-        self.assertIn("setModalStatus(state, `Local models unloaded:", source)
+        self.assertIn("state.notifier?.success(`Local models unloaded:", source)
         self.assertNotIn("Ollama unloaded:", source)
         self.assertNotIn("Unload local Ollama", source)
 

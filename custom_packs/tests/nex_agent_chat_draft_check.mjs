@@ -30,6 +30,7 @@ let seq = 0;
 let currentTurnSession = "";
 let failNextChat = false;
 window.__calls = { sessionNew: [], deleted: [], chat: [] };
+window.__notices = [];
 window.__failNextChat = () => { failNextChat = true; };
 const json = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: { "Content-Type": "application/json" } });
 window.fetch = async (url, options = {}) => {
@@ -86,7 +87,7 @@ const chat = mountChatAtelier(mount, {
   nodeId: "n1",
   getConfig: () => ({ provider: "ollama", model: "m1", thinking: "", local: false, vision: true }),
   getProviders: () => ({ ateliers: [{ id: "chat", label: "Chat" }], providers: [] }),
-  notifications: { notify: () => {} },
+  notifications: { notify: (level, text) => window.__notices.push({ level, text }) },
 });
 chat.setActive(true);
 window.__inspect = () => ({
@@ -99,6 +100,8 @@ window.__inspect = () => ({
   messages: [...mount.querySelectorAll(".nxa-msg")].map(el => el.textContent),
   input: mount.querySelector(".nxa-atelier-input")?.value || "",
   status: mount.querySelector(".nxa-atelier-status")?.textContent || "",
+  statusError: Boolean(mount.querySelector(".nxa-atelier-status")?.classList.contains("error")),
+  notices: JSON.parse(JSON.stringify(window.__notices)),
   calls: JSON.parse(JSON.stringify(window.__calls)),
 });
 window.__clickNew = () => mount.querySelector('.nxa-sidebar-section-actions [data-action="new-session"]').click();
@@ -151,7 +154,7 @@ try {
   await page.evaluate(() => window.__send("/compact"));
   await page.waitForTimeout(80);
   const compact = await page.evaluate(() => window.__inspect());
-  if (compact.calls.sessionNew.length !== 0 || !compact.status.includes("No Chat session")) failures.push(`compact without session wrong: ${JSON.stringify(compact)}`);
+  if (compact.calls.sessionNew.length !== 0 || compact.status.includes("No Chat session") || !compact.notices.some(n => n.level === "alert" && n.text.includes("No Chat session"))) failures.push(`compact without session wrong: ${JSON.stringify(compact)}`);
   // 4. First message creates the session with a deterministic title and sends.
   await page.evaluate(() => window.__send("Premier message de test"));
   await page.waitForFunction(() => [...document.querySelectorAll(".nxa-session-title")].some(el => el.textContent === "Premier message de test"), null, { timeout: 3000 });
@@ -168,9 +171,10 @@ try {
   // 5. Send failure after creation cleans up the empty session and keeps draft.
   await page.evaluate(() => window.__clickNew());
   await page.evaluate(() => { window.__failNextChat(); window.__send("Message en erreur"); });
-  await page.waitForFunction(() => document.querySelector(".nxa-atelier-status")?.classList.contains("error"), null, { timeout: 2000 });
+  await page.waitForFunction(() => window.__notices.some(n => n.level === "alert" && n.text.includes("boom")), null, { timeout: 2000 });
   await page.waitForFunction(() => window.__calls.deleted.length === 1, null, { timeout: 2000 });
   const failed = await page.evaluate(() => window.__inspect());
+  if (failed.statusError || failed.status.includes("boom")) failures.push(`failed send error must be a toast not footer alert: ${JSON.stringify({ status: failed.status, error: failed.statusError })}`);
   if (failed.calls.sessionNew.length !== 2) failures.push(`expected second session/new attempt: ${JSON.stringify(failed.calls)}`);
   if (failed.rows.length !== 2 || failed.rows.some(row => row.title === "")) failures.push(`empty session leaked after failure: ${JSON.stringify(failed.rows)}`);
   if (failed.rows.some(row => row.active)) failures.push(`draft not restored after failure: ${JSON.stringify(failed.rows)}`);

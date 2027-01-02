@@ -7,6 +7,24 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` — composant Toast, footer flow partagé et phase prefill (PRD-050, `nexAgent` 0.7.0)** :
+  nouveau composant partagé `web/nex_agent/shared/toast.js`
+  (`TOAST_POSITIONS`, `createToastStack`) : niveaux `info/success/warning/alert`
+  (alias `error`/`danger`), TTL 5 s par défaut surchargeable, fermeture `×`,
+  pile multi-toasts récent côté ancrage (haut→bas / bas→haut), animations
+  entrée/sortie/reflow FLIP, reduced-motion, placement/conteneur configurables
+  (défaut `top-right`) ; `notifications.js` refactoré (service pur, plus de
+  fallback `window.notice` — barre `#message` du cœur réservée au workflow) ;
+  `shared/flow-status.js` neutre branché dans `atelier-template.js`
+  (`setFlowStatus`, slot `.nxa-slot-notifications` vide supprimé) pour le footer
+  de la zone de chat : phases de tour/atelier uniquement, `Done`/`Stopped` en
+  footer, jamais succès/alerte/erreur ; phase backend `prefill` exposée par
+  `turn_runner.py` + libellé `Prefill…` ; routage Chat/shell/modal : succès/
+  warnings/alertes/infos ponctuels en toasts, doublons supprimés, zones inline
+  conservées, Prompt/Code legacy non modifiés ; tests service/headless/
+  composer/édition/actions/loading/routes/chat/shell/template/structure/tokens ;
+  version pack-local `nexAgent` **0.7.0** (MINOR) ; runtime recopié ;
+  validation IRL utilisateur en attente avant clôture.
 - **`nexAgent` Chat — recherche des sessions limitée au titre (PRD-049, `nexAgent` 0.6.1)** :
   correction de PRD-033 : `SessionStore` filtre uniquement sur le `title`
   normalisé (casse/accents, termes AND, tri récence, cap 50, pagination et

@@ -13,7 +13,7 @@ tard). Chaque atelier déclare des **capacités explicites** (`capabilities` dan
 `sandbox`, `hitl`, `validation`, `compaction`, `outputs.finalize`) et l'UI
 frontend s'enregistre via un registre (`web/nex_agent/ateliers/registry.js`)
 avec des slots (`toolbar`, `sidebar-extra`, `message-extensions`,
-`composer-extra`, `actions`, `notifications`) montés par le gabarit commun
+`composer-extra`, `actions`) montés par le gabarit commun
 (`atelier-template.js`) ; la coquille modale (en-tête, barre provider/modèle/
 thinking, onglets dynamiques, overlays) vit dans `shell.js`, Prompt/Code restent
 montés en legacy via façade sans changement visuel. Chaque atelier est une
@@ -87,11 +87,11 @@ absence des symboles morts retirés, `_run_turn` découpé ≤ 100 lignes).
 ## Version
 
 `nexAgent` possède sa version de travail dans `custom_packs/nex/nex_agent/VERSION`
-(actuellement **`0.6.1`**, SemVer), lue/validée par `version.py`. Elle est
+(actuellement **`0.7.0`**, SemVer), lue/validée par `version.py`. Elle est
 indépendante du `VERSION` racine SpaghUI (amont) et ne fait l'objet d'aucun tag
 git : le dépôt suit le core + fork, pas les releases du nœud. Le payload
 `GET /api/nex_agent/providers` expose `version` (additif) et l'en-tête de la
-modale affiche `v0.6.1` à côté de `◉ nexAgent`. Bump : `PATCH` corrections/UI,
+modale affiche `v0.7.0` à côté de `◉ nexAgent`. Bump : `PATCH` corrections/UI,
 `MINOR` fonctionnalité rétrocompatible, `MAJOR` rupture.
 
 ## Installation
@@ -610,10 +610,14 @@ l'annulation sont respectés.
   `.nxa-attachment*`, `.nxa-project-btn`, `.nxa-empty`) et un layout sidebar
   aligné sur `.nxa-code-layout`/`.nxa-code-side` ; les styles `.nxa-atelier-*`
   divergents ont été retirés.
-- **Notifications** (`web/nex_agent/notifications.js`) : service pack-level
-  niveaux `info/success/warning/error`, bus testable sans DOM, adaptateur DOM
-  en toasts globaux accessibles (`role`/`aria-live`), repli `window.notice`
-  sans modification du cœur `spaghui_app/web/app.js`.
+- **Notifications / toasts (PRD-050)** : service pack-level
+  (`web/nex_agent/notifications.js`, niveaux `info/success/warning/alert`,
+  alias `error`/`danger`→`alert`, TTL 5 s par défaut surchargeable,
+  `persistent` explicite) + composant partagé `web/nex_agent/shared/toast.js`
+  (pile récente côté ancrage, placement/conteneur configurables défaut
+  `top-right`, animations entrée/sortie/reflow, croix, a11y, reduced-motion,
+  tokens only) ; plus de repli `window.notice` (barre `#message` du cœur
+  réservée au workflow, cœur non modifié). Voir section PRD-050 ci-dessous.
 - **Pièces jointes** (`ateliers/attachments.py`) : interface
   `AttachmentAdapter` + factory + registre ; adaptateur texte v1
   (`.txt/.md/.json/.csv/.yaml/.yml/.xml/.log`, ≤ 1 Mo, UTF-8, refus
@@ -1138,6 +1142,43 @@ pack. Conventions et provenance : `web/assets/icons/README.md`.
   bar/parité/tokens/structure.
 - **Version** : `nexAgent` **0.6.0** (MINOR, nouvelle interaction de recherche
   sessions dans le header) ; runtime recopié.
+
+## Toasts et hiérarchie des messages d'information (PRD-050, 2027-01-02)
+
+- **Trois destinations strictes** :
+  1. **Toast** (`shared/toast.js` via `notifications.js`) : informations
+     ponctuelles — succès/avertissement/alerte/info d'action ou d'opération
+     (sessions, compactage, pièces jointes, copie échouée, outils web, release/
+     refresh providers, erreurs d'API/tour, validation workflow…) ; niveaux
+     `info/success/warning/alert` (+ alias `error`/`danger`→`alert`), durée
+     5 s par défaut surchargeable (`durationMs`/niveau, `persistent` seulement
+     explicite), croix de fermeture accessible, pile multi-toasts avec le plus
+     récent inséré côté ancrage (haut : pousse les précédents vers le bas ;
+     bas : pousse vers le haut), animations entrée/sortie/réordonnancement
+     FLIP, `prefers-reduced-motion`, placement/conteneur configurables
+     (défaut `top-right`, `TOAST_POSITIONS`).
+  2. **Footer flow** (`shared/flow-status.js` branché par
+     `atelier-template.js::setFlowStatus`, classe `.nxa-flow-status`) :
+     déroulement du tour/atelier uniquement et **jamais** succès/alerte/erreur
+     — chargement, `prefill` (phase backend `turn_runner.py` entre chargement
+     modèle et premier événement streamé), thinking, tool call, génération,
+     compactage, arrêt, reconnexion, confirmation, `Done`/`Stopped` ; style
+     neutre + busy spinner ; slot `.nxa-slot-notifications` vide supprimé.
+  3. **Inline conservé** : avertissements modèle/vision, validation inline
+     (édition, Prompt), busy overlay, approbation HITL, statut de sélection,
+     icônes de footer, mini-carte ; micro-feedback bouton copie.
+- **Routage Chat + shell/modal** : `chat.js` n'utilise plus le footer pour
+  succès/erreurs (doublons `setStatus+notify` supprimés), `composer-attachments`
+  met la progression en flux et les succès/refus/erreurs en toasts,
+  `message-actions` émet une alerte, `index.js` route refresh/release/gate
+  workflow en toasts (Prompt/Code legacy non modifiés, `setModalStatus`
+  conservé pour Prompt).
+- **Tests** : service/headless Toast (`nex_agent_notifications.test.mjs`,
+  `nex_agent_toast_check.mjs`, `test_nex_agent_toasts.py`), composer/édition/
+  message actions/loading spinner (`Prefill…`)/routes (`prefill`)/
+  chat/shell/template/structure/tokens.
+- **Version** : `nexAgent` **0.7.0** (MINOR, composant Toast + contrat footer
+  flow + phase prefill) ; runtime recopié.
 
 ## Recherche et pagination des sessions du Chat (PRD-033, 2027-01-01 ; recherche titre PRD-049, 2027-01-02)
 
