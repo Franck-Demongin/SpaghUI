@@ -109,6 +109,8 @@ window.__inspect = () => {
     centerDot: rect(centerDot),
     centerTag: center?.tagName || "",
     centerAriaHidden: center?.getAttribute("aria-hidden") || "",
+    centerDotBackground: centerDot ? getComputedStyle(centerDot).backgroundColor : "",
+    centerDotOpacity: centerDot ? getComputedStyle(centerDot).opacity : "",
     navBackground: navStyle?.backgroundColor || "",
     navBorder: navStyle?.borderTopWidth || "",
     opacity: nav ? getComputedStyle(nav).opacity : "",
@@ -187,7 +189,21 @@ try {
   if (!(firstButton.rect.top < prevButton.rect.top && prevButton.rect.top < initial.center.top && initial.center.top < nextButton.rect.top && nextButton.rect.top < lastButton.rect.top)) failures.push(`rail visual order not symmetric: ${JSON.stringify({ first: firstButton.rect.top, prev: prevButton.rect.top, center: initial.center.top, next: nextButton.rect.top, last: lastButton.rect.top })}`);
   if (initial.navBackground !== "rgba(0, 0, 0, 0)" && initial.navBackground !== "transparent") failures.push(`rail should have no background: ${initial.navBackground}`);
   if (parseFloat(initial.navBorder) !== 0) failures.push(`rail should have no border: ${initial.navBorder}`);
+  const dotRgb = (initial.centerDotBackground.match(/\d+/g) || []).map(Number);
+  if (!(dotRgb.length >= 3 && dotRgb[1] > dotRgb[0] && dotRgb[1] > dotRgb[2])) failures.push(`center dot should use green accent: ${initial.centerDotBackground}`);
+  if (!(parseFloat(initial.centerDotOpacity) > 0 && parseFloat(initial.centerDotOpacity) < 1)) failures.push(`center dot should stay discreet: ${initial.centerDotOpacity}`);
   if (parseFloat(initial.opacity) > 0.6) failures.push(`rail not discreet at rest: ${initial.opacity}`);
+  // Hover only changes icon color: no background/border from core button:hover.
+  await page.locator('.nxa-msg-nav-btn[data-action="prev"]').hover();
+  await page.waitForTimeout(80);
+  const hovered = await page.evaluate(() => {
+    const button = document.querySelector('.nxa-msg-nav-btn[data-action="prev"]');
+    const style = getComputedStyle(button);
+    return { background: style.backgroundColor, color: style.color };
+  });
+  if (hovered.background !== "rgba(0, 0, 0, 0)" && hovered.background !== "transparent") failures.push(`nav hover should not show a background: ${JSON.stringify(hovered)}`);
+  if (hovered.color !== "rgb(226, 232, 242)") failures.push(`nav hover should brighten icon color: ${JSON.stringify(hovered)}`);
+  await page.mouse.move(0, 0);
   // At load/bottom: sticky active, last disabled.
   if (!initial.jumpHidden) failures.push("jump-bottom badge should be hidden at bottom");
   if (!initial.buttons.find(b => b.action === "last")?.disabled) failures.push("last button should be disabled at bottom");

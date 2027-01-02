@@ -245,6 +245,9 @@ function ensureTemplateStyle(documentRef = document) {
 .nxa-msg-nav-btn { box-sizing:border-box; width:24px; height:24px; min-width:24px; min-height:0; padding:0;
   display:inline-flex; align-items:center; justify-content:center; border:0;
   border-radius:0; background:transparent; color:#93a4b8; cursor:pointer; font:inherit; line-height:1; }
+.nxa-msg-nav-btn:hover,
+.nxa-msg-nav-btn:focus-visible,
+.nxa-msg-nav-btn:disabled { background:transparent; border:0; }
 .nxa-msg-nav-btn:hover:not(:disabled) { color:#e2e8f2; }
 .nxa-msg-nav-btn:disabled { opacity:.32; cursor:default; }
 .nxa-msg-nav-btn:focus-visible { outline:2px solid #93a4b8; outline-offset:-2px; }
@@ -253,7 +256,8 @@ function ensureTemplateStyle(documentRef = document) {
   display:block; pointer-events:none; }
 .nxa-msg-nav-center { display:inline-flex; align-items:center; justify-content:center;
   width:24px; height:24px; pointer-events:none; }
-.nxa-msg-nav-center-dot { width:13px; height:13px; border-radius:50%; background:#5c6c7f; display:block; }
+.nxa-msg-nav-center-dot { width:13px; height:13px; border-radius:50%;
+  background:var(--accent,#84efd5); opacity:.72; display:block; }
 @media (prefers-reduced-motion:reduce) { .nxa-msg-nav { transition:none; } }
 .nxa-user-turn { display:grid; justify-items:end; gap:3px; min-width:0; }
 .nxa-user-turn .nxa-msg.user { justify-self:end; }
