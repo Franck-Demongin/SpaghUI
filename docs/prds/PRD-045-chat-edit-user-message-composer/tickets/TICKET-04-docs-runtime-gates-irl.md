@@ -57,13 +57,20 @@ du cœur.
 ## Critères d'acceptation
 
 - [x] PRD-045 validé par l'utilisateur le 2027-01-02.
-- [ ] READMEs, CHANGELOG, PRD/tickets, `docs/prds/README.md`, `STATUS.md` à jour.
-- [ ] `nexAgent` 0.3.0, runtime recopié et diff vide.
-- [ ] Batterie complète au vert (liste ci-dessus) ; relecture sans code mort ni
+- [x] READMEs, CHANGELOG, PRD/tickets, `docs/prds/README.md`, `STATUS.md` à jour.
+- [x] `nexAgent` 0.3.0, runtime recopié et diff vide.
+- [x] Batterie complète au vert (liste ci-dessus) ; relecture sans code mort ni
       scorie.
-- [ ] Validation IRL Chat consignée dans PRD §7 ; PRD clos ; aucun push.
-- [ ] Commit atomique référencé `[PRD-045/TICKET-04]`.
+- [ ] Validation IRL Chat consignée dans PRD §7 après retour utilisateur ; clôture définitive ; aucun push (en attente).
+- [x] Commit atomique référencé `[PRD-045/TICKET-04]`.
 
 ## Notes / décisions
 
-- À compléter à l'exécution.
+- Exécuté le 2027-01-02 : READMEs pack/agent (section PRD-045 + supersession
+  PRD-035/PRD-038), CHANGELOG, PRD §5–§7, index PRD, `STATUS.md` ; `nexAgent`
+  **0.3.0** (MINOR) et tests de version/headless alignés ; runtime recopié
+  (`diff -rq -x '__pycache__'` vide) ; batterie complète au vert
+  (`custom_packs/tests` 541/541, `spaghui_app/tests` 183/183, `node --check`
+  pack + `.mjs`, `check_install.py --mode cuda --require-cuda` OK, lint brain
+  13 notes / 0 erreur, `check_status.py` OK). Validation IRL utilisateur et
+  clôture définitive en attente ; aucun push.

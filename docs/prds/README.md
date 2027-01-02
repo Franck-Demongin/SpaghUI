@@ -76,7 +76,7 @@ de nature `process` (méthode, outillage, harness, skills, brain) vivent dans
 | PRD-042 | `nex` : cartographie des chaînes, alignement English-first et préparation i18n | tech | validé (msgid EN) — exécution non lancée, priorités | 2027-01-02 |
 | PRD-043 | `nexAgent` Chat : dégagement du rail par décalage de la carte utilisateur | feat | terminé (validé 2027-01-02) | 2027-01-02 |
 | PRD-044 | `nexAgent` Chat : composeur de pièces jointes unifié (bouton `+`, sélecteur mixte, carte badges) | feat | terminé (validé définitif 2027-01-02) | 2027-01-02 |
-| PRD-045 | `nexAgent` Chat : édition des messages utilisateur avec composeur unifié et pièces jointes éditables | feat | en cours | 2027-01-02 |
+| PRD-045 | `nexAgent` Chat : édition des messages utilisateur avec composeur unifié et pièces jointes éditables | feat | en cours (IRL en attente) | 2027-01-02 |
 
 <!-- Une ligne par PRD au lancement, état tenu à jour (brouillon / validé /
      en cours / terminé / mergé). Le détail des tickets reste dans le dossier. -->

@@ -7,6 +7,29 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` Chat — édition des messages utilisateur avec composeur unifié et pièces jointes éditables (PRD-045, `nexAgent` 0.3.0)** :
+  contrôleur partagé `createComposerAttachments` dans `shared/composer-attachments.js`
+  (bouton `+`/input unique, upload `/api/assets` et `/api/files`, quota 4,
+  vision, badges + compteur `N/4`, viewer partagé, payload, disabled/dispose)
+  utilisé à la fois par le composeur et par l'éditeur inline ; styles communs
+  `.nxa-composer-card`/`.nxa-composer-attachments`/`.nxa-composer-field`/
+  `.nxa-composer-attach` (tokens uniquement, `min-height` hôte neutralisé) ;
+  l'édition d'un message utilisateur Chat reprend la carte/contrôle du
+  composeur (badges au-dessus, bouton `+` centré, retrait texte 40 px, badges
+  cliquables + viewer, quota/vision) et permet l'ajout/suppression de pièces
+  jointes, tout en conservant largeur 75 %/rail, mention de régénération,
+  erreur, `Save & regenerate`/`Cancel`, `Ctrl/Cmd+Entrée`/`Échap` et focus ;
+  le paperclip lecture seule de l'éditeur est retiré ; API
+  `POST /api/nex_agent/<atelier>/session/edit` : champ `attachments` optionnel
+  (absent = conservé PRD-035, fourni dont `[]` = remplace), validation avant
+  mutation via `attachment_factory().adapt_all` (max 4, types/PDF, vision),
+  métadonnées adaptées persistées, troncature/audit/rollback/échec génération
+  inchangés ; tests backend, headless édition migré sur le CSS hôte réel
+  (`spaghui_app/web/style.css`) et étendu (carte/alignement, ajout mixte,
+  quota, viewer image/document, vision off, payload, erreur avec pièces
+  conservées, annulation, étroit/sidebar), non-régression composeur/messages ;
+  version pack-local `nexAgent` **0.3.0** (MINOR) ; runtime recopié ; batterie
+  complète au vert ; validation IRL utilisateur en attente avant clôture.
 - **`nexAgent` Chat — composeur de pièces jointes unifié (PRD-044, `nexAgent` 0.2.2)** :
   remplacement des deux boutons `+ Add image` / `+ Add text file` et des deux
   inputs séparés par un unique bouton rond `+` (`plus.svg`, `.nxa-composer-attach`)

@@ -19,22 +19,26 @@
   `pre-upstream-0.1.9`).
 - **Pack custom `nex`** : actif dans `data/custom_nodes/nex/` (source
   `custom_packs/nex/`, runtime recopié) — nœuds `nex_loader`, `nex_ksampler`,
-  `nex_agent` ; **`nexAgent` 0.2.2** (`nex_agent/VERSION`, sans tag git).
+  `nex_agent` ; **`nexAgent` 0.3.0** (`nex_agent/VERSION`, sans tag git).
 - **Environnement** : modèles partagés via `data/model_paths.json` →
   `/home/franck/Applications/ComfyUI/models` ; Basalt externe v0.12.0
   (`~/Dev/Basalt/`, port 8081, configs `qwen4-stq40` / `muse-stq30`) ;
   workflows perso dans `workflow/Local/`.
-- **Gates** : cœur **183/183**, `custom_packs/tests` **536/536**,
+- **Gates** : cœur **183/183**, `custom_packs/tests` **541/541**,
   `check_install.py --mode cuda --require-cuda` OK (CUDA 13.2, INT8 ConvRot),
   lint brain 13 notes / 0 erreur, `node --check` OK ; `tesseract` absent du PATH
   (OCR indisponible, non bloquant).
+- **PRD-045** : implémentation T01→T04 livrée (`nexAgent` 0.3.0, édition des
+  messages utilisateur avec composeur unifié et pièces jointes éditables) ;
+  **validation IRL utilisateur en attente** avant clôture définitive.
 - **Points bloquants** : aucun.
 
 ## Prochaine action
 
-- **PRD-045 validé, exécution en mode autonome** : enchaîner T01→T04 (édition
-  des messages utilisateur avec composeur unifié et pièces jointes éditables),
-  un commit par ticket, gates ciblées puis batterie complète en T04.
+- **Attendre la validation IRL utilisateur de PRD-045** (Chat : édition d'un
+  message utilisateur avec ajout/suppression image/document, quota 4, viewer,
+  vision off, sauvegarde/régénération, annulation, erreur, étroit/sidebar) puis
+  clore le PRD ; aucun autre ticket actif.
 - Sur accord explicite : push `origin/main` (commits locaux depuis `b9a73a2`) ;
   PRD-042 i18n validé mais exécution différée.
 

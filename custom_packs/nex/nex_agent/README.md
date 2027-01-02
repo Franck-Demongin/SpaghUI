@@ -86,11 +86,11 @@ absence des symboles morts retirés, `_run_turn` découpé ≤ 100 lignes).
 ## Version
 
 `nexAgent` possède sa version de travail dans `custom_packs/nex/nex_agent/VERSION`
-(actuellement **`0.2.2`**, SemVer), lue/validée par `version.py`. Elle est
+(actuellement **`0.3.0`**, SemVer), lue/validée par `version.py`. Elle est
 indépendante du `VERSION` racine SpaghUI (amont) et ne fait l'objet d'aucun tag
 git : le dépôt suit le core + fork, pas les releases du nœud. Le payload
 `GET /api/nex_agent/providers` expose `version` (additif) et l'en-tête de la
-modale affiche `v0.2.2` à côté de `◉ nexAgent`. Bump : `PATCH` corrections/UI,
+modale affiche `v0.3.0` à côté de `◉ nexAgent`. Bump : `PATCH` corrections/UI,
 `MINOR` fonctionnalité rétrocompatible, `MAJOR` rupture.
 
 ## Installation
@@ -872,6 +872,10 @@ pack. Conventions et provenance : `web/assets/icons/README.md`.
   `test_nex_agent_chat_edit_ui.py` + `nex_agent_chat_edit_check.mjs` (édition
   inline clavier/annulation/erreur/stream/pièces jointes) ; non-régression
   optimiste/rail/autoscroll/sessions.
+- **Mise à jour PRD-045 (2027-01-02)** : la décision PRD-035 « pièces jointes
+  en lecture seule » est supersédée — l'éditeur utilise désormais le contrôleur
+  et la carte partagés du composeur, avec ajout/suppression de pièces jointes
+  (voir section PRD-045 ci-dessous).
 
 ## Affichage des pièces jointes dans les messages (PRD-038, 2027-01-02)
 
@@ -916,9 +920,10 @@ pack. Conventions et provenance : `web/assets/icons/README.md`.
   aux formats texte, jamais de PDF/binaire), `Échap`/clic fond ferment et
   restituent le focus sur la vignette, focus trap Tab/Shift+Tab,
   `prefers-reduced-motion` ; aucun nouvel onglet.
-- **Édition** : en mode édition, le bouton pièces jointes (même popover) est
-  placé à gauche de `Cancel`/`Save & regenerate` ; les pièces jointes restent
-  conservées en lecture seule.
+- **Édition** : en mode édition, le bouton pièces jointes (même popover) était
+  initialement placé à gauche de `Cancel`/`Save & regenerate` en lecture seule ;
+  supersédé par PRD-045 (contrôleur/carte partagés du composeur, pièces
+  jointes éditables, badges cliquables + viewer partagé).
 - **Tests** : `test_nex_message_attachments.py` +
   `nex_message_attachments_check.mjs` (icône/badge/ordre, popover portail,
   images/documents placeholder, fallback image cassée, zoom toggle/focus
@@ -972,6 +977,44 @@ pack. Conventions et provenance : `web/assets/icons/README.md`.
   mixte, quota, visualiseur image/document/`Échap`/focus, envoi payload +
   vidage, étroit/sidebar repliée), tests statiques Chat/parité/gabarit migrés et
   non-régression messages PRD-038.
+
+## Édition des messages utilisateur avec composeur unifié (PRD-045, 2027-01-02)
+
+- **Mutualisation** : `web/nex_agent/shared/composer-attachments.js` expose
+  désormais `createComposerAttachments` (liste, bouton `+`/input unique,
+  classification, upload `/api/assets` et `/api/files`, quota 4, vision,
+  badges `.nxa-attachment` + compteur `N/4`, viewer partagé, payload,
+  disabled/dispose) ; `chat.js` l'utilise pour le composeur et l'édition sans
+  duplication. Styles partagés `.nxa-composer-card`,
+  `.nxa-composer-attachments`, `.nxa-composer-field`, `.nxa-composer-attach`
+  (tokens uniquement, `min-height` hôte neutralisé) ; les classes publiques du
+  composeur PRD-044 sont conservées.
+- **Éditeur inline** : la fenêtre d'édition d'un message utilisateur Chat
+  reprend la même carte et le même contrôle de pièces jointes que le composeur
+  (badges au-dessus du textarea, bouton `+` centré sur la rangée, retrait texte
+  40 px, compteur/quota désactivés à `4/4`, badges cliquables ouvrant le viewer
+  partagé, règles vision/refus identiques) ; elle conserve la largeur 75 %, la
+  marge rail, la mention de régénération, l'erreur `role="alert"`, les boutons
+  `Save & regenerate`/`Cancel`, `Ctrl/Cmd+Entrée`/`Échap` et le focus. Le
+  paperclip lecture seule est retiré ; le rendu des messages envoyés (PRD-038)
+  et le composeur restent inchangés.
+- **API édition** : `POST /api/nex_agent/<atelier>/session/edit` accepte un
+  champ **optionnel** `attachments` : absent = pièces jointes de la cible
+  conservées (compatibilité PRD-035) ; fourni (liste, dont `[]`) = remplace la
+  liste du message édité. Validation avant toute mutation via
+  `attachment_factory().adapt_all` (max 4, descripteurs, formats/PDF, vision),
+  métadonnées adaptées persistées, troncature/régénération/audit/rollback/
+  échec génération inchangés ; réponse `{session, turn}`.
+- **Tests** : `test_nex_agent_message_edit.py` (compatibilité, ajout mixte,
+  suppression `[]`, validation fake + vraie factory, vision, rollback, erreur
+  génération, route), `test_nex_agent_chat_edit_ui.py` +
+  `nex_agent_chat_edit_check.mjs` migré sur le CSS hôte réel
+  (`spaghui_app/web/style.css`, suppression du CSS simulé) et étendu (carte
+  partagée, géométrie/alignement, ajout mixte, quota, viewer, vision off,
+  payload, erreur avec pièces conservées, annulation, étroit/sidebar),
+  non-régression composeur/messages/parité/tokens.
+- **Version** : `nexAgent` **0.3.0** (MINOR, nouvelle capacité d'édition des
+  pièces jointes + champ API additif) ; runtime recopié.
 
 ## Recherche et pagination des sessions du Chat (PRD-033, 2027-01-01)
 

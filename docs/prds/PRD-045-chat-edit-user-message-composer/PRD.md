@@ -2,7 +2,7 @@
 
 - Référence : PRD-045
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : validé
+- État : en cours — implémentation terminée, validation IRL en attente
 - Date d'ouverture : 2027-01-02
 - Validé par l'utilisateur le : 2027-01-02
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
@@ -231,13 +231,13 @@ d'édition PRD-035 (troncature, régénération, titre inchangé, rollback).
 
 | # | Sujet | Statut | Décision / proposition | Date |
 |---|---|---|---|---|
-| 1 | Périmètre UI/API | proposé | Édition inline Chat uniquement ; route `/session/edit` reste générique scopée atelier ; Prompt/Code legacy inchangés. | 2027-01-02 |
+| 1 | Périmètre UI/API | validé (utilisateur, 2027-01-02) | Édition inline Chat uniquement ; route `/session/edit` reste générique scopée atelier ; Prompt/Code legacy inchangés. | 2027-01-02 |
 | 2 | Pièces jointes éditables | tranché (utilisateur, 2027-01-02) | Oui, mêmes fonctionnalités que le composeur : ajout et suppression dans les limites fixées (max 4, types images/textes, refus non supportés, règles vision). | 2027-01-02 |
-| 3 | Contrat API `attachments` | proposé | Champ optionnel : absent = pièces de la cible conservées (compat PRD-035) ; fourni (liste, dont `[]`) = remplace la liste ; validation avant mutation. | 2027-01-02 |
-| 4 | Mutualisation | proposé | Contrôleur partagé dans `shared/composer-attachments.js` + classes/styles de carte/badges/bouton partagés entre composeur et éditeur ; aucune duplication d'upload/rendu. | 2027-01-02 |
-| 5 | Présentation éditeur | proposé | Même carte/contrôle que le composeur (badges au-dessus, `+` centré sur la rangée, `padding-left:40`, viewer, quota) ; mention/erreur/`Save & regenerate`/`Cancel` conservés dans la carte ; largeur 75 % et marge rail conservées. | 2027-01-02 |
+| 3 | Contrat API `attachments` | validé (utilisateur, 2027-01-02) | Champ optionnel : absent = pièces de la cible conservées (compat PRD-035) ; fourni (liste, dont `[]`) = remplace la liste ; validation avant mutation. | 2027-01-02 |
+| 4 | Mutualisation | validé (utilisateur, 2027-01-02) | Contrôleur partagé dans `shared/composer-attachments.js` + classes/styles de carte/badges/bouton partagés entre composeur et éditeur ; aucune duplication d'upload/rendu. | 2027-01-02 |
+| 5 | Présentation éditeur | validé (utilisateur, 2027-01-02) | Même carte/contrôle que le composeur (badges au-dessus, `+` centré sur la rangée, `padding-left:40`, viewer, quota) ; mention/erreur/`Save & regenerate`/`Cancel` conservés dans la carte ; largeur 75 % et marge rail conservées. | 2027-01-02 |
 | 6 | Sémantique d'édition | tranché | PRD-035 conservé : troncature + régénération, titre inchangé, audit, rollback si démarrage échoue, message édité conservé si génération échoue. | 2027-01-02 |
-| 7 | Version / runtime | proposé | `nexAgent` **0.3.0** (MINOR : nouvelle capacité d'édition des pièces jointes + champ API additif), runtime recopié, aucun push. | 2027-01-02 |
+| 7 | Version / runtime | validé (utilisateur, 2027-01-02) | `nexAgent` **0.3.0** (MINOR : nouvelle capacité d'édition des pièces jointes + champ API additif), runtime recopié, aucun push. | 2027-01-02 |
 | 8 | Gates de test | validé (utilisateur, 2027-01-02) | Set ciblé par ticket (commandes exactes dans les tickets) ; batterie complète au ticket de finalisation T04 et sur changement de contrat partagé ; harnais headless fidèles (CSS hôte réel). | 2027-01-02 |
 
 **Points bloquants avant exécution** : aucun — PRD validé le 2027-01-02,
@@ -247,26 +247,59 @@ propositions 1, 3, 4, 5 et 7 confirmées (« Choix validé »).
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Mutualiser le contrôleur et les styles du composeur de pièces jointes](tickets/TICKET-01-mutualiser-composeur-pieces-jointes.md) | — | à faire |
-| T02 | [Backend : accepter et valider les pièces jointes à l'édition](tickets/TICKET-02-backend-ajout-suppression-pieces-jointes.md) | — | à faire |
-| T03 | [UI : éditeur inline avec composeur unifié et pièces jointes éditables](tickets/TICKET-03-ui-editeur-composeur-unifie.md) | T01, T02 | à faire |
-| T04 | [Documentation, version 0.3.0, gates complètes et validation IRL](tickets/TICKET-04-docs-runtime-gates-irl.md) | T01, T02, T03 | à faire |
+| T01 | [Mutualiser le contrôleur et les styles du composeur de pièces jointes](tickets/TICKET-01-mutualiser-composeur-pieces-jointes.md) | — | validé |
+| T02 | [Backend : accepter et valider les pièces jointes à l'édition](tickets/TICKET-02-backend-ajout-suppression-pieces-jointes.md) | — | validé |
+| T03 | [UI : éditeur inline avec composeur unifié et pièces jointes éditables](tickets/TICKET-03-ui-editeur-composeur-unifie.md) | T01, T02 | validé |
+| T04 | [Documentation, version 0.3.0, gates complètes et validation IRL](tickets/TICKET-04-docs-runtime-gates-irl.md) | T01, T02, T03 | validé (IRL en attente) |
 
 ### Vérification finale du PRD
 
 - [x] PRD validé par l'utilisateur avant l'exécution des tickets (2027-01-02).
-- [ ] Contrôleur et styles des pièces jointes mutualisés entre composeur et
+- [x] Contrôleur et styles des pièces jointes mutualisés entre composeur et
       éditeur, sans duplication ni régression composeur/messages.
-- [ ] Édition : ajout/suppression image/document dans la limite 4, quota
+- [x] Édition : ajout/suppression image/document dans la limite 4, quota
       (bouton/input désactivés à 4/4), vision off, badges cliquables + viewer,
       géométrie/carte identiques au composeur (headless avec CSS hôte réel).
-- [ ] Backend : `attachments` optionnel validé avant mutation, rétrocompatibilité
+- [x] Backend : `attachments` optionnel validé avant mutation, rétrocompatibilité
       body PRD-035, rollback/échec génération, audit/session v2 inchangés.
-- [ ] Documentation et `CHANGELOG.md`/`STATUS.md` à jour, `nexAgent` 0.3.0,
+- [x] Documentation et `CHANGELOG.md`/`STATUS.md` à jour, `nexAgent` 0.3.0,
       runtime recopié diff vide.
-- [ ] Batterie complète au ticket T04 + validation IRL utilisateur ; aucun push.
+- [ ] Validation IRL utilisateur avant clôture définitive ; aucun push (batterie complète T04 au vert).
 
 ## 7. Validation et clôture
 
-<À compléter après exécution : ce qui a été livré, preuves ciblées et complètes,
-validation IRL utilisateur, réserves éventuelles, commits.>
+Implémentation exécutée en mode autonome le 2027-01-02 (T01 `abb880f`, T02
+`b1e9c8c`, T03 `9cc31d4`, T04 à ce commit) :
+
+- **T01 — mutualisation** : `createComposerAttachments` dans
+  `shared/composer-attachments.js` (bouton `+`/input unique, upload, quota 4,
+  vision, badges/compteur, viewer partagé, payload, disabled/dispose) ;
+  `chat.js` migré sans duplication ; styles partagés `.nxa-composer-card`,
+  `.nxa-composer-attachments`, `.nxa-composer-field`, `.nxa-composer-attach`
+  (tokens uniquement, `min-height` hôte neutralisé), composeur PRD-044
+  strictement inchangé.
+- **T02 — backend** : `edit_user_message` accepte `attachments` optionnel
+  (absent = conservé PRD-035 ; liste dont `[]` = remplace), validation via
+  `attachment_factory().adapt_all` avant mutation (max 4, types/PDF, vision),
+  métadonnées adaptées persistées, troncature/audit/rollback/échec génération
+  inchangés, route `/session/edit` ne transmet la clé que si présente.
+- **T03 — UI** : éditeur inline avec contrôleur/carte partagés (badges
+  au-dessus, bouton `+` centré, `padding-left:40`, viewer/quota/vision),
+  ajout/suppression de pièces jointes, `saveEdit` envoie `attachments`,
+  hint/erreur/Save/Cancel/clavier/focus/largeur 75 %/rail conservés, paperclip
+  lecture seule retiré ; check headless migré sur `spaghui_app/web/style.css`
+  (suppression du `<style>` simulé) et étendu (géométrie/alignement, mixte,
+  quota, viewer image/document, vision off, payload, erreur avec pièces
+  conservées, annulation, étroit/sidebar).
+- **T04 — docs/runtime/gates** : READMEs pack/agent, CHANGELOG, index PRD,
+  `STATUS.md` à jour ; `nexAgent` **0.3.0** (MINOR) ; runtime recopié
+  (`diff -rq -x '__pycache__'` vide).
+
+Preuves gates complètes T04 : `custom_packs/tests` **541/541**, `spaghui_app/tests`
+**183/183**, `node --check` sur tous les JS du pack et tests `.mjs` OK,
+`scripts/check_install.py --mode cuda --require-cuda` OK (CUDA 13.2, INT8
+ConvRot), lint brain 13 notes / 0 erreur, `scripts/check_status.py` OK ;
+checks ciblés T01/T02/T03 au vert.
+
+Validation IRL utilisateur Chat : **en attente** (à faire avant de passer le
+PRD en `terminé — validé définitif`). Aucun push effectué.
