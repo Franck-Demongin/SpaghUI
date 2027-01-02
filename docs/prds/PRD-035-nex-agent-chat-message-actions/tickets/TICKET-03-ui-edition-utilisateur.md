@@ -16,7 +16,9 @@ message modifié et reconstruit l'affichage depuis la session mise à jour.
 
 ## Périmètre
 
-- `custom_packs/nex/web/nex_agent/ateliers/chat.js` :
+- `custom_packs/nex/web/shared/message-actions.js` : support générique de
+  l'action `Edit` (icône/tooltip, état éditeur, callbacks) pour tous les ateliers.
+- `custom_packs/nex/web/nex_agent/ateliers/chat.js` (premier câblage) :
   - bouton `Edit` dans la barre d'actions T01 pour les messages user persistés
     avec `entry_id` (absent/désactivé sur pending user, brouillon et pendant un
     tour actif/envoi/compaction/upload) ;

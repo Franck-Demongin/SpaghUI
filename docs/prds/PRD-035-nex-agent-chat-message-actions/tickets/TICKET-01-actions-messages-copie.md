@@ -16,10 +16,12 @@ pour les messages utilisateur et les réponses assistant (historique et live).
 
 ## Périmètre
 
-- `custom_packs/nex/web/nex_agent/ateliers/chat.js` : rendu de
-  `.nxa-msg-actions` sous `.nxa-user-turn` et `.nxa-msg.assistant` (historique,
+- **Module partagé générique** `custom_packs/nex/web/shared/message-actions.js` : construction de la barre `.nxa-msg-actions`, boutons icônes (pack PRD-036) + tooltips/aria anglais, copie presse-papiers et feedback ; réutilisable par tous les ateliers.
+- `custom_packs/nex/web/nex_agent/ateliers/chat.js` (premier câblage) : rendu
+  de la barre sous `.nxa-user-turn` et `.nxa-msg.assistant` (historique,
   pending user, live streaming) ; bouton `Copy` user + assistant ; feedback
-  `Copied` / erreur ; suppression de `.nxa-user-copy`.
+  `Copied` / erreur ; suppression de `.nxa-user-copy`. Prompt/Code legacy
+  seront câblés quand leur architecture sera alignée.
 - `custom_packs/nex/web/nex_agent/atelier-template.js` (ou CSS Chat) : styles
   discrets de la barre d'actions (alignement côté bulle, hover/focus couleur
   seule, pas de fond/bordure).
@@ -29,7 +31,7 @@ pour les messages utilisateur et les réponses assistant (historique et live).
   `test_nex_agent_ui_chat.py`, etc.).
 
 Hors périmètre : édition utilisateur et backend (T02/T03), copie des blocs de
-code, Prompt/Code legacy.
+code, câblage Prompt/Code legacy (module partagé prêt pour eux).
 
 ## Plan d'attaque
 

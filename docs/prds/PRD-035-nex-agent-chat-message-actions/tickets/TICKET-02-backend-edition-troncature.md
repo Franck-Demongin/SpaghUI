@@ -28,10 +28,10 @@ validation.
   conservation des pièces jointes de la cible, persistance du message édité
   dans l'historique tronqué, démarrage du tour, audit `edit_message`,
   `updated_at`/cache via `save`.
-- `custom_packs/nex/nex_agent/routes.py` : route scoped
+- `custom_packs/nex/nex_agent/routes.py` : route **générique scopée atelier**
   `POST /api/nex_agent/<atelier>/session/edit` (body
   `{session_id, entry_id, message}` → `{session, turn}` avec erreurs HTTP
-  cohérentes).
+  cohérentes) ; Chat est le premier usage, aucun code spécifique Chat.
 - `custom_packs/tests` : tests Python sans GPU (store/projection/runtime/route
   avec provider + turn runner mockés).
 

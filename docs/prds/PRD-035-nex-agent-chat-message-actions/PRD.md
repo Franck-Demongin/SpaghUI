@@ -2,18 +2,19 @@
 
 - Référence : PRD-035
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon
+- État : validé — exécution après PRD-036 (pack d'icônes)
 - Date d'ouverture : 2027-01-02
-- Validé par l'utilisateur le : AAAA-MM-JJ
+- Validé par l'utilisateur le : 2027-01-02
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
 - Point de reprise global : `STATUS.md`
 
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-035/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : PRD `brouillon` avec tickets `à faire` ; l'agent
-> s'arrête après le cadrage et attend la validation explicite de l'utilisateur
-> avant toute branche, tout code et tout commit de ticket.
+> **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2027-01-02 (mode
+> autonome accordé) ; exécution conditionnée à la validation du socle d'icônes
+> PRD-036 (le module d'actions est générique à tous les ateliers, Chat n'est que
+> le premier câblage).
 
 ## 1. Contexte et objectif
 
@@ -40,11 +41,15 @@ relançant une génération sur le contenu modifié**.
 ### Inclus
 
 1. **Barre d'actions de message homogène et copie user/LLM (T01)**
-   - Un même composant visuel de pied d'actions discret sous chaque message
+   - Module **partagé et générique** `web/shared/message-actions.js`
+     (réutilisable par tous les ateliers ; Chat n'est que le premier câblage,
+     Prompt/Code l'adopteront après alignement de leur architecture) :
+     composant visuel de pied d'actions discret sous chaque message
      (`.nxa-msg-actions`), adapté au type : aligné à droite sous la bulle
-     utilisateur, aligné à gauche sous la carte assistant ; boutons compacts
-     discrets, couleur d'icône renforcée au survol/focus, sans fond ni bordure
-     (cohérent avec le rail PRD-034).
+     utilisateur, aligné à gauche sous la carte assistant ; **icônes SVG du
+     pack PRD-036 + tooltips**, boutons compacts discrets, couleur d'icône
+     renforcée au survol/focus, sans fond ni bordure (cohérent avec le rail
+     PRD-034).
    - **Messages utilisateur** : actions `Edit` et `Copy`.
    - **Réponses assistant** : action `Copy` uniquement (pas d'édition ni de
      régénération assistant en v1).
@@ -74,7 +79,8 @@ relançant une génération sur le contenu modifié**.
    - Méthode runtime d'édition (`AgentRuntime.edit_user_message` ou
      équivalent) et route scoped
      `POST /api/nex_agent/<atelier>/session/edit` (Chat en v1) :
-     - requête proposée : `{session_id, entry_id, message}` ;
+     - API générique scopée atelier (pas spécifique Chat) ; requête proposée :
+       `{session_id, entry_id, message}` ;
      - validations : session/atelier propriétaire, cible existante
        `role=user`, message non vide et borné (`MAX_MESSAGE_CHARS`), aucun tour
        actif sur la session (`running`/`stopping`/`awaiting_confirmation`),
@@ -149,8 +155,8 @@ relançant une génération sur le contenu modifié**.
   utilisateur, branches/fork de session.
 - Copie par bloc de code Markdown (bouton dédié dans chaque bloc) ; copie des
   blocs `reasoning`, stats, pièces jointes ou images.
-- Action `Paste` explicite, édition des pièces jointes (ajout/suppression),
-  récupération/nettoyage des assets des messages supprimés.
+- Action `Paste` explicite, édition des pièces jointes (ajout/suppression —
+  reportée en v2), récupération/nettoyage des assets des messages supprimés.
 - Modification du titre de session, du schéma de session v2 ou du protocole
   `/chat`/`/poll` existant (l'édition ajoute une route et un champ additif).
 - Cœur SpaghUI, dépendances, build JS, push/PR amont.
@@ -191,15 +197,16 @@ relançant une génération sur le contenu modifié**.
 
 | # | Sujet | Statut | Décision / proposition | Date |
 |---|---|---|---|---|
-| 1 | Périmètre atelier | proposé (à valider) | Actions de messages et édition en **Chat uniquement** ; Prompt/Code legacy exclus. | 2027-01-02 |
-| 2 | Mise en page des actions | proposé (à valider) | Barre `.nxa-msg-actions` sous chaque message, alignée côté bulle (user à droite, assistant à gauche), boutons compacts discrets sans fond/bordure ; user = `Edit` + `Copy`, assistant = `Copy` ; textes/tooltips anglais. | 2027-01-02 |
-| 3 | Contenu copié | proposé (à valider) | Copie du `content` brut (Markdown source pour l'assistant), sans reasoning/stats/pièces jointes ; disponible historique, pending user et assistant live ; feedback `Copied`/erreur. | 2027-01-02 |
-| 4 | Sémantique d'édition | proposé (à valider) | `Save & regenerate` tronque l'historique à partir du message utilisateur cible (lui inclus), supprime compactages et messages postérieurs, réinsère le message édité avec ses pièces jointes et relance une génération ; les erreurs de validation ne mutent rien ; un échec de génération conserve le message édité tronqué. | 2027-01-02 |
-| 5 | Confirmation de suppression | proposé (à valider) | Pas de modale supplémentaire en v1 : bouton explicite `Save & regenerate` + mention inline des messages postérieurs supprimés. | 2027-01-02 |
-| 6 | Garde tour actif | proposé (à valider) | Édition impossible pendant une génération/envoi/compaction/upload (bouton désactivé + refus backend) ; copie toujours disponible. | 2027-01-02 |
-| 7 | Titre et assets | proposé (à valider) | Titre de session inchangé après édition ; pièces jointes de la cible conservées en lecture seule ; aucun asset supprimé du disque. | 2027-01-02 |
-| 8 | Identifiant cible/API | proposé (à valider) | `entry_id` additif sur les messages user dérivés ; route `POST /api/nex_agent/<atelier>/session/edit` body `{session_id, entry_id, message}` → `{session, turn}`. | 2027-01-02 |
-| 9 | Tests et mode | ouvert | Mode d'exécution (ticket par ticket ou mode autonome explicite) à confirmer après validation du cadrage. | 2027-01-02 |
+| 1 | Périmètre atelier | tranché (utilisateur) | Fonctionnalités **génériques à tous les ateliers** : module UI partagé `web/shared/message-actions.js` + API/route backend scopée générique ; Chat = premier câblage (labo), Prompt/Code seront portés après adaptation de leur architecture. | 2027-01-02 |
+| 2 | Mise en page des actions | tranché (utilisateur) | Barre `.nxa-msg-actions` sous chaque message, alignée côté bulle (user à droite, assistant à gauche), icônes du pack PRD-036 + tooltips anglais, boutons compacts discrets sans fond/bordure ; user = `Edit` + `Copy`, assistant = `Copy`. | 2027-01-02 |
+| 3 | Contenu copié | tranché (utilisateur) | Copie du `content` brut (Markdown source pour l'assistant), sans reasoning/stats/pièces jointes ; disponible historique, pending user et assistant live ; feedback `Copied`/erreur. | 2027-01-02 |
+| 4 | Sémantique d'édition | tranché (utilisateur) | `Save & regenerate` tronque l'historique à partir du message utilisateur cible (lui inclus), supprime compactages et messages postérieurs, réinsère le message édité avec ses pièces jointes et relance une génération ; les erreurs de validation ne mutent rien ; un échec de génération conserve le message édité tronqué. | 2027-01-02 |
+| 5 | Confirmation de suppression | tranché (utilisateur) | Pas de modale supplémentaire en v1 : bouton explicite `Save & regenerate` + mention inline des messages postérieurs supprimés. | 2027-01-02 |
+| 6 | Garde tour actif | tranché (utilisateur) | Édition impossible pendant une génération/envoi/compaction/upload (bouton désactivé + refus backend) ; copie toujours disponible. | 2027-01-02 |
+| 7 | Titre et pièces jointes | tranché (utilisateur) | Titre de session inchangé après édition ; pièces jointes de la cible conservées en lecture seule en v1 (édition des pièces jointes reportée en v2/backlog) ; aucun asset supprimé du disque. | 2027-01-02 |
+| 8 | Identifiant cible/API | tranché (utilisateur) | `entry_id` additif sur les messages user dérivés ; route générique `POST /api/nex_agent/<atelier>/session/edit` body `{session_id, entry_id, message}` → `{session, turn}`. | 2027-01-02 |
+| 9 | Icônes | tranché (utilisateur) | Icônes SVG externes dans le pack d'assets PRD-036 (`web/assets/icons/`), utilisées via le helper partagé ; tooltips/aria anglais ; style icônes seules. | 2027-01-02 |
+| 10 | Mode d'exécution | tranché (utilisateur) | Mode autonome accordé ; démarrage après validation du PRD-036 (socle d'icônes). | 2027-01-02 |
 
 **Points bloquants avant exécution** : validation explicite du PRD et du
 périmètre ci-dessus. **Non bloquants** : icônes exactes des boutons, libellé
@@ -209,14 +216,14 @@ périmètre ci-dessus. **Non bloquants** : icônes exactes des boutons, libellé
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Barre d'actions des messages et copie user/LLM](tickets/TICKET-01-actions-messages-copie.md) | — | à faire |
+| T01 | [Barre d'actions des messages et copie user/LLM](tickets/TICKET-01-actions-messages-copie.md) | PRD-036 T01 | à faire |
 | T02 | [Backend : identifiants de message, troncature et édition atomique](tickets/TICKET-02-backend-edition-troncature.md) | — | à faire |
 | T03 | [Chat : édition inline d'un message utilisateur et régénération](tickets/TICKET-03-ui-edition-utilisateur.md) | T01, T02 | à faire |
 | T04 | [Docs, runtime, gates et validation IRL](tickets/TICKET-04-docs-tests-irl.md) | T01→T03 | à faire |
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
+- [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2027-01-02 ; en attente PRD-036).
 - [ ] Tous les tickets validés (gate au vert, commit référencé).
 - [ ] Copie fiable user + assistant (historique, live, feedback, accessibilité).
 - [ ] Édition user : troncature canonique correcte (y compris compactages),
@@ -229,5 +236,6 @@ périmètre ci-dessus. **Non bloquants** : icônes exactes des boutons, libellé
 
 ## 7. Validation et clôture
 
-En attente de validation du cadrage par l'utilisateur. Aucun ticket exécuté,
-aucune branche créée, aucun code écrit.
+PRD validé par l'utilisateur le 2027-01-02 (points 1–10 tranchés, mode
+autonome accordé). Exécution non démarrée : conditionnée à la validation et à
+la livraison du socle d'icônes PRD-036 dont dépend T01/T03.
