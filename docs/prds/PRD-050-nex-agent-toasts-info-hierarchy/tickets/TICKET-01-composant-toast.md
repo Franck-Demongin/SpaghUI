@@ -58,19 +58,34 @@ Prompt/Code legacy, cœur SpaghUI.
 ## Critères d'acceptation
 
 - [x] PRD parent validé par l'utilisateur le 2027-01-02.
-- [ ] Niveaux info/success/warning/alert (+ alias) rendus avec styles tokens
+- [x] Niveaux info/success/warning/alert (+ alias) rendus avec styles tokens
       distincts, `textContent` uniquement, accessibles (`role`/`aria-live`,
       croix focusable).
-- [ ] TTL 5 s par défaut surchargeable, fermeture manuelle anticipée, minuterie
+- [x] TTL 5 s par défaut surchargeable, fermeture manuelle anticipée, minuterie
       annulée au dismiss/destroy, `persistent` explicite seulement.
-- [ ] Pile multi-toasts : le plus récent est inséré côté ancrage et pousse les
+- [x] Pile multi-toasts : le plus récent est inséré côté ancrage et pousse les
       précédents (haut→bas / bas→haut) avec animations d'entrée/sortie/
       réordonnancement fluides et reduced-motion respecté.
-- [ ] Placement/conteneur configurables (défaut top-right éditeur/panneau),
+- [x] Placement/conteneur configurables (défaut top-right éditeur/panneau),
       aucun fallback `window.notice` navigateur, cœur non modifié.
-- [ ] Gate ciblée du ticket au vert + tests ajoutés/mis à jour.
-- [ ] Commit atomique référencé `[PRD-050/TICKET-01]`.
+- [x] Gate ciblée du ticket au vert + tests ajoutés/mis à jour.
+- [x] Commit atomique référencé `[PRD-050/TICKET-01]`.
 
 ## Notes / décisions
 
-- À compléter à l'exécution.
+- Exécuté le 2027-01-02 : nouveau composant partagé
+  `web/nex_agent/shared/toast.js` (`TOAST_POSITIONS`, `createToastStack` avec
+  placement/conteneur configurables, défaut `top-right` fixe sur `body`,
+  niveaux info/success/warning/alert + glyphes, pile récente côté ancrage
+  (prepend en haut / append en bas), TTL programmable + `onDismiss`, croix
+  accessible, animations `nxa-toast-in`/`nxa-toast-out` + reflow FLIP
+  `animateReflow`, reduced-motion, destroy) ; `notifications.js` refactoré
+  (service pur, niveaux `info/success/warning/alert`, alias `error`/`danger`
+  → `alert`, TTL 5000 ms par défaut, `persistent` explicite seulement,
+  `durationMs` par toast, rendu délégué au composant, fallback
+  `window.notice` supprimé) ; `index.js` crée le notifier avec
+  `position: "top-right"` ; CSS `.nxa-toast*` réécrit tokens-only
+  (`nxa-toast-close` min-height 0, keyframes, positions) ; tests service
+  Node + headless `nex_agent_toast_check.mjs`/`test_nex_agent_toasts.py`
+  (ordre/ancrage, niveaux/roles, TTL, croix/quitter, container/position,
+  destroy), `NEX_AGENT_SHARED` et `test_nex_agent_ui_chat.py` alignés.

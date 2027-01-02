@@ -33,6 +33,7 @@ NEX_AGENT_SHARED = {
     "search-bar.js",
     "session-state.js",
     "thinking.js",
+    "toast.js",
 }
 
 IMPORT_RE = re.compile(r"""(?:from|import)\s+["'](\.{1,2}/[^"']+)["']""")

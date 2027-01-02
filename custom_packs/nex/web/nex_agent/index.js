@@ -486,7 +486,7 @@ function createModal(state) {
   state.selectionBar = selectionBar;
   state.modal = { backdrop, els, shell, selectionBar };
   updateVersion(state);
-  state.notifier = createNotifier({ document, window });
+  state.notifier = createNotifier({ document, position: "top-right" });
   selectionBar.update({
     providers: [],
     provider: "",

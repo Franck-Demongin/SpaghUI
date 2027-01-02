@@ -8,6 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "notifications.js"
+TOAST = ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "shared" / "toast.js"
 CORE = ROOT / "spaghui_app" / "web" / "app.js"
 TEST_SCRIPT = Path(__file__).with_name("nex_agent_notifications.test.mjs")
 
@@ -29,19 +30,35 @@ class NotificationUiTests(unittest.TestCase):
 
     def test_dom_adapter_accessibility_and_core_untouched(self):
         source = MODULE.read_text(encoding="utf-8")
+        toast = TOAST.read_text(encoding="utf-8")
         for needle in (
             "NOTIFICATION_LEVELS",
-            'element.setAttribute("role", isError ? "alert" : "status")',
-            'element.setAttribute("aria-live", isError ? "assertive" : "polite")',
-            'close.setAttribute("aria-label", "Dismiss notification")',
-            "text.textContent = item.text",
-            "windowRef?.notice",
+            "DEFAULT_TTL_MS",
+            "normalizeNotificationLevel",
+            "createToastStack",
+            "position = \"top-right\"",
             "autoDismissMs",
             "destroy:",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, source)
+        self.assertNotIn("windowRef?.notice", source)
         self.assertNotIn("innerHTML", source)
+        for needle in (
+            "TOAST_POSITIONS",
+            "createToastStack",
+            'element.setAttribute("role", isAlert ? "alert" : "status")',
+            'element.setAttribute("aria-live", isAlert ? "assertive" : "polite")',
+            'close.setAttribute("aria-label", "Dismiss notification")',
+            "label.textContent = String(text ?? \"\");",
+            "animateReflow",
+            "nxa-toast-leaving",
+            "prefers-reduced-motion",
+            "destroy",
+        ):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, toast)
+        self.assertNotIn("innerHTML", toast)
         core = CORE.read_text(encoding="utf-8")
         self.assertIn("function notice(text, error = false)", core)
 

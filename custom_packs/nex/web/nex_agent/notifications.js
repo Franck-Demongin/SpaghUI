@@ -1,17 +1,23 @@
-// Pack-level notification service for nexAgent ateliers (PRD-029 T04).
-// The pure service has no DOM dependency; the toast renderer and the
-// window.notice fallback are thin adapters around it. The SpaghUI core
-// (spaghui_app/web/app.js) is never modified.
+// Pack-level notification service for nexAgent ateliers (PRD-029 T04,
+// PRD-050): pure service plus the shared Toast stack component adapter.
+// No core SpaghUI modification and no window.notice fallback: the core status
+// bar stays reserved to workflow messages.
 
 import { ensurePackStyles } from "../shared/styles.js";
+import { createToastStack } from "./shared/toast.js";
 
-export const NOTIFICATION_LEVELS = ["info", "success", "warning", "error"];
+export const NOTIFICATION_LEVELS = ["info", "success", "warning", "alert"];
 
-const DEFAULT_TTL_MS = { info: 4000, success: 4000, warning: 6000, error: 0 };
+export const DEFAULT_TTL_MS = {
+  info: 5000,
+  success: 5000,
+  warning: 5000,
+  alert: 5000,
+};
 
 export function normalizeNotificationLevel(level) {
   const value = String(level || "").trim().toLowerCase();
-  if (value === "alert" || value === "danger") return "error";
+  if (value === "error" || value === "danger") return "alert";
   return NOTIFICATION_LEVELS.includes(value) ? value : "info";
 }
 
@@ -32,12 +38,15 @@ export function createNotificationService({ now = () => Date.now(), historyLimit
     const message = String(text ?? "").trim();
     if (!message) return null;
     sequence += 1;
+    const rawDuration = Number(options.durationMs);
     const notification = {
       id: `n_${sequence}`,
       level: normalized,
       text: message,
+      title: String(options.title || "").trim(),
       source: String(options.source || "nexAgent"),
-      persistent: options.persistent === true || normalized === "error",
+      persistent: options.persistent === true,
+      durationMs: Number.isFinite(rawDuration) && rawDuration > 0 ? rawDuration : null,
       createdAt: now(),
     };
     active.set(notification.id, notification);
@@ -75,83 +84,73 @@ export function createNotificationService({ now = () => Date.now(), historyLimit
   };
 }
 
-
 export function createToastRenderer(service, {
   document: documentRef = globalThis.document,
+  container = null,
+  position = "top-right",
   autoDismissMs = DEFAULT_TTL_MS,
+  reducedMotion = null,
 } = {}) {
   if (!documentRef?.createElement || !documentRef?.body) {
-    return { destroy: () => {}, _elements: () => new Map() };
+    return { destroy: () => {}, _elements: () => new Map(), _stack: null };
   }
   ensurePackStyles(documentRef);
-  const stack = documentRef.createElement("div");
-  stack.className = "nxa-toast-stack";
-  documentRef.body.appendChild(stack);
-  const elements = new Map();
-  const timers = new Map();
-
-  function remove(id) {
-    const timer = timers.get(id);
-    if (timer) { globalThis.clearTimeout?.(timer); timers.delete(id); }
-    const element = elements.get(id);
-    if (element) { element.remove?.(); elements.delete(id); }
-  }
-
+  const stack = createToastStack({
+    document: documentRef,
+    container: container || documentRef.body,
+    position,
+    reducedMotion,
+    onDismiss: id => service.dismiss(id),
+  });
   const unsubscribe = service.subscribe(event => {
-    if (event.type === "dismiss") { remove(event.id); return; }
+    if (event.type === "dismiss") {
+      stack.remove(event.id);
+      return;
+    }
     if (event.type !== "emit") return;
     const item = event.notification;
-    const element = documentRef.createElement("div");
-    const isError = item.level === "error";
-    element.className = `nxa-toast nxa-toast-${item.level}`;
-    element.setAttribute("role", isError ? "alert" : "status");
-    element.setAttribute("aria-live", isError ? "assertive" : "polite");
-    element.dataset.notificationId = item.id;
-    const text = documentRef.createElement("span");
-    text.className = "nxa-toast-text";
-    text.textContent = item.text;
-    const close = documentRef.createElement("button");
-    close.type = "button";
-    close.className = "nxa-toast-close";
-    close.setAttribute("aria-label", "Dismiss notification");
-    close.textContent = "×";
-    close.addEventListener("click", () => service.dismiss(item.id));
-    element.appendChild(text);
-    element.appendChild(close);
-    stack.appendChild(element);
-    elements.set(item.id, element);
-    const ttl = item.persistent ? 0 : Number(autoDismissMs[item.level] ?? 0);
-    if (ttl > 0) {
-      const timer = globalThis.setTimeout?.(() => service.dismiss(item.id), ttl);
-      if (timer) timers.set(item.id, timer);
-    }
+    const ttl = item.persistent
+      ? 0
+      : Number(item.durationMs ?? autoDismissMs[item.level] ?? DEFAULT_TTL_MS[item.level] ?? 5000);
+    stack.add({
+      id: item.id,
+      level: item.level,
+      text: item.text,
+      title: item.title || "",
+      durationMs: ttl,
+      persistent: item.persistent,
+    });
   });
 
   return {
     destroy: () => {
       unsubscribe();
-      for (const id of [...timers.keys()]) remove(id);
-      for (const element of elements.values()) element.remove?.();
-      elements.clear();
-      stack.remove?.();
+      stack.destroy();
     },
-    _elements: () => new Map(elements),
+    _elements: () => stack.elements(),
+    _stack: stack,
   };
 }
 
-export function createNotifier({ document: documentRef = globalThis.document,
-  window: windowRef = globalThis.window, now, historyLimit } = {}) {
+export function createNotifier({
+  document: documentRef = globalThis.document,
+  container = null,
+  position = "top-right",
+  autoDismissMs = DEFAULT_TTL_MS,
+  reducedMotion = null,
+  now,
+  historyLimit,
+} = {}) {
   const service = createNotificationService({ now, historyLimit });
-  const toasts = createToastRenderer(service, { document: documentRef });
-  const hasDom = Boolean(documentRef?.createElement && documentRef?.body);
+  const toasts = createToastRenderer(service, {
+    document: documentRef,
+    container,
+    position,
+    autoDismissMs,
+    reducedMotion,
+  });
   function notify(level, text, options = {}) {
-    const record = service.emit(level, text, options);
-    if (!record) return null;
-    if (!hasDom && typeof windowRef?.notice === "function") {
-      try { windowRef.notice(record.text, record.level === "error" || record.level === "warning"); }
-      catch (error) { console.warn("nexAgent notice fallback failed", error); }
-    }
-    return record;
+    return service.emit(level, text, options);
   }
   return {
     ...service,
@@ -159,7 +158,8 @@ export function createNotifier({ document: documentRef = globalThis.document,
     info: (text, options) => notify("info", text, options),
     success: (text, options) => notify("success", text, options),
     warning: (text, options) => notify("warning", text, options),
-    error: (text, options) => notify("error", text, options),
+    alert: (text, options) => notify("alert", text, options),
+    error: (text, options) => notify("alert", text, options),
     destroy: () => toasts.destroy(),
   };
 }

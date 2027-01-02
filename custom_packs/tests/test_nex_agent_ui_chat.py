@@ -161,7 +161,7 @@ class ChatUiTests(unittest.TestCase):
         for needle in (
             'import "./ateliers/chat.js"',
             'from "./notifications.js"',
-            "createNotifier({ document, window })",
+            "createNotifier({ document, position: \"top-right\" })",
             'getAtelierModule("chat")',
             "nxa-pane nxa-pane-chat",
             "state.chatAtelier = chatModule.mount(chatPane",
