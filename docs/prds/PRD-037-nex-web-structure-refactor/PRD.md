@@ -2,18 +2,20 @@
 
 - Référence : PRD-037
 - Nature : `tech` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon
+- État : en cours — validé, exécution en mode autonome
 - Date d'ouverture : 2027-01-02
-- Validé par l'utilisateur le : AAAA-MM-JJ
+- Validé par l'utilisateur le : 2027-01-02
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
 - Point de reprise global : `STATUS.md`
 
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-037/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : PRD `brouillon` avec tickets `à faire` ; l'agent
-> s'arrête après le cadrage et attend la validation explicite de l'utilisateur
-> avant toute branche, tout code et tout commit de ticket.
+> **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2027-01-02
+> (« Validé, on conserve de la souplesse, un composant qui devient utile pour
+> plusieurs nodes migre dans web/shared, les composants spécifiques à un node
+> vivent dans le node. ») ; exécution autonome T01→T02, arrêt au dernier
+> ticket et remise de la main pour validation IRL.
 
 ## 1. Contexte et objectif
 
@@ -72,11 +74,11 @@ changement de comportement.**
          ├── index.js
          └── workflow-images.js     # spécifique nex_loader
      ```
-   - Règle de placement : un module ne va dans `web/shared/` que s'il est
-     consommé par **au moins deux nœuds** du pack ; un module interne partagé
-     par plusieurs ateliers d'un même nœud va dans `<node>/shared/` ; un module
-     propre à un seul nœud reste dans `<node>/` (ou `<node>/shared/` s'il est
-     partagé entre plusieurs écrans futurs de ce nœud).
+   - Règle de placement **souple** : un composant spécifique à un nœud vit dans
+     le dossier de ce nœud (`<node>/` ou `<node>/shared/` s'il est partagé entre
+     plusieurs ateliers/écrans du nœud) ; dès qu'un composant devient utile à
+     plusieurs nœuds, il migre dans `web/shared/` (pack-level). Aucun composant
+     spécifique à un seul nœud ne reste dans `web/shared/`.
    - Mettre à jour tous les imports relatifs des consommateurs et des helpers
      de tests (`nex_agent/index.js`, `atelier-template.js`, `selection-bar.js`,
      `ateliers/chat.js`, `ateliers/code.js`, `nex_loader/index.js`, tests Node
@@ -151,13 +153,13 @@ changement de comportement.**
 
 | # | Sujet | Statut | Décision / proposition | Date |
 |---|---|---|---|---|
-| 1 | Règle de propriété | proposé (à valider) | `web/shared/` = strictement pack-level (≥ 2 nœuds) ; `<node>/shared/` = interne partagé entre ateliers/écrans du nœud ; `<node>/` = spécifique au nœud. | 2027-01-02 |
-| 2 | Layout cible | proposé (à valider) | `web/shared/` = `icons.js`, `render-source.js` ; `web/nex_agent/shared/` = 9 modules internes nexAgent listés §2 ; `workflow-images.js` → `web/nex_loader/workflow-images.js` ; `assets/icons/` inchangé. | 2027-01-02 |
-| 3 | Nature du changement | proposé (à valider) | Refactor pur : déplacement fichiers + imports + tests/docs, zéro changement de comportement/rendu/API/backend. | 2027-01-02 |
-| 4 | PRD-035 / `message-actions.js` | proposé (à valider) | Module générique aux ateliers mais interne à `nexAgent` : ira dans `web/nex_agent/shared/message-actions.js` (pas `web/shared/`). | 2027-01-02 |
-| 5 | Mode d'exécution | ouvert | Ticket par ticket ou mode autonome explicite après validation du PRD. | 2027-01-02 |
+| 1 | Règle de propriété | tranché (utilisateur) | Règle souple : composants spécifiques à un nœud dans le nœud (`<node>/` ou `<node>/shared/`) ; lorsqu'un composant devient utile à plusieurs nœuds, il migre vers `web/shared/`. Aucun composant mono-nœud dans `web/shared/`. | 2027-01-02 |
+| 2 | Layout cible | tranché (utilisateur) | `web/shared/` = `icons.js`, `render-source.js` ; `web/nex_agent/shared/` = 9 modules internes nexAgent listés §2 ; `workflow-images.js` → `web/nex_loader/workflow-images.js` ; `assets/icons/` inchangé. | 2027-01-02 |
+| 3 | Nature du changement | tranché (utilisateur) | Refactor pur : déplacement fichiers + imports + tests/docs, zéro changement de comportement/rendu/API/backend. | 2027-01-02 |
+| 4 | PRD-035 / `message-actions.js` | tranché (utilisateur) | Module générique aux ateliers mais interne à `nexAgent` : ira dans `web/nex_agent/shared/message-actions.js` (pas `web/shared/`). | 2027-01-02 |
+| 5 | Mode d'exécution | tranché (utilisateur) | Mode autonome accordé ; exécution T01→T02, arrêt au dernier ticket et validation IRL remise. | 2027-01-02 |
 
-**Points bloquants avant exécution** : validation explicite du cadrage.
+**Points bloquants avant exécution** : aucun (PRD validé le 2027-01-02).
 **Non bloquants** : emplacement `workflow-images.js` directement dans
 `nex_loader/` vs `nex_loader/shared/`.
 
@@ -170,7 +172,7 @@ changement de comportement.**
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
+- [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2027-01-02).
 - [ ] Tous les tickets validés (gate au vert, commit référencé).
 - [ ] Arborescence cible effective, aucun module nexAgent dans `web/shared/`,
       `workflow-images.js` dans `nex_loader/`, imports résolus.

@@ -40,7 +40,7 @@ comportement, PRD-035 code.
 
 ## Critères d'acceptation
 
-- [ ] PRD-037 validé par l'utilisateur (date) avant exécution.
+- [x] PRD-037 validé par l'utilisateur (2027-01-02) avant exécution.
 - [ ] Test structurel ajouté et au vert, verrouillant la règle de propriété.
 - [ ] Docs/PRD/STATUS/CHANGELOG/PRD-035 à jour ; runtime recopié ; gates au
       vert (487+ tests pack, 183 cœur, `node --check`, `check_install`, lint

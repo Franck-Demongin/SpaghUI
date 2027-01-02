@@ -50,7 +50,7 @@ Hors périmètre : garde-fou structurel global (T02), docs/PD/CHANGELOG/runtime
 
 ## Critères d'acceptation
 
-- [ ] PRD-037 validé par l'utilisateur (date) avant exécution.
+- [x] PRD-037 validé par l'utilisateur (2027-01-02) avant exécution.
 - [ ] Tous les modules sont aux emplacements cibles ; `web/shared/` ne contient
       plus que `icons.js` et `render-source.js`.
 - [ ] Tous les imports/tests pointent vers les nouveaux chemins ; aucun ancien
