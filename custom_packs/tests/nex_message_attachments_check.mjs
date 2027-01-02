@@ -255,7 +255,11 @@ try {
       prevDisabled: prev?.disabled,
       nextDisabled: next?.disabled,
       toggleHidden: toggle?.hidden,
+      toggleDisabled: toggle?.disabled,
       toggleDisplay: toggle ? getComputedStyle(toggle).display : "",
+      toggleRect: toggle?.getBoundingClientRect().toJSON() || null,
+      nextRect: next?.getBoundingClientRect().toJSON() || null,
+      closeRect: dialog?.querySelector(".nxa-attachment-zoom-close")?.getBoundingClientRect().toJSON() || null,
       hasImg: Boolean(dialog?.querySelector(".nxa-attachment-zoom-img")),
       prevIcon: prev?.querySelector("use")?.getAttribute("href") || "",
       nextIcon: next?.querySelector("use")?.getAttribute("href") || "",
@@ -279,8 +283,7 @@ try {
     };
   });
   if (docViewer.ariaLabel !== "Document preview: notes.txt" || docViewer.count !== "2 / 2" || !docViewer.content.includes("Contenu du document")) failures.push(`document viewer content wrong: ${JSON.stringify(docViewer)}`);
-  if (docViewer.pageBg !== "rgb(255, 255, 255)" || docViewer.hasImg || !docViewer.toggleHidden || docViewer.toggleDisplay !== "none") failures.push(`document viewer layout wrong: ${JSON.stringify(docViewer)}`);
-  if (docViewer.toggleDisplay !== "none") failures.push(`document viewer must hide resize control: ${JSON.stringify(docViewer)}`);
+  if (docViewer.pageBg !== "rgb(255, 255, 255)" || docViewer.hasImg || docViewer.toggleHidden || !docViewer.toggleDisabled || docViewer.toggleDisplay === "none" || !docViewer.toggleRect) failures.push(`document viewer layout wrong: ${JSON.stringify(docViewer)}`);
   if (docViewer.prevDisabled !== false || docViewer.nextDisabled !== true) failures.push(`document viewer navigation bounds wrong: ${JSON.stringify(docViewer)}`);
   if (!docViewer.prevIcon.endsWith("/assets/icons/chevron-left.svg#icon-chevron-left") || !docViewer.nextIcon.endsWith("/assets/icons/chevron-right.svg#icon-chevron-right")) failures.push(`viewer nav icons wrong: ${JSON.stringify(docViewer)}`);
   if (JSON.stringify(docViewer.barOrder) !== JSON.stringify(["name", "prev", "count", "next", "toggle", "close"])) failures.push(`viewer header order wrong: ${JSON.stringify(docViewer.barOrder)}`);
@@ -295,11 +298,17 @@ try {
       count: dialog?.querySelector(".nxa-attachment-zoom-count")?.textContent || "",
       src: dialog?.querySelector(".nxa-attachment-zoom-img")?.getAttribute("src") || "",
       toggleHidden: dialog?.querySelector(".nxa-attachment-zoom-toggle")?.hidden,
+      toggleDisabled: dialog?.querySelector(".nxa-attachment-zoom-toggle")?.disabled,
+      toggleRect: dialog?.querySelector(".nxa-attachment-zoom-toggle")?.getBoundingClientRect().toJSON() || null,
+      nextRect: dialog?.querySelector('[data-action="next"]')?.getBoundingClientRect().toJSON() || null,
+      closeRect: dialog?.querySelector(".nxa-attachment-zoom-close")?.getBoundingClientRect().toJSON() || null,
       prevDisabled: dialog?.querySelector('[data-action="previous"]')?.disabled,
       nextDisabled: dialog?.querySelector('[data-action="next"]')?.disabled,
     };
   });
-  if (navImage.ariaLabel !== "Image preview: photo.png" || navImage.count !== "1 / 2" || navImage.src !== "/api/assets/demo/image" || navImage.toggleHidden || !navImage.prevDisabled || navImage.nextDisabled) failures.push(`previous attachment navigation wrong: ${JSON.stringify(navImage)}`);
+  if (navImage.ariaLabel !== "Image preview: photo.png" || navImage.count !== "1 / 2" || navImage.src !== "/api/assets/demo/image" || navImage.toggleHidden || navImage.toggleDisabled || !navImage.prevDisabled || navImage.nextDisabled) failures.push(`previous attachment navigation wrong: ${JSON.stringify(navImage)}`);
+  const sameRect = (a, b) => a && b && Math.abs(a.left - b.left) <= 1 && Math.abs(a.top - b.top) <= 1 && Math.abs(a.width - b.width) <= 1 && Math.abs(a.height - b.height) <= 1;
+  if (!sameRect(docViewer.toggleRect, navImage.toggleRect) || !sameRect(docViewer.nextRect, navImage.nextRect) || !sameRect(docViewer.closeRect, navImage.closeRect)) failures.push(`viewer controls must not move between document and image: ${JSON.stringify({ doc: docViewer, image: navImage })}`);
   await page.keyboard.press("ArrowRight");
   await page.waitForSelector(".nxa-attachment-zoom-doc-page", { timeout: 2000 });
   const navDoc = await page.evaluate(() => document.querySelector(".nxa-attachment-zoom-count")?.textContent || "");

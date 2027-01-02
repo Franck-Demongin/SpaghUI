@@ -26,8 +26,9 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   passage IRL : badge 14px légèrement chevauchant l'icône, en-tête du
   visualiseur nom à gauche et tous les contrôles `< n/total >` + taille
   réelle/fit + fermer concentrés à droite ; switcher taille réelle/fit en
-  icônes `actual-size`/`fit` de largeur fixe 24×24 (sans flirk), masqué pour
-  les documents et images indisponibles ; tests
+  icônes `actual-size`/`fit` de largeur fixe 24×24 (sans flirk), toujours
+  affiché (actif image, désactivé document/image indisponible, aucun déplacement
+  des contrôles) ; tests
   headless/statiques/Python ajoutés ; runtime recopié.
 - **`nexAgent` — actions des messages : copie user/LLM et édition utilisateur
   (PRD-035)** : module partagé `web/nex_agent/shared/message-actions.js`

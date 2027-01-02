@@ -841,9 +841,10 @@ pack. Conventions et provenance : `web/assets/icons/README.md`.
   contrôles concentrés à droite `< n/total >` + taille réelle/fit + fermer ;
   boutons icônes `chevron-left`/`chevron-right`, compteur `n / total`, flèches
   clavier ←/→, bornes désactivées), images : `/api/assets/<asset>/image`,
-  bouton icône 24×24 `actual-size`/`fit` (même largeur fixe, tooltip/aria
-  `Actual size`/`Fit image`) et clic image pour basculer ajusté/taille réelle
-  (scroll) ; documents texte : page blanche lisible (contenu lu via
+  bouton icône 24×24 `actual-size`/`fit` toujours visible à largeur/position
+  fixes (actif pour les images, `disabled` pour les documents ou image
+  indisponible, tooltip/aria `Actual size`/`Fit image`) et clic image pour
+  basculer ajusté/taille réelle (scroll) ; documents texte : page blanche lisible (contenu lu via
   `GET /api/nex_agent/attachment?store_key=…`, lecture validée UTF-8 limitée
   aux formats texte, jamais de PDF/binaire), `Échap`/clic fond ferment et
   restituent le focus sur la vignette, focus trap Tab/Shift+Tab,

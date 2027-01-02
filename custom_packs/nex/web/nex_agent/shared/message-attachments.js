@@ -69,8 +69,9 @@ button.nxa-msg-attachment-thumb { cursor:zoom-in; }
   height:24px; min-width:24px; min-height:0; padding:0; display:inline-flex; align-items:center;
   justify-content:center; border:1px solid #3c4d63; border-radius:4px; background:#202b39;
   color:#dce6f2; cursor:pointer; font-size:14px; line-height:1; }
-.nxa-attachment-zoom-toggle:hover, .nxa-attachment-zoom-close:hover {
+.nxa-attachment-zoom-toggle:hover:not(:disabled), .nxa-attachment-zoom-close:hover {
   border-color:var(--accent,#84efd5); background:#202b39; color:#e2e8f2; }
+.nxa-attachment-zoom-toggle:disabled { opacity:.32; cursor:default; }
 .nxa-attachment-zoom-toggle:focus-visible, .nxa-attachment-zoom-close:focus-visible {
   outline:2px solid #93a4b8; outline-offset:-2px; }
 .nxa-attachment-zoom-toggle[hidden], .nxa-attachment-zoom-nav[hidden] { display:none; }
@@ -316,13 +317,18 @@ export function createAttachmentAction({ attachments = [], className = "", notif
       countEl.textContent = `${currentIndex + 1} / ${items.length}`;
       navPrev.disabled = currentIndex <= 0;
       navNext.disabled = currentIndex >= items.length - 1;
-      toggle.hidden = !isImage;
-      toggle.style.display = isImage ? "" : "none";
-      toggle.disabled = false;
+      toggle.hidden = false;
+      toggle.style.display = "";
+      toggle.disabled = !isImage;
       zoomed = false;
       renderToken += 1;
       const token = renderToken;
       stage.className = `nxa-attachment-zoom-stage${isImage ? "" : " doc"}`;
+      if (!isImage) {
+        toggle.title = "Fit / actual size unavailable for documents";
+        toggle.setAttribute("aria-label", "Fit / actual size unavailable for documents");
+        toggle.replaceChildren(iconSvg("actual-size"));
+      }
       stage.replaceChildren();
       if (zoom) {
         zoom.isImage = isImage;
@@ -341,8 +347,8 @@ export function createAttachmentAction({ attachments = [], className = "", notif
           img.hidden = true;
           error.hidden = false;
           toggle.disabled = true;
-          toggle.hidden = true;
-          toggle.style.display = "none";
+          toggle.hidden = false;
+          toggle.style.display = "";
         });
         img.addEventListener("click", event => {
           event.stopPropagation();
