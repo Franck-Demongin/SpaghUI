@@ -66,13 +66,13 @@ class ChatWebToolsUiTests(unittest.TestCase):
         for needle in (
             'class="nxa-atelier-sidebar-footer"',
             ".nxa-atelier-sidebar-footer { display:flex; flex-direction:row; align-items:center;",
-            "padding:6px 10px;",
+            "padding:var(--nex-space-6) var(--nex-space-10);",
             "margin-top:auto; flex-shrink:0;",
             ".nxa-atelier-sidebar.collapsed .nxa-atelier-sidebar-footer { flex-direction:column; align-items:flex-start;",
             ".nxa-sidebar-toggle { box-sizing:border-box; width:24px; height:24px; min-width:24px; min-height:24px;",
             ".nxa-web-tools-icon, .nxa-footer-icon { display:inline-flex; align-items:center; justify-content:center;",
-            ".nxa-web-tools-icon.active, .nxa-footer-icon.active { color:#7cc9ba; }",
-            ".nxa-web-tools-icon.inactive, .nxa-footer-icon.inactive { color:#5c6c7f; }",
+            ".nxa-web-tools-icon.active, .nxa-footer-icon.active { color:var(--nex-color-accent-ok); }",
+            ".nxa-web-tools-icon.inactive, .nxa-footer-icon.inactive { color:var(--nex-color-text-faint); }",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, template + "\n" + pack_css)

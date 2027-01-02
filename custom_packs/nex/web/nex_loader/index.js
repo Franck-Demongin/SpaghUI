@@ -44,30 +44,29 @@ export function render(panel, context) {
   const known = demo || ASSET_ID.test(source);
 
   const box = document.createElement("div");
-  box.style.cssText = "display:grid;gap:6px;min-width:0;font-size:12px;color:var(--muted)";
+  box.className = "nex-loader-box";
 
   const preview = document.createElement("button");
   preview.type = "button";
-  preview.className = "asset-preview";
+  preview.className = "asset-preview nex-loader-preview";
   preview.title = "Click to choose an image file, or drop one here";
-  preview.style.cssText = "display:flex;align-items:center;justify-content:center;min-height:70px;width:100%;padding:0;border:1px solid var(--line,#485970);border-radius:5px;background:#19212d;overflow:hidden;cursor:pointer";
   let previewImage = null;
   if (known) {
     const image = document.createElement("img");
     image.src = demo ? "/demo.png" : `/api/assets/${source}/preview`;
     image.alt = "Current image";
-    image.style.cssText = "display:block;max-width:100%;max-height:170px;object-fit:contain;pointer-events:none";
+    image.className = "nex-loader-image";
     preview.append(image);
     previewImage = image;
   } else {
     const missing = document.createElement("span");
-    missing.style.cssText = "padding:8px;text-align:center;overflow-wrap:anywhere;pointer-events:none";
+    missing.className = "nex-loader-missing";
     missing.textContent = "Drop an image or click to choose.";
     preview.append(missing);
   }
 
   const name = document.createElement("div");
-  name.style.cssText = "color:var(--text,#e2e8f2);overflow-wrap:anywhere";
+  name.className = "nex-loader-name";
   name.textContent = demo ? "Sample image"
     : basename(params.label) || (known ? "Imported image" : "No image");
   if (known && !demo) name.title = source;
@@ -76,10 +75,10 @@ export function render(panel, context) {
   dimensions.textContent = known ? "Measuring…" : "";
 
   const status = document.createElement("div");
-  status.style.cssText = "font-size:11px;overflow-wrap:anywhere";
+  status.className = "nex-loader-status";
 
   const renderRow = document.createElement("div");
-  renderRow.style.cssText = "display:flex;align-items:center;gap:6px;";
+  renderRow.className = "nex-loader-render-row";
   const uploadButton = iconButton(
     "Choisir une image depuis le navigateur",
     "upload",
@@ -127,8 +126,7 @@ export function render(panel, context) {
   }
 
   function highlight(active) {
-    preview.style.borderColor = active ? "var(--accent,#84efd5)" : "var(--line,#485970)";
-    preview.style.background = active ? "#223140" : "#19212d";
+    preview.classList.toggle("active", Boolean(active));
   }
 
   function updateRenderButton() {

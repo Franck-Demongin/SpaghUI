@@ -20,6 +20,14 @@ const server = http.createServer((req, res) => {
     res.end(fs.readFileSync(catalog));
     return;
   }
+  if (urlPath.startsWith("/web/")) {
+    const asset = path.join(repo, "custom_packs", "nex", urlPath.slice(1).replace(/^web\//, "web/"));
+    if (fs.existsSync(asset) && fs.statSync(asset).isFile()) {
+      res.writeHead(200, { "Content-Type": asset.endsWith(".css") ? "text/css; charset=utf-8" : "text/plain; charset=utf-8" });
+      res.end(fs.readFileSync(asset));
+      return;
+    }
+  }
   res.writeHead(404); res.end("not found");
 });
 await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));

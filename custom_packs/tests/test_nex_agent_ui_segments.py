@@ -83,7 +83,7 @@ class SegmentUiTests(unittest.TestCase):
         # CSS for timeline and internal content bubbles.
         self.assertIn(".nxa-segments { display:grid;", index)
         self.assertIn(".nxa-content-segment {", index)
-        self.assertIn("nxa-msg .nxa-cot { margin:0; padding:3px;", index)
+        self.assertIn("nxa-msg .nxa-cot { margin:0; padding:var(--nex-space-3);", index)
 
     def test_ui_segments_preserve_fallback_and_tool_error(self):
         code = CODE.read_text(encoding="utf-8")

@@ -49,15 +49,15 @@ class ChatSessionSearchUiTests(unittest.TestCase):
             with self.subTest(needle=needle):
                 self.assertIn(needle, chat)
         for needle in (
-            ".nxa-session-search { position:relative; display:flex; align-items:center; gap:5px;",
-            ".nxa-session-search-icon { position:absolute; left:16px; top:50%; transform:translateY(-50%); z-index:2;",
+            ".nxa-session-search { position:relative; display:flex; align-items:center; gap:var(--nex-space-5);",
+            ".nxa-session-search-icon { position:absolute; left:16px; top:50%; transform:translateY(-50%); z-index:var(--nex-z-badge);",
             "width:13px; height:13px; display:inline-flex; align-items:center; justify-content:center;",
             ".nxa-session-search .nxa-session-search-input { flex:1; min-width:0; box-sizing:border-box;",
-            "height:28px; min-height:0; padding:4px 32px 4px 26px; background:#0f1620; border:1px solid #3c4d63;",
-            ".nxa-session-search-clear { position:absolute; right:10px; top:50%; transform:translateY(-50%); z-index:2;",
+            "height:28px; min-height:0; padding:var(--nex-space-4) var(--nex-space-32) var(--nex-space-4) var(--nex-space-26); background:var(--nex-color-bg-input); border:1px solid var(--nex-color-border-strong);",
+            ".nxa-session-search-clear { position:absolute; right:10px; top:50%; transform:translateY(-50%); z-index:var(--nex-z-badge);",
             "box-sizing:border-box; width:18px; height:18px; min-height:0; padding:0; display:inline-flex;",
             "align-items:center; justify-content:center; border:0; border-radius:0; background:transparent;",
-            ".nxa-session-search-clear:hover { color:#e2e8f2; background:transparent; }",
+            ".nxa-session-search-clear:hover { color:var(--nex-color-text); background:transparent; }",
             ".nxa-session-search-clear[hidden] { display:none; }",
             ".nxa-sidebar-section-content { display:flex; flex-direction:column; flex:1; min-height:0;",
             ".nxa-sidebar-section-content[hidden] { display:none; }",

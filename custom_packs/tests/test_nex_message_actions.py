@@ -29,7 +29,7 @@ class MessageActionsTests(unittest.TestCase):
             ".nxa-msg-actions",
             ".nxa-msg-actions-user",
             ".nxa-msg-actions-assistant",
-            ".nxa-msg-actions-user,\n.nxa-msg-actions-assistant { justify-content:flex-start; margin-top:4px; }",
+            ".nxa-msg-actions-user,\n.nxa-msg-actions-assistant { justify-content:flex-start; margin-top:var(--nex-space-4); }",
             ".nxa-msg-action",
             ".nxa-msg-action.copied",
             "Copy message",
@@ -59,7 +59,7 @@ class MessageActionsTests(unittest.TestCase):
         self.assertIn(".nxa-user-turn .nxa-msg.user { justify-self:end; min-width:160px; }", template + "\n" + pack_css)
         self.assertNotIn("appendUserCopy", chat)
         self.assertNotIn(".nxa-msg-edit-actions .nxa-btn", helper + "\n" + pack_css)
-        self.assertIn(".nxa-msg-edit-actions { display:flex; align-items:center; justify-content:flex-end; gap:6px; flex-wrap:wrap; }", helper + "\n" + pack_css)
+        self.assertIn(".nxa-msg-edit-actions { display:flex; align-items:center; justify-content:flex-end; gap:var(--nex-space-6); flex-wrap:wrap; }", helper + "\n" + pack_css)
         self.assertNotIn("copyTextToClipboard", chat)
         self.assertNotIn("nxa-user-copy", template)
         for name in ("copy.svg", "edit.svg"):

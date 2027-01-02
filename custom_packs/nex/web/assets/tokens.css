@@ -93,6 +93,7 @@
   --nex-color-kind-input: #9ae5c5;
   --nex-color-kind-preview: #b3c8f9;
   --nex-color-badge-ink: #0f1620;
+  --nex-color-overlay-panel: rgba(15, 22, 32, .85);
 
   /* Scrims and translucent tints */
   --nex-color-scrim: rgba(4, 8, 14, .72);
@@ -161,6 +162,7 @@
   --nex-layout-sidebar-max: 250px;
   --nex-layout-message-max-width: 86%;
   --nex-layout-rail-offset: 22px;
+  --nex-gallery-card-width: 150px;
 
   /* --------------------------------------------------------------- radius -- */
   --nex-radius-1: 1px;
@@ -205,10 +207,18 @@
   /* Reduced motion: components disable transitions/animations in this mode. */
 
   /* -------------------------------------------------------------- z-index -- */
+  --nex-z-base: 1;
   --nex-z-badge: 2;
-  --nex-z-popover: 50;
+  --nex-z-nav: 3;
+  --nex-z-menu: 5;
+  --nex-z-popover: 60;
   --nex-z-modal: 9000;
   --nex-z-busy: 9100;
+  --nex-z-session-modal: 9200;
+  --nex-z-gallery: 9300;
+  --nex-z-attachments: 9400;
+  --nex-z-zoom: 9600;
+  --nex-z-toast: 10050;
 }
 
 :root[data-theme="dark"] {
@@ -296,6 +306,7 @@
   --nex-color-kind-input: #0f766e;
   --nex-color-kind-preview: #3b63c9;
   --nex-color-badge-ink: #ffffff;
+  --nex-color-overlay-panel: rgba(255, 255, 255, .85);
 
   /* Scrims and translucent tints */
   --nex-color-scrim: rgba(24, 38, 54, .38);

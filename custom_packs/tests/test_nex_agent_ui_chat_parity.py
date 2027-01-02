@@ -29,15 +29,15 @@ class ChatVisualParityTests(unittest.TestCase):
             'class="nxa-code-bar"',
             'class="nxa-status nxa-atelier-status"',
             "clamp(190px, 24%, 250px)",
-            "flex-basis 180ms cubic-bezier(.2,.7,.2,1)",
+            "flex-basis var(--nex-duration-base) var(--nex-ease-sidebar)",
             ".nxa-atelier-template { display:flex; flex:1; min-height:0; min-width:0; }",
             ".nxa-atelier-sidebar { flex:0 0 clamp(190px, 24%, 250px);",
             ".nxa-atelier-sidebar-footer { display:flex; flex-direction:row; align-items:center;",
-            "padding:6px 10px;",
+            "padding:var(--nex-space-6) var(--nex-space-10);",
             ".nxa-atelier-sidebar.collapsed .nxa-atelier-sidebar-footer { flex-direction:column; align-items:flex-start;",
             ".nxa-sidebar-toggle { box-sizing:border-box; width:24px; height:24px; min-width:24px; min-height:24px;",
             ".nxa-pane-chat .nxa-compose { align-items:flex-start; }",
-            ".nxa-atelier-messages .nxa-msg { padding-right:22px; }",
+            ".nxa-atelier-messages .nxa-msg { padding-right:var(--nex-space-22); }",
             ".nxa-atelier-attachments { display:contents; }",
             ".nxa-slot-actions:empty { display:none; }",
             ".nxa-atelier-template.sidebar-collapsed .nxa-atelier-sidebar .nxa-code-bar",
@@ -85,13 +85,13 @@ class ChatVisualParityTests(unittest.TestCase):
         source = INDEX.read_text(encoding="utf-8") + (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
         for needle in (
             ".nxa-pane-prompt .nxa-compose, .nxa-pane-code .nxa-compose { align-items:flex-start; }",
-            ".nxa-compose { display:flex; gap:8px; padding:10px 12px;",
+            ".nxa-compose { display:flex; gap:var(--nex-space-8); padding:var(--nex-space-10) var(--nex-space-12);",
             ".nxa-attachment { display:inline-flex;",
             ".nxa-attachment-remove { border:0;",
             ".nxa-msg-attachments img { width:52px;",
-            ".nxa-pane-toolbar { display:flex; gap:6px;",
-            ".nxa-code-side { border-right:1px solid #2a3849;",
-            ".nxa-project-btn { text-align:left; font-size:11px;",
+            ".nxa-pane-toolbar { display:flex; gap:var(--nex-space-6);",
+            ".nxa-code-side { border-right:1px solid var(--nex-color-border);",
+            ".nxa-project-btn { text-align:left; font-size:var(--nex-font-size-11);",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, source)

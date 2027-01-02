@@ -68,12 +68,12 @@ class SelectionBarUiTests(unittest.TestCase):
             "width:min(560px, calc(100vw - 60px)); height:360px; max-height:min(360px, 68vh); overflow:hidden;",
             ".nxa-provider-menu-providers { flex:0 0 214px; width:214px;",
             ".nxa-provider-menu-models { flex:1 1 auto; min-width:0; }",
-            '.nxa-model-option { display:grid; gap:2px; min-height:38px;',
-            '.nxa-model-caps { display:inline-flex; align-items:center; gap:3px;',
+            '.nxa-model-option { display:grid; gap:var(--nex-space-2); min-height:38px;',
+            '.nxa-model-caps { display:inline-flex; align-items:center; gap:var(--nex-space-3);',
             '.nxa-model-meta {',
-            'nxa-provider-dot[data-state="active"] { background:#7cc9ba; }',
-            'nxa-provider-dot[data-state="waiting"] { background:#f2c879; }',
-            'nxa-provider-dot[data-state="error"] { background:#fca5a5; }',
+            'nxa-provider-dot[data-state="active"] { background:var(--nex-color-accent-ok); }',
+            'nxa-provider-dot[data-state="waiting"] { background:var(--nex-color-warning); }',
+            'nxa-provider-dot[data-state="error"] { background:var(--nex-color-danger); }',
             "prefers-reduced-motion",
         ):
             with self.subTest(needle=needle):

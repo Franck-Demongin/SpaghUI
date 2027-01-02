@@ -61,12 +61,40 @@ class DesignTokensTests(unittest.TestCase):
         for path in WEB.rglob("*.css"):
             if path.resolve() == TOKENS.resolve():
                 continue
-            if path.name == "nex-ui.css":
-                continue  # migrated to tokens in T03
             css = path.read_text(encoding="utf-8")
             css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
             literals = re.findall(r"#[0-9a-fA-F]{3,8}\b|rgba?\(", css)
             self.assertEqual([], literals, f"literal colors in {path.relative_to(ROOT)}")
+
+    def test_no_literal_colors_in_pack_js(self):
+        for path in WEB.rglob("*.js"):
+            source = path.read_text(encoding="utf-8")
+            literals = re.findall(r"#[0-9a-fA-F]{3,8}\b|rgba?\(\s*\d", source)
+            self.assertEqual([], literals, f"literal colors in {path.relative_to(ROOT)}")
+
+    def test_no_embedded_style_blocks_in_js(self):
+        for path in WEB.rglob("*.js"):
+            source = path.read_text(encoding="utf-8")
+            self.assertNotIn("style.textContent", source, path.relative_to(ROOT))
+            self.assertNotIn("<style", source, path.relative_to(ROOT))
+
+    def test_css_var_references_resolve(self):
+        defined = set(_keys(self.dark)) | set(_keys(self.light))
+        for path in WEB.rglob("*.css"):
+            if path.resolve() == TOKENS.resolve():
+                continue
+            css = re.sub(r"/\*.*?\*/", "", path.read_text(encoding="utf-8"), flags=re.S)
+            refs = set(re.findall(r"var\((--nex-[a-z0-9-]+)", css))
+            self.assertEqual(set(), refs - defined,
+                             f"undefined tokens in {path.relative_to(ROOT)}: {sorted(refs - defined)}")
+            host_refs = set(re.findall(r"var\(--(?:accent|line|text|muted)\b", css))
+            self.assertEqual(set(), host_refs, f"host vars in {path.relative_to(ROOT)}: {sorted(host_refs)}")
+
+    def test_no_typography_literals_in_component_css(self):
+        css = (WEB / "assets" / "nex-ui.css").read_text(encoding="utf-8")
+        self.assertEqual([], re.findall(r"font-size:\s*\d+px", css))
+        self.assertEqual([], re.findall(r"font-weight:\s*\d+", css))
+        self.assertIn("prefers-reduced-motion", css)
 
 
 if __name__ == "__main__":

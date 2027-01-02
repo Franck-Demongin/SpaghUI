@@ -55,7 +55,7 @@ class ChatSessionsAccessibilityTests(unittest.TestCase):
             ".nxa-session-modal { max-height:calc(100vh - 36px); overflow:auto; }",
             ".nxa-sidebar-section-actions:empty { display:none; }",
             ".nxa-atelier-sidebar.collapsed .nxa-sidebar-section-actions { display:none; }",
-            ".nxa-session-title { min-width:0; font-size:11px; font-weight:600; color:#dce6f2; overflow:hidden;",
+            ".nxa-session-title { min-width:0; font-size:var(--nex-font-size-11); font-weight:var(--nex-font-weight-semibold); color:var(--nex-color-text-strong); overflow:hidden;",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, template + "\n" + pack_css)

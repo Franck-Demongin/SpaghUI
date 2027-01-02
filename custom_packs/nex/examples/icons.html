@@ -11,31 +11,37 @@
   } catch {}
 })();
 </script>
+<link rel="stylesheet" href="../web/assets/tokens.css">
 <title>SpaghUI — bibliothèque d’icônes</title>
 <style>
   :root {
     color-scheme: dark;
-    --bg:#0b1118; --panel:#141c27; --panel2:#192331; --panel3:#1f2b3a;
-    --line:#2a3849; --line2:#3c4d63; --text:#e2e8f2; --muted:#93a4b8;
-    --dim:#6f8195; --accent:#84efd5; --accent2:#7cc9ba;
-    --header-bg:rgba(11,17,24,.92); --ink-strong:#dce6f2; --card-selected:#172733;
-    --preview-bg:#0f1620; --code-bg:#0a1016; --code-text:#cfe7e1;
-    --meta-code:#b9e8dc; --usage-text:#cbd7e5; --badge-ink:#0f1620;
-    --legacy-text:#f2c879; --legacy-border:#6f5a2c; --scrim:rgba(4,8,14,.58);
-    --hover-tint:rgba(255,255,255,.06); --focus-ring:rgba(132,239,213,.12);
-    --shadow:rgba(0,0,0,.45);
-  }
-  :root[data-theme="light"] {
-    color-scheme: light;
-    --bg:#f3f6fa; --panel:#ffffff; --panel2:#f2f6fa; --panel3:#e8eff6;
-    --line:#d6e0ea; --line2:#b7c6d6; --text:#1b2632; --muted:#5f7083;
-    --dim:#8191a3; --accent:#0f766e; --accent2:#0d9488;
-    --header-bg:rgba(255,255,255,.92); --ink-strong:#1d2936; --card-selected:#e7f5f2;
-    --preview-bg:#f7fafc; --code-bg:#f7fafc; --code-text:#1f4a44;
-    --meta-code:#0f766e; --usage-text:#2b3a49; --badge-ink:#ffffff;
-    --legacy-text:#8a5a00; --legacy-border:#d8b25f; --scrim:rgba(24,38,54,.38);
-    --hover-tint:rgba(15,118,110,.08); --focus-ring:rgba(15,118,110,.16);
-    --shadow:rgba(15,30,45,.22);
+    --bg: var(--nex-color-bg-root);
+    --panel: var(--nex-color-bg-panel);
+    --panel2: var(--nex-color-bg-raised);
+    --panel3: var(--nex-color-bg-hover-strong);
+    --line: var(--nex-color-border);
+    --line2: var(--nex-color-border-strong);
+    --text: var(--nex-color-text);
+    --muted: var(--nex-color-text-muted);
+    --dim: var(--nex-color-text-dim);
+    --accent: var(--nex-color-accent);
+    --accent2: var(--nex-color-accent-ok);
+    --header-bg: var(--nex-color-header-bg);
+    --ink-strong: var(--nex-color-text-strong);
+    --card-selected: var(--nex-color-bg-card-selected);
+    --preview-bg: var(--nex-color-bg-input);
+    --code-bg: var(--nex-color-bg-input);
+    --code-text: var(--nex-color-text-file);
+    --meta-code: var(--nex-color-accent-ok);
+    --usage-text: var(--nex-color-text-file);
+    --badge-ink: var(--nex-color-badge-ink);
+    --legacy-text: var(--nex-color-warning);
+    --legacy-border: var(--nex-color-border-warning);
+    --scrim: var(--nex-color-scrim);
+    --hover-tint: var(--nex-color-tint-hover-strong);
+    --focus-ring: var(--nex-color-focus-ring);
+    --shadow: var(--nex-color-scrim-soft);
   }
   * { box-sizing:border-box; }
   html, body { margin:0; min-height:100%; }

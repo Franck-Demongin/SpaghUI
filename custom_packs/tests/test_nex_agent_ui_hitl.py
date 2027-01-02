@@ -72,7 +72,7 @@ class HitlBadgeUiTests(unittest.TestCase):
         for needle in (
             ".nxa-hitl-control { display:inline-flex;",
             ".nxa-hitl-control[hidden] { display:none; }",
-            ".nxa-hitl-badge.auto { background:#2a2116;",
+            ".nxa-hitl-badge.auto { background:var(--nex-color-bg-warning-soft);",
             ".nxa-hitl-badge:disabled { opacity:.55; cursor:default; }",
             ".nxa-hitl-badge:focus-visible, .nxa-hitl-reset:focus-visible",
             ".nxa-hitl-switch { position:relative;",

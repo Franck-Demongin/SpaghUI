@@ -38,7 +38,7 @@ class MessageAttachmentsTests(unittest.TestCase):
             "document.body.appendChild(popover)",
             "window.innerWidth",
             "window.innerHeight",
-            "background:#ffffff",
+            "background:var(--nex-color-bg-doc-page)",
             "nxa-attachment-zoom-backdrop",
             "nxa-attachment-zoom-stage.zoomed",
             "aria-modal",
