@@ -115,12 +115,11 @@ class ChatUiTests(unittest.TestCase):
             "function attachmentSignature(items)",
             "function hasUserMessage(messages, pending)",
             "state.pendingUser = null;",
-            "copyTextToClipboard",
-            "appendUserCopy",
+            "createMessageActions",
+            "shared/message-actions.js",
             "userTurnElement",
-            "nxa-user-copy",
-            "Copy message",
-            "navigator.clipboard.writeText",
+            'role: "user"',
+            'role: "assistant"',
         ):
             with self.subTest(needle=needle):
                 lowered = needle in {"context compacted", "reconnecting"}

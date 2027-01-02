@@ -17,6 +17,7 @@ NEX_AGENT_SHARED = {
     "compaction.js",
     "context-stats.js",
     "markdown.js",
+    "message-actions.js",
     "message-nav.js",
     "segments.js",
     "session-state.js",

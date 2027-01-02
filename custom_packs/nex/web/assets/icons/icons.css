@@ -16,6 +16,8 @@
 .nxi-models { -webkit-mask-image:url("./models.svg"); mask-image:url("./models.svg"); }
 .nxi-plus { -webkit-mask-image:url("./plus.svg"); mask-image:url("./plus.svg"); }
 .nxi-preview { -webkit-mask-image:url("./preview.svg"); mask-image:url("./preview.svg"); }
+.nxi-copy { -webkit-mask-image:url("./copy.svg"); mask-image:url("./copy.svg"); }
+.nxi-edit { -webkit-mask-image:url("./edit.svg"); mask-image:url("./edit.svg"); }
 .nxi-providers { -webkit-mask-image:url("./providers.svg"); mask-image:url("./providers.svg"); }
 .nxi-sessions { -webkit-mask-image:url("./sessions.svg"); mask-image:url("./sessions.svg"); }
 .nxi-settings { -webkit-mask-image:url("./settings.svg"); mask-image:url("./settings.svg"); }

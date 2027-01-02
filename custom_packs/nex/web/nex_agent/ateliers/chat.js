@@ -12,6 +12,7 @@ import {
 } from "../shared/segments.js";
 import { contextStatsLine } from "../shared/context-stats.js";
 import { compactionMarkerText, parseCompactCommand } from "../shared/compaction.js";
+import { createMessageActions } from "../shared/message-actions.js";
 
 const POLL_MS = 220;
 const MAX_ATTACHMENTS = 4;
@@ -78,31 +79,6 @@ function formatSessionDate(value) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-async function copyTextToClipboard(text) {
-  const value = String(text || "");
-  if (!value) return false;
-  try {
-    if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(value);
-      return true;
-    }
-  } catch {}
-  try {
-    const area = document.createElement("textarea");
-    area.value = value;
-    area.setAttribute("readonly", "");
-    area.style.position = "fixed";
-    area.style.opacity = "0";
-    document.body.appendChild(area);
-    area.select();
-    const ok = document.execCommand("copy");
-    area.remove();
-    return Boolean(ok);
-  } catch {
-    return false;
-  }
-}
-
 function titleFromMessage(text, maxChars = 60) {
   const normalized = String(text || "").trim().replace(/\s+/g, " ");
   if (!normalized) return "New session";
@@ -162,7 +138,7 @@ export function mountChatAtelier(container, {
     sessions: [], sessionId: getActiveSession(nodeId, "chat"), session: null,
     turn: null, polling: null, starting: false, compacting: false, uploading: false,
     attachments: [], disposed: false, historySig: "", liveEl: null, liveTurnId: "",
-    liveTimeline: null, liveSegmentNodes: [], liveFlashEl: null, openThinking: new Set(),
+    liveTimeline: null, liveSegmentNodes: [], liveFlashEl: null, liveActions: null, openThinking: new Set(),
     toolFlashKey: "", scrollSession: "", pollErrors: 0, lastBusy: null,
     active: false, loaded: false, noticeKey: "",
     webTools: null, webToolsError: "", webToolsNoticeKey: "", webToolWarnKey: "",
@@ -371,28 +347,6 @@ export function mountChatAtelier(container, {
     }
   }
 
-  function appendUserCopy(container, text) {
-    const content = String(text || "");
-    if (!content.trim()) return;
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "nxa-user-copy";
-    button.textContent = "Copy";
-    button.title = "Copy message";
-    button.setAttribute("aria-label", "Copy message");
-    button.addEventListener("click", async event => {
-      event.stopPropagation();
-      const ok = await copyTextToClipboard(content);
-      button.textContent = ok ? "Copied" : "Copy failed";
-      if (!ok) notify("error", "Could not copy message.");
-      if (button._copyTimer) clearTimeout(button._copyTimer);
-      button._copyTimer = setTimeout(() => {
-        if (button.isConnected) button.textContent = "Copy";
-      }, 1200);
-    });
-    container.appendChild(button);
-  }
-
   function userTurnElement(message, { pending = false } = {}) {
     const wrap = document.createElement("div");
     wrap.className = "nxa-user-turn";
@@ -402,7 +356,8 @@ export function mountChatAtelier(container, {
     if (message?.content) bubble.appendChild(document.createTextNode(message.content));
     messageAttachments(bubble, message?.attachments);
     wrap.appendChild(bubble);
-    appendUserCopy(wrap, message?.content);
+    const actions = createMessageActions({ role: "user", content: message?.content || "", notify });
+    wrap.appendChild(actions.element);
     return wrap;
   }
 
@@ -940,6 +895,8 @@ export function mountChatAtelier(container, {
     state.liveTimeline = null;
     state.liveSegmentNodes = [];
     state.liveFlashEl = null;
+    state.liveActions?.dispose?.();
+    state.liveActions = null;
     state.liveTurnId = "";
     state.toolFlashKey = "";
   }
@@ -972,6 +929,8 @@ export function mountChatAtelier(container, {
       const timeline = document.createElement("div");
       timeline.className = "nxa-segments";
       card.appendChild(timeline);
+      state.liveActions = createMessageActions({ role: "assistant", content: String(turn.content || ""), notify });
+      card.appendChild(state.liveActions.element);
       state.liveEl.appendChild(card);
       els.messages.appendChild(state.liveEl);
       state.liveTimeline = timeline;
@@ -1005,6 +964,7 @@ export function mountChatAtelier(container, {
         else renderAssistantMarkdown(entry.md, segment.text, { final: false });
       },
     });
+    state.liveActions?.setContent(String(turn.content || ""));
     const lastContent = lastContentIndex(segments);
     state.liveSegmentNodes.forEach((entry, index) => {
       if (entry.type !== "content") return;
@@ -1082,6 +1042,9 @@ export function mountChatAtelier(container, {
           });
           div.appendChild(timeline);
           messageAttachments(div, message.attachments);
+          div.appendChild(createMessageActions({
+            role: "assistant", content: String(message.content || ""), notify,
+          }).element);
         }
         els.messages.appendChild(div);
       }

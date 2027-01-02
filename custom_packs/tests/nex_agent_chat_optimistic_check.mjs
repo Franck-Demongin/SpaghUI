@@ -109,14 +109,28 @@ try {
   if (after.allUsers.length !== 1 || after.allUsers[0] !== "Bonjour optimiste") {
     failures.push(`post-response user message duplicated or wrong: ${JSON.stringify(after)}`);
   }
-  const copyBtn = page.locator(".nxa-user-turn .nxa-user-copy");
+  const copyBtn = page.locator('.nxa-msg-actions-user .nxa-msg-action[data-action="copy"]');
   if (await copyBtn.count() !== 1) failures.push(`expected one user copy button, got ${await copyBtn.count()}`);
   else {
     await copyBtn.click();
     await page.waitForFunction(() => window.__copied === "Bonjour optimiste", null, { timeout: 1000 });
-    const copied = await page.evaluate(() => ({ value: window.__copied, label: document.querySelector(".nxa-user-copy")?.textContent || "" }));
+    const copied = await page.evaluate(() => {
+      const button = document.querySelector('.nxa-msg-actions-user .nxa-msg-action[data-action="copy"]');
+      return {
+        value: window.__copied,
+        label: button?.getAttribute("title") || "",
+        aria: button?.getAttribute("aria-label") || "",
+        status: document.querySelector('.nxa-msg-actions-user .nxa-msg-action-feedback')?.textContent || "",
+      };
+    });
     if (copied.value !== "Bonjour optimiste") failures.push(`user message copy failed: ${JSON.stringify(copied)}`);
-    if (copied.label !== "Copied") failures.push(`copy button feedback wrong: ${JSON.stringify(copied)}`);
+    if (copied.label !== "Copied" || copied.aria !== "Copied" || copied.status !== "Copied") failures.push(`copy button feedback wrong: ${JSON.stringify(copied)}`);
+  }
+  const assistantCopy = page.locator('.nxa-msg-actions-assistant .nxa-msg-action[data-action="copy"]');
+  if (await assistantCopy.count() !== 1) failures.push(`expected one assistant copy button, got ${await assistantCopy.count()}`);
+  else {
+    await assistantCopy.click();
+    await page.waitForFunction(() => window.__copied === "Réponse finale", null, { timeout: 1000 });
   }
   if (failures.length) {
     console.error("OPTIMISTIC UI FAILURES:\n- " + failures.join("\n- "));

@@ -1,0 +1,83 @@
+"""PRD-035 T01 tests: shared message action bar, copy user/LLM, icons."""
+from __future__ import annotations
+import os
+import shutil
+import subprocess
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+WEB = ROOT / "custom_packs" / "nex" / "web"
+HELPER = WEB / "nex_agent" / "shared" / "message-actions.js"
+CHAT = WEB / "nex_agent" / "ateliers" / "chat.js"
+TEMPLATE = WEB / "nex_agent" / "atelier-template.js"
+ICONS = WEB / "assets" / "icons"
+HEADLESS = Path(__file__).with_name("nex_message_actions_check.mjs")
+
+
+class MessageActionsTests(unittest.TestCase):
+    def test_static_contract(self):
+        helper = HELPER.read_text(encoding="utf-8")
+        chat = CHAT.read_text(encoding="utf-8")
+        template = TEMPLATE.read_text(encoding="utf-8")
+        for needle in (
+            "export async function copyTextToClipboard",
+            "export function createMessageActions",
+            "ensureMessageActionsStyle",
+            'iconSvg(action)',
+            ".nxa-msg-actions",
+            ".nxa-msg-actions-user",
+            ".nxa-msg-actions-assistant",
+            ".nxa-msg-action",
+            ".nxa-msg-action.copied",
+            "Copy message",
+            "Edit message",
+            "Copied",
+            "Copy failed",
+            "Could not copy message.",
+            'role = "assistant"',
+            "editDisabledTitle",
+            "navigator.clipboard.writeText",
+            "background:transparent; border:0;",
+            "prefers-reduced-motion:reduce",
+        ):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, helper)
+        for needle in (
+            'from "../shared/message-actions.js"',
+            "createMessageActions",
+            'role: "user"',
+            'role: "assistant"',
+            "liveActions",
+            "setContent(String(turn.content || \"\"))",
+        ):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, chat)
+        self.assertNotIn("appendUserCopy", chat)
+        self.assertNotIn("copyTextToClipboard", chat)
+        self.assertNotIn("nxa-user-copy", template)
+        for name in ("copy.svg", "edit.svg"):
+            self.assertTrue((ICONS / name).is_file(), f"missing icon asset {name}")
+        css = (ICONS / "icons.css").read_text(encoding="utf-8")
+        self.assertIn(".nxi-copy", css)
+        self.assertIn(".nxi-edit", css)
+
+    def test_headless_message_actions(self):
+        node, npm = shutil.which("node"), shutil.which("npm")
+        if not node or not npm:
+            self.skipTest("Node.js/npm is required")
+        global_root = subprocess.run([npm, "root", "-g"], capture_output=True, text=True,
+                                     timeout=20, check=False).stdout.strip()
+        env = dict(os.environ)
+        if global_root:
+            env["NODE_PATH"] = os.pathsep.join(filter(None, [global_root, env.get("NODE_PATH")]))
+        result = subprocess.run([node, "--no-warnings", str(HEADLESS)], cwd=str(ROOT), env=env,
+                                capture_output=True, text=True, timeout=60, check=False)
+        if result.returncode == 0 and result.stdout.startswith("SKIP:"):
+            self.skipTest(result.stdout.strip())
+        self.assertEqual(result.returncode, 0, f"message actions check failed:\n{result.stdout}\n{result.stderr}")
+        self.assertIn("Message actions check OK", result.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()
