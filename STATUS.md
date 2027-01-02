@@ -35,13 +35,7 @@
 
 ## Prochaine action
 
-- **PRD-046** : implémentation T01→T03 livrée (`nexAgent` 0.4.0,
-  métadonnées Ollama/PolyStrata/OpenCode dans le menu, état `unknown` masqué) ;
-  validation IRL en attente.
-- **PRD-047** : implémentation T01→T04 livrée (`nexAgent` 0.5.0, barre de
-  recherche mutualisée, recherche modèles en ouverture progressive dans le
-  header avec loupe intégrée et fermeture Échap/clear, header agrandi, focus
-  sans outline accent) ; validation IRL en attente.
+- Aucun PRD/ticket actif.
 - Sur accord explicite : push `origin/main` (commits locaux depuis `b9a73a2`) ;
   PRD-042 i18n validé mais exécution différée.
 
