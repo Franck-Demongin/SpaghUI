@@ -32,9 +32,8 @@
 
 ## Prochaine action
 
-- **Attendre la validation utilisateur de PRD-044** (`brouillon`, composeur
-  pièces jointes Chat, tickets T01→T03 `à faire`) avant toute exécution ; aucun
-  autre PRD/ticket actif.
+- **Exécuter PRD-044 en mode autonome** (validé le 2027-01-02) : composeur
+  pièces jointes Chat, tickets T01→T03 ; aucun autre PRD/ticket actif.
 - Sur accord explicite : push `origin/main` (commits locaux depuis `b9a73a2`) ;
   PRD-042 i18n validé mais exécution différée.
 

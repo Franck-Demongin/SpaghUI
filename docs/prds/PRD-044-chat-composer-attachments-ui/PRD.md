@@ -2,19 +2,17 @@
 
 - Référence : PRD-044
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon
+- État : validé
 - Date d'ouverture : 2027-01-02
-- Validé par l'utilisateur le : AAAA-MM-JJ
+- Validé par l'utilisateur le : 2027-01-02 (mode autonome engagé pour T01→T03)
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
 - Point de reprise global : `STATUS.md`
 
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-044/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : ce PRD est une **proposition** (`brouillon`, tickets
-> `à faire`). L'agent s'arrête après sa rédaction et attend la validation
-> explicite de l'utilisateur avant toute branche, tout code ou tout commit de
-> ticket.
+> **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2027-01-02 ; mode
+> autonome engagé pour l'exécution des tickets T01→T03.
 
 ## 1. Contexte et objectif
 
@@ -255,20 +253,19 @@ legacy.
 
 | # | Sujet | Statut | Décision / proposition | Date |
 |---|---|---|---|---|
-| 1 | Périmètre UI | proposé | Chat atelier uniquement ; Prompt/Code legacy inchangés (Prompt garde `+ Ajouter une image` / `+ Ajouter la preview`). | 2027-01-02 |
-| 2 | Icône unique | proposé | Réutiliser `plus.svg` (`iconSvg("plus")`) dans un bouton rond stylé CSS (`--nex-radius-round`) ; pas de nouvel asset. | 2027-01-02 |
-| 3 | Intégration au champ | proposé | Bouton `+` en haut à gauche **à l'intérieur** du champ de saisie ; textarea avec `padding-left` ≈ `--nex-space-40` pour libérer le bouton ; aucun chevauchement quand le textarea grandit. | 2027-01-02 |
-| 4 | Carte et bouton d'envoi | proposé | Carte de saisie = `.nxa-compose-main` contenant badges au-dessus + champ ; bouton d'envoi conservé à droite dans `.nxa-compose` (hors carte). À confirmer à la validation si l'utilisateur veut l'inclure dans la carte. | 2027-01-02 |
-| 5 | Badges et compteur | proposé | Conserver `.nxa-attachment` (vignette/nom/`×`) et le compteur `N/4` ; rangée dédiée au-dessus du champ dans la carte, masquée quand vide. | 2027-01-02 |
-| 6 | Sélecteur unique | proposé | Un seul `input type="file" multiple` avec `accept` combiné images + textes ; un seul bouton déclencheur. | 2027-01-02 |
-| 7 | Tri automatique | proposé | Classification par MIME + extension (image png/jpeg/webp ; texte `.txt/.md/.json/.csv/.yaml/.yml/.xml/.log`) ; fichiers non supportés refusés explicitement sans bloquer les supportés du lot ; limite 4 sur les fichiers supportés ; vision off : images refusées, textes acceptés ; ordre de sélection conservé ; arrêt sur erreur réseau avec pièces déjà ajoutées conservées. | 2027-01-02 |
+| 1 | Périmètre UI | validé | Chat atelier uniquement ; Prompt/Code legacy inchangés (Prompt garde `+ Ajouter une image` / `+ Ajouter la preview`). | 2027-01-02 |
+| 2 | Icône unique | validé | Réutiliser `plus.svg` (`iconSvg("plus")`) dans un bouton rond stylé CSS (`--nex-radius-round`) ; pas de nouvel asset. | 2027-01-02 |
+| 3 | Intégration au champ | validé | Bouton `+` en haut à gauche **à l'intérieur** du champ de saisie ; textarea avec `padding-left` ≈ `--nex-space-40` pour libérer le bouton ; aucun chevauchement quand le textarea grandit. | 2027-01-02 |
+| 4 | Carte et bouton d'envoi | validé | Carte de saisie = `.nxa-compose-main` contenant badges au-dessus + champ ; bouton d'envoi conservé à droite dans `.nxa-compose` (hors carte). À confirmer à la validation si l'utilisateur veut l'inclure dans la carte. | 2027-01-02 |
+| 5 | Badges et compteur | validé | Conserver `.nxa-attachment` (vignette/nom/`×`) et le compteur `N/4` ; rangée dédiée au-dessus du champ dans la carte, masquée quand vide. | 2027-01-02 |
+| 6 | Sélecteur unique | validé | Un seul `input type="file" multiple` avec `accept` combiné images + textes ; un seul bouton déclencheur. | 2027-01-02 |
+| 7 | Tri automatique | validé | Classification par MIME + extension (image png/jpeg/webp ; texte `.txt/.md/.json/.csv/.yaml/.yml/.xml/.log`) ; fichiers non supportés refusés explicitement sans bloquer les supportés du lot ; limite 4 sur les fichiers supportés ; vision off : images refusées, textes acceptés ; ordre de sélection conservé ; arrêt sur erreur réseau avec pièces déjà ajoutées conservées. | 2027-01-02 |
 | 8 | Backend / formats | tranché | Aucune modification backend ; réutiliser `/api/assets`, `/api/files`, `MAX_ATTACHMENTS = 4`, adaptateurs existants ; pas de PDF. | 2027-01-02 |
 | 9 | Message viewer / édition | tranché | Inchangés (PRD-038/PRD-035) : seules les pièces du composeur (avant envoi) sont concernées. | 2027-01-02 |
-| 10 | Version / runtime | proposé | `nexAgent` 0.2.2 (PATCH), runtime recopié, aucun push. | 2027-01-02 |
+| 10 | Version / runtime | validé | `nexAgent` 0.2.2 (PATCH), runtime recopié, aucun push. | 2027-01-02 |
 
-**Points bloquants avant exécution** : validation explicite du PRD et
-confirmation des propositions 1–5 (surtout la décision 4 : périmètre de la
-carte vs bouton d'envoi, et la décision 7 : comportement des lots mixtes).
+**Points bloquants avant exécution** : aucun — PRD validé par l'utilisateur le
+2027-01-02, mode autonome engagé pour T01→T03.
 
 ## 6. Plan d'attaque
 
