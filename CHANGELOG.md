@@ -27,9 +27,9 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   (`nex_agent_chat_composer_attachments_check.mjs`), tests Chat/parité/gabarit
   migrés ; ajustements IRL : bouton `+` fixé en haut de la carte et badges
   alignés au-dessus de la zone de saisie (même retrait que le texte, rangée et
-  badges 30 px uniformisés), bouton `+` ancré dans le champ et centré
-  verticalement sur la première ligne du textarea avec ou sans pièces jointes,
-  bouton et input désactivés au quota 4
+  badges 30 px uniformisés), bouton `+` ancré dans la carte et centré
+  verticalement sur la rangée de badges (padding 8 px + (30 px − 26 px) / 2 =
+  10 px, centre identique), bouton et input désactivés au quota 4
   (`Maximum 4 attachments reached`), badges du
   composeur cliquables ouvrant le visualiseur partagé des messages émis
   (`openAttachmentViewer`/`closeAttachmentViewer` : zoom image, page document,

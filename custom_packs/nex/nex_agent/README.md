@@ -955,8 +955,9 @@ pack. Conventions et provenance : `web/assets/icons/README.md`.
   legacy ni les marqueurs CSS partagés. Ajustements IRL : badges alignés
   au-dessus de la zone de saisie (même retrait gauche que le texte, rangée et
   chips image/document uniformisées à 30 px) ; bouton `+` ancré en haut à
-  gauche du champ `.nxa-composer-field` et centré verticalement sur la première
-  ligne du textarea (même alignement sans ou avec pièces jointes),
+  gauche de la carte et centré verticalement sur la rangée de badges
+  (`top: calc(var(--nex-space-8) + var(--nex-space-2))` = padding 8 px +
+  (30 px − 26 px) / 2, soit centre identique aux badges),
   bouton/input désactivés au quota 4 atteint (`Maximum 4 attachments reached`),
   badges cliquables `.nxa-attachment-open` ouvrant le même visualiseur que les
   messages émis (`openAttachmentViewer`/`closeAttachmentViewer` partagés dans

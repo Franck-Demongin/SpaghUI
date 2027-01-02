@@ -125,9 +125,10 @@ version/IRL (T03), Prompt/Code legacy, nouveau design de badges, backend.
   viewer image/document/Échap/focus).
 - Polish IRL 2027-01-02 : badges alignés au-dessus de la zone de saisie
   (`min-height` 30 px sur la rangée `.nxa-atelier-attachments` et les badges
-  `.nxa-attachment`, chips image/document uniformisés) ; bouton `+` ancré dans
-  le champ `.nxa-composer-field` (`position:relative`),
-  `top:var(--nex-space-3); left:var(--nex-space-6)` pour rester centré
-  verticalement sur la première ligne du textarea avec ou sans pièces jointes
-  (et non plus dans la rangée de badges) ; contrôle headless sur ce centrage
-  dans les états vide/avec pièces jointes/étroit.
+  `.nxa-attachment`, chips image/document uniformisés) ; bouton `+` ancré à la
+  carte `.nxa-compose-main` et centré sur la rangée de badges :
+  `top:calc(var(--nex-space-8) + var(--nex-space-2))` = padding 8 +
+  (30 − 26) / 2 = 10 px, `left:var(--nex-space-14)` ; sans badges la rangée est
+  masquée et le bouton reste aligné sur la première ligne du textarea ;
+  contrôle headless : centre bouton = centre rangée = centre de chaque badge
+  (tolérance < 1 px) en largeur nominale et étroite.
