@@ -2,7 +2,7 @@
 
 - Référence : PRD-035
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : validé — exécution après PRD-036 (pack d'icônes)
+- État : en cours — validé, exécution en mode autonome
 - Date d'ouverture : 2027-01-02
 - Validé par l'utilisateur le : 2027-01-02
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
@@ -237,5 +237,6 @@ périmètre ci-dessus. **Non bloquants** : icônes exactes des boutons, libellé
 ## 7. Validation et clôture
 
 PRD validé par l'utilisateur le 2027-01-02 (points 1–10 tranchés, mode
-autonome accordé). Exécution non démarrée : conditionnée à la validation et à
-la livraison du socle d'icônes PRD-036 dont dépend T01/T03.
+autonome accordé). Dépendances PRD-036 (pack d'icônes) et PRD-037 (structure
+web) livrées et validées IRL le 2027-01-02 : exécution autonome T01→T04
+démarrée, arrêt au dernier ticket et validation IRL utilisateur remise.
