@@ -10,8 +10,9 @@
 import { currentRender, uploadRenderAsset } from "../shared/render-source.js";
 import { mountCodeAtelier } from "./ateliers/code.js";
 import { mountPromptAtelier } from "./ateliers/prompt.js";
-import { createModalShell, renderShellTabs } from "./shell.js";
-import { createSelectionBar, selectionStatus } from "./selection-bar.js";
+import { createModalShell, collectModalEls, renderShellTabs } from "./shell.js";
+import { createSelectionBar } from "./selection-bar.js";
+import { fetchJSON as httpFetchJSON, postJSON as httpPostJSON } from "./shared/http.js";
 import { getAtelierModule, listAtelierModules, registerAtelier } from "./ateliers/registry.js";
 import { createNotifier } from "./notifications.js";
 import "./ateliers/chat.js";
@@ -31,19 +32,19 @@ registerAtelier({
   mount: (container, api) => mountCodeAtelier(container, api),
 });
 import { normalizeActiveAtelier } from "./shared/active-atelier.js";
-import { renderAssistantMarkdown } from "./shared/markdown.js";
-import { createThinkingAccordion, updateThinkingAccordion } from "./shared/thinking.js";
-import { displaySegments, hasExplicitSegments, segmentThinkingKey, lastContentIndex, reconcileSegmentNodes } from "./shared/segments.js";
 import { createAutoScrollController } from "./shared/autoscroll.js";
-import { contextStatsLine } from "./shared/context-stats.js";
-import { compactionMarkerText, parseCompactCommand } from "./shared/compaction.js";
 import { getActiveSession, setActiveSession } from "./shared/session-state.js";
-import { iconSvg } from "../shared/icons.js";
 import { ensurePackStyles } from "../shared/styles.js";
 import { createSessionApi } from "./shared/session-turn.js";
+import * as providerConfig from "./shared/provider-config.js";
+import { mountModalAteliers } from "./shared/atelier-mounts.js";
+import * as modalControls from "./shared/modal-controls.js";
+import {
+  handleSelectorChange as selectionHandleSelectorChange,
+  applySelectionBarConfig as selectionApplySelectionBarConfig,
+} from "./shared/selection-actions.js";
 
 const promptSessionApi = createSessionApi("prompt");
-import { fetchJSON as httpFetchJSON, postJSON as httpPostJSON } from "./shared/http.js";
 import {
   esc as escapeHtml,
   formatDuration as sharedFormatDuration,
@@ -58,6 +59,26 @@ export const replaceFields = true;
 const NODE_STATES = new Map();
 const EMPTY_MARKER = "NEX_AGENT_EMPTY_PROMPT";
 const POLL_MS = 700;
+
+
+function defaultProfileId(state) { return providerConfig.defaultProfileId(state); }
+function modelBlockReason(state) { return providerConfig.modelBlockReason(state); }
+function updateSelectionBar(state, config = null) { return providerConfig.updateSelectionBar(state, config); }
+function paintConfigFromActive(state) { return providerConfig.paintConfigFromActive(state); }
+function readConfigFromControls(state) { return providerConfig.readConfigFromControls(state); }
+function isLocalModel(state) { return providerConfig.isLocalModel(state); }
+function updateMini(state) { return providerConfig.updateMini(state); }
+function setModalStatus(state, text, error = false, busy = false) { return modalControls.setModalStatus(state, text, error, busy); }
+function turnStatusText(state) { return modalControls.turnStatusText(state); }
+function setBusyStatus(state) { return modalControls.setBusyStatus(state); }
+function setValidationErrors(state, text) { return modalControls.setValidationErrors(state, text); }
+function showBusy(state, profile) { return modalControls.showBusy(state, profile); }
+function hideBusy(state) { return modalControls.hideBusy(state); }
+function modelSupportsVision(state) { return modalControls.modelSupportsVision(state); }
+function sessionHasImages(state) { return modalControls.sessionHasImages(state); }
+function syncControls(state) { return modalControls.syncControls(state); }
+function handleSelectorChange(state, kind, override = null) { return selectionHandleSelectorChange(state, kind, override); }
+function applySelectionBarConfig(state, changes) { return selectionApplySelectionBarConfig(state, changes); }
 
 // One-time compatibility migration for sessions saved with the old nexAgent
 // outputs (`text` / `messages_json`) before the single `prompt` output. Runs
@@ -169,21 +190,6 @@ function setParams(state, changes) {
     console.warn("nexAgent: could not persist params", error);
   }
   updateMini(state);
-}
-
-function updateMini(state) {
-  if (!state.mini) return;
-  const sid = state.sessionId || "";
-  const prov = state.session?.provider || state.providers?.default_provider || "—";
-  const model = state.session?.model || "";
-  state.mini.status.textContent = sid
-    ? `${prov}${model ? " / " + model : ""} · session ${sid.slice(0, 10)}…`
-    : `Provider: ${prov}${model ? " / " + model : ""}`;
-  const prompt = String(state.params.prompt || "").trim();
-  const profile = state.session?.prompt_profile || "text";
-  state.mini.prompt.textContent = prompt
-    ? `[${profile}] ${prompt}`
-    : "Aucun prompt validé — « Open APP » pour chatter puis Valider.";
 }
 
 // --- run watcher (only active when prompt empty + prompt output wired) ---
@@ -311,491 +317,6 @@ function updateVersion(state) {
   el.hidden = !version;
 }
 
-function modalEls(state) {
-  return state.modal.els;
-}
-
-function setModalStatus(state, text, error = false, busy = false) {
-  const els = modalEls(state);
-  const next = text || "";
-  if (els.status.textContent !== next) els.status.textContent = next;
-  els.status.classList.toggle("error", Boolean(error));
-  els.status.classList.toggle("busy", Boolean(busy));
-  els.status.toggleAttribute("aria-busy", Boolean(busy));
-  if (!busy) delete els.status.dataset.busyText;
-}
-
-function isLocalModel(state) {
-  const model = modelEntry(state);
-  const provider = providerEntry(state);
-  if (!state.providers) return false;
-  return Boolean(model ? model.local : provider?.local);
-}
-
-function turnStatusText(state) {
-  return sharedTurnStatusText(state.turn, {
-    localModel: isLocalModel(state),
-    labels: FR_PROMPT_TURN_LABELS,
-  });
-}
-
-function setBusyStatus(state) {
-  const els = modalEls(state);
-  const text = turnStatusText(state);
-  if (els.status.classList.contains("busy") && els.status.dataset.busyText === text) return;
-  setModalStatus(state, text, false, true);
-  els.status.dataset.busyText = text;
-}
-
-function clearStaleError(state) {
-  const els = state.modal?.els;
-  if (!els || state.turn) return;
-  if (els.status.classList.contains("error")) setModalStatus(state, "");
-}
-
-function setValidationErrors(state, text) {
-  const els = modalEls(state);
-  if (!text) {
-    els.errors.hidden = true;
-    els.errors.textContent = "";
-    return;
-  }
-  els.errors.textContent = text;
-  els.errors.hidden = false;
-}
-
-function showBusy(state, profile) {
-  const els = modalEls(state);
-  if (!els || !els.busyBackdrop) return;
-  els.busyTitle.textContent = "Préparation du prompt…";
-  els.busyMsg.textContent = profile === "ideogram46_json"
-    ? "Nettoyage de la réponse, validation du JSON Ideogram 4.6 et reformatage LLM éventuel. Cela peut prendre plusieurs secondes."
-    : "Nettoyage déterministe, validation du format et reformatage LLM éventuel si nécessaire.";
-  const started = Date.now();
-  els.busyElapsed.textContent = "0.0 s";
-  els.busyBackdrop.classList.add("open");
-  if (state.busyTimer) clearInterval(state.busyTimer);
-  state.busyTimer = setInterval(() => {
-    if (els.busyElapsed) els.busyElapsed.textContent = `${((Date.now() - started) / 1000).toFixed(1)} s`;
-  }, 100);
-}
-
-function hideBusy(state) {
-  if (state.busyTimer) { clearInterval(state.busyTimer); state.busyTimer = null; }
-  const els = state.modal?.els;
-  if (els?.busyBackdrop) els.busyBackdrop.classList.remove("open");
-}
-
-function modelSupportsVision(state) {
-  const model = modelEntry(state);
-  if (!state.providers) return true;
-  return Boolean(model?.capabilities?.vision);
-}
-
-function sessionHasImages(state) {
-  return (state.session?.messages || []).some(message =>
-    message && message.role === "user" && Array.isArray(message.attachments) && message.attachments.length);
-}
-
-function syncControls(state) {
-  const els = state.modal?.els;
-  if (!els) return;
-  const turnBusy = Boolean(state.turn && (state.turn.status === "running" || state.turn.status === "stopping"));
-  const stopping = state.turn?.status === "stopping";
-  const busy = Boolean(turnBusy || state.starting || state.validating || state.uploading || state.compacting);
-  const activeBusy = state.activeAtelier === "code"
-    ? Boolean(state.codeBusy)
-    : (state.activeAtelier === "chat" ? Boolean(state.chatBusy) : turnBusy);
-  const configDisabled = Boolean(state.configBusy || activeBusy || state.starting
-    || state.validating || state.uploading || state.compacting);
-  state.selectionBarDisabled = configDisabled;
-  updateSelectionBar(state);
-  const selectedModel = modelEntry(state);
-  const thinkingValues = Array.isArray(selectedModel?.thinking?.values) ? selectedModel.thinking.values : [];
-  if (els.provider) els.provider.disabled = configDisabled;
-  if (els.model) els.model.disabled = configDisabled;
-  if (els.thinking) els.thinking.disabled = configDisabled || (!thinkingValues.length && !els.thinking.value);
-  if (els.profile) els.profile.disabled = configDisabled;
-  const vision = modelSupportsVision(state);
-  const hasNewImages = state.attachments.length > 0;
-  const hasHistoryImages = sessionHasImages(state);
-  // New attachments are still refused on non-vision models; historical images
-  // are sent as explicit placeholders instead of blocking the conversation.
-  const blocked = !vision && hasNewImages;
-  state.visionBlocked = blocked;
-  const modelBlock = modelBlockReason(state);
-  if (els.modelWarning) {
-    if (modelBlock) {
-      els.modelWarning.hidden = false;
-      els.modelWarning.textContent = modelBlock;
-    } else {
-      els.modelWarning.hidden = true;
-      els.modelWarning.textContent = "";
-    }
-  }
-  els.action.dataset.state = turnBusy ? "stop" : "send";
-  els.action.disabled = Boolean(state.starting || state.validating || stopping || state.uploading || state.compacting || blocked || (modelBlock && !turnBusy));
-  els.action.title = modelBlock && !turnBusy ? modelBlock
-    : (blocked ? "Modèle sans vision : images non prises en charge"
-      : (turnBusy ? "Arrêter la génération" : "Envoyer (Ctrl+Entrée)"));
-  els.action.setAttribute("aria-label", turnBusy ? "Arrêter" : "Envoyer");
-  els.iconSend.toggleAttribute("hidden", turnBusy);
-  els.iconStop.toggleAttribute("hidden", !turnBusy);
-  if (els.releaseBtn) {
-    els.releaseBtn.disabled = Boolean(state.releasing || state.starting || state.validating || state.uploading || state.compacting);
-    els.releaseBtn.setAttribute("aria-busy", state.releasing ? "true" : "false");
-  }
-  els.panel.querySelectorAll(".nxa-msg-btn").forEach(button => {
-    button.disabled = busy;
-  });
-  const addDisabled = Boolean(busy || !vision || state.attachments.length >= 4);
-  if (els.addImage) els.addImage.disabled = addDisabled;
-  if (els.fileInput) els.fileInput.disabled = addDisabled;
-  if (els.addRender) {
-    const render = currentRender(state.context);
-    state.currentRender = render;
-    els.addRender.disabled = Boolean(addDisabled || !render);
-    els.addRender.title = !render
-      ? "Aucune preview image disponible — lancez le workflow"
-      : (!vision ? "Modèle sans vision : preview non prise en charge"
-        : (state.attachments.length >= 4 ? "Maximum 4 images par message"
-          : "Ajouter la preview active du workflow actif"));
-  }
-  if (els.attachmentList) {
-    els.attachmentList.querySelectorAll(".nxa-attachment-remove").forEach(button => {
-      button.disabled = busy;
-    });
-  }
-  if (els.visionWarning) {
-    if (!vision) {
-      els.visionWarning.hidden = false;
-      if (blocked) {
-        els.visionWarning.textContent = "Ce modèle ne prend pas en charge les images (vision) : retirez les nouvelles images jointes pour envoyer. Les images historiques seront remplacées par un placeholder [image — asset <label>].";
-      } else if (hasHistoryImages) {
-        els.visionWarning.textContent = "Ce modèle ne prend pas en charge les images (vision) : les images historiques sont remplacées par un placeholder [image — asset <label>].";
-      } else {
-        els.visionWarning.textContent = "Ce modèle ne prend pas en charge les images (vision) : l'ajout d'image est désactivé.";
-      }
-    } else {
-      els.visionWarning.hidden = true;
-      els.visionWarning.textContent = "";
-    }
-  }
-}
-
-function providerEntry(state) {
-  const els = modalEls(state);
-  return (state.providers?.providers || []).find(p => p.id === els.provider.value) || null;
-}
-
-function modelEntry(state) {
-  const els = modalEls(state);
-  const provider = providerEntry(state);
-  return (provider?.models || []).find(m => m.id === els.model.value) || null;
-}
-
-function modelEntryForConfig(state, config) {
-  const provider = providerList(state).find(item => item.id === String(config?.provider || "")) || null;
-  return (provider?.models || []).find(item => item.id === String(config?.model || "")) || null;
-}
-
-function providerList(state) {
-  return state.providers?.providers || [];
-}
-
-function defaultProfileId(state) {
-  const profiles = state.providers?.prompt_profiles?.length
-    ? state.providers.prompt_profiles
-    : [{ id: "text", label: "Text" }];
-  return profiles[0]?.id || "text";
-}
-
-function defaultsForProvider(state, providerId = "", modelId = "") {
-  const providers = providerList(state);
-  let provider = String(providerId || state.providers?.default_provider || providers[0]?.id || "");
-  if (!providerId && providers.length && !providers.some(item => item.id === provider)) {
-    provider = providers[0]?.id || "";
-  }
-  const entry = providers.find(item => item.id === provider) || null;
-  const models = entry?.models || [];
-  let model = String(modelId || "");
-  if (!model) {
-    const declared = String(entry?.default_model || "");
-    if (declared && (models.some(item => item.id === declared) || !models.length)) model = declared;
-    else model = models[0]?.id || declared || "";
-  }
-  return {
-    provider,
-    model,
-    thinking: "",
-    prompt_profile: defaultProfileId(state),
-  };
-}
-
-function defaultConfig(state) {
-  return defaultsForProvider(state);
-}
-
-function configFromSession(state, session) {
-  const base = defaultConfig(state);
-  if (!session) {
-    if (state.activeAtelier === "chat" && state.chatAtelier?.isDraft?.()) {
-      const draft = state.chatDraftConfig;
-      if (draft && draft.provider) {
-        return {
-          provider: String(draft.provider || base.provider || ""),
-          model: String(draft.model || base.model || ""),
-          thinking: draft.thinking != null ? String(draft.thinking) : "",
-          prompt_profile: String(draft.prompt_profile || base.prompt_profile || "text"),
-        };
-      }
-    }
-    return base;
-  }
-  const provider = String(session.provider || base.provider || "");
-  const fallback = defaultsForProvider(state, provider, session.model || "");
-  return {
-    provider: provider || fallback.provider,
-    model: String(session.model || fallback.model || ""),
-    thinking: session.thinking != null ? String(session.thinking) : "",
-    prompt_profile: String(session.prompt_profile || base.prompt_profile || "text"),
-  };
-}
-
-function fillThinking(state, desiredThinking = "") {
-  const els = modalEls(state);
-  const model = modelEntry(state);
-  const thinking = model?.thinking;
-  const values = Array.isArray(thinking?.values) ? thinking.values : [];
-  const desired = String(desiredThinking || "");
-  const options = [["", "Server default"]].concat(values.map(v => [v, v]));
-  if (desired && !values.includes(desired)) options.push([desired, `${desired} (indisponible)`]);
-  els.thinking.innerHTML = options.map(([value, label]) =>
-    `<option value="${esc(value)}">${esc(label)}</option>`).join("");
-  els.thinking.value = options.some(([value]) => value === desired) ? desired : "";
-  els.thinking.disabled = !values.length && !desired;
-}
-
-function renderBadges(state) {
-  const els = modalEls(state);
-  const provider = providerEntry(state);
-  const model = modelEntry(state);
-  if (!provider) { els.badges.innerHTML = ""; return; }
-  const caps = model?.capabilities || {};
-  const items = [
-    ["local", Boolean(model ? model.local : provider.local)],
-    ["streaming", caps.streaming !== false],
-    ["tools", caps.tools !== false],
-    ["usage", caps.usage !== false],
-    ["seed", Boolean(caps.seed)],
-    ["temperature", caps.temperature !== false],
-    ["vision", Boolean(caps.vision)],
-    ["thinking", Boolean(model?.thinking?.supported)],
-    ["key", provider.key_required ? Boolean(provider.key_present) : null],
-  ].filter(([, value]) => value !== null);
-  const extra = [];
-  if (provider.inventory_state && provider.inventory_state !== "ok") {
-    extra.push(`<span class="nxa-badge ${provider.inventory_state === "degraded" ? "warn" : "off"}">inventaire: ${esc(inventoryStateLabel(provider.inventory_state))}</span>`);
-  }
-  if (provider.warning) {
-    extra.push(`<span class="nxa-badge warn" title="${esc(provider.warning)}">warning: ${esc(provider.warning)}</span>`);
-  }
-  if (model?.state && model.state !== "ready") {
-    extra.push(`<span class="nxa-badge ${model.state === "failed" ? "off" : "warn"}">état: ${esc(modelStateLabel(model.state))}</span>`);
-  }
-  if (model?.label && model.label !== model.id) {
-    extra.push(`<span class="nxa-badge" title="${esc(model.label)}">label: ${esc(model.label)}</span>`);
-  }
-  if (model?.provenance) {
-    const prov = String(model.provenance);
-    const short = prov.split("/").pop() || prov;
-    extra.push(`<span class="nxa-badge" title="${esc(prov)}">config: ${esc(short)}</span>`);
-  }
-  if (model?.error) {
-    extra.push(`<span class="nxa-badge off">${esc(model.error)}</span>`);
-  }
-  if (state.providers?.settings_reload_pending) {
-    extra.push(`<span class="nxa-badge warn">settings: rechargement différé</span>`);
-  }
-  els.badges.innerHTML = items.map(([name, value]) =>
-    `<span class="nxa-badge ${value ? "ok" : "off"}">${esc(name)}: ${value ? "yes" : "no"}</span>`).join("")
-    + extra.join("")
-    + (provider.error ? `<span class="nxa-badge off">${esc(provider.error)}</span>` : "");
-}
-
-function modelStateLabel(value) {
-  switch (String(value || "")) {
-    case "ready": return "prêt";
-    case "loading": return "chargement";
-    case "unloaded": return "déchargé";
-    case "failed": return "échec";
-    case "unverified": return "non vérifié (config)";
-    case "unknown": return "état inconnu";
-    default: return String(value || "");
-  }
-}
-
-function inventoryStateLabel(value) {
-  switch (String(value || "")) {
-    case "ok": return "ok";
-    case "degraded": return "dégradé";
-    case "empty": return "vide";
-    case "error": return "erreur";
-    default: return String(value || "");
-  }
-}
-
-function formatModelOption(model) {
-  const ident = String(model?.id || "");
-  const label = String(model?.label || "");
-  const parts = [ident];
-  if (label && label !== ident) parts.push(label);
-  let text = parts.join(" — ");
-  const state = modelStateLabel(model?.state);
-  if (state && model?.state && model.state !== "ready") text += ` · ${state}`;
-  if (model?.source === "config") text += " · config";
-  else if (model?.source === "probe") text += " · probe";
-  return text;
-}
-
-function modelBlockReason(state) {
-  const els = modalEls(state);
-  const provider = providerEntry(state);
-  const model = modelEntry(state);
-  if (!state.providers) return "";
-  if (!provider) return "Provider indisponible.";
-  const selected = String(els?.model?.value || "");
-  if (!selected) return "Aucun modèle sélectionné pour ce provider.";
-  if (!model) {
-    if (!(provider.models || []).length && provider.error) return provider.error;
-    return `Modèle ${selected} indisponible pour ${provider.id}.`;
-  }
-  if (model.state === "failed" || model.error) {
-    return `Modèle ${model.id} en échec${model.error ? ` : ${model.error}` : ""}.`;
-  }
-  if (provider.inventory_state === "error" && !(provider.models || []).length) {
-    return provider.error || `Inventaire indisponible pour ${provider.id}.`;
-  }
-  return "";
-}
-
-function fillModels(state, desiredModel = "") {
-  const els = modalEls(state);
-  const provider = providerEntry(state);
-  const models = provider?.models || [];
-  const desired = String(desiredModel || "");
-  const options = [];
-  if (desired && !models.some(model => model.id === desired)) {
-    options.push([desired, `${desired} (indisponible)`]);
-  }
-  for (const model of models) options.push([model.id, formatModelOption(model)]);
-  if (!options.length && provider?.default_model) {
-    options.push([provider.default_model, provider.default_model]);
-  }
-  if (!options.length) options.push(["", "No eligible model"]);
-  els.model.innerHTML = options.map(([value, label]) =>
-    `<option value="${esc(value)}">${esc(label)}</option>`).join("");
-  let selected = desired;
-  if (!selected || !options.some(([value]) => value === selected)) {
-    const declared = provider?.default_model || "";
-    if (declared && options.some(([value]) => value === declared)) selected = declared;
-    else selected = options[0][0];
-  }
-  els.model.value = selected;
-  return selected;
-}
-
-function paintConfig(state, config) {
-  const els = modalEls(state);
-  if (!els) return;
-  const data = state.providers;
-  const providers = providerList(state);
-  const desiredProvider = String(config?.provider || "");
-  const providerOptions = providers.map(p => {
-    const flags = [];
-    if (p.inventory_state && p.inventory_state !== "ok") flags.push(inventoryStateLabel(p.inventory_state));
-    if (p.error) flags.push("erreur");
-    return `<option value="${esc(p.id)}">${esc(p.id)}${p.is_default ? " (default)" : ""}${p.kind && p.kind !== p.id ? ` · ${esc(p.kind)}` : ""}${flags.length ? ` · ${esc(flags.join(", "))}` : ""}</option>`;
-  });
-  if (desiredProvider && !providers.some(p => p.id === desiredProvider)) {
-    providerOptions.push(`<option value="${esc(desiredProvider)}">${esc(desiredProvider)} (indisponible)</option>`);
-  }
-  els.provider.innerHTML = providerOptions.length ? providerOptions.join("") : `<option value="">No provider configured</option>`;
-  const providerIds = Array.from(els.provider.options).map(option => option.value);
-  els.provider.value = providerIds.includes(desiredProvider)
-    ? desiredProvider : (providerIds[0] || "");
-  fillModels(state, config?.model || "");
-  fillThinking(state, config?.thinking || "");
-  const profiles = data?.prompt_profiles?.length
-    ? data.prompt_profiles
-    : [{ id: "text", label: "Text" }, { id: "ideogram46_json", label: "Ideogram 4.6 JSON" }];
-  const desiredProfile = String(config?.prompt_profile || profiles[0]?.id || "text");
-  const profileOptions = profiles.map(p =>
-    `<option value="${esc(p.id)}">${esc(p.label || p.id)}</option>`);
-  if (desiredProfile && !profiles.some(p => p.id === desiredProfile)) {
-    profileOptions.push(`<option value="${esc(desiredProfile)}">${esc(desiredProfile)} (indisponible)</option>`);
-  }
-  els.profile.innerHTML = profileOptions.join("");
-  els.profile.value = desiredProfile;
-  state.selectionBarConfig = {
-    provider: config?.provider || "",
-    model: config?.model || "",
-    thinking: config?.thinking || "",
-    prompt_profile: config?.prompt_profile || desiredProfile,
-  };
-  if (state.activeAtelier === "chat" && state.chatAtelier?.isDraft?.()) {
-    state.chatDraftConfig = { ...state.selectionBarConfig };
-  }
-  renderBadges(state);
-  updateMini(state);
-  updateSelectionBar(state, config);
-}
-
-function updateSelectionBar(state, config = null) {
-  const bar = state.selectionBar;
-  if (!bar) return;
-  const pending = Boolean(state.selectionPending && state.selectionPendingConfig);
-  const activeConfig = pending
-    ? state.selectionPendingConfig
-    : (config || state.selectionBarConfig || configFromSession(state, activeAtelierSession(state)));
-  const providers = Array.isArray(state.providers?.providers) ? state.providers.providers : [];
-  const status = pending
-    ? { state: "waiting", title: state.selectionPendingTitle || "Applying selection…" }
-    : selectionStatus(state.providers, activeConfig);
-  bar.update({
-    providers,
-    provider: activeConfig.provider || "",
-    model: activeConfig.model || "",
-    thinking: activeConfig.thinking || "",
-    status,
-    pending,
-    disabled: Boolean(state.selectionBarDisabled),
-  });
-}
-
-function activeAtelierSession(state) {
-  if (state.activeAtelier === "code") return state.codeAtelier?.getSession?.() || null;
-  if (state.activeAtelier === "chat") return state.chatAtelier?.getSession?.() || null;
-  return state.session;
-}
-
-function paintConfigFromActive(state) {
-  const config = configFromSession(state, activeAtelierSession(state));
-  paintConfig(state, config);
-  return config;
-}
-
-function readConfigFromControls(state) {
-  const els = modalEls(state);
-  if (!els) return defaultConfig(state);
-  return {
-    provider: els.provider.value || "",
-    model: els.model.value || "",
-    thinking: els.thinking.value || "",
-    prompt_profile: els.profile.value || defaultProfileId(state),
-  };
-}
-
 async function refreshModal(state, options = {}) {
   const refresh = Boolean(options?.refresh);
   const provider = String(options?.provider || "");
@@ -897,91 +418,6 @@ function setAtelierTab(state, atelier, { persist = true } = {}) {
   syncControls(state);
 }
 
-async function handleSelectorChange(state, kind, override = null) {
-  if (state.configBusy) return;
-  const els = modalEls(state);
-  if (!els) return;
-  const before = configFromSession(state, activeAtelierSession(state));
-  let next = override && typeof override === "object"
-    ? { ...before, ...override }
-    : readConfigFromControls(state);
-  if (kind === "provider") {
-    const fallback = defaultsForProvider(state, next.provider, "");
-    next = { ...next, provider: next.provider, model: fallback.model, thinking: "" };
-    paintConfig(state, next);
-  } else if (kind === "model" || kind === "pair") {
-    const model = override ? modelEntryForConfig(state, next) : modelEntry(state);
-    const values = Array.isArray(model?.thinking?.values) ? model.thinking.values : [];
-    if (next.thinking && !values.includes(next.thinking)) next.thinking = "";
-    paintConfig(state, next);
-  } else {
-    paintConfig(state, next);
-  }
-  const session = activeAtelierSession(state);
-  if (!session) {
-    syncControls(state);
-    updateMini(state);
-    return;
-  }
-  const codeMode = state.activeAtelier === "code";
-  const chatMode = state.activeAtelier === "chat";
-  const payload = (codeMode || chatMode)
-    ? { provider: next.provider, model: next.model, thinking: next.thinking || "" }
-    : {
-      provider: next.provider,
-      model: next.model,
-      thinking: next.thinking || "",
-      prompt_profile: next.prompt_profile || defaultProfileId(state),
-    };
-  state.selectionPending = true;
-  state.selectionPendingConfig = { ...next };
-  state.selectionPendingTitle = next.model
-    ? `Switching to ${next.provider}/${next.model}…`
-    : "Applying selection…";
-  state.configBusy = true;
-  syncControls(state);
-  try {
-    if (codeMode) {
-      await state.codeAtelier?.updateConfig?.(payload);
-      state.selectionPending = false;
-      state.selectionPendingConfig = null;
-      paintConfigFromActive(state);
-    } else if (chatMode) {
-      await state.chatAtelier?.updateConfig?.(payload);
-      state.selectionPending = false;
-      state.selectionPendingConfig = null;
-      paintConfigFromActive(state);
-    } else {
-      const record = await promptSessionApi.updateConfig({
-        session_id: state.sessionId, ...payload,
-      });
-      state.selectionPending = false;
-      state.selectionPendingConfig = null;
-      state.session = record;
-      paintConfigFromActive(state);
-      Promise.resolve(state.promptAtelier?.refreshSessions?.()).catch(() => {});
-    }
-    clearStaleError(state);
-  } catch (error) {
-    state.selectionPending = false;
-    state.selectionPendingConfig = null;
-    paintConfig(state, before);
-    if (codeMode) state.codeAtelier?.showStatus?.(error.message || String(error), true);
-    else if (chatMode) state.chatAtelier?.showStatus?.(error.message || String(error), true);
-    else setModalStatus(state, error.message || String(error), true);
-  } finally {
-    state.configBusy = false;
-    syncControls(state);
-  }
-}
-
-function applySelectionBarConfig(state, changes) {
-  if (state.configBusy) return;
-  const isThinkingOnly = Object.hasOwn(changes, "thinking")
-    && !Object.hasOwn(changes, "provider") && !Object.hasOwn(changes, "model");
-  handleSelectorChange(state, isThinkingOnly ? "thinking" : "pair", changes);
-}
-
 function syncModalTabs(state) {
   const host = state.modal?.shell?.tabs;
   if (!host) return;
@@ -1039,46 +475,7 @@ function createModal(state) {
     defaultProfileId: () => defaultProfileId(state),
     onSelectorChange: (kind) => handleSelectorChange(state, kind),
   });
-  const els = {
-    panel: backdrop.querySelector(".nxa-panel"),
-    provider: backdrop.querySelector(".nxa-provider"),
-    model: backdrop.querySelector(".nxa-model"),
-    thinking: backdrop.querySelector(".nxa-thinking"),
-    profile: backdrop.querySelector(".nxa-profile"),
-    sourcePrompt: backdrop.querySelector(".nxa-source-prompt"),
-    instructions: backdrop.querySelector(".nxa-instructions"),
-    sourceLinked: backdrop.querySelector(".nxa-source-linked"),
-    instructionsLinked: backdrop.querySelector(".nxa-instructions-linked"),
-    inputsCount: backdrop.querySelector(".nxa-inputs-count"),
-    badges: backdrop.querySelector(".nxa-badges"),
-    modelWarning: backdrop.querySelector(".nxa-model-warning"),
-    visionWarning: backdrop.querySelector(".nxa-vision-warning"),
-    compose: backdrop.querySelector(".nxa-compose"),
-    attachmentList: backdrop.querySelector(".nxa-attachment-list"),
-    attachmentsCount: backdrop.querySelector(".nxa-attachments-count"),
-    addImage: backdrop.querySelector(".nxa-add-image"),
-    addRender: backdrop.querySelector(".nxa-add-render"),
-    fileInput: backdrop.querySelector(".nxa-file-input"),
-    msgs: backdrop.querySelector(".nxa-msgs"),
-    jumpBottom: backdrop.querySelector(".nxa-pane-prompt .nxa-jump-bottom"),
-    input: backdrop.querySelector(".nxa-input"),
-    action: backdrop.querySelector(".nxa-action"),
-    iconSend: backdrop.querySelector(".nxa-icon-send"),
-    iconStop: backdrop.querySelector(".nxa-icon-stop"),
-    errors: backdrop.querySelector(".nxa-validation-errors"),
-    status: backdrop.querySelector(".nxa-status"),
-    busyBackdrop: backdrop.querySelector(".nxa-busy-backdrop"),
-    busyTitle: backdrop.querySelector(".nxa-busy-title"),
-    busyMsg: backdrop.querySelector(".nxa-busy-msg"),
-    busyElapsed: backdrop.querySelector(".nxa-busy-elapsed"),
-    sessions: backdrop.querySelector(".nxa-sessions"),
-    newBtn: backdrop.querySelector(".nxa-new"),
-    deleteBtn: backdrop.querySelector(".nxa-delete-session"),
-    refreshBtn: backdrop.querySelector(".nxa-refresh"),
-    refreshProviderBtn: backdrop.querySelector(".nxa-refresh-provider"),
-    releaseBtn: backdrop.querySelector(".nxa-release"),
-    closeBtn: backdrop.querySelector(".nxa-close"),
-  };
+  const els = collectModalEls(backdrop);
   const selectionBar = createSelectionBar({
     onSelectProviderModel: selection => applySelectionBarConfig(state, {
       provider: selection.provider, model: selection.model,
@@ -1099,74 +496,7 @@ function createModal(state) {
   });
   updateSelectionBar(state);
   state.scroll = createAutoScrollController({ scroller: els.msgs, button: els.jumpBottom });
-  const codeLegacy = getAtelierModule("code");
-  state.codeAtelier = codeLegacy?.mount
-    ? codeLegacy.mount(codePane, {
-      nodeId: state.nodeId,
-      getConfig: () => ({
-        ...readConfigFromControls(state),
-        local: isLocalModel(state),
-        hitl: atelierSupportsHitl(state, "code"),
-      }),
-      onSessionChange: () => {
-        if (state.activeAtelier === "code") {
-          paintConfigFromActive(state);
-          syncControls(state);
-        }
-        updateMini(state);
-      },
-      onBusyChange: (busy) => {
-        state.codeBusy = Boolean(busy);
-        syncControls(state);
-      },
-    })
-    : mountCodeAtelier(codePane, {
-      nodeId: state.nodeId,
-      getConfig: () => ({
-        ...readConfigFromControls(state),
-        local: isLocalModel(state),
-        hitl: atelierSupportsHitl(state, "code"),
-      }),
-      onSessionChange: () => {
-        if (state.activeAtelier === "code") {
-          paintConfigFromActive(state);
-          syncControls(state);
-        }
-        updateMini(state);
-      },
-      onBusyChange: (busy) => {
-        state.codeBusy = Boolean(busy);
-        syncControls(state);
-      },
-    });
-  if (chatModule?.mount && chatPane) {
-    state.chatAtelier = chatModule.mount(chatPane, {
-      nodeId: state.nodeId,
-      getConfig: () => ({
-        ...readConfigFromControls(state),
-        local: isLocalModel(state),
-        vision: modelSupportsVision(state),
-      }),
-      getProviders: () => state.providers,
-      onSessionChange: (session, meta) => {
-        if (meta?.draft && state.activeAtelier === "chat") {
-          state.chatDraftConfig = state.selectionBarConfig
-            ? { ...state.selectionBarConfig }
-            : { ...readConfigFromControls(state) };
-        }
-        if (state.activeAtelier === "chat") {
-          paintConfigFromActive(state);
-          syncControls(state);
-        }
-        updateMini(state);
-      },
-      onBusyChange: (busy) => {
-        state.chatBusy = Boolean(busy);
-        syncControls(state);
-      },
-      notifications: state.notifier,
-    });
-  }
+  mountModalAteliers(state, { codePane, chatPane, chatModule, atelierSupportsHitl });
   shell.tabs.addEventListener("click", event => {
     const button = event.target?.closest?.(".nxa-tab");
     if (button?.dataset?.atelier) setAtelierTab(state, button.dataset.atelier);

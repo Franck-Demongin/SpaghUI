@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+CORE_SHARED = "\n".join((ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / rel).read_text(encoding="utf-8") for rel in ("shared/provider-config.js", "shared/modal-controls.js", "shared/selection-actions.js", "shared/atelier-mounts.js", "shell.js"))
 for entry in (ROOT, ROOT / "spaghui_app"):
     if str(entry) not in sys.path:
         sys.path.insert(0, str(entry))
@@ -37,9 +38,9 @@ class CompactionUiTests(unittest.TestCase):
         self.assertIn("compaction helper tests OK", result.stdout)
 
     def test_prompt_and_code_intercept_compact_command(self):
-        index = INDEX.read_text(encoding="utf-8") + PROMPT.read_text(encoding="utf-8") + (ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "shared" / "message-view.js").read_text(encoding="utf-8")
+        index = INDEX.read_text(encoding="utf-8") + CORE_SHARED + PROMPT.read_text(encoding="utf-8") + (ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "shared" / "message-view.js").read_text(encoding="utf-8")
         code = CODE.read_text(encoding="utf-8") + (ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "shared" / "message-view.js").read_text(encoding="utf-8")
-        self.assertIn('from "./shared/compaction.js"', index)
+        self.assertIn('from "../shared/compaction.js"', index)
         self.assertIn('from "../shared/compaction.js"', code)
         for source in (index, code):
             self.assertIn("parseCompactCommand(text)", source)

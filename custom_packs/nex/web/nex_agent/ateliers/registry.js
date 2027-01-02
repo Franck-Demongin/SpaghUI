@@ -48,9 +48,6 @@ export function registerAtelier(descriptor) {
   return entry;
 }
 
-export function unregisterAtelier(id) {
-  return modules.delete(String(id || ""));
-}
 
 export function getAtelierModule(id) {
   return modules.get(String(id || "")) || null;

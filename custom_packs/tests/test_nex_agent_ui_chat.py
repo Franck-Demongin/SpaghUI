@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+CORE_SHARED = "\n".join((ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / rel).read_text(encoding="utf-8") for rel in ("shared/provider-config.js", "shared/modal-controls.js", "shared/selection-actions.js", "shared/atelier-mounts.js", "shell.js"))
 WEB = ROOT / "custom_packs" / "nex" / "web" / "nex_agent"
 CHAT = WEB / "ateliers" / "chat.js"
 TEMPLATE = WEB / "atelier-template.js"
@@ -134,7 +135,7 @@ class ChatUiTests(unittest.TestCase):
                 self.assertNotIn(french, source)
 
     def test_index_mounts_chat_and_wires_notifications_and_config(self):
-        source = INDEX.read_text(encoding="utf-8")
+        source = INDEX.read_text(encoding="utf-8") + CORE_SHARED
         for needle in (
             'import "./ateliers/chat.js"',
             'from "./notifications.js"',

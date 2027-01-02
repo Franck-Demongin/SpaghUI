@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+CORE_SHARED = "\n".join((ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / rel).read_text(encoding="utf-8") for rel in ("shared/provider-config.js", "shared/modal-controls.js", "shared/selection-actions.js", "shared/atelier-mounts.js", "shell.js"))
 for entry in (ROOT, ROOT / "spaghui_app"):
     if str(entry) not in sys.path:
         sys.path.insert(0, str(entry))
@@ -46,7 +47,7 @@ class SessionOwnershipUiTests(unittest.TestCase):
         self.assertIn("session state helper tests OK", result.stdout)
 
     def test_prompt_ui_projects_session_config_and_updates_it_immediately(self):
-        source = INDEX.read_text(encoding="utf-8") + PROMPT.read_text(encoding="utf-8") + SESSION_TURN.read_text(encoding="utf-8")
+        source = INDEX.read_text(encoding="utf-8") + CORE_SHARED + PROMPT.read_text(encoding="utf-8") + SESSION_TURN.read_text(encoding="utf-8")
         for needle in (
             'from "./shared/session-state.js"',
             'getActiveSession(nodeId, "prompt")',

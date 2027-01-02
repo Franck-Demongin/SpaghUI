@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+CORE_SHARED = "\n".join((ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / rel).read_text(encoding="utf-8") for rel in ("shared/provider-config.js", "shared/modal-controls.js", "shared/selection-actions.js", "shared/atelier-mounts.js", "shell.js"))
 for entry in (ROOT, ROOT / "spaghui_app"):
     if str(entry) not in sys.path:
         sys.path.insert(0, str(entry))
@@ -58,7 +59,7 @@ class HitlBadgeUiTests(unittest.TestCase):
         self.assertIn("if (!supported) return;", source)
 
     def test_prompt_passes_hitl_capability_but_has_no_badge(self):
-        source = INDEX.read_text(encoding="utf-8")
+        source = INDEX.read_text(encoding="utf-8") + CORE_SHARED
         self.assertIn("function atelierSupportsHitl(state, atelierId = \"code\")", source)
         self.assertIn("hitl: atelierSupportsHitl(state, \"code\")", source)
         self.assertIn("state.codeAtelier?.refreshHitl?.();", source)
@@ -68,7 +69,7 @@ class HitlBadgeUiTests(unittest.TestCase):
         self.assertNotIn('class="nxa-hitl-control"', source)
 
     def test_hitl_css_states_and_accessibility(self):
-        source = INDEX.read_text(encoding="utf-8") + (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
+        source = INDEX.read_text(encoding="utf-8") + CORE_SHARED + (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
         for needle in (
             ".nxa-hitl-control { display:inline-flex;",
             ".nxa-hitl-control[hidden] { display:none; }",

@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+CORE_SHARED = "\n".join((ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / rel).read_text(encoding="utf-8") for rel in ("shared/provider-config.js", "shared/modal-controls.js", "shared/selection-actions.js", "shared/atelier-mounts.js", "shell.js"))
 WEB = ROOT / "custom_packs" / "nex" / "web" / "nex_agent"
 MODULE = WEB / "selection-bar.js"
 SHELL = WEB / "shell.js"
@@ -20,7 +21,7 @@ class SelectionBarUiTests(unittest.TestCase):
         source = MODULE.read_text(encoding="utf-8")
         pack_css = (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
         shell = SHELL.read_text(encoding="utf-8")
-        index = INDEX.read_text(encoding="utf-8")
+        index = INDEX.read_text(encoding="utf-8") + CORE_SHARED
         for needle in (
             "export function createSelectionBar",
             'makeElement("button", "nxa-provider-badge nxa-selector-badge")',

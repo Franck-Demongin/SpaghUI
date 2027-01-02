@@ -13,6 +13,7 @@ LOADER = WEB / "nex_loader"
 PACK_SHARED = {"icons.js", "render-source.js", "styles.js"}
 NEX_AGENT_SHARED = {
     "active-atelier.js",
+    "atelier-mounts.js",
     "autoscroll.js",
     "compaction.js",
     "context-stats.js",
@@ -23,6 +24,9 @@ NEX_AGENT_SHARED = {
     "message-actions.js",
     "message-attachments.js",
     "message-nav.js",
+    "modal-controls.js",
+    "provider-config.js",
+    "selection-actions.js",
     "session-turn.js",
     "segments.js",
     "session-state.js",
@@ -87,6 +91,22 @@ class WebStructureTests(unittest.TestCase):
                     self.assertTrue(resolved.is_relative_to(WEB.resolve()))
                 checked += 1
         self.assertGreater(checked, 20)
+
+    def test_index_orchestrator_stays_thin(self):
+        index = (WEB / "nex_agent" / "index.js").read_text(encoding="utf-8")
+        self.assertLessEqual(len(index.splitlines()), 600,
+                             "nex_agent/index.js must stay a thin orchestrator (<= 600 lines)")
+        self.assertIn("mountPromptAtelier", index)
+        self.assertIn("mountModalAteliers", index)
+        # Shared helpers own the implementations; ateliers must not re-inline them.
+        for path in (WEB / "nex_agent" / "ateliers").glob("*.js"):
+            source = path.read_text(encoding="utf-8")
+            self.assertNotIn("async function fetchJSON(path, options) {\n  const response = await fetch(path, options);", source)
+            self.assertNotIn("function formatDuration(seconds) {\n  if (!Number.isFinite(seconds) || seconds < 0) return \"\";", source)
+
+    def test_dead_symbols_removed(self):
+        self.assertNotIn("unregisterAtelier", (WEB / "nex_agent" / "ateliers" / "registry.js").read_text(encoding="utf-8"))
+        self.assertNotIn("segmentsSignature", (WEB / "nex_agent" / "shared" / "segments.js").read_text(encoding="utf-8"))
 
     def test_no_legacy_nex_agent_modules_in_pack_shared(self):
         legacy = NEX_AGENT_SHARED | {"workflow-images.js"}

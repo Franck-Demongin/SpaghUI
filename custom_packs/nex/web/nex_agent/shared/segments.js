@@ -36,12 +36,6 @@ export function segmentThinkingKey(baseKey, index, explicit = true) {
   return explicit ? `${baseKey}:s${index}` : baseKey;
 }
 
-export function segmentsSignature(segments) {
-  return (segments || []).map(segment => {
-    const text = String(segment?.text || "");
-    return `${segment?.type || ""}:${text.length}:${text.slice(-24)}`;
-  }).join("|");
-}
 
 export function lastContentIndex(segments) {
   const list = segments || [];

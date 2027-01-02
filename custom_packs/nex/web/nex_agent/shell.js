@@ -60,3 +60,47 @@ export function renderShellTabs(host, ateliers, activeId = "") {
     host.appendChild(button);
   }
 }
+
+export function collectModalEls(backdrop) {
+  return {
+  panel: backdrop.querySelector(".nxa-panel"),
+  provider: backdrop.querySelector(".nxa-provider"),
+  model: backdrop.querySelector(".nxa-model"),
+  thinking: backdrop.querySelector(".nxa-thinking"),
+  profile: backdrop.querySelector(".nxa-profile"),
+  sourcePrompt: backdrop.querySelector(".nxa-source-prompt"),
+  instructions: backdrop.querySelector(".nxa-instructions"),
+  sourceLinked: backdrop.querySelector(".nxa-source-linked"),
+  instructionsLinked: backdrop.querySelector(".nxa-instructions-linked"),
+  inputsCount: backdrop.querySelector(".nxa-inputs-count"),
+  badges: backdrop.querySelector(".nxa-badges"),
+  modelWarning: backdrop.querySelector(".nxa-model-warning"),
+  visionWarning: backdrop.querySelector(".nxa-vision-warning"),
+  compose: backdrop.querySelector(".nxa-compose"),
+  attachmentList: backdrop.querySelector(".nxa-attachment-list"),
+  attachmentsCount: backdrop.querySelector(".nxa-attachments-count"),
+  addImage: backdrop.querySelector(".nxa-add-image"),
+  addRender: backdrop.querySelector(".nxa-add-render"),
+  fileInput: backdrop.querySelector(".nxa-file-input"),
+  msgs: backdrop.querySelector(".nxa-msgs"),
+  jumpBottom: backdrop.querySelector(".nxa-pane-prompt .nxa-jump-bottom"),
+  input: backdrop.querySelector(".nxa-input"),
+  action: backdrop.querySelector(".nxa-action"),
+  iconSend: backdrop.querySelector(".nxa-icon-send"),
+  iconStop: backdrop.querySelector(".nxa-icon-stop"),
+  errors: backdrop.querySelector(".nxa-validation-errors"),
+  status: backdrop.querySelector(".nxa-status"),
+  busyBackdrop: backdrop.querySelector(".nxa-busy-backdrop"),
+  busyTitle: backdrop.querySelector(".nxa-busy-title"),
+  busyMsg: backdrop.querySelector(".nxa-busy-msg"),
+  busyElapsed: backdrop.querySelector(".nxa-busy-elapsed"),
+  sessions: backdrop.querySelector(".nxa-sessions"),
+  newBtn: backdrop.querySelector(".nxa-new"),
+  deleteBtn: backdrop.querySelector(".nxa-delete-session"),
+  refreshBtn: backdrop.querySelector(".nxa-refresh"),
+  refreshProviderBtn: backdrop.querySelector(".nxa-refresh-provider"),
+  releaseBtn: backdrop.querySelector(".nxa-release"),
+  closeBtn: backdrop.querySelector(".nxa-close"),
+  };
+}
+

@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+CORE_SHARED = "\n".join((ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / rel).read_text(encoding="utf-8") for rel in ("shared/provider-config.js", "shared/modal-controls.js", "shared/selection-actions.js", "shared/atelier-mounts.js", "shell.js"))
 WEB = ROOT / "custom_packs" / "nex" / "web" / "nex_agent"
 INDEX = WEB / "index.js"
 SHELL = WEB / "shell.js"
@@ -57,7 +58,7 @@ class ShellAndRegistryTests(unittest.TestCase):
                 self.assertIn(needle, registry)
 
     def test_index_uses_shell_registry_and_legacy_facades(self):
-        source = INDEX.read_text(encoding="utf-8")
+        source = INDEX.read_text(encoding="utf-8") + CORE_SHARED
         for needle in (
             'from "./shell.js"',
             'from "./ateliers/registry.js"',
@@ -83,7 +84,7 @@ class ShellAndRegistryTests(unittest.TestCase):
                 self.assertIn(needle, source)
 
     def test_pane_host_sizes_panes_and_keeps_their_scroll(self):
-        source = INDEX.read_text(encoding="utf-8") + (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
+        source = INDEX.read_text(encoding="utf-8") + CORE_SHARED + (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
         self.assertIn(
             ".nxa-pane-host { display:flex; flex-direction:column; flex:1 1 auto; min-height:0; min-width:0; overflow:hidden; }",
             source,

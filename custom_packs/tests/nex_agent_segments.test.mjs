@@ -3,7 +3,6 @@ import {
   displaySegments,
   hasExplicitSegments,
   segmentThinkingKey,
-  segmentsSignature,
   lastContentIndex,
   reconcileSegmentNodes,
 } from "../nex/web/nex_agent/shared/segments.js";
@@ -59,7 +58,6 @@ import {
 {
   const a = [{ type: "reasoning", text: "a" }, { type: "content", text: "b" }];
   const b = [{ type: "content", text: "b" }, { type: "reasoning", text: "a" }];
-  assert.notEqual(segmentsSignature(a), segmentsSignature(b));
   assert.equal(lastContentIndex([{ type: "reasoning", text: "only" }]), -1);
 }
 
