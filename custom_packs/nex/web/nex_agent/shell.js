@@ -8,7 +8,7 @@ export function createModalShell() {
   backdrop.innerHTML = `
     <div class="nxa-panel" tabindex="-1" role="dialog" aria-label="nexAgent">
       <div class="nxa-head">
-        <h2>◉ nexAgent</h2>
+        <h2>◉ nexAgent <span class="nxa-version" hidden></span></h2>
         <span class="nxa-spacer"></span>
         <button type="button" class="nxa-btn nxa-refresh">Refresh providers</button>
         <button type="button" class="nxa-btn nxa-release" title="Unload all local models (servers stay up)">Release local models</button>
@@ -39,7 +39,8 @@ export function createModalShell() {
   const tabs = backdrop.querySelector(".nxa-tabs");
   const tabsStatus = backdrop.querySelector(".nxa-tabs-status");
   const paneHost = backdrop.querySelector(".nxa-pane-host");
-  return { backdrop, panel, tabs, tabsStatus, paneHost };
+  const version = backdrop.querySelector(".nxa-version");
+  return { backdrop, panel, tabs, tabsStatus, paneHost, version };
 }
 
 export function renderShellTabs(host, ateliers, activeId = "") {

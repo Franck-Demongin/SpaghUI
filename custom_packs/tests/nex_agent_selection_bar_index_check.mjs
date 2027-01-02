@@ -18,6 +18,7 @@ const html = `<!doctype html><html><body style="margin:0;background:#141c27">
 <script type="module">
 import "/nex_agent/index.js";
 const providers = {
+  version: "0.1.0",
   settings_path: "/tmp/settings.toml",
   settings_reload_pending: false,
   default_provider: "ollama",
@@ -99,6 +100,9 @@ window.__inspect = () => ({
   activeRows: [...document.querySelectorAll(".nxa-session-open[aria-current=true]")].map(el => el.closest(".nxa-session-row")?.dataset.sessionId),
   draftHint: Boolean(document.querySelector(".nxa-session-draft-hint")),
   configCalls: JSON.parse(JSON.stringify(window.__configCalls)),
+  versionText: document.querySelector(".nxa-head .nxa-version")?.textContent || "",
+  versionHidden: document.querySelector(".nxa-head .nxa-version")?.hidden ?? true,
+  versionTitle: document.querySelector(".nxa-head .nxa-version")?.title || "",
   s1: JSON.parse(JSON.stringify(records.s1)),
 });
 window.__openPair = () => {
@@ -143,6 +147,7 @@ try {
   await page.waitForFunction(() => document.querySelector(".nxa-thinking-label")?.textContent === "Thinking: high" && document.querySelector(".nxa-provider-badge")?.dataset.pending === "false", null, { timeout: 3000 });
   const selected = await page.evaluate(() => window.__inspect());
   if (selected.label !== "ollama / qwen3:8b" || selected.thinking !== "Thinking: high") failures.push(`selection not applied: ${JSON.stringify(selected)}`);
+  if (selected.versionText !== "v0.1.0" || selected.versionHidden || selected.versionTitle !== "nexAgent version 0.1.0") failures.push(`editor header version wrong: ${JSON.stringify(selected)}`);
   // 2. New discussion keeps user selection (not default gemma:e4b).
   await page.locator('.nxa-sidebar-section-actions [data-action="new-session"]').click();
   await page.waitForSelector(".nxa-session-draft-hint", { timeout: 1000 });

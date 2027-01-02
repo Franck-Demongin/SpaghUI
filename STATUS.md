@@ -40,6 +40,10 @@
   démarrage à la demande, unload avant image, rechargement auto, arrêt propre à
   la sortie sans orphelin). Incident v0.12 : `muse-stq30` invisible dans le
   sélecteur → audit providers et **ETUDE-005** ouverte (`brouillon`).
+- **Version `nexAgent`** : version de travail locale **`0.1.0`** dans
+  `custom_packs/nex/nex_agent/VERSION` (SemVer, sans tag git, indépendante du
+  `VERSION` racine SpaghUI), exposée par `/api/nex_agent/providers` et affichée
+  `v0.1.0` dans l'en-tête de l'éditeur.
 - **Gates** : `unittest` cœur 183/183 (avant 0.1.9 : 179 + 4 tests
   `test_https_client.py`) ; `custom_packs/tests` 482/482 ;
   `check_install.py --mode cuda --require-cuda` OK (CUDA 13.2, RTX 5080

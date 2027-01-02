@@ -30,6 +30,8 @@ custom_packs/nex/
 │   ├── prompts.py         # composition hiérarchique + nettoyage/validation jsonschema
 │   ├── prompts/           # prompts par défaut + manifest.toml + schemas/ + ateliers/
 │   ├── examples/          # exemple de brouillon sandbox Code
+│   ├── VERSION            # version SemVer de travail de nexAgent (0.1.0)
+│   ├── version.py         # lecture/validation de VERSION
 │   ├── settings.example.toml
 │   ├── tools.example.toml
 │   └── README.md          # doc du nœud
@@ -80,6 +82,21 @@ module propre à un seul nœud ne réside dans `web/shared/`.
 - Garde-fou : `custom_packs/tests/test_nex_web_structure.py` (liste blanche
   `web/shared/`, imports relatifs résolus, pas de dépendance loader →
   nex_agent).
+
+## Version de `nexAgent`
+
+`nexAgent` porte sa propre version de travail **SemVer** dans
+`custom_packs/nex/nex_agent/VERSION` (actuellement **`0.1.0`**), indépendante
+du `VERSION` racine de SpaghUI (version amont) et **sans tag git du dépôt**.
+`nex_agent/version.py` lit et valide ce fichier, `/api/nex_agent/providers`
+expose un champ additif `version`, et l'en-tête de l'éditeur affiche
+discrètement `v0.1.0` à côté de `◉ nexAgent`.
+
+Règles de bump : `PATCH` corrections/UI ; `MINOR` nouveau PRD/fonctionnalité
+rétrocompatible ; `MAJOR` rupture session/API/structure. Le bump se fait dans
+le même commit que le changement, avec mention dans `CHANGELOG.md` et le
+README du nœud ; ne jamais toucher au `VERSION` racine ni créer de tag de
+dépôt pour cela.
 
 ## Nœuds
 

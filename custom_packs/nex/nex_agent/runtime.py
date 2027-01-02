@@ -39,6 +39,7 @@ from .attachments import (
     context_text_blocks,
 )
 from .sessions import SessionStore, agent_root
+from .version import VERSION
 from .ateliers import DEFAULT_ATELIER, get_atelier, list_ateliers_payload, normalize_atelier
 from .tools import ToolError, ToolRegistry, build_filesystem_registry
 
@@ -286,6 +287,7 @@ class AgentRuntime:
                         entry["inventory_state"] = "empty"
             items.append(entry)
         payload = {
+            "version": VERSION,
             "settings_path": str(path),
             "settings_reload_pending": bool(self._reload_pending),
             "default_provider": catalog.default,

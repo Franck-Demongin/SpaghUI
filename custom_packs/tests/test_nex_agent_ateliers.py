@@ -319,6 +319,8 @@ class ScopedRouteTests(unittest.TestCase):
                 status, providers = _call_route("GET", "/api/nex_agent/providers")
                 self.assertEqual([a["id"] for a in providers["ateliers"]],
                                  ["chat", "prompt", "code"])
+                from custom_packs.nex.nex_agent.version import VERSION
+                self.assertEqual(providers["version"], VERSION)
 
 
 if __name__ == "__main__":

@@ -111,7 +111,10 @@ function ensureStyle() {
       box-shadow:0 18px 48px rgba(0,0,0,.5); overflow:hidden; }
     .nxa-head { display:flex; align-items:center; gap:8px; padding:10px 12px;
       border-bottom:1px solid #2a3849; background:#192331; flex-wrap:wrap; }
-    .nxa-head h2 { margin:0; font-size:14px; }
+    .nxa-head h2 { margin:0; font-size:14px; display:flex; align-items:center; gap:6px; }
+    .nxa-version { font-size:10px; font-weight:500; color:#7f90a3; border:1px solid #2a3849;
+      border-radius:999px; padding:1px 6px; line-height:1.2; }
+    .nxa-version[hidden] { display:none; }
     .nxa-spacer { flex:1; }
     .nxa-config { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:8px;
       padding:10px 12px; border-bottom:1px solid #2a3849; }
@@ -566,6 +569,16 @@ function openModal(state, { fromRun = false } = {}) {
   if (fromRun) {
     setModalStatus(state, "Le workflow a besoin d'un prompt validé : chattez puis cliquez Valider.", true);
   }
+}
+
+function updateVersion(state) {
+  const el = state.modal?.shell?.version;
+  if (!el) return;
+  const version = String(state.providers?.version || "").trim();
+  el.textContent = version ? `v${version}` : "";
+  el.title = version ? `nexAgent version ${version}` : "";
+  el.setAttribute("aria-label", version ? `nexAgent version ${version}` : "");
+  el.hidden = !version;
 }
 
 function modalEls(state) {
@@ -1634,6 +1647,7 @@ async function refreshModal(state, options = {}) {
       fetchJSON("/api/nex_agent/prompt/sessions"),
     ]);
     state.providers = providers;
+    updateVersion(state);
     state.chatAtelier?.refreshWebTools?.();
     syncModalTabs(state);
     state.sessions = sessions.sessions || [];
@@ -2260,6 +2274,7 @@ function createModal(state) {
   shell.tabsStatus?.appendChild(selectionBar.root);
   state.selectionBar = selectionBar;
   state.modal = { backdrop, els, shell, selectionBar };
+  updateVersion(state);
   state.notifier = createNotifier({ document, window });
   selectionBar.update({
     providers: [],

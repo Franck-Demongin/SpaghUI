@@ -7,6 +7,12 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` — version de travail locale `0.1.0`** : fichier source
+  `custom_packs/nex/nex_agent/VERSION` (SemVer, indépendant du `VERSION` racine
+  SpaghUI et sans tag git), lecteur/validateur `version.py`, champ additif
+  `version` dans `GET /api/nex_agent/providers`, affichage discret `v0.1.0`
+  dans l'en-tête de la modale (`◉ nexAgent v0.1.0`) ; conventions de bump
+  documentées dans les READMEs ; tests Python + headless.
 - **`nexAgent` Chat — affichage des pièces jointes dans les messages (PRD-038)** :
   module partagé `web/nex_agent/shared/message-attachments.js` et icône asset
   `paperclip` ; bouton pièces jointes avec badge circulaire compteur à gauche
