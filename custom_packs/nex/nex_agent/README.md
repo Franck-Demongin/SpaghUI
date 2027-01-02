@@ -86,11 +86,11 @@ absence des symboles morts retirés, `_run_turn` découpé ≤ 100 lignes).
 ## Version
 
 `nexAgent` possède sa version de travail dans `custom_packs/nex/nex_agent/VERSION`
-(actuellement **`0.3.0`**, SemVer), lue/validée par `version.py`. Elle est
+(actuellement **`0.4.0`**, SemVer), lue/validée par `version.py`. Elle est
 indépendante du `VERSION` racine SpaghUI (amont) et ne fait l'objet d'aucun tag
 git : le dépôt suit le core + fork, pas les releases du nœud. Le payload
 `GET /api/nex_agent/providers` expose `version` (additif) et l'en-tête de la
-modale affiche `v0.3.0` à côté de `◉ nexAgent`. Bump : `PATCH` corrections/UI,
+modale affiche `v0.4.0` à côté de `◉ nexAgent`. Bump : `PATCH` corrections/UI,
 `MINOR` fonctionnalité rétrocompatible, `MAJOR` rupture.
 
 ## Installation
@@ -1015,6 +1015,44 @@ pack. Conventions et provenance : `web/assets/icons/README.md`.
   non-régression composeur/messages/parité/tokens.
 - **Version** : `nexAgent` **0.3.0** (MINOR, nouvelle capacité d'édition des
   pièces jointes + champ API additif) ; runtime recopié.
+
+## Métadonnées des modèles dans le sélecteur (PRD-046, 2027-01-02)
+
+- **Contrat descripteur** : `ModelDescriptor.as_dict()` expose en plus
+  `size_bytes`, `parameters` et `quantization` (champs optionnels additifs,
+  `null` si le provider ne les fournit pas) ; le contexte reste porté par
+  `capabilities.context_window` (surcharge config provider/modèle toujours
+  prioritaire sur la sonde).
+- **Ollama (`ollama-native`)** : `GET /api/tags` fournit `size` (→
+  `size_bytes`), `details.parameter_size` (→ `parameters`),
+  `details.quantization_level` (→ `quantization`) et
+  `details.context_length` (→ contexte) ; si un de ces champs manque, un
+  `POST /api/show` borné (timeout 1,5 s, erreur ignorée) complète
+  `details`/`model_info.*.context_length`/`parameters` sans bloquer
+  l'inventaire ; `/api/tags` complet n'entraîne aucun appel `/api/show`.
+- **PolyStrata (`polystrata`)** : inventaire `strata.py models list` →
+  `context_tokens` (contexte), profil JSON `source_config` →
+  `display_name`/`model_name` (label) et `args --max-context` (repli
+  contexte) ; aucune inférence `parameters`/`quantization`/`size_bytes` depuis
+  le nom de fichier.
+- **OpenCode / `opencode-go` (`opencode`)** : la console est résolue via la
+  clé préférée (`opencode-go` puis repli `opencode`), et le parseur
+  `_opencode_entry`/fallback `/v1/models` lit `limit.context` (contexte),
+  `name`/`label`, `capabilities`/`modalities` (vision/thinking inclus) ;
+  `probe_context`/`probe_thinking`/`probe_vision` partagent la même résolution.
+- **Affichage menu** : `selection-bar.js` compose tous les champs disponibles —
+  `ctx <contexte> · <parameters> · <quantization> · <taille>` — puis l'erreur
+  ou l'état (`failed`, `loading`, `unloaded`, `unverified`) ; les champs
+  absents sont omis sans séparateur orphelin. Exemple Ollama :
+  `ctx 262k · 39.8B · Q4_K_M · 22.5 GB` ; PolyStrata/OpenCode affichent au
+  minimum `ctx <n>` (et le libellé dans le nom).
+- **Tests** : `test_nex_agent_model_metadata.py` (descripteur additif, tags/show
+  Ollama, priorité config, contexte+label PolyStrata, clé OpenCode/console/
+  `/v1/models`), `test_nex_agent_inventory_cache.py` (comptage `/api/tags`),
+  `nex_agent_selection_bar_check.mjs` (composition complète/partielle/erreur) ;
+  non-régression providers/capacités/contexte/routes.
+- **Version** : `nexAgent` **0.4.0** (MINOR, champs API additifs + affichage) ;
+  runtime recopié.
 
 ## Recherche et pagination des sessions du Chat (PRD-033, 2027-01-01)
 

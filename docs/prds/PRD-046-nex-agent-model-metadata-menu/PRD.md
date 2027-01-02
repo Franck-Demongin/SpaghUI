@@ -2,7 +2,7 @@
 
 - Référence : PRD-046
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : validé
+- État : en cours — implémentation terminée, validation IRL en attente
 - Date d'ouverture : 2027-01-02
 - Validé par l'utilisateur le : 2027-01-02
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
@@ -208,4 +208,27 @@ ou du menu.
 
 ## 7. Validation et clôture
 
-<À compléter après exécution et validation IRL.>
+Implémentation exécutée le 2027-01-02 (T01 `2702dc8`, T02 `2b8fcf8`, T03 à ce
+commit) :
+
+- **T01 — adaptateurs** : `ModelDescriptor` enrichi (`size_bytes`,
+  `parameters`, `quantization`, additifs dans `as_dict`) ; Ollama tags/show,
+  PolyStrata `context_tokens`+profil, OpenCode console/fallback `limit.context`
+  et clé `opencode-go`→`opencode` ; priorité config contexte et filtres
+  d'éligibilité conservés ; `test_nex_agent_model_metadata.py` +
+  `test_nex_agent_inventory_cache.py` ajusté.
+- **T02 — menu** : `selection-bar.js` compose
+  `ctx · parameters · quantization · taille` puis erreur/état, champs absents
+  omis ; check headless étendu (complet/partiel/échec) ; tests sélection et
+  design tokens au vert.
+- **T03 — docs/runtime/gates** : READMEs/CHANGELOG/PRD/`STATUS.md` à jour ;
+  `nexAgent` **0.4.0** ; runtime recopié (`diff -rq -x '__pycache__'` vide) ;
+  batterie complète exécutée ci-dessous.
+
+Preuves gates complètes T03 : `custom_packs/tests` **549/549**, `spaghui_app/tests`
+**183/183**, `node --check` pack + `.mjs` OK, `scripts/check_install.py --mode
+cuda --require-cuda` OK, lint brain 13 notes / 0 erreur,
+`scripts/check_status.py` OK.
+
+Validation IRL utilisateur du menu (Ollama/PolyStrata/OpenCode Go) :
+**en attente** avant clôture définitive. Aucun push effectué.

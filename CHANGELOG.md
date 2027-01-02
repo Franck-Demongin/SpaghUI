@@ -7,6 +7,20 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` — métadonnées des modèles dans le sélecteur providers/models (PRD-046, `nexAgent` 0.4.0)** :
+  `ModelDescriptor.as_dict()` expose `size_bytes`, `parameters`, `quantization`
+  (additifs, `null` si absents) ; Ollama lit `size`/`details.*`/`context_length`
+  depuis `/api/tags` avec repli borné `/api/show` si un champ manque (priorité
+  config `capabilities.context_window` conservée) ; PolyStrata lit
+  `context_tokens` et le profil `source_config` (`display_name`/`model_name`,
+  `--max-context` en repli, sans inférence params/quant/taille) ; OpenCode/
+  `opencode-go` résout la clé console `opencode-go`→`opencode` et parse
+  `limit.context`/`name`/caps dans le console et le fallback `/v1/models` ;
+  le menu compose `ctx · parameters · quantization · taille` (champs absents
+  omis, erreur/état en fin) au lieu de choisir un seul champ ; tests
+  descripteur/adaptateurs/cache + headless menu mis à jour ; version
+  pack-local `nexAgent` **0.4.0** (MINOR) ; runtime recopié ; validation IRL
+  utilisateur en attente avant clôture.
 - **`nexAgent` Chat — édition des messages utilisateur avec composeur unifié et pièces jointes éditables (PRD-045, `nexAgent` 0.3.0)** :
   contrôleur partagé `createComposerAttachments` dans `shared/composer-attachments.js`
   (bouton `+`/input unique, upload `/api/assets` et `/api/files`, quota 4,
