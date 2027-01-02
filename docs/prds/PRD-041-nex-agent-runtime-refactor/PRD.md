@@ -2,9 +2,9 @@
 
 - Référence : PRD-041
 - Nature : `tech` (destination : `docs/prds/`) — évolution locale du fork
-- État : auto-validé (super autonome — validation IRL finale en attente)
+- État : validé définitif
 - Date d'ouverture : 2027-01-02
-- Validé par l'utilisateur le : 2027-01-02 (auto-validé en super autonome ; validation définitive après IRL et accord explicite)
+- Validé par l'utilisateur le : 2027-01-02 (validé définitif après retours IRL et accord explicite)
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
 - Point de reprise global : `STATUS.md`
 
@@ -274,5 +274,4 @@ Tests utilisateur :
   (atelier à reconstruire) ;
 - changement provider/modèle, sessions, sidebar : aucune régression constatée.
 
-Reste : compaction auto (Chat) et accord explicite pour le passage en
-`validé définitif`.
+Validation définitive accordée par l'utilisateur le 2027-01-02 (retour IRL global VERT ; compaction auto Chat non testée mais aucune contre-indication).

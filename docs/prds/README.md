@@ -56,10 +56,10 @@ de nature `process` (méthode, outillage, harness, skills, brain) vivent dans
 | PRD-036 | `nex` : pack d'icônes SVG centralisé dans les assets web | feat | terminé (validé IRL 2027-01-02) | 2027-01-02 |
 | PRD-037 | `nex` : refactorisation de la structure web du pack | tech | terminé (validé IRL 2027-01-02) | 2027-01-02 |
 | PRD-038 | `nexAgent` Chat : affichage des pièces jointes dans les messages | feat | terminé (validé IRL 2027-01-02) | 2027-01-02 |
-| PRD-039 | `nex` : design tokens CSS, fondation de thèmes et extraction des styles | tech | auto-validé — implémentation livrée, IRL finale en attente | 2027-01-02 |
-| PRD-040 | `nexAgent` UI : dégraissage de `index.js` et mutualisation des ateliers | tech | auto-validé — implémentation livrée, IRL finale en attente | 2027-01-02 |
-| PRD-041 | `nexAgent` runtime : décomposition de `AgentRuntime` et purge du code mort | tech | auto-validé — implémentation livrée, IRL finale en attente | 2027-01-02 |
-| PRD-042 | `nex` : cartographie des chaînes, alignement English-first et préparation i18n | tech | brouillon — en attente de validation | 2027-01-02 |
+| PRD-039 | `nex` : design tokens CSS, fondation de thèmes et extraction des styles | tech | terminé (validé définitif 2027-01-02) | 2027-01-02 |
+| PRD-040 | `nexAgent` UI : dégraissage de `index.js` et mutualisation des ateliers | tech | terminé (validé définitif 2027-01-02) | 2027-01-02 |
+| PRD-041 | `nexAgent` runtime : décomposition de `AgentRuntime` et purge du code mort | tech | terminé (validé définitif 2027-01-02) | 2027-01-02 |
+| PRD-042 | `nex` : cartographie des chaînes, alignement English-first et préparation i18n | tech | validé (msgid EN) — exécution non lancée, priorités | 2027-01-02 |
 
 <!-- Une ligne par PRD au lancement, état tenu à jour (brouillon / validé /
      en cours / terminé / mergé). Le détail des tickets reste dans le dossier. -->

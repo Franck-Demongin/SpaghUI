@@ -2,9 +2,9 @@
 
 - Référence : PRD-042
 - Nature : `tech` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon
+- État : validé — exécution non lancée (priorités plus hautes)
 - Date d'ouverture : 2027-01-02
-- Validé par l'utilisateur le : AAAA-MM-JJ
+- Validé par l'utilisateur le : 2027-01-02 (cadrage validé ; décision : `msgid` = texte anglais complet)
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
 - Point de reprise global : `STATUS.md`
 
@@ -104,12 +104,12 @@ langue, sans traduction de l'hôte SpaghUI**.
 
 | # | Sujet | Statut | Décision / proposition | Date |
 |---|---|---|---|---|
-| 1 | Moment de la traduction FR→EN | ouvert | **Proposition** : oui, c'est le bon moment après les refactors ; PRD dédié (celui-ci) plutôt que mélangé aux refactors behavior-preserving. Exécution après validation IRL des PRD-039/040/041 si l'utilisateur confirme. | 2027-01-02 |
-| 2 | Périmètre | ouvert | **Proposition** : nœuds `custom_packs/nex` uniquement (web JS + messages user-facing Python), hôte hors périmètre. | 2027-01-02 |
-| 3 | Format i18n futur | ouvert | **Proposition** : source anglaise = `msgid` gettext, extraction vers `.po` plus tard ; aucun runtime multilingue ni sélecteur de langue maintenant. | 2027-01-02 |
-| 4 | Extraction immédiate ou cartographie seule | ouvert | **Proposition** : cartographie + conventions maintenant ; extraction des chaînes dans des catalogues/structure `.po`-prête dans ce PRD, sans changement de comportement. | 2027-01-02 |
-| 5 | Erreurs backend | ouvert | **Proposition** : traduire les messages user-facing en EN et ajouter des codes machine additifs si utile ; ne pas casser les contrats testés sans migration explicite. | 2027-01-02 |
-| 6 | Exécution | ouvert | **Proposition** : PRD `brouillon` (hors super autonomie des 3 refactors) ; validation explicite puis T01→T04. | 2027-01-02 |
+| 1 | Moment de la traduction FR→EN | tranché | Oui, après les refactors, dans un PRD dédié ; exécution différée (priorités plus hautes). | 2027-01-02 |
+| 2 | Périmètre | tranché | Nœuds `custom_packs/nex` uniquement (web JS + messages user-facing Python), hôte hors périmètre. | 2027-01-02 |
+| 3 | Format i18n futur | tranché (utilisateur) | **`msgid` = texte anglais complet** (gettext `.po`), sans générer les fichiers de traduction dès le départ ; aucun runtime multilingue ni sélecteur de langue maintenant. | 2027-01-02 |
+| 4 | Extraction immédiate ou cartographie seule | tranché | Bases posées (cartographie + conventions + structure `.po`-prête) sans changer le comportement ; exécution des tickets non lancée. | 2027-01-02 |
+| 5 | Erreurs backend | tranché | Messages user-facing en EN + codes machine additifs si utile, sans casser les contrats testés. | 2027-01-02 |
+| 6 | Exécution | tranché | PRD validé, tickets `à faire` ; pas de mode autonome accordé, reprise plus tard selon priorités. | 2027-01-02 |
 
 **Points bloquants avant exécution** : validation du PRD et arbitrage 1–3.
 

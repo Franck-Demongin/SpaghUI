@@ -52,6 +52,10 @@ futur catalogue de libellés UI.
 
 ## 3. Proposition de clés et de format `.po`
 
+> **Décision utilisateur (2027-01-02)** : `msgid` = **texte anglais complet**
+> (option A retenue) ; aucun fichier de traduction généré pour l'instant, les
+> bases servent de référence pour une extraction gettext ultérieure.
+
 - **Langue source = anglais** : les `msgid` gettext seront les phrases EN
   (ou des clés stables si l'équipe préfère des identifiants courts). Deux
   options :
