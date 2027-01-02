@@ -39,7 +39,10 @@ class ChatComposerAttachmentsTests(unittest.TestCase):
             ".nxa-atelier-composer .nxa-composer-field { min-width:0; }",
             ".nxa-atelier-composer .nxa-composer-field textarea { padding-left:var(--nex-space-40);",
             ".nxa-atelier-composer .nxa-composer-attach { position:absolute; top:calc(var(--nex-space-8) + var(--nex-space-2)); left:var(--nex-space-14);",
-            ".nxa-atelier-composer .nxa-attachment-open {",
+            ".nxa-atelier-composer .nxa-attachment-open { display:inline-flex; align-items:center;",
+            "min-height:0; padding:0; border:0; border-radius:0;",
+            ".nxa-atelier-composer .nxa-attachment-open:hover { background:transparent; }",
+            ".nxa-atelier-composer .nxa-attachment-remove { min-height:0; }",
             "border-radius:var(--nex-radius-round);",
         ):
             with self.subTest(needle=needle):

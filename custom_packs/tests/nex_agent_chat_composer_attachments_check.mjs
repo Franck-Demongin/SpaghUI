@@ -15,8 +15,9 @@ try {
   process.exit(0);
 }
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "nex", "web");
+const hostCss = fs.readFileSync(path.resolve(root, "..", "..", "..", "spaghui_app", "web", "style.css"), "utf8");
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
-const html = `<!doctype html><html><head><link rel="stylesheet" href="/assets/tokens.css"><link rel="stylesheet" href="/assets/nex-ui.css"><meta charset="utf-8"></head>
+const html = `<!doctype html><html><head><link rel="stylesheet" href="/host.css"><link rel="stylesheet" href="/assets/tokens.css"><link rel="stylesheet" href="/assets/nex-ui.css"><meta charset="utf-8"></head>
 <body style="margin:0;background:#141c27"><div id="mount" style="height:700px;display:flex"></div>
 <script type="module">
 import { mountChatAtelier } from "/nex_agent/ateliers/chat.js";
@@ -149,6 +150,9 @@ const server = http.createServer((req, res) => {
   const urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
   if (urlPath === "/" || urlPath === "/harness.html") {
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }); res.end(html); return;
+  }
+  if (urlPath === "/host.css") {
+    res.writeHead(200, { "Content-Type": "text/css; charset=utf-8" }); res.end(hostCss); return;
   }
   if (urlPath.includes("/api/assets/") && (urlPath.endsWith("/preview") || urlPath.endsWith("/image"))) {
     res.writeHead(200, { "Content-Type": "image/png" }); res.end(PNG); return;

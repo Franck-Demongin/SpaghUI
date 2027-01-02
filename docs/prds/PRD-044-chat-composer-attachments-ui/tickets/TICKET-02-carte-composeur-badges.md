@@ -131,4 +131,9 @@ version/IRL (T03), Prompt/Code legacy, nouveau design de badges, backend.
   (30 − 26) / 2 = 10 px, `left:var(--nex-space-14)` ; sans badges la rangée est
   masquée et le bouton reste aligné sur la première ligne du textarea ;
   contrôle headless : centre bouton = centre rangée = centre de chaque badge
-  (tolérance < 1 px) en largeur nominale et étroite.
+  (tolérance < 1 px) en largeur nominale et étroite. Cause racine du décalage
+  en application réelle : `spaghui_app/web/style.css` impose `button {
+  min-height:32px }`, ce qui portait les boutons internes `.nxa-attachment-open`
+  / `.nxa-attachment-remove` à 32 px (badge 38 px au lieu de 30) ; neutralisé
+  par `min-height:0` sur ces boutons dans le composeur et le check headless
+  charge désormais aussi `spaghui_app/web/style.css` pour reproduire l'hôte.

@@ -387,9 +387,11 @@
 .nxa-atelier-composer .nxa-composer-attach:focus-visible { outline:2px solid var(--nex-color-accent); outline-offset:2px; }
 .nxa-atelier-composer .nxa-composer-attach:disabled { opacity:.4; cursor:default; }
 .nxa-atelier-composer .nxa-attachment-open { display:inline-flex; align-items:center; gap:var(--nex-space-4);
-  min-width:0; flex:1 1 auto; padding:0; border:0; background:transparent; color:inherit;
-  cursor:zoom-in; font:inherit; text-align:left; }
+  min-width:0; flex:1 1 auto; min-height:0; padding:0; border:0; border-radius:0;
+  background:transparent; color:inherit; cursor:zoom-in; font:inherit; text-align:left; }
+.nxa-atelier-composer .nxa-attachment-open:hover { background:transparent; }
 .nxa-atelier-composer .nxa-attachment-open:hover .nxa-attachment-name { color:var(--nex-color-text); }
+.nxa-atelier-composer .nxa-attachment-remove { min-height:0; }
 .nxa-atelier-composer .nxa-attachment-open:focus-visible { outline:2px solid var(--nex-color-accent); outline-offset:1px; }
 .nxa-web-tools-icon, .nxa-footer-icon { display:inline-flex; align-items:center; justify-content:center;
   width:18px; height:18px; flex:0 0 auto; color:var(--nex-color-text-faint); }
