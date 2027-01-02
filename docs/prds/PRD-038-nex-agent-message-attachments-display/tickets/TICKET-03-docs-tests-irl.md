@@ -32,8 +32,9 @@ gates complètes et remettre la validation IRL à l'utilisateur.
       vert.
 - [ ] Recette headless consignée ; validation IRL demandée ; commit atomique
       `[PRD-038/TICKET-03]`.
-- [ ] Clôture documentaire du PRD après validation IRL (« validé »).
+- [x] Clôture documentaire du PRD après validation IRL (« Validé ! »).
 
 ## Notes / décisions
 
 - Docs README pack/`nex_agent`, CHANGELOG, STATUS, PRD, tickets ; runtime recopié ; gates 506/506 + 183/183 + `node --check` + `check_install --mode cuda --require-cuda` + lint brain 13/0 ; validation IRL demandée ; commit T03.
+- Validation IRL reçue le 2027-01-02 : « Validé ! » après amendements apparence/docs/navigation ; PRD clôturé.

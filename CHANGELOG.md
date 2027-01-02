@@ -29,7 +29,8 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   icônes `actual-size`/`fit` de largeur fixe 24×24 (sans flirk), toujours
   affiché (actif image, désactivé document/image indisponible, aucun déplacement
   des contrôles) ; tests
-  headless/statiques/Python ajoutés ; runtime recopié.
+  headless/statiques/Python ajoutés ; runtime recopié ; validé IRL utilisateur
+  le 2027-01-02 (« Validé ! »).
 - **`nexAgent` — actions des messages : copie user/LLM et édition utilisateur
   (PRD-035)** : module partagé `web/nex_agent/shared/message-actions.js`
   (barre `.nxa-msg-actions` discrète sous chaque message, icônes du pack

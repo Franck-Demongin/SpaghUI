@@ -2,7 +2,7 @@
 
 - Référence : PRD-038
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — implémentation livrée, validation IRL en attente
+- État : terminé — validé IRL le 2027-01-02
 - Date d'ouverture : 2027-01-02
 - Validé par l'utilisateur le : AAAA-MM-JJ
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
@@ -205,7 +205,20 @@ popover portail, liste images/documents, fallback, visionneuse zoom),
 extension `message-actions.js`, intégration Chat (remplacement des vignettes
 inline, éditeur), catalogue/assets, docs, tests Node/headless/Python
 (**506/506**), gates cœur **183/183**, `node --check`, `check_install --mode
-cuda --require-cuda`, lint brain 13/0 ; runtime recopié. Validation IRL
-utilisateur en attente (icône/badge, popover, vignettes images/zoom,
-placeholder documents, édition, rail/sidebar) avant clôture définitive. Push
-`origin` volontairement différé (accord explicite requis).
+cuda --require-cuda`, lint brain 13/0 ; runtime recopié.
+
+### Validation IRL (2027-01-02)
+
+Validation IRL utilisateur **OK** (« Validé ! ») après la série d'amendements :
+badge 14px décalé et lisible, fallback rectangle blanc masqué hors erreur,
+documents texte dans la visionneuse (`GET /api/nex_agent/attachment`) avec
+navigation précédente/suivante (`chevron-left`/`chevron-right`, compteur,
+flèches clavier), en-tête nom à gauche et contrôles à droite, switcher
+taille réelle/fit en icônes 24×24 fixes actif/inactif sans déplacement,
+`padding-right:22px` de dégagement du rail hors édition. Commits : T01
+`762abec`, T02 `4bb088f`, T03 `dee9a39`, amendements `81b97db`, `b12e442`,
+`3545544`, `38d47da`, `58cd29c`, `9d4d5a3`. Gates finales : `custom_packs/tests`
+**509/509**, `spaghui_app/tests` **183/183**, `node --check` OK,
+`check_install --mode cuda --require-cuda` OK, lint brain 13 notes/0 erreur ;
+runtime recopié. Push `origin` volontairement différé (accord explicite
+requis).
