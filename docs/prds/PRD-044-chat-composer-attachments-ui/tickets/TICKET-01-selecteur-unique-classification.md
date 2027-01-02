@@ -75,16 +75,16 @@ Prompt/Code legacy, nouveaux formats.
 
 ## Critères d'acceptation
 
-- [ ] PRD-044 validé par l'utilisateur (date) avant exécution.
-- [ ] Un seul bouton `+` rond et un seul input fichier multimodal dans Chat ;
+- [x] PRD-044 validé par l'utilisateur (date) avant exécution.
+- [x] Un seul bouton `+` rond et un seul input fichier multimodal dans Chat ;
       les deux anciens boutons/inputs ont disparu.
-- [ ] Sélection mixte correctement classée et uploadée vers les bons endpoints
+- [x] Sélection mixte correctement classée et uploadée vers les bons endpoints
       dans l'ordre ; non supportés refusés explicitement ; limite 4 et règle
       vision respectées.
-- [ ] `renderAttachments()` / `attachmentPayload()` / métadonnées inchangés.
-- [ ] Tests ajoutés/migrés, gates du pack au vert (`custom_packs/tests`,
+- [x] `renderAttachments()` / `attachmentPayload()` / métadonnées inchangés.
+- [x] Tests ajoutés/migrés, gates du pack au vert (`custom_packs/tests`,
       `node --check`), `STATUS.md` à jour.
-- [ ] Commit atomique référencé `[PRD-044/TICKET-01]`.
+- [x] Commit atomique référencé `[PRD-044/TICKET-01]`.
 
 ## Notes / décisions
 

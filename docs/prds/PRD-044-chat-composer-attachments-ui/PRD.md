@@ -2,17 +2,17 @@
 
 - Référence : PRD-044
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : auto-validé (mode autonome — validation IRL finale en attente)
+- État : terminé — validé définitif
 - Date d'ouverture : 2027-01-02
-- Validé par l'utilisateur le : 2027-01-02 (mode autonome engagé pour T01→T03 ; validation définitive après IRL et accord explicite)
+- Validé par l'utilisateur le : 2027-01-02 (validé IRL, ajustements inclus)
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
 - Point de reprise global : `STATUS.md`
 
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-044/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2027-01-02 ; mode
-> autonome engagé pour l'exécution des tickets T01→T03.
+> **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2027-01-02 ; tickets
+> T01→T03 exécutés en mode autonome puis validés IRL ; PRD clôturé.
 
 ## 1. Contexte et objectif
 
@@ -74,7 +74,7 @@ Faits observés dans le code actuel (2027-01-02) :
 | Backend / stockage | `/api/assets`, `/api/files`, métadonnées, PRD-038 | Aucun changement | Aucune route ni format nouveau |
 
 **Objectif unique** : remplacer les deux boutons/inputs du composeur Chat par
-**une icône `+` circulaire intégrée en haut à gauche du champ**, ouvrant **un
+**une icône `+` circulaire intégrée dans la carte du composeur**, ouvrant **un
 sélecteur unique images/documents** avec **tri automatique**, et regrouper
 **badges au-dessus du champ et champ de saisie dans une carte** de composeur,
 sans changer le stockage, les limites, le rendu des messages ni Prompt/Code
@@ -126,29 +126,35 @@ legacy.
    - `atelier-template.js` (Chat uniquement) : dans `.nxa-compose-main` devenu
      la **carte de saisie**, placer `.nxa-atelier-attachments` (badges) **avant**
      le champ ; envelopper le slot `composer-extra` (bouton `+`) et le textarea
-     dans un conteneur de champ (`.nxa-composer-field`) pour positionner le
-     bouton en haut à gauche **à l'intérieur** du champ ; conserver les classes
-     existantes `.nxa-compose`, `.nxa-compose-main`, `.nxa-input`,
-     `.nxa-atelier-input`, `.nxa-atelier-attachments` (sélecteurs des tests et
-     hooks) et le bouton d'envoi à droite dans `.nxa-compose`.
+     dans un conteneur de champ (`.nxa-composer-field`) ; le bouton `+` est
+     ancré à la carte en haut à gauche et centré verticalement sur la rangée de
+     badges, tandis que les badges restent alignés au-dessus de la zone de
+     saisie ; conserver les classes existantes `.nxa-compose`,
+     `.nxa-compose-main`, `.nxa-input`, `.nxa-atelier-input`,
+     `.nxa-atelier-attachments` (sélecteurs des tests et hooks) et le bouton
+     d'envoi à droite dans `.nxa-compose`.
    - CSS scopé Chat (`.nxa-atelier-composer` / `.nxa-pane-chat`), via tokens
      `--nex-*` uniquement (aucun littéral couleur) :
      - carte : bordure/rayon/fond sur `.nxa-atelier-composer .nxa-compose-main`
        (ou classe dédiée), padding interne ; ne pas modifier les règles de base
        `.nxa-compose` / `.nxa-compose-main` utilisées par Prompt/Code legacy
        (marqueurs de `test_legacy_css_markers_stay_intact` conservés) ;
-     - bouton `+` : rond (`width/height ≈ 26px`, `border-radius:
-       var(--nex-radius-round)`), positionné `absolute` en haut à gauche du champ
-       (`left/top` via tokens d'espacement), bordure/background/états hover et
-       `:focus-visible` via tokens, non rogné, curseur pointer ; reste à gauche
-       du texte quand le textarea grandit (auto-grow ≤ 10 lignes inchangé) ;
-     - textarea : `padding-left` adapté (≈ `--nex-space-40`) pour « pousser » le
-       texte à droite du bouton sans chevauchement, padding droit/bas conservé ;
+     - bouton `+` : rond (`width/height = 26px`, `border-radius:
+       var(--nex-radius-round)`), positionné `absolute` dans la carte en haut à
+       gauche (`left:--nex-space-14`, `top: calc(--nex-space-8 +
+       --nex-space-2)` = padding 8 px + (30 px − 26 px) / 2), centré sur la
+       rangée de badges (30 px) ; bordure/background/états hover et
+       `:focus-visible` via tokens, non rogné, curseur pointer ;
+     - textarea : `padding-left` adapté (`--nex-space-40`) pour aligner le texte
+       avec les badges et dégager le bouton, padding droit/bas conservé ;
      - badges : rangée `.nxa-atelier-attachments` au-dessus du champ dans la
-       carte, masquée quand vide (`:empty { display:none }` + pas de
-       `min-height` résiduel), wrap multi-lignes, badges `.nxa-attachment`
-       inchangés (vignette 24px, nom, `×`), compteur `N/4` discret dans la
-       rangée des badges (masqué à 0) ;
+       carte, `padding-left:--nex-space-40` (alignée sur le texte), masquée
+       quand vide (`:empty { display:none }`), hauteur uniforme 30 px
+       (image/document), wrap multi-lignes ; badges `.nxa-attachment` avec
+       vignette 24px, nom, `×` et bouton de prévisualisation
+       `.nxa-attachment-open` ; compteur `N/4` discret dans la rangée (masqué à
+       0) ; `min-height:0` sur les boutons internes des badges pour neutraliser
+       le style hôte `button { min-height:32px }` ;
      - responsive étroit / sidebar ouverte ou repliée : la carte et les badges
        restent dans le composeur, le bouton ne chevauche pas le texte ni le
        bouton d'envoi ; `prefers-reduced-motion` respecté.
@@ -159,11 +165,13 @@ legacy.
      `nex_agent_atelier_template.test.mjs` si structure du gabarit changée,
      ajouter un check headless Chat `nex_agent_chat_composer_attachments_check.mjs`
      (Playwright, skip si absent) couvrant :
-     - un seul bouton rond en haut à gauche **dans** le rectangle du champ,
-       `padding-left` du textarea ≥ bord droit du bouton + marge, pas de
-       chevauchement avec le texte ;
-     - rangée de badges au-dessus du textarea, badges et compteur **dans** la
-       carte `.nxa-compose-main`, rangée vide masquée à 0 ;
+     - un seul bouton rond en haut à gauche de la carte, centre bouton = centre
+       de la rangée de badges = centre de chaque badge (< 1 px, style hôte
+       `spaghui_app/web/style.css` chargé), `padding-left` du textarea ≥ bord
+       droit du bouton + marge ;
+     - rangée de badges au-dessus du textarea, alignée sur le retrait du texte,
+       badges et compteur **dans** la carte `.nxa-compose-main`, rangée vide
+       masquée à 0 ;
      - sélection mixte via l'input unique (fichiers image + `.md` + `.txt`) avec
        interception `POST /api/assets` et `POST /api/files` : bons endpoints,
        bons payloads, badges dans l'ordre, compteur `3/4` ;
@@ -171,7 +179,12 @@ legacy.
        refusés, 4 acceptés) ; fichier non supporté refusé explicitement ; modèle
        `vision:false` refuse l'image et accepte le texte du lot mixte ;
      - géométrie étroite / sidebar repliée sans débordement ni chevauchement
-       composeur/messages/status ; non-régression `nex_agent_ui_layout_check.mjs`.
+       composeur/messages/status ; non-régression `nex_agent_ui_layout_check.mjs` ;
+     - **ajustements IRL 11–13** : bouton `+` et input fichier désactivés au
+       quota 4 atteint (`Maximum 4 attachments reached`), réactivés sous quota ;
+       badges cliquables ouvrant le visualiseur partagé des messages
+       (`openAttachmentViewer`/`closeAttachmentViewer` : zoom image, page
+       document, navigation précédente/suivante, `Échap`/focus restitué).
 
 3. **Documentation, runtime, gates et validation IRL (T03)**
    - Docs : `custom_packs/nex/README.md` et `custom_packs/nex/nex_agent/README.md`
@@ -193,8 +206,9 @@ legacy.
   comportement des modèles (vision, compaction, contexte) : inchangés.
 - PDF et autres formats non supportés (toujours refusés en v1) ; nouvelles
   conversions/thumbnails de documents.
-- Bulle de message / popover / visionneuse d'aperçu (PRD-038) et édition des
-  pièces jointes d'un message (PRD-035) : inchangés.
+- Bulle de message / popover (PRD-038) : inchangés ; le visualiseur partagé est
+  enrichi d'un point d'entrée depuis les badges du composeur (décision 13) ;
+  édition des pièces jointes d'un message (PRD-035) : inchangée.
 - Prompt et Code legacy : leurs composeurs, boutons (`+ Ajouter une image`,
   `+ Ajouter la preview`) et marqueurs CSS restent tels quels.
 - Glisser-déposer, collage presse-papiers, réordonnancement des badges,
@@ -222,11 +236,15 @@ legacy.
   `test_legacy_css_markers_stay_intact` doivent rester présents ; privilégier
   les tokens d'espacement/rayon/bordure existants (si un token de dimension est
   ajouté, mettre à jour `tokens.css` et les tests concernés).
+- Style hôte : `spaghui_app/web/style.css` impose `button { min-height:32px }` ;
+  le composeur neutralise ce minimum sur le bouton d'ajout (26 px) et les
+  boutons internes des badges (`min-height:0` sur `.nxa-attachment-open` /
+  `.nxa-attachment-remove`) ; le check headless charge aussi le CSS hôte.
 - Accessibilité : bouton `type="button"` focusable avec `aria-label`/`title`
-  anglais, input fichier déclenché par le bouton, badge de retrait avec
-  `aria-label` existant, statut `role="status"` déjà présent ; respect
-  `prefers-reduced-motion` ; pas de changement des raccourcis
-  `Ctrl/Cmd+Entrée` ni du bouton d'envoi.
+  anglais, input fichier déclenché par le bouton, badge de retrait/prévisualisation
+  avec `aria-label`, statut `role="status"` déjà présent, focus restitué par le
+  visualiseur ; respect `prefers-reduced-motion` ; pas de changement des
+  raccourcis `Ctrl/Cmd+Entrée` ni du bouton d'envoi.
 - Sélecteurs stables à préserver : `.nxa-atelier-input` (utilisé par les checks
   chat draft/loading/optimistic/edit/nav/layout), `.nxa-atelier-attachments`,
   `.nxa-compose`, `.nxa-compose-main`, `.nxa-attachment*` ; nouveaux
@@ -242,7 +260,6 @@ legacy.
 |---|---|---|
 | Glisser-déposer des fichiers sur le composeur | différé | La classe `.nxa-compose.dragover` existe mais aucun handler ; à cadrer séparément. |
 | Collage d'image presse-papiers | différé | Hors demande ; nécessite gestion clipboard/format. |
-| Aperçu/ouverture d'un document depuis un badge du composeur | différé | Le viewer PRD-038 reste réservé aux messages envoyés. |
 | Réordonnancement des badges | différé | Ordre de sélection conservé en v1. |
 | Même contrôle unifié dans Prompt legacy (image + preview) | différé | Prompt a une capacité spécifique « preview du workflow » ; ne pas régresser. |
 | Barre de progression / annulation d'upload | différé | Statut texte existant conservé. |
@@ -255,73 +272,81 @@ legacy.
 |---|---|---|---|---|
 | 1 | Périmètre UI | validé | Chat atelier uniquement ; Prompt/Code legacy inchangés (Prompt garde `+ Ajouter une image` / `+ Ajouter la preview`). | 2027-01-02 |
 | 2 | Icône unique | validé | Réutiliser `plus.svg` (`iconSvg("plus")`) dans un bouton rond stylé CSS (`--nex-radius-round`) ; pas de nouvel asset. | 2027-01-02 |
-| 3 | Intégration au champ | validé | Bouton `+` en haut à gauche **à l'intérieur** du champ de saisie ; textarea avec `padding-left` ≈ `--nex-space-40` pour libérer le bouton ; aucun chevauchement quand le textarea grandit. | 2027-01-02 |
-| 4 | Carte et bouton d'envoi | validé | Carte de saisie = `.nxa-compose-main` contenant badges au-dessus + champ ; bouton d'envoi conservé à droite dans `.nxa-compose` (hors carte). À confirmer à la validation si l'utilisateur veut l'inclure dans la carte. | 2027-01-02 |
+| 3 | Intégration au champ | validé | Bouton `+` rond dans la carte du composeur, ancré en haut à gauche et centré sur la rangée de badges ; textarea avec `padding-left: var(--nex-space-40)` aligné sur les badges (voir décision 11). | 2027-01-02 |
+| 4 | Carte et bouton d'envoi | validé | Carte de saisie = `.nxa-compose-main` contenant badges au-dessus + champ ; bouton d'envoi conservé à droite dans `.nxa-compose` (hors carte). | 2027-01-02 |
 | 5 | Badges et compteur | validé | Conserver `.nxa-attachment` (vignette/nom/`×`) et le compteur `N/4` ; rangée dédiée au-dessus du champ dans la carte, masquée quand vide. | 2027-01-02 |
 | 6 | Sélecteur unique | validé | Un seul `input type="file" multiple` avec `accept` combiné images + textes ; un seul bouton déclencheur. | 2027-01-02 |
 | 7 | Tri automatique | validé | Classification par MIME + extension (image png/jpeg/webp ; texte `.txt/.md/.json/.csv/.yaml/.yml/.xml/.log`) ; fichiers non supportés refusés explicitement sans bloquer les supportés du lot ; limite 4 sur les fichiers supportés ; vision off : images refusées, textes acceptés ; ordre de sélection conservé ; arrêt sur erreur réseau avec pièces déjà ajoutées conservées. | 2027-01-02 |
 | 8 | Backend / formats | tranché | Aucune modification backend ; réutiliser `/api/assets`, `/api/files`, `MAX_ATTACHMENTS = 4`, adaptateurs existants ; pas de PDF. | 2027-01-02 |
-| 9 | Message viewer / édition | tranché | Inchangés (PRD-038/PRD-035) : seules les pièces du composeur (avant envoi) sont concernées. | 2027-01-02 |
+| 9 | Message viewer / édition | tranché | Rendu des messages (PRD-038) et édition (PRD-035) inchangés ; le visualiseur partagé est réutilisé par les badges du composeur (décision 13). | 2027-01-02 |
 | 10 | Version / runtime | validé | `nexAgent` 0.2.2 (PATCH), runtime recopié, aucun push. | 2027-01-02 |
-| 11 | Alignement badges / bouton (IRL) | tranché (utilisateur, 2027-01-02) | Badges alignés au-dessus de la zone de saisie (même retrait gauche que le texte du textarea, rangée et chips image/document uniformisées à 30 px) ; bouton `+` ancré en haut à gauche de la carte (absolute relative à `.nxa-compose-main`, `left:--nex-space-14`) et **centre vertical calculé sur la hauteur des badges** : padding carte 8 px + (hauteur badge 30 px − hauteur bouton 26 px) / 2 = `top: calc(var(--nex-space-8) + var(--nex-space-2))` (10 px) → centre bouton = centre badges (23 px), y compris quand la rangée apparaît ; sans badges, la rangée est masquée et le bouton reste à 10 px (aligné sur la première ligne du textarea). Cause racine du décalage résiduel : le style hôte global `button { min-height:32px }` portait les boutons internes des badges à 32 px (badge 38 px) ; neutralisé par `min-height:0` sur `.nxa-attachment-open`/`.nxa-attachment-remove` et le harness headless charge désormais `spaghui_app/web/style.css`. | 2027-01-02 |
+| 11 | Alignement badges / bouton (IRL) | tranché (utilisateur, 2027-01-02) | Badges alignés au-dessus de la zone de saisie (`padding-left: var(--nex-space-40)`, rangée et chips image/document à hauteur uniforme 30 px) ; bouton `+` ancré à la carte en haut à gauche (`left: var(--nex-space-14)`) et centré verticalement sur la rangée de badges : padding 8 px + (30 px − 26 px) / 2 = `top: calc(var(--nex-space-8) + var(--nex-space-2))` (10 px) → centre bouton = centre badges (23 px). Le style hôte `button { min-height:32px }` est neutralisé par `min-height:0` sur `.nxa-attachment-open`/`.nxa-attachment-remove` (badges restent à 30 px) ; le check headless charge `spaghui_app/web/style.css`. | 2027-01-02 |
 | 12 | Quota atteint (IRL) | tranché (utilisateur, 2027-01-02) | Bouton `+` et input fichier désactivés dès que `attachments.length >= 4` (tooltip `Maximum 4 attachments reached`), réactivés dès qu'une pièce est retirée. | 2027-01-02 |
 | 13 | Visualiseur composeur (IRL) | tranché (utilisateur, 2027-01-02) | Badges du composeur cliquables (`.nxa-attachment-open`) et ouverture du **même visualiseur** que les messages émis via `openAttachmentViewer`/`closeAttachmentViewer` extraits de `shared/message-attachments.js` : zoom image fit/taille réelle, page document, navigation précédente/suivante, `Échap`/focus restitué. | 2027-01-02 |
 
-**Points bloquants avant exécution** : aucun — PRD validé par l'utilisateur le
-2027-01-02, mode autonome engagé pour T01→T03 ; ajustements IRL 11–13
-appliqués le 2027-01-02, validation finale des ajustements en attente.
+**Points bloquants avant exécution** : aucun — PRD validé et exécuté en mode
+autonome, ajustements IRL 11–13 appliqués et validés le 2027-01-02 ; PRD clos.
 
 ## 6. Plan d'attaque
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Sélecteur unique et classification automatique des pièces jointes](tickets/TICKET-01-selecteur-unique-classification.md) | — | à faire |
-| T02 | [Carte composeur, bouton intégré et badges au-dessus du champ](tickets/TICKET-02-carte-composeur-badges.md) | T01 | à faire |
-| T03 | [Documentation, runtime, gates et validation IRL](tickets/TICKET-03-docs-runtime-gates-irl.md) | T01, T02 | à faire |
+| T01 | [Sélecteur unique et classification automatique des pièces jointes](tickets/TICKET-01-selecteur-unique-classification.md) | — | validé |
+| T02 | [Carte composeur, bouton intégré et badges au-dessus du champ](tickets/TICKET-02-carte-composeur-badges.md) | T01 | validé |
+| T03 | [Documentation, runtime, gates et validation IRL](tickets/TICKET-03-docs-runtime-gates-irl.md) | T01, T02 | validé |
 
 ### Vérification finale du PRD
 
 - [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2027-01-02, mode autonome).
-- [x] Un seul bouton `+` rond intégré dans le champ (haut gauche), un seul
-      sélecteur fichiers images/documents, tri automatique vérifié sur sélection
-      mixte.
+- [x] Un seul bouton `+` rond dans la carte, centré sur la rangée de badges,
+      un seul sélecteur fichiers images/documents, tri automatique vérifié sur
+      sélection mixte.
 - [x] Badges et compteur au-dessus du champ dans la carte du composeur ; rangée
       masquée vide ; limites 4 et vision respectées ; suppression et envoi OK.
 - [x] Prompt/Code legacy, viewer PRD-038, édition PRD-035 et backend inchangés ;
       tokens CSS sans littéral ; tests migrés et gates complètes au vert.
 - [x] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`, READMEs pack),
       runtime recopié, version 0.2.2.
-- [ ] Validation IRL utilisateur Chat (sélection mixte réelle, badge, retrait,
-      envoi, vision off, étroit) ; aucun push.
+- [x] Validation IRL utilisateur Chat (sélection mixte réelle, badge, retrait,
+      envoi, vision off, étroit, quota, visualiseur, alignement) ; aucun push.
 
 ## 7. Validation et clôture
 
-Implémentation livrée le 2027-01-02 en mode autonome (commits T01 `c4d8f74`,
-T02 `eb23dbd`, T03 à clore) : bouton unique `+` rond intégré en haut à gauche
-du champ, sélecteur unique images/textes avec classification automatique et
-upload unifié, carte `.nxa-compose-main` avec badges `.nxa-atelier-attachments`
-au-dessus du champ et compteur `N/4`, styles scopés Chat via tokens ; Prompt/
-Code legacy, viewer PRD-038, édition PRD-035 et backend inchangés ; `nexAgent`
-passé en **0.2.2** ; runtime recopié ; documentation (READMEs pack/agent,
-CHANGELOG, `docs/prds/README.md`, `STATUS.md`) mise à jour.
+PRD-044 exécuté en mode autonome puis finalisé après retours IRL le
+2027-01-02 (commits T01 `c4d8f74`, T02 `eb23dbd`, T03 `abc5f19`, ajustements
+IRL `eb8ee63`→`1889fca` et clôture sur `main` local) :
+
+- **Sélecteur unique** : bouton rond `+` (`plus.svg`, `.nxa-composer-attach`) +
+  input `multiple` combiné ; classification automatique images/textes/non
+  supportés (`composer-attachments.js`) ; upload `/api/assets` et `/api/files`
+  inchangé sur le fond ; limite 4, refus explicites, vision off mixte (images
+  refusées, textes acceptés) ; quota 4 : bouton et input désactivés
+  (`Maximum 4 attachments reached`) ; ordre conservé.
+- **Carte composeur** : `.nxa-compose-main` bordée avec badges
+  `.nxa-atelier-attachments` au-dessus du champ, alignés sur le retrait du texte
+  (`padding-left: --nex-space-40`), hauteur uniforme 30 px ; bouton `+` centré
+  verticalement sur la rangée de badges (formule `top:calc(var(--nex-space-8) +
+  var(--nex-space-2))`) et `min-height:0` sur les boutons internes des badges
+  pour neutraliser le `button { min-height:32px }` du style hôte ; rangée
+  masquée vide ; compteur `N/4` conservé.
+- **Visualiseur partagé** : badges cliquables `.nxa-attachment-open` ouvrant le
+  visualiseur des messages émis (`openAttachmentViewer`/`closeAttachmentViewer`
+  extraits de `shared/message-attachments.js` : zoom image fit/taille réelle,
+  page document, navigation précédente/suivante, flèches, `Échap`, focus
+  restitué).
+- **Périmètre préservé** : Prompt/Code legacy, rendu des messages (PRD-038),
+  édition (PRD-035) et backend inchangés ; styles scopés Chat via tokens ;
+  `nexAgent` **0.2.2** ; runtime recopié (`diff -rq -x '__pycache__'` vide).
 
 Preuves gates : `custom_packs/tests` **536/536**, `spaghui_app/tests`
 **183/183**, `node --check` OK, `scripts/check_install.py --mode cuda
 --require-cuda` OK, lint brain 13 notes / 0 erreur, `scripts/check_status.py`
-OK ; check headless composeur `nex_agent_chat_composer_attachments_check.mjs`
-OK (structure/carte, géométrie, sélection mixte, limites, non supportés, vision
-off, payload d'envoi, étroit/sidebar repliée) et non-régression layout/draft
-OK.
+OK ; check headless `nex_agent_chat_composer_attachments_check.mjs` OK (CSS
+hôte chargé ; structure/carte, centres bouton/badges, sélection mixte,
+endpoints/ordre, retrait, limite 4, non supportés, vision off mixte, envoi
+payload + vidage, étroit/sidebar repliée, visualiseur image/document/Échap/
+focus) ; non-régression layout/draft/message attachments OK.
 
-Validation IRL utilisateur Chat (2027-01-02) : **fonctionnel comme attendu**
-(sélection mixte réelle, badges, retrait, envoi, vision off, étroit), avec trois
-ajustements demandés et appliqués le même jour — alignement des badges
-au-dessus de la zone de saisie et bouton `+` maintenu en haut de la carte,
-bouton/input désactivés au quota 4 atteint, badges du composeur ouvrant le même
-visualiseur que les messages émis (image zoom/taille réelle, document texte,
-navigation précédente/suivante, Échap/focus). Tests headless/statiques mis à
-jour (géométrie bouton/badges + quota + viewer composeur) ; gates rejouées
-(`custom_packs/tests` 536/536, `spaghui_app/tests` 183/183, `node --check`,
-`check_install.py --mode cuda --require-cuda`, lint brain, `check_status.py`).
-PRD `auto-validé` : validation finale des ajustements IRL en attente avant
-clôture définitive ; aucun push effectué.
+Validation IRL utilisateur Chat le 2027-01-02 : OK après ajustements successifs
+(alignement horizontal/vertical bouton/badges, désactivation au quota,
+visualiseur partagé) — **PRD clos**. Aucun push effectué.

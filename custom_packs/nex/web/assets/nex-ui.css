@@ -352,11 +352,10 @@
   padding:var(--nex-space-6) var(--nex-space-10); gap:var(--nex-space-4); }
 .nxa-atelier-session { text-align:left; }
 .nxa-atelier-main { display:flex; flex-direction:column; min-width:0; min-height:0; position:relative; flex:1 1 auto; }
-.nxa-atelier-attachments { display:contents; }
 .nxa-slot-actions:empty { display:none; }
 .nxa-attachments .nxa-slot, .nxa-attachments .nxa-slot-entry { display:contents; }
 .nxa-pane-chat .nxa-compose { align-items:flex-start; }
-/* PRD-044: Chat composer card — badges above, circular attach button inside field */
+/* PRD-044: Chat composer card — badges above the field, circular attach button centered on the badge row */
 .nxa-atelier-composer .nxa-compose-main { position:relative; gap:var(--nex-space-6); padding:var(--nex-space-8);
   border:var(--nex-border-width) solid var(--nex-color-border-strong); border-radius:var(--nex-radius-10);
   background:var(--nex-color-bg-input); }
@@ -391,8 +390,8 @@
   background:transparent; color:inherit; cursor:zoom-in; font:inherit; text-align:left; }
 .nxa-atelier-composer .nxa-attachment-open:hover { background:transparent; }
 .nxa-atelier-composer .nxa-attachment-open:hover .nxa-attachment-name { color:var(--nex-color-text); }
-.nxa-atelier-composer .nxa-attachment-remove { min-height:0; }
 .nxa-atelier-composer .nxa-attachment-open:focus-visible { outline:2px solid var(--nex-color-accent); outline-offset:1px; }
+.nxa-atelier-composer .nxa-attachment-remove { min-height:0; }
 .nxa-web-tools-icon, .nxa-footer-icon { display:inline-flex; align-items:center; justify-content:center;
   width:18px; height:18px; flex:0 0 auto; color:var(--nex-color-text-faint); }
 .nxa-web-tools-icon svg, .nxa-footer-icon svg { width:16px; height:16px; display:block; }

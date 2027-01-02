@@ -10,33 +10,28 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 - **`nexAgent` Chat — composeur de pièces jointes unifié (PRD-044, `nexAgent` 0.2.2)** :
   remplacement des deux boutons `+ Add image` / `+ Add text file` et des deux
   inputs séparés par un unique bouton rond `+` (`plus.svg`, `.nxa-composer-attach`)
-  intégré en haut à gauche du champ de saisie (`.nxa-composer-field`, textarea
-  `padding-left:var(--nex-space-40)`) ouvrant un seul sélecteur `multiple` avec
-  `accept` combiné images + textes ; module partagé
-  `web/nex_agent/shared/composer-attachments.js` (`MAX_ATTACHMENTS = 4`,
-  `ATTACHMENT_ACCEPT`, `classifyAttachmentFile(s)` MIME/extension) et upload
-  unifié (tri automatique image/texte/non supporté, endpoints `/api/assets` et
-  `/api/files` inchangés, limite 4, refus explicite des non supportés, vision
-  off : images refusées et textes du lot mixte acceptés, ordre conservé) ;
-  carte composeur `.nxa-compose-main` (bordure/rayon/fond) avec rangée de badges
-  `.nxa-atelier-attachments` au-dessus du champ, rangée masquée vide, compteur
-  `N/4` conservé, badges `.nxa-attachment` inchangés ; styles scopés Chat via
-  tokens, Prompt/Code legacy et viewer PRD-038 inchangés ; tests
-  `test_nex_agent_composer_attachments.py` + helper Node et
-  `test_nex_agent_chat_composer_attachments.py` + check headless
-  (`nex_agent_chat_composer_attachments_check.mjs`), tests Chat/parité/gabarit
-  migrés ; ajustements IRL : bouton `+` fixé en haut de la carte et badges
-  alignés au-dessus de la zone de saisie (même retrait que le texte, rangée et
-  badges 30 px uniformisés), bouton `+` ancré dans la carte et centré
-  verticalement sur la rangée de badges (padding 8 px + (30 px − 26 px) / 2 =
-  10 px, centre identique ; `min-height:0` sur les boutons internes des badges
-  pour neutraliser le `button { min-height:32px }` du style hôte et garder les
-  badges à 30 px), bouton et input désactivés au quota 4
-  (`Maximum 4 attachments reached`), badges du
-  composeur cliquables ouvrant le visualiseur partagé des messages émis
+  et un seul sélecteur `multiple` (`accept` combiné images + textes) ; module
+  partagé `web/nex_agent/shared/composer-attachments.js` (`MAX_ATTACHMENTS = 4`,
+  `ATTACHMENT_ACCEPT`, `classifyAttachmentFile(s)`) et upload unifié (tri
+  automatique image/texte/non supporté, endpoints `/api/assets` et `/api/files`
+  inchangés, limite 4, refus explicites des non supportés, vision off : images
+  refusées et textes du lot mixte acceptés, ordre conservé) ; carte composeur
+  `.nxa-compose-main` avec badges `.nxa-atelier-attachments` au-dessus du champ
+  (alignés sur le retrait du texte, rangée et badges image/document uniformes
+  30 px, rangée masquée vide, compteur `N/4` conservé), bouton `+` ancré en
+  haut à gauche de la carte et centré verticalement sur la rangée de badges
+  (`top: calc(var(--nex-space-8) + var(--nex-space-2))` = padding 8 px +
+  (30 px − 26 px) / 2, `min-height:0` sur les boutons internes des badges pour
+  neutraliser le `button { min-height:32px }` du style hôte), bouton et input
+  désactivés au quota 4 (`Maximum 4 attachments reached`), badges cliquables
+  `.nxa-attachment-open` ouvrant le visualiseur partagé des messages émis
   (`openAttachmentViewer`/`closeAttachmentViewer` : zoom image, page document,
-  navigation précédente/suivante, Échap/focus) ; version pack-local `nexAgent`
-  **0.2.2** (PATCH UI) ; runtime recopié.
+  navigation précédente/suivante, `Échap`/focus) ; styles scopés Chat via
+  tokens, Prompt/Code legacy et rendu des messages PRD-038 inchangés ; tests
+  `test_nex_agent_composer_attachments.py` + helper Node et
+  `test_nex_agent_chat_composer_attachments.py` + check headless (CSS hôte
+  chargé), tests Chat/parité/gabarit migrés ; version pack-local `nexAgent`
+  **0.2.2** (PATCH UI) ; runtime recopié ; validé IRL le 2027-01-02.
 - **`nexAgent` Chat — dégagement du rail par marge externe et cartes utilisateur plafonnées (PRD-043, `nexAgent` 0.2.1)** :
   suppression des `padding-right:22px` internes de dégagement du rail
   (`.nxa-atelier-messages .nxa-msg` et `.nxa-msg.user.nxa-msg-editing`) ;

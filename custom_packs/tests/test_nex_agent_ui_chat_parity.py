@@ -45,7 +45,6 @@ class ChatVisualParityTests(unittest.TestCase):
             ".nxa-user-turn .nxa-msg.user:not(.nxa-msg-editing) {",
             "max-height:calc(7 * (var(--nex-font-size-13) * var(--nex-line-height-relaxed))",
             "overflow-y:auto; overscroll-behavior:contain; }",
-            ".nxa-atelier-attachments { display:contents; }",
             ".nxa-slot-actions:empty { display:none; }",
             ".nxa-atelier-composer .nxa-compose-main { position:relative; gap:var(--nex-space-6); padding:var(--nex-space-8);",
             ".nxa-atelier-composer .nxa-atelier-attachments { display:flex; flex-wrap:wrap; align-items:center;",
@@ -74,7 +73,7 @@ class ChatVisualParityTests(unittest.TestCase):
         self.assertNotIn("flex:0 0 230px", source + pack_css)
         self.assertNotIn("border-radius:6px; padding:2px 6px; font-size:11px", source + pack_css)
 
-    def test_chat_uses_legacy_buttons_chips_sidebar_and_message_attachments(self):
+    def test_chat_uses_composer_badges_sidebar_and_message_attachments(self):
         source = CHAT.read_text(encoding="utf-8")
         for needle in (
             'className = "nxa-session-row"',

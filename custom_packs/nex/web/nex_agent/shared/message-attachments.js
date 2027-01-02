@@ -1,7 +1,8 @@
 // Shared message attachments control (PRD-038): paperclip action with count
 // badge and a fixed portal popover listing image thumbnails and document
-// placeholders. The viewer displays images (fit/actual size) and text
-// documents, with previous/next attachment navigation.
+// placeholders. The reusable viewer (openAttachmentViewer) displays images
+// (fit/actual size) and text documents, with previous/next navigation; it is
+// also used by the Chat composer badges (PRD-044).
 
 import { iconSvg } from "../../shared/icons.js";
 import { ensurePackStyles } from "../../shared/styles.js";
@@ -171,9 +172,10 @@ export function openAttachmentViewer(attachments = [], startIndex = 0, { trigger
   document.body.appendChild(backdrop);
 
   let currentIndex = safeStart;
+  let currentIsImage = false;
   let zoomed = false;
   let renderToken = 0;
-  let controller = null;
+  let handle = null;
 
   function updateZoomToggle() {
     stage.classList.toggle("zoomed", zoomed);
@@ -184,7 +186,7 @@ export function openAttachmentViewer(attachments = [], startIndex = 0, { trigger
   }
 
   function toggleZoom() {
-    if (!controller?.isImage) return;
+    if (!currentIsImage) return;
     zoomed = !zoomed;
     updateZoomToggle();
   }
@@ -213,10 +215,7 @@ export function openAttachmentViewer(attachments = [], startIndex = 0, { trigger
       toggle.replaceChildren(iconSvg("actual-size"));
     }
     stage.replaceChildren();
-    if (controller) {
-      controller.isImage = isImage;
-      controller.index = currentIndex;
-    }
+    currentIsImage = isImage;
     if (isImage) {
       const img = document.createElement("img");
       img.className = "nxa-attachment-zoom-img";
@@ -281,7 +280,7 @@ export function openAttachmentViewer(attachments = [], startIndex = 0, { trigger
     if (!backdrop.isConnected) return;
     document.removeEventListener("keydown", onKeydown, true);
     backdrop.remove();
-    if (activeViewer === controller) activeViewer = null;
+    if (activeViewer === handle) activeViewer = null;
     if (restoreFocus) {
       const target = trigger?.isConnected ? trigger : null;
       target?.focus();
@@ -298,8 +297,8 @@ export function openAttachmentViewer(attachments = [], startIndex = 0, { trigger
     }
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       const delta = event.key === "ArrowLeft" ? -1 : 1;
-      const next = Math.max(0, Math.min(items.length - 1, (controller?.index ?? 0) + delta));
-      if (next !== controller?.index) {
+      const next = Math.max(0, Math.min(items.length - 1, currentIndex + delta));
+      if (next !== currentIndex) {
         event.preventDefault();
         event.stopPropagation();
         goTo(next);
@@ -343,16 +342,15 @@ export function openAttachmentViewer(attachments = [], startIndex = 0, { trigger
   });
   document.addEventListener("keydown", onKeydown, true);
 
-  controller = {
-    backdrop, dialog, stage, toggle, closeBtn, navPrev, navNext, countEl, nameEl,
-    trigger: trigger || null, isImage: false, index: currentIndex,
-    goTo, close,
+  handle = {
+    backdrop,
+    close,
     isOpen: () => backdrop.isConnected,
   };
-  activeViewer = controller;
+  activeViewer = handle;
   renderCurrent();
   closeBtn.focus();
-  return controller;
+  return handle;
 }
 
 export function createAttachmentAction({ attachments = [], className = "", notify = null } = {}) {

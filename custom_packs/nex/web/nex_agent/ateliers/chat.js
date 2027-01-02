@@ -124,6 +124,7 @@ export function mountChatAtelier(container, {
     sessionsLoading: false, sessionsError: "",
     sessionsTotal: 0, sessionsHasMore: false, sessionsQuery: "",
     sessionsLoadingMore: false, sessionsRequestSeq: 0, sessionsSearchTimer: null,
+    attachButton: null, fileInput: null, composerViewer: null,
   };
   let els = null;
   const template = createAtelierTemplate({
@@ -933,7 +934,7 @@ export function mountChatAtelier(container, {
 
   function renderAttachments() {
     if (!els.attachments) return;
-    state.composerViewer?.close?.({ restoreFocus: false });
+    state.composerViewer?.close({ restoreFocus: false });
     state.composerViewer = null;
     els.attachments.replaceChildren();
     state.attachments.forEach((item, index) => {
@@ -1811,7 +1812,7 @@ export function mountChatAtelier(container, {
       if (state.sessionsSearchTimer) { clearTimeout(state.sessionsSearchTimer); state.sessionsSearchTimer = null; }
       if (sessionObserver) { sessionObserver.disconnect(); sessionObserver = null; }
       document.removeEventListener("click", onDocumentClick);
-      state.composerViewer?.close?.({ restoreFocus: false });
+      state.composerViewer?.close({ restoreFocus: false });
       state.composerViewer = null;
       closeSessionModal();
       template.dispose();

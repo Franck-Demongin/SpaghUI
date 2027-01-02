@@ -927,14 +927,25 @@ pack. Conventions et provenance : `web/assets/icons/README.md`.
 
 ## Composeur de pièces jointes unifié (PRD-044, 2027-01-02)
 
-- **Bouton unique intégré** : dans Chat, les deux boutons `+ Add image` /
-  `+ Add text file` et leurs deux inputs sont remplacés par un seul bouton rond
-  `+` (`iconSvg("plus")`, asset `plus.svg` existant, classe
-  `.nxa-composer-attach`) placé en haut à gauche **à l'intérieur** du champ de
-  saisie (`.nxa-composer-field`), le textarea étant repoussé par
-  `padding-left:var(--nex-space-40)` ; il ouvre un unique `input[type=file]
-  multiple` (`.nxa-composer-file-input`) dont l'`accept` combine images
-  PNG/JPEG/WebP et textes `.txt/.md/.json/.csv/.yaml/.yml/.xml/.log`.
+- **Bouton unique** : dans Chat, les deux boutons `+ Add image` / `+ Add text
+  file` et leurs deux inputs sont remplacés par un seul bouton rond `+`
+  (`iconSvg("plus")`, asset `plus.svg`, classe `.nxa-composer-attach`) et un
+  unique `input[type=file] multiple` (`.nxa-composer-file-input`) dont
+  l'`accept` combine images PNG/JPEG/WebP et textes
+  `.txt/.md/.json/.csv/.yaml/.yml/.xml/.log`.
+- **Carte composeur et alignement** : `.nxa-compose-main` est la carte (bordure,
+  rayon, fond `--nex-color-bg-input`, padding) ; `.nxa-atelier-attachments`
+  affiche les badges **au-dessus** du champ (`padding-left:var(--nex-space-40)`
+  aligné sur le texte, rangée et badges image/document à hauteur uniforme
+  30 px, masquée quand vide) ; le bouton `+` est ancré en haut à gauche de la
+  carte et centré verticalement sur la rangée de badges
+  (`top:calc(var(--nex-space-8) + var(--nex-space-2))` = padding 8 px +
+  (30 px − 26 px) / 2 = 10 px, centre identique = 23 px). Le style hôte
+  `button { min-height:32px }` est neutralisé par `min-height:0` sur
+  `.nxa-attachment-open` / `.nxa-attachment-remove` pour que les badges restent
+  à 30 px ; le textarea conserve `padding-left:var(--nex-space-40)`. Styles
+  scopés `.nxa-atelier-composer` via tokens uniquement, Prompt/Code legacy et
+  marqueurs CSS partagés inchangés.
 - **Tri automatique** : `web/nex_agent/shared/composer-attachments.js` expose
   `MAX_ATTACHMENTS = 4`, les listes d'extensions/types, `ATTACHMENT_ACCEPT` et
   `classifyAttachmentFile(s)` (MIME + extension, ordre conservé) ; une sélection
@@ -945,32 +956,22 @@ pack. Conventions et provenance : `web/assets/icons/README.md`.
   limite 4 sur les fichiers supportés ; modèle sans vision : images refusées
   avec le message `does not support vision`, textes du lot mixte acceptés ;
   ordre de sélection conservé ; erreur réseau : arrêt du lot, pièces déjà
-  ajoutées conservées ; bouton/input désactivés pendant upload ou tour.
-- **Carte composeur et badges** : `.nxa-compose-main` devient une carte (bordure,
-  rayon, fond `--nex-color-bg-input`, padding) contenant la rangée
-  `.nxa-atelier-attachments` **au-dessus** du champ puis `.nxa-composer-field` ;
-  badges `.nxa-attachment` inchangés (vignette 24px image, nom, `×`), compteur
-  `N/4` discret dans la rangée (masqué à 0), rangée masquée quand vide ; styles
-  scopés `.nxa-atelier-composer` via tokens uniquement, sans modifier Prompt/Code
-  legacy ni les marqueurs CSS partagés. Ajustements IRL : badges alignés
-  au-dessus de la zone de saisie (même retrait gauche que le texte, rangée et
-  chips image/document uniformisées à 30 px) ; bouton `+` ancré en haut à
-  gauche de la carte et centré verticalement sur la rangée de badges
-  (`top: calc(var(--nex-space-8) + var(--nex-space-2))` = padding 8 px +
-  (30 px − 26 px) / 2, soit centre identique aux badges ; le style hôte
-  `button { min-height:32px }` est neutralisé sur `.nxa-attachment-open` et
-  `.nxa-attachment-remove` pour que les badges restent à 30 px),
-  bouton/input désactivés au quota 4 atteint (`Maximum 4 attachments reached`),
-  badges cliquables `.nxa-attachment-open` ouvrant le même visualiseur que les
-  messages émis (`openAttachmentViewer`/`closeAttachmentViewer` partagés dans
-  `message-attachments.js` : zoom image, page document, navigation, Échap/focus).
+  ajoutées conservées.
+- **Quota et visualiseur** : bouton `+` et input fichier désactivés dès `4/4`
+  (`Maximum 4 attachments reached`), réactivés après retrait/envoi ; badges
+  cliquables `.nxa-attachment-open` ouvrant le même visualiseur que les messages
+  émis (`openAttachmentViewer`/`closeAttachmentViewer` partagés dans
+  `message-attachments.js` : zoom image fit/taille réelle, page document,
+  navigation précédente/suivante, flèches clavier, `Échap`, focus restitué).
 - **Tests** : `test_nex_agent_composer_attachments.py` +
   `nex_agent_composer_attachments.test.mjs` (classification/accept),
   `test_nex_agent_chat_composer_attachments.py` +
-  `nex_agent_chat_composer_attachments_check.mjs` (structure/carte, géométrie
-  bouton/champ/badges, sélection mixte/endpoints/ordre, retrait, limite 4,
-  non supportés, vision off mixte, envoi payload + vidage, étroit/sidebar
-  repliée) ; tests statiques Chat/parité/gabarit migrés.
+  `nex_agent_chat_composer_attachments_check.mjs` (CSS hôte chargé ;
+  structure/carte, centres bouton/badges, badges alignés au-dessus du champ,
+  sélection mixte/endpoints/ordre, retrait, limite 4, non supportés, vision off
+  mixte, quota, visualiseur image/document/`Échap`/focus, envoi payload +
+  vidage, étroit/sidebar repliée), tests statiques Chat/parité/gabarit migrés et
+  non-régression messages PRD-038.
 
 ## Recherche et pagination des sessions du Chat (PRD-033, 2027-01-01)
 

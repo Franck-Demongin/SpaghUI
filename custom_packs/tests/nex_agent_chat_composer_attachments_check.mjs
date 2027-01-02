@@ -1,5 +1,7 @@
-// Headless check (PRD-044 T02): Chat composer card, integrated circular attach
-// button, badges above the field, single mixed picker and upload rules.
+// Headless check (PRD-044 T02): Chat composer card with badges above the field,
+// circular attach button centered on the badge row, single mixed picker, quota,
+// shared attachment viewer and upload rules. Loads the host stylesheet too so the
+// real button min-height/padding cascade is exercised.
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -126,7 +128,6 @@ window.__metrics = () => {
     multiple: Boolean(mount.querySelector('input[type="file"]')?.multiple),
     inputPaddingLeft: input ? getComputedStyle(input).paddingLeft : "",
     buttonRadius: button ? getComputedStyle(button).borderRadius : "",
-    buttonBg: button ? getComputedStyle(button).backgroundColor : "",
     cardBorderWidth: card ? getComputedStyle(card).borderTopWidth : "",
     badgesDisplay: badges ? getComputedStyle(badges).display : "",
     previewButtons: mount.querySelectorAll(".nxa-attachment-open").length,
@@ -135,10 +136,8 @@ window.__metrics = () => {
     badgeImages: chips.map(chip => Boolean(chip.querySelector("img"))),
     countText: count?.textContent || "",
     status: mount.querySelector(".nxa-atelier-status")?.textContent || "",
-    statusError: mount.querySelector(".nxa-atelier-status")?.classList.contains("error") || false,
     calls: JSON.parse(JSON.stringify(window.__calls)),
     notices: JSON.parse(JSON.stringify(window.__notices)),
-    inputDisabled: input?.disabled || false,
     fileInputDisabled: mount.querySelector('input[type="file"]')?.disabled || false,
     attachDisabled: button?.disabled || false,
     attachTitle: button?.title || "",
@@ -178,8 +177,8 @@ try {
   const failures = [];
   const near = (a, b, tol = 1.5) => Math.abs(a - b) <= tol;
 
-  // 1. Initial structure and geometry: single round "+" inside the field, card,
-  // hidden empty badge row above the field.
+  // 1. Initial structure and geometry: single round "+" in the card, hidden
+  // empty badge row above the field.
   const initial = await page.evaluate(() => window.__metrics());
   if (initial.buttonCount !== 1 || initial.oldButtons !== 0 || initial.fileInputCount !== 1) {
     failures.push(`single attach control expected: ${JSON.stringify(initial)}`);
@@ -307,6 +306,7 @@ try {
   if (!viewerImage.ariaLabel.startsWith("Image preview: photo.png") || viewerImage.count !== "1 / 3" || viewerImage.name !== "photo.png") {
     failures.push(`composer image viewer header wrong: ${JSON.stringify(viewerImage)}`);
   }
+  if (!viewerImage.toggle) failures.push("composer image viewer zoom toggle missing");
   if (!/^\/api\/assets\/a{63}1\/image$/.test(viewerImage.src)) failures.push(`composer image viewer src wrong: ${viewerImage.src}`);
   await page.locator('.nxa-attachment-zoom [data-action="next"]').click();
   await page.waitForSelector(".nxa-attachment-zoom-doc-page", { timeout: 2000 });

@@ -60,14 +60,14 @@ cœur.
 
 ## Critères d'acceptation
 
-- [ ] PRD-044 validé par l'utilisateur (date) avant exécution.
-- [ ] READMEs, CHANGELOG, PRD/tickets, `docs/prds/README.md`, `STATUS.md` à jour.
-- [ ] `nexAgent` 0.2.2, runtime recopié et diff vide.
-- [ ] Gates complètes au vert (`custom_packs/tests`, `spaghui_app/tests`,
+- [x] PRD-044 validé par l'utilisateur (date) avant exécution.
+- [x] READMEs, CHANGELOG, PRD/tickets, `docs/prds/README.md`, `STATUS.md` à jour.
+- [x] `nexAgent` 0.2.2, runtime recopié et diff vide.
+- [x] Gates complètes au vert (`custom_packs/tests`, `spaghui_app/tests`,
       `node --check`, `check_install --require-cuda`, lint brain,
       `check_status.py`).
-- [ ] Validation IRL Chat consignée dans PRD §7 ; PRD clos ; aucun push.
-- [ ] Commit atomique référencé `[PRD-044/TICKET-03]`.
+- [x] Validation IRL Chat consignée dans PRD §7 ; PRD clos ; aucun push.
+- [x] Commit atomique référencé `[PRD-044/TICKET-03]`.
 
 ## Notes / décisions
 
@@ -75,6 +75,7 @@ cœur.
   `CHANGELOG.md`, `docs/prds/README.md`, PRD §7 ; `nexAgent` **0.2.2**,
   assertions version/barre de sélection mises à jour ; runtime recopié
   (`custom_packs/nex/` → `data/custom_nodes/nex/`, diff vide hors
-  `__pycache__`) ; gates complètes au vert (liste dans PRD §7) ;
-  validation IRL Chat demandée à l'utilisateur, en attente de son retour
-  avant clôture définitive du PRD.
+  `__pycache__`) ; gates complètes au vert (liste dans PRD §7) ; validation IRL
+  Chat OK le 2027-01-02 après ajustements (alignement bouton/badges, quota,
+  visualiseur partagé) ; relecture finale des fichiers modifiés (nettoyage code
+  mort/scories) et PRD clos.
