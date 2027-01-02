@@ -63,6 +63,14 @@ window.__menu = () => {
     thinkingOptions,
     headingIcons: document.querySelectorAll(".nxa-provider-menu-heading-icon").length,
     headingLabels: [...document.querySelectorAll(".nxa-provider-menu-heading-label")].map(el => el.textContent),
+    headingStyles: [...document.querySelectorAll(".nxa-provider-menu-heading")].map(el => {
+      const style = getComputedStyle(el);
+      const rect = el.getBoundingClientRect();
+      const icon = el.querySelector(".nxa-provider-menu-heading-icon")?.getBoundingClientRect();
+      const label = el.querySelector(".nxa-provider-menu-heading-label")?.getBoundingClientRect();
+      return { fontSize: style.fontSize, paddingTop: style.paddingTop, paddingLeft: style.paddingLeft, height: rect.height, top: rect.top, iconWidth: icon?.width || 0, iconHeight: icon?.height || 0, labelFontSize: label ? getComputedStyle(el.querySelector(".nxa-provider-menu-heading-label")).fontSize : "" };
+    }),
+    modelOptionFontSize: document.querySelector(".nxa-model-option") ? getComputedStyle(document.querySelector(".nxa-model-option")).fontSize : "",
     modelCaps: [...document.querySelectorAll(".nxa-model-option")].map(el => [...el.querySelectorAll(".nxa-model-cap")].map(c => c.dataset.capability)),
     modelMetas: [...document.querySelectorAll(".nxa-model-option")].map(el => el.querySelector(".nxa-model-meta")?.textContent || ""),
     emptyText: document.querySelector(".nxa-provider-menu .nxa-menu-empty")?.textContent || "",
@@ -283,6 +291,9 @@ try {
   if (JSON.stringify(menu.disabledModels) !== JSON.stringify(["failing"])) failures.push(`failed model not disabled: ${JSON.stringify(menu.disabledModels)}`);
   if (!menu.activeClass.includes("nxa-provider-option")) failures.push(`menu open should focus provider option: ${JSON.stringify(menu)}`);
   if (menu.headingIcons !== 2 || JSON.stringify(menu.headingLabels) !== JSON.stringify(["Providers", "Models"])) failures.push(`menu heading icons/labels wrong: ${JSON.stringify({ icons: menu.headingIcons, labels: menu.headingLabels })}`);
+  if (menu.headingStyles.length !== 2 || menu.headingStyles.some(h => h.fontSize !== "12px" || h.labelFontSize !== "12px" || h.paddingTop !== "8px" || h.paddingLeft !== "10px" || h.iconWidth !== 14 || h.iconHeight !== 14)) failures.push(`menu heading style not enlarged: ${JSON.stringify(menu.headingStyles)}`);
+  if (menu.modelOptionFontSize !== "11px" || !(parseFloat(menu.headingStyles[0].fontSize) > parseFloat(menu.modelOptionFontSize))) failures.push(`menu heading not larger than content: ${JSON.stringify({ heading: menu.headingStyles, content: menu.modelOptionFontSize })}`);
+  if (Math.abs(menu.headingStyles[0].height - menu.headingStyles[1].height) > 0.5 || Math.abs(menu.headingStyles[0].top - menu.headingStyles[1].top) > 0.5) failures.push(`menu heading columns misaligned: ${JSON.stringify(menu.headingStyles)}`);
   if (Math.abs(menu.menuHeight - 360) > 1) failures.push(`provider menu height not fixed 360px: ${menu.menuHeight}`);
   if (Math.abs(menu.menuWidth - 560) > 1) failures.push(`provider menu width not 560px: ${menu.menuWidth}`);
   if (Math.abs(menu.providerColWidth - 214) > 1) failures.push(`providers column width changed: ${menu.providerColWidth}`);

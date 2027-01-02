@@ -42,13 +42,19 @@ couleurs de thème, comportement de recherche (T02).
 ## Critères d'acceptation
 
 - [x] PRD parent validé par l'utilisateur le 2027-01-02.
-- [ ] Header lisible et distinct du contenu (12px proposé > 11px), padding et
+- [x] Header lisible et distinct du contenu (12px proposé > 11px), padding et
       icône agrandis, tokens uniquement, colonnes alignées.
-- [ ] Recherche T02 et géométrie 560×360 / colonne 214 inchangées ;
+- [x] Recherche T02 et géométrie 560×360 / colonne 214 inchangées ;
       tests headless + design tokens au vert.
-- [ ] Gate ciblée du ticket au vert : commandes exactes ci-dessus.
-- [ ] Commit atomique référencé `[PRD-047/TICKET-03]`.
+- [x] Gate ciblée du ticket au vert : commandes exactes ci-dessus.
+- [x] Commit atomique référencé `[PRD-047/TICKET-03]`.
 
 ## Notes / décisions
 
-- À compléter à l'exécution.
+- Exécuté le 2027-01-02 : `.nxa-provider-menu-heading` passe à
+  `font-size: var(--nex-font-size-12)` (contenu 11px), padding
+  `var(--nex-space-8) var(--nex-space-10)`, icône 14px, `min-height:39px`
+  avec `box-sizing:border-box` pour aligner strictement les deux colonnes
+  malgré la loupe 22px ; tokens uniquement, thèmes inchangés. Check headless
+  étendu (tailles/padding/icônes/alignement/header > contenu) ; sélection et
+  design tokens OK ; `check_status.py` OK.
