@@ -41,7 +41,7 @@ relançant une génération sur le contenu modifié**.
 ### Inclus
 
 1. **Barre d'actions de message homogène et copie user/LLM (T01)**
-   - Module **partagé et générique** `web/shared/message-actions.js`
+   - Module **partagé et générique** `web/nex_agent/shared/message-actions.js`
      (réutilisable par tous les ateliers ; Chat n'est que le premier câblage,
      Prompt/Code l'adopteront après alignement de leur architecture) :
      composant visuel de pied d'actions discret sous chaque message
@@ -197,7 +197,7 @@ relançant une génération sur le contenu modifié**.
 
 | # | Sujet | Statut | Décision / proposition | Date |
 |---|---|---|---|---|
-| 1 | Périmètre atelier | tranché (utilisateur) | Fonctionnalités **génériques à tous les ateliers** : module UI partagé `web/shared/message-actions.js` + API/route backend scopée générique ; Chat = premier câblage (labo), Prompt/Code seront portés après adaptation de leur architecture. | 2027-01-02 |
+| 1 | Périmètre atelier | tranché (utilisateur) | Fonctionnalités **génériques à tous les ateliers** : module UI partagé `web/nex_agent/shared/message-actions.js` + API/route backend scopée générique ; Chat = premier câblage (labo), Prompt/Code seront portés après adaptation de leur architecture. | 2027-01-02 |
 | 2 | Mise en page des actions | tranché (utilisateur) | Barre `.nxa-msg-actions` sous chaque message, alignée côté bulle (user à droite, assistant à gauche), icônes du pack PRD-036 + tooltips anglais, boutons compacts discrets sans fond/bordure ; user = `Edit` + `Copy`, assistant = `Copy`. | 2027-01-02 |
 | 3 | Contenu copié | tranché (utilisateur) | Copie du `content` brut (Markdown source pour l'assistant), sans reasoning/stats/pièces jointes ; disponible historique, pending user et assistant live ; feedback `Copied`/erreur. | 2027-01-02 |
 | 4 | Sémantique d'édition | tranché (utilisateur) | `Save & regenerate` tronque l'historique à partir du message utilisateur cible (lui inclus), supprime compactages et messages postérieurs, réinsère le message édité avec ses pièces jointes et relance une génération ; les erreurs de validation ne mutent rien ; un échec de génération conserve le message édité tronqué. | 2027-01-02 |

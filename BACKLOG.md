@@ -64,6 +64,7 @@ Natures : `feat` | `process` | `tech` | `docs`.
 | 2027-01-01 | PRD-034 | `nexAgent` Chat : navigation verticale de message en message | `docs/prds/PRD-034-nex-agent-chat-message-navigation/` (demande directe, cadrage brouillon) |
 | 2027-01-02 | PRD-035 | `nexAgent` Chat : actions des messages (copie et édition utilisateur) | `docs/prds/PRD-035-nex-agent-chat-message-actions/` (demande directe, cadrage brouillon) |
 | 2027-01-02 | PRD-036 | `nex` : pack d'icônes SVG centralisé dans les assets web | `docs/prds/PRD-036-nex-icons-assets-pack/` (socle icônes génériques, cadrage brouillon) |
+| 2027-01-02 | PRD-037 | `nex` : refactorisation de la structure web du pack | `docs/prds/PRD-037-nex-web-structure-refactor/` (demande directe, cadrage brouillon) |
 
 ## Entrées
 

@@ -16,7 +16,7 @@ pour les messages utilisateur et les réponses assistant (historique et live).
 
 ## Périmètre
 
-- **Module partagé générique** `custom_packs/nex/web/shared/message-actions.js` : construction de la barre `.nxa-msg-actions`, boutons icônes (pack PRD-036) + tooltips/aria anglais, copie presse-papiers et feedback ; réutilisable par tous les ateliers.
+- **Module partagé générique** `custom_packs/nex/web/nex_agent/shared/message-actions.js` : construction de la barre `.nxa-msg-actions`, boutons icônes (pack PRD-036) + tooltips/aria anglais, copie presse-papiers et feedback ; réutilisable par tous les ateliers.
 - `custom_packs/nex/web/nex_agent/ateliers/chat.js` (premier câblage) : rendu
   de la barre sous `.nxa-user-turn` et `.nxa-msg.assistant` (historique,
   pending user, live streaming) ; bouton `Copy` user + assistant ; feedback
