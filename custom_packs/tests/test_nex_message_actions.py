@@ -57,6 +57,8 @@ class MessageActionsTests(unittest.TestCase):
         self.assertIn("bubble.appendChild(actions.element)", chat)
         self.assertIn(".nxa-user-turn .nxa-msg.user { justify-self:end; min-width:160px; }", template)
         self.assertNotIn("appendUserCopy", chat)
+        self.assertNotIn(".nxa-msg-edit-actions .nxa-btn", helper)
+        self.assertIn(".nxa-msg-edit-actions { display:flex; align-items:center; justify-content:flex-end; gap:6px; flex-wrap:wrap; }", helper)
         self.assertNotIn("copyTextToClipboard", chat)
         self.assertNotIn("nxa-user-copy", template)
         for name in ("copy.svg", "edit.svg"):

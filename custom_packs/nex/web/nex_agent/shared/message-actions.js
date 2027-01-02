@@ -37,8 +37,7 @@ function ensureMessageActionsStyle(doc = typeof document !== "undefined" ? docum
 .nxa-msg-edit-hint { font-size:10px; color:#93a4b8; line-height:1.35; white-space:normal; }
 .nxa-msg-edit-error { font-size:11px; color:#fca5a5; white-space:normal; }
 .nxa-msg-edit-error[hidden] { display:none; }
-.nxa-msg-edit-actions { display:flex; align-items:center; justify-content:flex-end; gap:4px; flex-wrap:wrap; }
-.nxa-msg-edit-actions .nxa-btn { font-size:10px; padding:2px 7px; min-height:0; }
+.nxa-msg-edit-actions { display:flex; align-items:center; justify-content:flex-end; gap:6px; flex-wrap:wrap; }
 @media (prefers-reduced-motion:reduce) { .nxa-msg-actions { transition:none; } }
 `;
   doc.head.appendChild(style);

@@ -207,7 +207,7 @@ relançant une génération sur le contenu modifié**.
 | 8 | Identifiant cible/API | tranché (utilisateur) | `entry_id` additif sur les messages user dérivés ; route générique `POST /api/nex_agent/<atelier>/session/edit` body `{session_id, entry_id, message}` → `{session, turn}`. | 2027-01-02 |
 | 9 | Icônes | tranché (utilisateur) | Icônes SVG externes dans le pack d'assets PRD-036 (`web/assets/icons/`), utilisées via le helper partagé ; tooltips/aria anglais ; style icônes seules. | 2027-01-02 |
 | 10 | Mode d'exécution | tranché (utilisateur) | Mode autonome accordé ; démarrage après validation du PRD-036 (socle d'icônes). | 2027-01-02 |
-| 11 | Amendement IRL apparence | tranché (utilisateur) | Actions user et assistant harmonisées : les deux barres sont **dans la carte du message**, alignées à gauche (anti-masquage par le rail de navigation) ; bulle utilisateur avec `min-width:160px` pour les messages courts (`Hi!`). | 2027-01-02 |
+| 11 | Amendement IRL apparence | tranché (utilisateur) | Actions user et assistant harmonisées : les deux barres sont **dans la carte du message**, alignées à gauche (anti-masquage par le rail de navigation) ; bulle utilisateur avec `min-width:160px` pour les messages courts (`Hi!`) ; boutons de l'éditeur (`Save & regenerate`/`Cancel`) aux standards `.nxa-btn` du node (padding/font/min-height non surchargés, gap 6px). | 2027-01-02 |
 
 **Points bloquants avant exécution** : validation explicite du PRD et du
 périmètre ci-dessus. **Non bloquants** : icônes exactes des boutons, libellé

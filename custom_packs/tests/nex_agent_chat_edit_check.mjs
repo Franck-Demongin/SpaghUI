@@ -12,7 +12,14 @@ try { playwright = require("playwright"); } catch {
   console.log("SKIP: playwright module not available"); process.exit(0);
 }
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "nex", "web");
-const html = `<!doctype html><html><head><meta charset="utf-8"></head>
+const html = `<!doctype html><html><head><meta charset="utf-8"><style>
+* { box-sizing:border-box; }
+button, select, textarea, input { font:inherit; color:inherit; background:#293344; border:1px solid #485970; border-radius:5px; min-height:32px; padding:4px 9px; }
+.nxa-btn { padding:3px 8px; border:1px solid var(--line,#485970); border-radius:4px; background:#202b39; color:var(--text,#e2e8f2); cursor:pointer; font-size:12px; }
+.nxa-btn:hover { border-color:var(--accent,#84efd5); }
+.nxa-btn:disabled { opacity:.45; cursor:default; }
+.nxa-btn.primary { background:#23424a; border-color:var(--accent,#84efd5); }
+</style></head>
 <body style="margin:0;background:#141c27;color:#e2e8f2"><div id="mount" style="height:640px;display:flex"></div>
 <script type="module">
 import { mountChatAtelier } from "/nex_agent/ateliers/chat.js";
@@ -132,8 +139,13 @@ window.__inspect = () => {
     editorDisabled: editor ? editor.disabled : null,
     saveLabel: save?.textContent || "",
     saveDisabled: save ? save.disabled : null,
+    saveRect: save?.getBoundingClientRect().toJSON() || null,
+    saveFont: save ? getComputedStyle(save).fontSize : "",
+    savePadding: save ? getComputedStyle(save).padding : "",
     cancelLabel: cancel?.textContent || "",
     cancelDisabled: cancel ? cancel.disabled : null,
+    cancelRect: cancel?.getBoundingClientRect().toJSON() || null,
+    cancelFont: cancel ? getComputedStyle(cancel).fontSize : "",
     hint: hint?.textContent || "",
     error: error && !error.hidden ? error.textContent : "",
     status: mount.querySelector(".nxa-atelier-status")?.textContent || "",
@@ -202,6 +214,8 @@ try {
   const opened = await page.evaluate(() => window.__inspect());
   if (opened.editorCount !== 1 || opened.userTurns[1].value !== "Deuxième question") failures.push(`editor did not open prefilled: ${JSON.stringify(opened)}`);
   if (opened.saveLabel !== "Save & regenerate" || opened.cancelLabel !== "Cancel") failures.push(`editor buttons wrong: ${JSON.stringify(opened)}`);
+  if (!opened.saveRect || opened.saveRect.height < 30 || !opened.cancelRect || opened.cancelRect.height < 30) failures.push(`editor buttons should use standard node size: ${JSON.stringify({ save: opened.saveRect, cancel: opened.cancelRect })}`);
+  if (opened.saveFont !== "12px" || opened.cancelFont !== "12px") failures.push(`editor buttons should use standard font size: ${JSON.stringify({ save: opened.saveFont, cancel: opened.cancelFont })}`);
   if (!opened.hint.includes("removes later messages") || !opened.hint.includes("regenerates")) failures.push(`editor hint missing: ${opened.hint}`);
   if (opened.activeClass !== "nxa-msg-edit-input") failures.push(`editor should receive focus: ${opened.activeClass}`);
   if (opened.userTurns[0].editDisabled !== true || !opened.userTurns[0].editTitle.includes("Finish editing")) failures.push(`other edit buttons should be disabled during edit: ${JSON.stringify(opened.userTurns[0])}`);

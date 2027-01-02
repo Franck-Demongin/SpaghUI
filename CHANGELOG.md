@@ -22,8 +22,10 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   `Cancel`, `Ctrl/Cmd+Enter`, `Échap`, focus, désactivation pendant
   génération/occupation, erreur conservée sans mutation, pièces jointes en
   lecture seule) ; actions user/assistant harmonisées dans les cartes de
-  message, alignées à gauche, bulle user `min-width:160px` ; tests
-  Node/headless/Python ajoutés ; runtime recopié.
+  message, alignées à gauche, bulle user `min-width:160px` ; boutons de
+  l'éditeur (`Save & regenerate`/`Cancel`) alignés sur les standards `.nxa-btn`
+  du node (aucune surcharge de taille) ; tests Node/headless/Python ajoutés ;
+  runtime recopié.
 - **`nex` — pack d'icônes SVG centralisé dans les assets web (PRD-036)** :
   dossier `custom_packs/nex/web/assets/icons/` (un fichier `name.svg` par
   icône, `viewBox 24×24`, `id="icon-name"`, `currentColor`, dimensions CSS) +
