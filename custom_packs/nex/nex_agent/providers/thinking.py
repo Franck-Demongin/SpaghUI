@@ -272,9 +272,12 @@ def probe_thinking(
         payload = fetch_fn(OPENCODE_CONSOLE_MODELS_URL, data=None, token=token)
         if not isinstance(payload, dict):
             return None
-        key = "opencode-go" if "/go/" in spec.base_url else "opencode"
-        provider = payload.get(key)
-        models = provider.get("models") if isinstance(provider, dict) else None
-        entry = models.get(model) if isinstance(models, dict) else None
-        return thinking_from_opencode_entry(entry) if isinstance(entry, dict) else None
+        keys = (["opencode-go", "opencode"] if "/go/" in spec.base_url else ["opencode"])
+        for key in keys:
+            provider = payload.get(key)
+            models = provider.get("models") if isinstance(provider, dict) else None
+            if isinstance(models, dict):
+                entry = models.get(model)
+                return thinking_from_opencode_entry(entry) if isinstance(entry, dict) else None
+        return None
     return None

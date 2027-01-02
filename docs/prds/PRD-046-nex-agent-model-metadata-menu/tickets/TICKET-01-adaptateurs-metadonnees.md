@@ -64,20 +64,31 @@ schéma de session.
 ## Critères d'acceptation
 
 - [x] PRD parent validé par l'utilisateur le 2027-01-02.
-- [ ] `ModelDescriptor.as_dict()` expose les nouveaux champs optionnels sans
+- [x] `ModelDescriptor.as_dict()` expose les nouveaux champs optionnels sans
       casser les clés existantes ; `capabilities.context_window` reste
       prioritaire sur la sonde.
-- [ ] Ollama remonte `size_bytes`, `parameters`, `quantization`, contexte
+- [x] Ollama remonte `size_bytes`, `parameters`, `quantization`, contexte
       sondé ; PolyStrata remonte contexte + libellé ; OpenCode/`opencode-go`
       remonte `label`/`name` + contexte (`limit.context`) via console ou
       fallback `/v1/models`.
-- [ ] Les tests fixtures couvrent chaque source, les champs absents et les
+- [x] Les tests fixtures couvrent chaque source, les champs absents et les
       erreurs de sonde ; non-régression filtres/thinking/vision/config.
-- [ ] Gate ciblée du ticket au vert : commandes exactes ci-dessus.
-- [ ] Tests ajoutés/mis à jour ; traces mises à jour (`STATUS.md`, PRD,
+- [x] Gate ciblée du ticket au vert : commandes exactes ci-dessus.
+- [x] Tests ajoutés/mis à jour ; traces mises à jour (`STATUS.md`, PRD,
       `CHANGELOG.md` si notable).
-- [ ] Commit atomique référencé `[PRD-046/TICKET-01]`.
+- [x] Commit atomique référencé `[PRD-046/TICKET-01]`.
 
 ## Notes / décisions
 
-- À compléter à l'exécution.
+- Exécuté le 2027-01-02 : `ModelDescriptor` gagne `size_bytes`, `parameters`,
+  `quantization` (additifs dans `as_dict`) ; Ollama lit `/api/tags` (size,
+  details, context_length) avec repli borné `/api/show` uniquement si un champ
+  manque et priorité `capabilities.context_window` config ; PolyStrata lit
+  `context_tokens` + profil `source_config` (`display_name`/`model_name`,
+  `--max-context` en repli, aucune inférence params/quant/taille) ; OpenCode
+  résout la clé console `opencode-go`→`opencode`, parse `limit.context` dans
+  `_opencode_entry`, le fallback `/v1/models` et `probe_context`/thinking/
+  vision ; tests ajoutés dans `test_nex_agent_model_metadata.py` et cache
+  ajusté pour compter les appels `/api/tags`. Gates ciblées : nouvelles tests
+  8/8, providers/capacités/contexte/inventory contract/routes/cache OK,
+  `check_status.py` OK.

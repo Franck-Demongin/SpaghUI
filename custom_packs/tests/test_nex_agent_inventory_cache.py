@@ -52,14 +52,15 @@ class InventoryCacheTests(unittest.TestCase):
             first = factory.inventory_models("ollama")
             second = factory.inventory_models("ollama")
             self.assertEqual([m.id for m in first.models], ["qwen3:8b"])
-            self.assertEqual(len(calls), 1)
+            tags_calls = lambda: [url for url in calls if url.endswith("/api/tags")]
+            self.assertEqual(len(tags_calls()), 1)
             self.assertEqual(second, first)
             factory.invalidate_inventory("ollama")
             factory.inventory_models("ollama")
-            self.assertEqual(len(calls), 2)
+            self.assertEqual(len(tags_calls()), 2)
             factory.invalidate_inventory()
             factory.inventory_models("ollama")
-            self.assertEqual(len(calls), 3)
+            self.assertEqual(len(tags_calls()), 3)
 
     def test_inventory_ttl_expires(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -77,7 +78,7 @@ class InventoryCacheTests(unittest.TestCase):
             factory.inventory_models("ollama")
             time.sleep(0.02)
             factory.inventory_models("ollama")
-            self.assertEqual(len(calls), 2)
+            self.assertEqual(len([url for url in calls if url.endswith("/api/tags")]), 2)
 
     def test_providers_payload_refresh_targets_only_selected_provider(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -98,11 +99,12 @@ class InventoryCacheTests(unittest.TestCase):
             )
             rt.providers_payload()
             rt.providers_payload()
-            self.assertEqual(len(calls), 1)
+            tags_calls = lambda: [url for url in calls if url.endswith("/api/tags")]
+            self.assertEqual(len(tags_calls()), 1)
             rt.providers_payload(refresh=True, provider="ollama")
-            self.assertEqual(len(calls), 2)
+            self.assertEqual(len(tags_calls()), 2)
             rt.providers_payload(refresh=True, provider="other")
-            self.assertEqual(len(calls), 2)
+            self.assertEqual(len(tags_calls()), 2)
 
 
 class NonBlockingRouteTests(unittest.TestCase):

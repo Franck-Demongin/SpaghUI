@@ -124,6 +124,9 @@ class ModelDescriptor:
     provenance: str | None = None
     state: str = "unknown"
     warnings: tuple[str, ...] = ()
+    size_bytes: int | None = None
+    parameters: str | int | None = None
+    quantization: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
         from .config import thinking_to_dict
@@ -141,6 +144,9 @@ class ModelDescriptor:
             "current": self.current,
             "error": self.error,
             "warnings": list(self.warnings),
+            "size_bytes": self.size_bytes,
+            "parameters": self.parameters,
+            "quantization": self.quantization,
             "thinking": thinking_to_dict(self.thinking),
             "capabilities": {
                 "streaming": self.capabilities.streaming,
@@ -193,6 +199,112 @@ class AdapterDefaults:
     local: bool | None = None
     session_header: str | None = None
     capabilities: CapabilitiesSpec = field(default_factory=CapabilitiesSpec)
+
+
+def _positive_int(value: Any) -> int | None:
+    if type(value) is int and value > 0:
+        return value
+    return None
+
+
+def _clean_text(value: Any) -> str | None:
+    if isinstance(value, str):
+        cleaned = value.strip()
+        if cleaned:
+            return cleaned
+    return None
+
+
+def _ollama_metadata(entry: dict[str, Any], show: dict[str, Any] | None) -> dict[str, Any]:
+    """Normalize Ollama /api/tags details (and /api/show fallback) metadata."""
+    details = entry.get("details") if isinstance(entry.get("details"), dict) else {}
+    show_details = show.get("details") if isinstance(show, dict) and isinstance(show.get("details"), dict) else {}
+    size_bytes = _positive_int(entry.get("size"))
+    parameters = _clean_text(details.get("parameter_size")) or _clean_text(show_details.get("parameter_size"))
+    quantization = (
+        _clean_text(details.get("quantization_level"))
+        or _clean_text(show_details.get("quantization_level"))
+    )
+    context = _positive_int(details.get("context_length"))
+    if context is None and isinstance(show, dict):
+        parsed_context = parse_ollama_show_context(show)
+        context = parsed_context.get("provider_context") or parsed_context.get("architecture_context")
+    return {
+        "size_bytes": size_bytes,
+        "parameters": parameters,
+        "quantization": quantization,
+        "context": context,
+    }
+
+
+def _polystrata_profile(entry: dict[str, Any]) -> dict[str, Any] | None:
+    config = entry.get("source_config") if isinstance(entry, dict) else None
+    if not isinstance(config, str) or not config:
+        return None
+    try:
+        import json
+        from pathlib import Path
+        data = json.loads(Path(config).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _polystrata_profile_vision(profile: dict[str, Any] | None) -> bool:
+    if not isinstance(profile, dict):
+        return False
+    vision = profile.get("vision")
+    if not isinstance(vision, dict):
+        return False
+    mmproj = vision.get("mmproj")
+    if not isinstance(mmproj, str) or not mmproj or not Path(mmproj).is_file():
+        return False
+    exe = vision.get("exe")
+    if isinstance(exe, str) and exe and not Path(exe).is_file():
+        return False
+    return True
+
+
+def _polystrata_profile_max_context(profile: dict[str, Any] | None) -> int | None:
+    if not isinstance(profile, dict):
+        return None
+    args = profile.get("args")
+    if not isinstance(args, list):
+        return None
+    for index, value in enumerate(args):
+        if value == "--max-context" and index + 1 < len(args):
+            candidate = args[index + 1]
+            if isinstance(candidate, str) and candidate.isdigit():
+                candidate = int(candidate)
+            return _positive_int(candidate)
+        if isinstance(value, str) and value.startswith("--max-context="):
+            raw = value.split("=", 1)[1]
+            if raw.isdigit():
+                parsed = _positive_int(int(raw))
+                if parsed is not None:
+                    return parsed
+    return None
+
+
+def _opencode_console_models(payload: Any, spec: ProviderSpec) -> dict[str, Any] | None:
+    if not isinstance(payload, dict):
+        return None
+    keys = [_opencode_console_key(spec)]
+    if "opencode" not in keys:
+        keys.append("opencode")
+    for key in keys:
+        provider = payload.get(key)
+        models = provider.get("models") if isinstance(provider, dict) else None
+        if isinstance(models, dict):
+            return models
+    return None
+
+
+def _opencode_entry_context(entry: dict[str, Any]) -> int | None:
+    limit = entry.get("limit") if isinstance(entry, dict) else None
+    if isinstance(limit, dict):
+        return _positive_int(limit.get("context"))
+    return None
 
 
 class ProviderAdapter(ABC):
@@ -412,11 +524,27 @@ class OllamaNativeAdapter(OpenAIChatAdapter):
                 request_param="think" if thinking_cap else None,
                 response_field="reasoning", source="probe",
             )
+            metadata = _ollama_metadata(entry, None)
+            context_window = base.context_window if base.context_window is not None else metadata["context"]
+            needs_show = (
+                metadata["size_bytes"] is None
+                or metadata["parameters"] is None
+                or metadata["quantization"] is None
+                or context_window is None
+            )
+            if needs_show:
+                show_url = derive_url(spec.base_url, "/api/show") or ""
+                if show_url:
+                    payload = ctx.request_json(show_url, data={"model": ident}, token=None, timeout=1.5)
+                    show = payload if isinstance(payload, dict) else None
+                    metadata = _ollama_metadata(entry, show)
+                    if base.context_window is None and metadata["context"] is not None:
+                        context_window = metadata["context"]
             caps = CapabilitiesSpec(
                 streaming=base.streaming, tools=True, usage=base.usage,
                 seed=base.seed, temperature=base.temperature,
                 vision=base.vision or ("vision" in caps_list), thinking=thinking,
-                context_window=base.context_window,
+                context_window=context_window,
             )
             if ident in seen:
                 continue
@@ -425,6 +553,9 @@ class OllamaNativeAdapter(OpenAIChatAdapter):
                 id=ident, name=ident, capabilities=caps, thinking=thinking,
                 local=resolve_local(spec, ident), source="probe",
                 eligible_agent=eligible_agent(caps),
+                size_bytes=metadata["size_bytes"],
+                parameters=metadata["parameters"],
+                quantization=metadata["quantization"],
             ))
         return InventoryResult(models)
 
@@ -1030,25 +1161,7 @@ class PolystrataAdapter(OpenAIChatAdapter):
 
     @staticmethod
     def _profile_vision(entry):
-        config = entry.get("source_config") if isinstance(entry, dict) else None
-        if not isinstance(config, str) or not config:
-            return False
-        try:
-            import json
-            from pathlib import Path
-            data = json.loads(Path(config).read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return False
-        vision = data.get("vision") if isinstance(data, dict) else None
-        if not isinstance(vision, dict):
-            return False
-        mmproj = vision.get("mmproj")
-        if not isinstance(mmproj, str) or not mmproj or not Path(mmproj).is_file():
-            return False
-        exe = vision.get("exe")
-        if isinstance(exe, str) and exe and not Path(exe).is_file():
-            return False
-        return True
+        return _polystrata_profile_vision(_polystrata_profile(entry))
 
     def _probe_vision(self, spec, model, ctx):
         token = None
@@ -1149,16 +1262,26 @@ class PolystrataAdapter(OpenAIChatAdapter):
                     continue
                 seen.add(ident)
                 caps = resolve_capabilities(spec, ident)
-                vision = self._profile_vision(entry) or bool(caps.vision)
+                profile = _polystrata_profile(entry)
+                vision = _polystrata_profile_vision(profile) or bool(caps.vision)
                 if not probed_once:
                     probed_vision = self._probe_vision(spec, "", ctx)
                     probed_once = True
                 if probed_vision is not None:
                     vision = probed_vision
-                if vision != caps.vision:
-                    caps = replace(caps, vision=vision)
+                context_window = caps.context_window
+                if context_window is None:
+                    context_window = (
+                        _positive_int(entry.get("context_tokens"))
+                        or _polystrata_profile_max_context(profile)
+                    )
+                if vision != caps.vision or context_window != caps.context_window:
+                    caps = replace(caps, vision=vision, context_window=context_window)
+                label = None
+                if isinstance(profile, dict):
+                    label = _clean_text(profile.get("display_name")) or _clean_text(profile.get("model_name"))
                 models.append(ModelDescriptor(
-                    id=ident, name=ident, capabilities=caps,
+                    id=ident, name=ident, label=label, capabilities=caps,
                     thinking=self.describe_thinking(spec, ident),
                     local=resolve_local(spec, ident), source="probe",
                     eligible_agent=eligible_agent(caps),
@@ -1293,6 +1416,7 @@ def _opencode_entry(entry: dict[str, Any]):
     caps = CapabilitiesSpec(
         streaming=True, tools=True, usage=True, seed=False,
         temperature=temperature, vision=vision, thinking=thinking_from_opencode_entry(entry),
+        context_window=_opencode_entry_context(entry),
     )
     label = entry.get("name")
     name = str(label).strip() if isinstance(label, str) and label.strip() else ident.strip()
@@ -1313,19 +1437,13 @@ class OpencodeAdapter(OpenAIChatAdapter):
     def probe_thinking(self, spec, model, token=None, *, fetch=None, timeout=2.0):
         fetch_fn = fetch or (lambda url, **kw: request_json(url, token=token, timeout=timeout, **kw))
         payload = fetch_fn(OPENCODE_CONSOLE_MODELS_URL, data=None, token=token)
-        if not isinstance(payload, dict):
-            return None
-        provider = payload.get(_opencode_console_key(spec))
-        models = provider.get("models") if isinstance(provider, dict) else None
+        models = _opencode_console_models(payload, spec)
         entry = models.get(model) if isinstance(models, dict) else None
         return thinking_from_opencode_entry(entry) if isinstance(entry, dict) else None
 
     def probe_vision(self, spec, model, ctx):
         payload = ctx.request_json(OPENCODE_CONSOLE_MODELS_URL, token=ctx.token_for(spec), timeout=1.5)
-        if not isinstance(payload, dict):
-            return None
-        provider = payload.get(_opencode_console_key(spec))
-        models = provider.get("models") if isinstance(provider, dict) else None
+        models = _opencode_console_models(payload, spec)
         entry = models.get(model) if isinstance(models, dict) else None
         if not isinstance(entry, dict):
             return None
@@ -1338,16 +1456,14 @@ class OpencodeAdapter(OpenAIChatAdapter):
     def probe_context(self, spec, model, ctx):
         token = ctx.token_for(spec)
         payload = ctx.request_json(OPENCODE_CONSOLE_MODELS_URL, token=token, timeout=1.5)
-        if isinstance(payload, dict):
-            provider = payload.get(_opencode_console_key(spec))
-            models = provider.get("models") if isinstance(provider, dict) else None
-            entry = models.get(model) if isinstance(models, dict) else None
-            if isinstance(entry, dict):
-                value = parse_models_entry_context(
-                    {"data": [dict(entry, id=entry.get("id") or model)]}, model
-                )
-                if value is not None:
-                    return {"provider_context": value}
+        models = _opencode_console_models(payload, spec)
+        entry = models.get(model) if isinstance(models, dict) else None
+        if isinstance(entry, dict):
+            value = parse_models_entry_context(
+                {"data": [dict(entry, id=entry.get("id") or model)]}, model
+            )
+            if value is not None:
+                return {"provider_context": value}
         return super().probe_context(spec, model, ctx)
 
     def list_models(self, spec, ctx):
@@ -1355,12 +1471,10 @@ class OpencodeAdapter(OpenAIChatAdapter):
         payload = ctx.request_json(OPENCODE_CONSOLE_MODELS_URL, token=token, timeout=2.5)
         entries: list[Any] | None = None
         strict = False
-        if isinstance(payload, dict):
-            provider = payload.get(_opencode_console_key(spec))
-            models = provider.get("models") if isinstance(provider, dict) else None
-            if isinstance(models, dict):
-                entries = list(models.values())
-                strict = True
+        models = _opencode_console_models(payload, spec)
+        if isinstance(models, dict):
+            entries = list(models.values())
+            strict = True
         if entries is None:
             payload = ctx.request_json(spec.models_url, token=token, timeout=2.5)
             if payload is None:
@@ -1389,8 +1503,11 @@ class OpencodeAdapter(OpenAIChatAdapter):
                 if ident in seen:
                     continue
                 seen.add(ident)
+                configured = resolve_capabilities(spec, ident)
+                if configured.context_window is not None and caps.context_window != configured.context_window:
+                    caps = replace(caps, context_window=configured.context_window)
                 models_out.append(ModelDescriptor(
-                    id=ident, name=name, capabilities=caps,
+                    id=ident, name=name, label=name, capabilities=caps,
                     thinking=caps.thinking or self.describe_thinking(spec, ident),
                     local=resolve_local(spec, ident), source="probe",
                     eligible_agent=eligible_agent(caps),
@@ -1404,8 +1521,15 @@ class OpencodeAdapter(OpenAIChatAdapter):
                 continue
             seen.add(simple_id)
             caps = resolve_capabilities(spec, simple_id)
+            if caps.context_window is None:
+                probed_context = _opencode_entry_context(entry) or parse_models_entry_context(
+                    {"data": [dict(entry, id=simple_id)]}, simple_id
+                )
+                if probed_context is not None:
+                    caps = replace(caps, context_window=probed_context)
+            simple_name = _clean_text(entry.get("name")) or simple_id
             models_out.append(ModelDescriptor(
-                id=simple_id, name=simple_id, capabilities=caps,
+                id=simple_id, name=simple_name, label=simple_name, capabilities=caps,
                 thinking=self.describe_thinking(spec, simple_id),
                 local=resolve_local(spec, simple_id), source="probe",
                 eligible_agent=eligible_agent(caps),
