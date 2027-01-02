@@ -2,9 +2,9 @@
 
 - Référence : PRD-048
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — implémentation terminée, validation IRL en attente
+- État : terminé — validé définitif
 - Date d'ouverture : 2027-01-02
-- Validé par l'utilisateur le : 2027-01-02
+- Validé par l'utilisateur le : 2027-01-02 (validé IRL, ajustements inclus)
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
 - Point de reprise global : `STATUS.md`
 
@@ -209,7 +209,10 @@ complète rechargée, action poursuivie) ; activer la recherche sur la section
 `Sessions` repliée la déplie d'abord (`setExpanded(true)`) ; assertions
 headless ajoutées (session click, New session, section repliée → ouverture).
 
-Validation IRL utilisateur (loupe header avant New session, ouverture/fermeture,
-recherche/pagination, clavier/focus, sidebar repliée, étroit, non-régression
-Prompt/Code et menu providers) : **en attente** avant clôture définitive.
-Aucun push effectué.
+Validation IRL utilisateur le 2027-01-02 : **OK** (loupe dans le header avant
+`New session`, ouverture progressive/champ dans le header, fermeture
+Échap/`×`/loupe, clic session/New session ferment la recherche, activation
+déplie la section repliée, recherche/pagination/clavier/focus/sidebar repliée/
+étroit, non-régression Prompt/Code et menu providers) avec ajustements
+successifs (`ecb7914`, recherche titre PRD-049). **PRD clos.** Aucun push
+effectué.

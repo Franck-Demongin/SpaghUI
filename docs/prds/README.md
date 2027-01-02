@@ -79,8 +79,8 @@ de nature `process` (méthode, outillage, harness, skills, brain) vivent dans
 | PRD-045 | `nexAgent` Chat : édition des messages utilisateur avec composeur unifié et pièces jointes éditables | feat | terminé (validé définitif 2027-01-02) | 2027-01-02 |
 | PRD-046 | `nexAgent` : métadonnées des modèles dans le sélecteur providers/models | feat | terminé (validé définitif 2027-01-02) | 2027-01-02 |
 | PRD-047 | `nexAgent` : barre de recherche mutualisée, recherche de modèles et header du menu | feat | terminé (validé définitif 2027-01-02) | 2027-01-02 |
-| PRD-048 | `nexAgent` Chat : recherche des sessions dans le header de la sidebar | feat | en cours (IRL en attente) | 2027-01-02 |
-| PRD-049 | `nexAgent` Chat : recherche des sessions limitée au titre | feat | en cours (IRL en attente) | 2027-01-02 |
+| PRD-048 | `nexAgent` Chat : recherche des sessions dans le header de la sidebar | feat | terminé (validé définitif 2027-01-02) | 2027-01-02 |
+| PRD-049 | `nexAgent` Chat : recherche des sessions limitée au titre | feat | terminé (validé définitif 2027-01-02) | 2027-01-02 |
 
 <!-- Une ligne par PRD au lancement, état tenu à jour (brouillon / validé /
      en cours / terminé / mergé). Le détail des tickets reste dans le dossier. -->

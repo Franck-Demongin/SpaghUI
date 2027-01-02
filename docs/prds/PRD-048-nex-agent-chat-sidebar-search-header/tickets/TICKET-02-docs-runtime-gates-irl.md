@@ -49,7 +49,7 @@ de `VERSION` racine, Prompt/Code.
 - [x] READMEs, CHANGELOG, PRD/tickets, `docs/prds/README.md`, `STATUS.md` à
       jour ; `nexAgent` 0.6.0 et runtime recopié à l'identique.
 - [x] Batterie complète au vert ; preuves consignées ; aucun push.
-- [ ] Validation IRL Chat : loupe dans header avant New session, ouverture
+- [x] Validation IRL Chat : loupe dans header avant New session, ouverture
       progressive/champ dans header, fermeture Échap/croix/loupe, recherche/
       pagination/état vide, clavier/focus, sidebar repliée, étroit, non-
       régression Prompt/Code et menu providers.
@@ -62,4 +62,5 @@ de `VERSION` racine, Prompt/Code.
   (`custom_packs/tests` 552/552, `spaghui_app/tests` 183/183, `node --check`
   pack + `.mjs`, `check_install.py --mode cuda --require-cuda` OK, lint brain
   13 notes / 0 erreur, `check_status.py` OK). Validation IRL utilisateur et
-  clôture définitive en attente ; aucun push.
+  puis validation IRL utilisateur le 2027-01-02 confirmée, clôture définitive ;
+  aucun push.

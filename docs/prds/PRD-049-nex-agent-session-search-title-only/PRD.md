@@ -2,9 +2,9 @@
 
 - Référence : PRD-049
 - Nature : `feat` (destination : `docs/prds/`) — correction de PRD-033
-- État : en cours — implémentation terminée, validation IRL en attente
+- État : terminé — validé définitif
 - Date d'ouverture : 2027-01-02
-- Validé par l'utilisateur le : 2027-01-02
+- Validé par l'utilisateur le : 2027-01-02 (validé IRL)
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
 - Point de reprise global : `STATUS.md`
 
@@ -13,7 +13,7 @@
 >
 > **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2027-01-02, mode
 > autonome accordé pour l'exécution des tickets T01→T02. PRD-048 reste de son
-> côté en attente de validation finale.
+> côté clos après validation IRL.
 
 ## 1. Contexte et objectif
 
@@ -119,7 +119,7 @@ traitée dans un PRD séparé (backlog §4).
 | 3 | Matching | validé (utilisateur, 2027-01-02) | Conserver sous-chaîne insensible casse/accents, termes AND, tri `updated_at` desc, cap 50, pagination/cache | 2027-01-02 |
 | 4 | Full-text futur | validé (utilisateur, 2027-01-02) | Hors PRD ; plus tard option explicite (case à cocher + tooltip) dans un PRD dédié | 2027-01-02 |
 | 5 | Version / gates | validé (utilisateur, 2027-01-02) | `nexAgent` **0.6.1** (PATCH), runtime recopié, batterie complète, aucun push | 2027-01-02 |
-| 6 | PRD-048 | validé (utilisateur, 2027-01-02) | Reste en attente de validation finale ; PRD-049 corrige le comportement de recherche découvert pendant son IRL | 2027-01-02 |
+| 6 | PRD-048 | validé (utilisateur, 2027-01-02) | Clos après validation IRL ; PRD-049 corrige le comportement de recherche découvert pendant son IRL | 2027-01-02 |
 
 ## 6. Plan d'attaque
 
@@ -159,6 +159,7 @@ Preuves gates complètes T02 : `custom_packs/tests` **552/552**, `spaghui_app/te
 cuda --require-cuda` OK, lint brain 13 notes / 0 erreur,
 `scripts/check_status.py` OK.
 
-Validation IRL utilisateur (recherche titre uniquement, absence de faux
-positifs provider/modèle/preview, non-régression recherche/pagination/draft/
-header sidebar) : **en attente** avant clôture définitive. Aucun push effectué.
+Validation IRL utilisateur le 2027-01-02 : **OK** (recherche sur le titre
+uniquement, absence de faux positifs provider/modèle/preview/contenu dont
+« Hi! »/`tu`, non-régression recherche/pagination/draft/header sidebar).
+**PRD clos.** Aucun push effectué.

@@ -16,8 +16,7 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   backend/headless migrés (non-correspondance provider/modèle/contenu, faux
   positif « Hi! »/`tu` couvert) ; recherche dans les messages remise au
   backlog (option explicite à case + tooltip si ajoutée) ; version pack-local
-  `nexAgent` **0.6.1** (PATCH) ; runtime recopié ; validation IRL utilisateur
-  en attente avant clôture.
+  `nexAgent` **0.6.1** (PATCH) ; runtime recopié ; validé IRL le 2027-01-02.
 - **`nexAgent` Chat — recherche des sessions dans le header de la sidebar (PRD-048, `nexAgent` 0.6.0)** :
   la loupe migre dans `.nxa-sidebar-section-actions` juste avant `New session` ;
   le champ partagé `createSearchBar` s'ouvre dans l'espace existant du header
@@ -35,8 +34,9 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   draft/active, `No matching sessions.`) ; repli sidebar ferme/vide la
   recherche ; tests headless/statiques migrés (CSS hôte réel, pagination/
   sessions/sidebar/search bar/tokens) ; version pack-local `nexAgent`
-  **0.6.0** (MINOR) ; runtime recopié ; validation IRL utilisateur en attente
-  avant clôture.
+  **0.6.0** (MINOR) ; runtime recopié ; validé IRL le 2027-01-02 (ajustements :
+  fermeture clic session/New session, ouverture de section, recherche titre
+  PRD-049).
 - **`nexAgent` — barre de recherche mutualisée, recherche de modèles et header du menu providers/models (PRD-047, `nexAgent` 0.5.0)** :
   composant partagé `shared/search-bar.js` (`createSearchBar` : icône, input,
   clear `×`, aria, debounce configurable, clear/Échap/focus, dispose) et styles

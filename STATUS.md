@@ -40,13 +40,11 @@
 
 ## Prochaine action
 
-- **PRD-048** : implémentation T01→T02 livrée (`nexAgent` 0.6.0, recherche
-  sessions Chat dans le header de la sidebar, loupe avant New session, champ
-  dans l'espace existant, fermeture clic session/New session, ouverture de
-  section à l'activation) ; validation IRL suspendue à la correction PRD-049.
-- **PRD-049** : implémentation T01→T02 livrée (`nexAgent` 0.6.1,
-  recherche sessions limitée au titre, provider/modèle/preview retirés) ;
-  validation IRL en attente.
+- **PRD-048** : terminé — validé définitif (IRL 2027-01-02, ajustements inclus) ;
+  recherche sessions dans le header de la sidebar (`nexAgent` 0.6.0).
+- **PRD-049** : terminé — validé définitif (IRL 2027-01-02) ; recherche
+  sessions limitée au titre (`nexAgent` 0.6.1, provider/modèle/preview
+  retirés).
 - Sur accord explicite : push `origin/main` (commits locaux depuis `b9a73a2`) ;
   PRD-042 i18n validé mais exécution différée.
 
