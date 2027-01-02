@@ -11,6 +11,7 @@ import asyncio
 from node_extensions import Routes, web
 
 from . import prompts
+from .attachments import read_text_attachment
 from .ateliers import get_atelier, list_ateliers_payload
 from .providers import ProviderConfigError, ProviderUnavailableError
 from .runtime import AgentRuntime, default_runtime
@@ -50,6 +51,15 @@ async def agent_web_tools(request):
         runtime = get_runtime()
         payload = await asyncio.to_thread(runtime.web_tools_payload)
         return web.json_response(payload)
+    except _ERRORS as exc:
+        return _error(str(exc))
+
+
+@ROUTES.get("/api/nex_agent/attachment")
+async def agent_attachment(request):
+    try:
+        query = getattr(request, "query", None) or {}
+        return web.json_response(read_text_attachment(str(query.get("store_key") or "")))
     except _ERRORS as exc:
         return _error(str(exc))
 

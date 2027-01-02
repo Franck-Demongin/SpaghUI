@@ -221,6 +221,37 @@ class AttachmentFactory:
         return adapted
 
 
+def read_text_attachment(store_key: Any) -> dict[str, Any]:
+    """Read a validated text attachment for the read-only document viewer."""
+    if not isinstance(store_key, str) or not STORE_KEY.fullmatch(store_key):
+        raise ValueError("Invalid file store key (upload the file with POST /api/files first).")
+    suffix = Path(store_key).suffix.lower()
+    if suffix == ".pdf":
+        raise ValueError("PDF attachments are not supported in v1.")
+    if suffix not in TEXT_EXTENSIONS:
+        raise ValueError(
+            f"Unsupported text attachment format {suffix or '(none)'}; "
+            f"allowed: {', '.join(TEXT_EXTENSIONS)}."
+        )
+    try:
+        raw = media_files.upload_path(store_key).read_bytes()
+    except ValueError:
+        raise
+    except OSError as exc:
+        raise ValueError(f"Cannot read text attachment: {exc}") from None
+    if len(raw) > MAX_TEXT_ATTACHMENT_BYTES:
+        raise ValueError(
+            f"Text attachment is too large ({len(raw)} bytes > {MAX_TEXT_ATTACHMENT_BYTES} bytes)."
+        )
+    if b"\x00" in raw[:8192]:
+        raise ValueError("Binary file refused for text attachment.")
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        raise ValueError("Text attachment must be valid UTF-8.") from None
+    return {"store_key": store_key, "content": text, "size": len(raw)}
+
+
 _DEFAULT_FACTORY: AttachmentFactory | None = None
 
 

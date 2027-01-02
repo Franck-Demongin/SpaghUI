@@ -49,6 +49,12 @@ class MessageAttachmentsTests(unittest.TestCase):
             "Image unavailable.",
             "max-height:calc(min(820px,90vh) - 120px)",
             "prefers-reduced-motion",
+            "nxa-attachment-zoom-doc-page",
+            "Previous attachment",
+            "Next attachment",
+            "/api/nex_agent/attachment?store_key=",
+            "chevron-right",
+            "nxa-msg-attachment-doc-placeholder[hidden] { display:none; }",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, attach)

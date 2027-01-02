@@ -18,8 +18,12 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   popover, clavier/focus trap/`aria-modal`/focus restitué, responsive ;
   suppression des vignettes/chips inline `.nxa-msg-attachments` dans les
   messages Chat (composer et Prompt/Code legacy inchangés) ; bouton pièces
-  jointes aussi dans l'éditeur de message ; tests headless/statiques ajoutés ;
-  runtime recopié.
+  jointes aussi dans l'éditeur de message ; amendements IRL : badge 12px
+  décalé hors de l'icône, fallback rectangle blanc masqué hors erreur, lecture
+  des documents texte dans la même visionneuse (`GET /api/nex_agent/attachment`)
+  avec navigation précédente/suivante (boutons `chevron-left`/`chevron-right`,
+  compteur, flèches clavier), icône `chevron-right` ajoutée au pack ; tests
+  headless/statiques/Python ajoutés ; runtime recopié.
 - **`nexAgent` — actions des messages : copie user/LLM et édition utilisateur
   (PRD-035)** : module partagé `web/nex_agent/shared/message-actions.js`
   (barre `.nxa-msg-actions` discrète sous chaque message, icônes du pack

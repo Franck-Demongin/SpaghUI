@@ -164,7 +164,8 @@ jointes.**
 | 4 | Zoom images | proposé (à valider) | Clic vignette → visionneuse agrandie `image` (fit viewport, toggle taille réelle/zoom, fermeture Échap/fond/bouton, focus restitué), sans nouvel onglet ni téléchargement. | 2027-01-02 |
 | 5 | Documents | proposé (à valider) | Placeholder rectangle blanc + nom/label (+ type/taille si dispo), aucune action d'ouverture en v1 ; vignettes par type en backlog. | 2027-01-02 |
 | 6 | Affichage inline | proposé (à valider) | Suppression des vignettes/chips inline `.nxa-msg-attachments` dans les messages Chat ; chips du composer conservées ; édition : icône/badge accessible dans les actions de l'éditeur. | 2027-01-02 |
-| 7 | Mode d'exécution | ouvert | Ticket par ticket ou mode autonome explicite après validation du PRD. | 2027-01-02 |
+| 7 | Mode d'exécution | tranché (utilisateur) | Mode autonome accordé ; exécution T01→T03 livrée, arrêt au dernier ticket pour validation IRL. | 2027-01-02 |
+| 8 | Amendements IRL (badge, fallback, docs/navigation) | tranché (utilisateur) | Badge compteur réduit/décalé hors de l'icône ; placeholder rectangle blanc de fallback masqué hors erreur ; documents texte affichés dans la même visionneuse via `GET /api/nex_agent/attachment?store_key=…` (lecture validée, pas de PDF/binaire) avec navigation pièce jointe précédente/suivante (boutons `chevron-left`/`chevron-right`, compteur `n / total`, flèches ←/→, focus restitué). | 2027-01-02 |
 
 **Points bloquants avant exécution** : validation explicite du cadrage.
 **Non bloquants** : couleur exacte du badge (accent par défaut proposé),

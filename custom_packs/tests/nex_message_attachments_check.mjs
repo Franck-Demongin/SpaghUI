@@ -29,6 +29,11 @@ const server = http.createServer((req, res) => {
   if (urlPath === "/" || urlPath === "/harness.html") {
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }); res.end(html); return;
   }
+  if (urlPath === "/api/nex_agent/attachment") {
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ store_key: "test", content: "# Notes\nContenu du document de test.", size: 42 }));
+    return;
+  }
   if (urlPath.includes("/api/assets/") && (urlPath.endsWith("/preview") || urlPath.endsWith("/image"))) {
     if (urlPath.includes("b1111")) { res.writeHead(404); res.end("not found"); return; }
     res.writeHead(200, { "Content-Type": "image/png" }); res.end(PNG); return;
@@ -72,6 +77,8 @@ try {
       aria: action.button.getAttribute("aria-label"),
       badge: action.button.querySelector(".nxa-msg-attachment-badge")?.textContent || "",
       badgeBg: getComputedStyle(action.button.querySelector(".nxa-msg-attachment-badge")).backgroundColor,
+      badgeRect: action.button.querySelector(".nxa-msg-attachment-badge")?.getBoundingClientRect().toJSON() || null,
+      buttonRect: action.button.getBoundingClientRect().toJSON(),
       icon: action.button.querySelector("use")?.getAttribute("href") || "",
       userOrder: [...userBar.element.querySelectorAll("button")].map(b => b.dataset.action),
       assistantOrder: [...assistantBar.element.querySelectorAll("button")].map(b => b.dataset.action),
@@ -85,6 +92,8 @@ try {
   if (setup.ariaExpanded !== "false" || setup.ariaHaspopup !== "dialog" || setup.tooltip !== "Show attachments (2)" || setup.aria !== "Show attachments (2)") failures.push(`attachment button aria/tooltip wrong: ${JSON.stringify(setup)}`);
   if (setup.badge !== "2") failures.push(`attachment count badge wrong: ${setup.badge}`);
   if (setup.badgeBg !== "rgb(132, 239, 213)") failures.push(`attachment badge should use accent color: ${setup.badgeBg}`);
+  if (setup.badgeRect && setup.badgeRect.right <= setup.buttonRect.right) failures.push(`attachment badge should sit outside button corner without covering icon: ${JSON.stringify({ badge: setup.badgeRect, button: setup.buttonRect })}`);
+  if (setup.badgeRect && setup.badgeRect.top >= setup.buttonRect.top) failures.push(`attachment badge should sit above button corner: ${JSON.stringify({ badge: setup.badgeRect, button: setup.buttonRect })}`);
   if (!setup.icon.endsWith("/assets/icons/paperclip.svg#icon-paperclip")) failures.push(`paperclip icon asset not used: ${setup.icon}`);
   if (JSON.stringify(setup.userOrder) !== JSON.stringify(["attachments", "copy", "edit"])) failures.push(`attachment button should precede copy/edit: ${JSON.stringify(setup.userOrder)}`);
   if (JSON.stringify(setup.assistantOrder) !== JSON.stringify(["attachments", "copy"])) failures.push(`assistant action order wrong: ${JSON.stringify(setup.assistantOrder)}`);
@@ -119,7 +128,12 @@ try {
       firstName: items[0]?.querySelector(".nxa-msg-attachment-name")?.textContent || "",
       firstSub: items[0]?.querySelector(".nxa-msg-attachment-sub")?.textContent || "",
       docPlaceholder: Boolean(placeholder),
+      docThumbTag: doc?.querySelector(".nxa-msg-attachment-thumb")?.tagName || "",
       docBg: placeholder ? getComputedStyle(placeholder).backgroundColor : "",
+      imageFallbackHidden: (() => {
+        const fallback = items[0]?.querySelector(".nxa-msg-attachment-doc-placeholder");
+        return fallback ? getComputedStyle(fallback).display === "none" : null;
+      })(),
       docName: doc?.querySelector(".nxa-msg-attachment-name")?.textContent || "",
       docSub: doc?.querySelector(".nxa-msg-attachment-sub")?.textContent || "",
       links: pop.querySelectorAll("a").length,
@@ -132,6 +146,8 @@ try {
   if (!opened.head.includes("Attachments (2)") || opened.items !== 2 || opened.links !== 0) failures.push(`popover list structure wrong: ${JSON.stringify(opened)}`);
   if (opened.firstTag.toUpperCase() !== "BUTTON" || opened.imgSrc !== "/api/assets/demo/preview" || opened.firstName !== "photo.png" || opened.firstSub !== "Image · 800 × 600") failures.push(`image row wrong: ${JSON.stringify(opened)}`);
   if (!opened.docPlaceholder || opened.docBg !== "rgb(255, 255, 255)" || opened.docName !== "notes.txt" || opened.docSub !== "TXT · 2 KB") failures.push(`document placeholder row wrong: ${JSON.stringify(opened)}`);
+  if (opened.docThumbTag.toUpperCase() !== "BUTTON") failures.push(`document thumbnail should be clickable: ${JSON.stringify(opened)}`);
+  if (opened.imageFallbackHidden !== true) failures.push(`image fallback placeholder must stay hidden: ${JSON.stringify(opened)}`);
   if (opened.rect.left < 0 || opened.rect.top < 0 || opened.rect.right > opened.viewport.width + 1 || opened.rect.bottom > opened.viewport.height + 1) failures.push(`popover outside viewport: ${JSON.stringify(opened)}`);
   // Clicking another attachment button closes the first (one popover max).
   await page.evaluate(() => window.__refs.second.button.click());
@@ -186,10 +202,10 @@ try {
   // Focus trap: Tab from close wraps to toggle; Shift+Tab wraps back.
   await page.locator(".nxa-attachment-zoom-close").focus();
   await page.keyboard.press("Tab");
-  const trap1 = await page.evaluate(() => document.activeElement?.className || "");
+  const trap1 = await page.evaluate(() => ({ cls: document.activeElement?.className || "", action: document.activeElement?.dataset?.action || "" }));
   await page.keyboard.press("Shift+Tab");
   const trap2 = await page.evaluate(() => document.activeElement?.className || "");
-  if (!trap1.includes("nxa-attachment-zoom-toggle") || !trap2.includes("nxa-attachment-zoom-close")) failures.push(`zoom focus trap wrong: ${JSON.stringify({ trap1, trap2 })}`);
+  if (!trap1.cls.includes("nxa-attachment-zoom-nav") || !trap2.includes("nxa-attachment-zoom-close")) failures.push(`zoom focus trap wrong: ${JSON.stringify({ trap1, trap2 })}`);
   // Escape closes zoom only and restores focus to the thumbnail, popover stays open.
   await page.keyboard.press("Escape");
   await page.waitForFunction(() => !document.querySelector(".nxa-attachment-zoom-backdrop"), null, { timeout: 2000 });
@@ -208,6 +224,60 @@ try {
     activeClass: document.activeElement?.className || "",
   }));
   if (!backdropClosed.popoverOpen || !backdropClosed.activeClass.includes("nxa-msg-attachment-thumb-image")) failures.push(`zoom backdrop close/focus wrong: ${JSON.stringify(backdropClosed)}`);
+  // Document opens in the same viewer, with previous/next attachment navigation.
+  await page.evaluate(() => window.__api.closeAttachmentPopover());
+  await page.evaluate(() => window.__refs.action.button.click());
+  await page.waitForSelector(".nxa-msg-attachments-popover", { timeout: 2000 });
+  await page.locator(".nxa-msg-attachments-popover .nxa-msg-attachment-thumb-doc").click();
+  await page.waitForSelector(".nxa-attachment-zoom-doc-page", { timeout: 2000 });
+  await page.waitForFunction(() => document.querySelector(".nxa-attachment-zoom-doc-page")?.textContent.includes("# Notes"), null, { timeout: 2000 });
+  const docViewer = await page.evaluate(() => {
+    const dialog = document.querySelector(".nxa-attachment-zoom");
+    const pageEl = document.querySelector(".nxa-attachment-zoom-doc-page");
+    const prev = dialog?.querySelector('[data-action="previous"]');
+    const next = dialog?.querySelector('[data-action="next"]');
+    const toggle = dialog?.querySelector(".nxa-attachment-zoom-toggle");
+    return {
+      ariaLabel: dialog?.getAttribute("aria-label") || "",
+      count: dialog?.querySelector(".nxa-attachment-zoom-count")?.textContent || "",
+      content: pageEl?.textContent || "",
+      pageBg: pageEl ? getComputedStyle(pageEl).backgroundColor : "",
+      prevDisabled: prev?.disabled,
+      nextDisabled: next?.disabled,
+      toggleHidden: toggle?.hidden,
+      hasImg: Boolean(dialog?.querySelector(".nxa-attachment-zoom-img")),
+      prevIcon: prev?.querySelector("use")?.getAttribute("href") || "",
+      nextIcon: next?.querySelector("use")?.getAttribute("href") || "",
+    };
+  });
+  if (docViewer.ariaLabel !== "Document preview: notes.txt" || docViewer.count !== "2 / 2" || !docViewer.content.includes("Contenu du document")) failures.push(`document viewer content wrong: ${JSON.stringify(docViewer)}`);
+  if (docViewer.pageBg !== "rgb(255, 255, 255)" || docViewer.hasImg || !docViewer.toggleHidden) failures.push(`document viewer layout wrong: ${JSON.stringify(docViewer)}`);
+  if (docViewer.prevDisabled !== false || docViewer.nextDisabled !== true) failures.push(`document viewer navigation bounds wrong: ${JSON.stringify(docViewer)}`);
+  if (!docViewer.prevIcon.endsWith("/assets/icons/chevron-left.svg#icon-chevron-left") || !docViewer.nextIcon.endsWith("/assets/icons/chevron-right.svg#icon-chevron-right")) failures.push(`viewer nav icons wrong: ${JSON.stringify(docViewer)}`);
+  // Previous -> image, Next -> document; Arrow keys also navigate.
+  await page.locator('.nxa-attachment-zoom [data-action="previous"]').click();
+  await page.waitForSelector(".nxa-attachment-zoom-img", { timeout: 2000 });
+  const navImage = await page.evaluate(() => {
+    const dialog = document.querySelector(".nxa-attachment-zoom");
+    return {
+      ariaLabel: dialog?.getAttribute("aria-label") || "",
+      count: dialog?.querySelector(".nxa-attachment-zoom-count")?.textContent || "",
+      src: dialog?.querySelector(".nxa-attachment-zoom-img")?.getAttribute("src") || "",
+      toggleHidden: dialog?.querySelector(".nxa-attachment-zoom-toggle")?.hidden,
+      prevDisabled: dialog?.querySelector('[data-action="previous"]')?.disabled,
+      nextDisabled: dialog?.querySelector('[data-action="next"]')?.disabled,
+    };
+  });
+  if (navImage.ariaLabel !== "Image preview: photo.png" || navImage.count !== "1 / 2" || navImage.src !== "/api/assets/demo/image" || navImage.toggleHidden || !navImage.prevDisabled || navImage.nextDisabled) failures.push(`previous attachment navigation wrong: ${JSON.stringify(navImage)}`);
+  await page.keyboard.press("ArrowRight");
+  await page.waitForSelector(".nxa-attachment-zoom-doc-page", { timeout: 2000 });
+  const navDoc = await page.evaluate(() => document.querySelector(".nxa-attachment-zoom-count")?.textContent || "");
+  if (navDoc !== "2 / 2") failures.push(`next attachment keyboard navigation wrong: ${navDoc}`);
+  await page.keyboard.press("ArrowLeft");
+  await page.waitForSelector(".nxa-attachment-zoom-img", { timeout: 2000 });
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => !document.querySelector(".nxa-attachment-zoom-backdrop"), null, { timeout: 2000 });
+  await page.evaluate(() => window.__api.closeAttachmentPopover());
   // Narrow viewport keeps popover and zoom within bounds.
   await page.setViewportSize({ width: 360, height: 560 });
   await page.waitForTimeout(100);
