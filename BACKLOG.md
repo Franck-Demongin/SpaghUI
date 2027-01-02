@@ -70,6 +70,7 @@ Natures : `feat` | `process` | `tech` | `docs`.
 | 2027-01-02 | PRD-040 | `nexAgent` UI : dégraissage de `index.js` et mutualisation des ateliers | `docs/prds/PRD-040-nex-agent-ui-refactor/` (demande directe, cadrage brouillon) |
 | 2027-01-02 | PRD-041 | `nexAgent` runtime : décomposition de `AgentRuntime` et purge du code mort | `docs/prds/PRD-041-nex-agent-runtime-refactor/` (demande directe, cadrage brouillon) |
 | 2027-01-02 | PRD-042 | `nex` : cartographie des chaînes, alignement English-first et préparation i18n | `docs/prds/PRD-042-nex-i18n-cartography/` (demande directe, cadrage brouillon) |
+| 2027-01-02 | PRD-043 | `nexAgent` Chat : dégagement du rail par décalage de la carte utilisateur | `docs/prds/PRD-043-chat-user-card-rail-offset/` (demande directe, micro-PRD brouillon) |
 
 ## Entrées
 
