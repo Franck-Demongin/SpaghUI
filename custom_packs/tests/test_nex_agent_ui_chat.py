@@ -36,7 +36,7 @@ class ChatUiTests(unittest.TestCase):
             "sandbox: false",
             "hitl: false",
             "validation: false",
-            'slots: ["composer-extra", "notifications"]',
+            'slots: ["composer-extra"]',
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, source)
@@ -125,9 +125,8 @@ class ChatUiTests(unittest.TestCase):
             "nxa-compaction-marker",
             "tool_call:",
             "tools_capable === false",
-            "notifications",
             "notify(\"warning\"",
-            "notify(\"error\"",
+            "notify(\"alert\"",
             "context compacted",
             "reconnecting",
             "state.pollErrors",
@@ -155,6 +154,50 @@ class ChatUiTests(unittest.TestCase):
                        "Envoyer", "Arrêter", "Nouvelle session", "Supprimer"):
             with self.subTest(french=french):
                 self.assertNotIn(french, source)
+
+    def test_flow_status_and_toast_routing_contracts(self):
+        chat = CHAT.read_text(encoding="utf-8")
+        template = TEMPLATE.read_text(encoding="utf-8")
+        composer = COMPOSER.read_text(encoding="utf-8")
+        flow = (ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "shared" / "flow-status.js").read_text(encoding="utf-8")
+        for needle in (
+            "export const FLOW_PHASES",
+            "export function createFlowStatus",
+            'root.classList.add("nxa-flow-status")',
+            "root.toggleAttribute(\"aria-busy\", Boolean(current.busy))",
+            'root.dataset.phase = String(current.phase || "idle")',
+            "export function turnStatusText",
+        ):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, flow + (ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "shared" / "format.js").read_text(encoding="utf-8"))
+        for needle in (
+            "function setFlowStatus(text, busy = false, phase = \"idle\")",
+            "template.setFlowStatus({ label: text || \"\", busy: Boolean(busy), phase: phase || \"idle\" })",
+            "notify(\"alert\"",
+            "notify(\"success\"",
+            "notify(\"info\"",
+            "setFlowStatus(\"Done.\", false, \"done\")",
+            "setFlowStatus(\"Stopped.\", false, \"stopped\")",
+            "setFlowStatus(\"Reconnecting…\", true, \"reconnecting\")",
+            "turn.phase === \"prefill\"",
+            "setFlowStatus(\"Saving edited message…\", true, \"activity\")",
+            "notify(\"alert\", error.message || String(error))",
+        ):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, chat)
+        self.assertNotIn('notify("error"', chat)
+        self.assertNotIn("setStatus(edit.error, true)", chat)
+        for needle in (
+            'createFlowStatus(elements.status)',
+            'setFlowStatus,',
+            'nxa-slot-notifications',
+        ):
+            if needle == 'nxa-slot-notifications':
+                self.assertNotIn(needle, template)
+            else:
+                self.assertIn(needle, template)
+        self.assertIn('setStatus: setActivityStatus', chat)
+        self.assertIn('notify("alert", error.message || String(error))', composer)
 
     def test_index_mounts_chat_and_wires_notifications_and_config(self):
         source = INDEX.read_text(encoding="utf-8") + CORE_SHARED

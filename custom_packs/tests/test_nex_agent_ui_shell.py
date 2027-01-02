@@ -47,7 +47,7 @@ class ShellAndRegistryTests(unittest.TestCase):
         for needle in (
             "export const ATELIER_SLOTS",
             '"toolbar"', '"sidebar-extra"', '"message-extensions"',
-            '"composer-extra"', '"actions"', '"notifications"',
+            '"composer-extra"', '"actions"',
             "export function registerAtelier",
             "export function getAtelierModule",
             "export function listAtelierModules",

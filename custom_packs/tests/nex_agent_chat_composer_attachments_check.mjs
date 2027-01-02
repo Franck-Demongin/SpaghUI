@@ -282,7 +282,7 @@ try {
     }
     if (mixed.badgesDisplay === "none") failures.push("badge row should be visible with attachments");
   }
-  if (mixed.status !== "3 attachment(s) added.") failures.push(`mixed status wrong: ${mixed.status}`);
+  if (!mixed.notices.some(n => n.level === "success" && n.text === "3 attachment(s) added.") || mixed.status !== "") failures.push(`mixed success toast/flow wrong: ${JSON.stringify({ status: mixed.status, notices: mixed.notices })}`);
 
   // 2b. Composer badges open the same attachment viewer as message attachments
   // (image zoom + document page + Escape/focus restore).
@@ -349,12 +349,12 @@ try {
     { name: "d.txt", mimeType: "text/plain", buffer: Buffer.from("d") },
     { name: "e.txt", mimeType: "text/plain", buffer: Buffer.from("e") },
   ]);
-  await page.waitForFunction(() => document.querySelector(".nxa-atelier-status")?.textContent.includes("Maximum 4"), null, { timeout: 2000 });
+  await page.waitForFunction(() => window.__notices.some(n => n.level === "warning" && n.text.includes("Maximum 4")), null, { timeout: 2000 });
   const overLimit = await page.evaluate(() => window.__metrics());
   if (overLimit.calls.files.length !== 0 || overLimit.calls.assets.length !== 0) {
     failures.push(`over-limit batch should not upload: ${JSON.stringify(overLimit.calls)}`);
   }
-  if (!overLimit.status.includes("4 slot(s) left")) failures.push(`over-limit message wrong: ${overLimit.status}`);
+  if (!overLimit.notices.some(n => n.level === "warning" && n.text.includes("4 slot(s) left"))) failures.push(`over-limit warning wrong: ${JSON.stringify(overLimit.notices)}`);
   await page.evaluate(() => window.__resetCalls());
   await page.locator(".nxa-composer-file-input").setInputFiles([
     { name: "a.txt", mimeType: "text/plain", buffer: Buffer.from("a") },
@@ -371,7 +371,7 @@ try {
   await page.locator(".nxa-composer-file-input").setInputFiles([
     { name: "e.txt", mimeType: "text/plain", buffer: Buffer.from("e") },
   ]);
-  await page.waitForFunction(() => document.querySelector(".nxa-atelier-status")?.textContent.endsWith("Maximum 4 attachments per message."), null, { timeout: 2000 });
+  await page.waitForFunction(() => window.__notices.some(n => n.level === "warning" && n.text.endsWith("Maximum 4 attachments per message.")), null, { timeout: 2000 });
   const maxed = await page.evaluate(() => window.__metrics());
   if (maxed.calls.files.length !== 0) failures.push("max-reached batch should not upload");
 
@@ -388,12 +388,8 @@ try {
   if (unsupported.calls.assets.length !== 1 || unsupported.calls.files.length !== 0) {
     failures.push(`unsupported mixed endpoints wrong: ${JSON.stringify(unsupported.calls)}`);
   }
-  if (!unsupported.status.includes("doc.pdf")
-    || !unsupported.status.includes("refused unsupported")) {
-    failures.push(`unsupported status wrong: ${unsupported.status}`);
-  }
-  if (!unsupported.notices.some(notice => notice.level === "warning" && notice.text.includes("doc.pdf"))) {
-    failures.push(`unsupported warning missing: ${JSON.stringify(unsupported.notices)}`);
+  if (!unsupported.notices.some(notice => notice.level === "warning" && notice.text.includes("doc.pdf") && notice.text.includes("refused unsupported"))) {
+    failures.push(`unsupported warning wrong/missing: ${JSON.stringify({ status: unsupported.status, notices: unsupported.notices })}`);
   }
   await page.evaluate(() => { window.__resetCalls(); window.__clearBadges(); });
   await page.waitForFunction(() => !document.querySelector(".nxa-chat-attachments-count"), null, { timeout: 2000 });
@@ -401,7 +397,7 @@ try {
   await page.locator(".nxa-composer-file-input").setInputFiles([
     { name: "doc.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4") },
   ]);
-  await page.waitForFunction(() => document.querySelector(".nxa-atelier-status")?.textContent.includes("Unsupported attachment"), null, { timeout: 2000 });
+  await page.waitForFunction(() => window.__notices.some(n => n.level === "warning" && n.text.includes("Unsupported attachment")), null, { timeout: 2000 });
   const onlyUnsupported = await page.evaluate(() => window.__metrics());
   if (onlyUnsupported.calls.assets.length || onlyUnsupported.calls.files.length) failures.push("unsupported file was uploaded");
 
@@ -421,8 +417,8 @@ try {
   if (noVision.calls.assets.length !== 0 || noVision.calls.files.length !== 1) {
     failures.push(`vision-off mixed endpoints wrong: ${JSON.stringify(noVision.calls)}`);
   }
-  if (!noVision.status.includes("does not support vision") || !noVision.status.includes("photo.png")) {
-    failures.push(`vision-off mixed status wrong: ${noVision.status}`);
+  if (!noVision.notices.some(n => n.level === "warning" && n.text.includes("does not support vision") && n.text.includes("photo.png"))) {
+    failures.push(`vision-off mixed warning wrong: ${JSON.stringify({ status: noVision.status, notices: noVision.notices })}`);
   }
   await page.evaluate(() => { window.__resetCalls(); window.__clearBadges(); });
   await page.waitForFunction(() => !document.querySelector(".nxa-chat-attachments-count"), null, { timeout: 2000 });
@@ -430,10 +426,10 @@ try {
   await page.locator(".nxa-composer-file-input").setInputFiles([
     { name: "photo.png", mimeType: "image/png", buffer: PNG },
   ]);
-  await page.waitForFunction(() => document.querySelector(".nxa-atelier-status")?.textContent.includes("remove image attachments to send"), null, { timeout: 2000 });
+  await page.waitForFunction(() => window.__notices.some(n => n.level === "warning" && n.text.includes("remove image attachments to send")), null, { timeout: 2000 });
   const noVisionOnly = await page.evaluate(() => window.__metrics());
   if (noVisionOnly.calls.assets.length !== 0) failures.push("vision-off image was uploaded");
-  if (!noVisionOnly.status.includes("This model does not support vision")) failures.push(`vision-off image status wrong: ${noVisionOnly.status}`);
+  if (!noVisionOnly.notices.some(n => n.level === "warning" && n.text.includes("This model does not support vision"))) failures.push(`vision-off image warning wrong: ${JSON.stringify(noVisionOnly.notices)}`);
 
   // 7. Send with mixed attachments forwards payload and clears composer.
   await page.evaluate(() => { window.__setVision(true); window.__resetCalls(); window.__clearBadges(); });

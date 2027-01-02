@@ -116,7 +116,7 @@ export function createMessageActions({
     if (!value.trim()) return;
     const ok = await copyTextToClipboard(value);
     showCopyFeedback(ok);
-    if (!ok && typeof notify === "function") notify("error", "Could not copy message.");
+    if (!ok && typeof notify === "function") notify("alert", "Could not copy message.");
     onCopy?.(value, ok);
   });
 

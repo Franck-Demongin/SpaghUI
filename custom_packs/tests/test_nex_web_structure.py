@@ -18,6 +18,7 @@ NEX_AGENT_SHARED = {
     "compaction.js",
     "composer-attachments.js",
     "context-stats.js",
+    "flow-status.js",
     "format.js",
     "http.js",
     "markdown.js",

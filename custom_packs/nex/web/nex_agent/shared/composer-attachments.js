@@ -183,17 +183,16 @@ export function createComposerAttachments({
       .map(entry => entry.file.name || "file");
     if (!supported.length) {
       const message = `Unsupported attachment(s): ${unsupportedNames.join(", ")}. Allowed: PNG, JPEG, WebP images and ${TEXT_EXTENSIONS.join(", ")} files.`;
-      setStatus(message, true);
       notify("warning", message);
       return;
     }
     const remaining = MAX_ATTACHMENTS - items.length;
     if (remaining <= 0) {
-      setStatus(`Maximum ${MAX_ATTACHMENTS} attachments per message.`, true);
+      notify("warning", `Maximum ${MAX_ATTACHMENTS} attachments per message.`);
       return;
     }
     if (supported.length > remaining) {
-      setStatus(`Maximum ${MAX_ATTACHMENTS} attachments per message (${remaining} slot(s) left).`, true);
+      notify("warning", `Maximum ${MAX_ATTACHMENTS} attachments per message (${remaining} slot(s) left).`);
       return;
     }
     const vision = getVision() !== false;
@@ -208,7 +207,6 @@ export function createComposerAttachments({
     }
     if (!queue.length) {
       const message = "This model does not support vision; remove image attachments to send.";
-      setStatus(message, true);
       notify("warning", message);
       return;
     }
@@ -256,14 +254,14 @@ export function createComposerAttachments({
       }
       if (skipped.length) {
         const message = `${added} attachment(s) added; refused ${skipped.join("; ")}.`;
-        setStatus(message, true);
         notify("warning", message);
       } else {
-        setStatus(`${added} attachment(s) added.`);
+        notify("success", `${added} attachment(s) added.`);
       }
+      setStatus("", false);
     } catch (error) {
-      setStatus(error.message || String(error), true);
-      notify("error", error.message || String(error));
+      setStatus("", false);
+      notify("alert", error.message || String(error));
     } finally {
       uploading = false;
       syncControls();

@@ -150,7 +150,7 @@ export function mountChatAtelier(container, {
     const query = String(value || "").trim();
     if (query === state.sessionsQuery && !state.sessionsError) return;
     refreshSessions({ query }).catch(error => {
-      setStatus(error.message || String(error), true);
+      notify("alert", error.message || String(error));
     });
   };
   function closeSessionSearch(restoreFocus = false) {
@@ -226,7 +226,7 @@ export function mountChatAtelier(container, {
     getVision: () => getConfig?.().vision !== false,
     isBlocked: () => turnBusy(),
     notify,
-    setStatus,
+    setStatus: setActivityStatus,
     onItemsChange: () => syncControls(),
     onBusyChange: uploading => {
       state.uploading = uploading;
@@ -290,13 +290,23 @@ export function mountChatAtelier(container, {
     }, { root: els.sidebarList, rootMargin: "60px" });
   }
 
-  function setStatus(text, error = false, busy = false) {
-    template.setStatus(text, error, busy);
+  function setFlowStatus(text, busy = false, phase = "idle") {
+    template.setFlowStatus({ label: text || "", busy: Boolean(busy), phase: phase || "idle" });
+  }
+  function setActivityStatus(text, error = false) {
+    if (error) {
+      if (text) notify("alert", text);
+    } else if (text) {
+      setFlowStatus(text, false, "activity");
+    } else {
+      setFlowStatus("", false, "idle");
+    }
   }
 
   function notify(level, text) {
     if (notifications && typeof notifications.notify === "function") {
-      notifications.notify(level, text, { source: "chat" });
+      const normalized = ["error", "danger"].includes(String(level || "").toLowerCase()) ? "alert" : level;
+      notifications.notify(normalized, text, { source: "chat" });
     }
   }
 
@@ -437,7 +447,7 @@ export function mountChatAtelier(container, {
       getVision: () => getConfig?.().vision !== false,
       isBlocked: () => Boolean(edit.busy),
       notify,
-      setStatus,
+      setStatus: setActivityStatus,
       onItemsChange: () => updateEditorControls(),
       onBusyChange: uploading => {
         edit.uploading = uploading;
@@ -476,7 +486,7 @@ export function mountChatAtelier(container, {
     edit.error = "";
     syncControls();
     updateEditorControls();
-    setStatus("Saving edited message…", false, true);
+    setFlowStatus("Saving edited message…", true, "activity");
     try {
       const result = await chatApi.editSession({
         session_id: edit.sessionId,
@@ -501,7 +511,7 @@ export function mountChatAtelier(container, {
       state.scrollSession = result.session.id || state.sessionId;
       syncControls();
       renderMessages();
-      setStatus(turnStatusText(state.turn, getConfig?.().local), false, true);
+      setFlowStatus(turnStatusText(state.turn, getConfig?.().local), true, state.turn.phase || "loading");
       state.polling = setTimeout(() => pollTurn(), POLL_MS);
     } catch (error) {
       edit.busy = false;
@@ -510,8 +520,7 @@ export function mountChatAtelier(container, {
       syncControls();
       renderMessages();
       syncControls();
-      setStatus(edit.error, true);
-      notify("error", edit.error);
+      setFlowStatus("", false, "idle");
       const input = els.messages?.querySelector(".nxa-msg-edit-input");
       input?.focus();
     }
@@ -753,7 +762,7 @@ export function mountChatAtelier(container, {
         } else {
           renderSidebar();
         }
-        setStatus("Session renamed.");
+        notify("success", "Session renamed.");
       },
     });
   }
@@ -833,7 +842,7 @@ export function mountChatAtelier(container, {
         if (sessionActionsBusy()) return;
         if (state.sessionSearchZone && !state.sessionSearchZone.hidden) closeSessionSearch(false);
         closeSessionMenus();
-        loadSession(item.id).catch(error => setStatus(error.message || String(error), true));
+        loadSession(item.id).catch(error => notify("alert", error.message || String(error)));
       });
       const menuBtn = document.createElement("button");
       menuBtn.type = "button";
@@ -1233,7 +1242,7 @@ export function mountChatAtelier(container, {
       state.sessionsLoadingMore = false;
       state.sessionsError = error?.message || String(error);
       renderSidebar();
-      setStatus(error.message || String(error), true);
+      notify("alert", error.message || String(error));
     }
   }
 
@@ -1332,7 +1341,7 @@ export function mountChatAtelier(container, {
     renderSidebar();
     onSessionChange?.(null, { draft: true });
     syncControls();
-    setStatus("New Chat session.");
+    notify("info", "New Chat session.");
   }
 
   async function deleteSession(id = state.sessionId) {
@@ -1366,11 +1375,10 @@ export function mountChatAtelier(container, {
         state.sessionsTotal = Math.max(0, state.sessionsTotal - 1);
         renderSidebar();
       }
-      setStatus("Chat session deleted.");
+      notify("success", "Chat session deleted.");
       return true;
     } catch (error) {
-      setStatus(error.message || String(error), true);
-      notify("error", error.message || String(error));
+      notify("alert", error.message || String(error));
       throw error;
     }
   }
@@ -1387,7 +1395,6 @@ export function mountChatAtelier(container, {
       onSessionChange?.(record);
       return record;
     } catch (error) {
-      setStatus(error.message || String(error), true);
       throw error;
     }
   }
@@ -1423,9 +1430,9 @@ export function mountChatAtelier(container, {
       if (turnBusy(turn)) {
         syncControls();
         renderMessages();
-        const loadingModel = turn.phase === "loading"
+        const loadingModel = turn.phase === "loading" || turn.phase === "prefill"
           || turn.compaction?.status === "running" || turn.status === "stopping";
-        setStatus(turnStatusText(turn, getConfig?.().local), false, loadingModel);
+        setFlowStatus(turnStatusText(turn, getConfig?.().local), loadingModel, turn.phase || (turn.compaction?.status === "running" ? "compacting" : turn.status));
         state.polling = setTimeout(() => pollTurn(), 200);
         return;
       }
@@ -1436,15 +1443,15 @@ export function mountChatAtelier(container, {
       renderMessages();
       await refreshSessions().catch(() => {});
       if (turn.status === "error") {
-        setStatus(turn.error || "Turn failed.", true);
-        notify("error", turn.error || "Turn failed.");
-      } else if (turn.status === "stopped") setStatus("Stopped.");
-      else setStatus("Done.");
+        setFlowStatus("", false, "idle");
+        notify("alert", turn.error || "Turn failed.");
+      } else if (turn.status === "stopped") setFlowStatus("Stopped.", false, "stopped");
+      else setFlowStatus("Done.", false, "done");
     } catch (error) {
       state.pollErrors += 1;
       if (state.pollErrors <= 2) {
         state.polling = setTimeout(() => pollTurn(), 500);
-        setStatus("Reconnecting…", true, true);
+        setFlowStatus("Reconnecting…", true, "reconnecting");
         return;
       }
       state.pollErrors = 0;
@@ -1452,25 +1459,25 @@ export function mountChatAtelier(container, {
       state.turn = null;
       syncControls();
       renderMessages();
-      setStatus(error.message || String(error), true);
-      notify("error", error.message || String(error));
+      setFlowStatus("", false, "idle");
+      notify("alert", error.message || String(error));
     }
   }
 
   async function sendMessage() {
     const input = els.input;
     const text = String(input?.value || "").trim();
-    if (!text) { setStatus("Write a message first."); return; }
+    if (!text) { notify("alert", "Write a message first."); return; }
     if (state.starting || state.compacting) return;
     const compactCommand = parseCompactCommand(text);
     if (compactCommand) { await runCompact(compactCommand.instructions); return; }
     const config = getConfig?.() || {};
     if (!state.sessionId) {
-      if (!config.provider) { setStatus("Configure providers in data/nex_agent/settings.toml first.", true); return; }
-      if (!config.model) { setStatus("No eligible model selected for this provider.", true); return; }
+      if (!config.provider) { notify("alert", "Configure providers in data/nex_agent/settings.toml first."); return; }
+      if (!config.model) { notify("alert", "No eligible model selected for this provider."); return; }
     }
     if (state.attachments.some(item => item.asset) && config.vision === false) {
-      setStatus("This model does not support vision; remove image attachments to send.", true);
+      notify("alert", "This model does not support vision; remove image attachments to send.");
       return;
     }
     state.starting = true;
@@ -1480,7 +1487,7 @@ export function mountChatAtelier(container, {
     };
     syncControls();
     renderMessages();
-    setStatus("Sending…", false, true);
+    setFlowStatus("Sending…", true, "loading");
     const wasDraft = !state.sessionId;
     let createdSessionId = "";
     try {
@@ -1506,7 +1513,7 @@ export function mountChatAtelier(container, {
       if (started.session_id) state.scrollSession = started.session_id;
       syncControls();
       renderMessages();
-      setStatus(turnStatusText(state.turn, config.local), false, true);
+      setFlowStatus(turnStatusText(state.turn, config.local), true, state.turn.phase || "loading");
       state.polling = setTimeout(() => pollTurn(), POLL_MS);
     } catch (error) {
       state.starting = false;
@@ -1527,8 +1534,8 @@ export function mountChatAtelier(container, {
       }
       syncControls();
       renderMessages();
-      setStatus(error.message || String(error), true);
-      notify("error", error.message || String(error));
+      setFlowStatus("", false, "idle");
+      notify("alert", error.message || String(error));
     }
   }
 
@@ -1541,16 +1548,16 @@ export function mountChatAtelier(container, {
       syncControls();
       if (!state.polling) state.polling = setTimeout(() => pollTurn(), 150);
     } catch (error) {
-      setStatus(error.message || String(error), true);
+      notify("alert", error.message || String(error));
     }
   }
 
   async function runCompact(instructions) {
     if (state.compacting) return;
-    if (!state.sessionId) { setStatus("No Chat session.", true); return; }
+    if (!state.sessionId) { notify("alert", "No Chat session."); return; }
     state.compacting = true;
     syncControls();
-    setStatus("Compacting context…", false, true);
+    setFlowStatus("Compacting context…", true, "compacting");
     try {
       const result = await chatApi.compact({
         session_id: state.sessionId, instructions: instructions || "",
@@ -1559,11 +1566,11 @@ export function mountChatAtelier(container, {
       template.autoGrow();
       await loadSession(state.sessionId);
       const message = `Context compacted: ${result.tokens_before} → ${result.tokens_after_est} tokens (≈ −${result.reduction} %)`;
-      setStatus(message);
+      setFlowStatus("", false, "idle");
       notify("success", message);
     } catch (error) {
-      setStatus(error.message || String(error), true);
-      notify("error", error.message || String(error));
+      setFlowStatus("", false, "idle");
+      notify("alert", error.message || String(error));
     } finally {
       state.compacting = false;
       syncControls();
@@ -1660,7 +1667,7 @@ export function mountChatAtelier(container, {
     state.loaded = true;
     refreshWebTools().catch(() => {});
     refreshSessions().catch(error => {
-      setStatus(error.message || String(error), true);
+      notify("alert", error.message || String(error));
     });
   }
 
@@ -1689,7 +1696,7 @@ export function mountChatAtelier(container, {
     getSession: () => state.session,
     isDraft: () => state.draft,
     updateConfig,
-    showStatus: (text, error = false) => setStatus(text, error),
+    showStatus: (text, error = false) => { if (error) notify("alert", text); else if (text) setFlowStatus(text, false, "activity"); },
     isBusy: () => Boolean(turnBusy() || state.starting || state.compacting || state.uploading || state.editing?.busy || state.editing?.uploading),
     resetScroll: () => template.scroll?.reset(),
   };
@@ -1700,6 +1707,6 @@ registerAtelier({
   label: "Chat",
   order: 0,
   capabilities: CHAT_CAPABILITIES,
-  slots: ["composer-extra", "notifications"],
+  slots: ["composer-extra"],
   mount: (container, api) => mountChatAtelier(container, api),
 });

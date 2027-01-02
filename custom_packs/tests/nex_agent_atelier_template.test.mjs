@@ -13,7 +13,7 @@ if (!zones.sidebar || !zones.attachments || !zones.attachmentsImages || !zones.a
 const minimal = atelierZones({ sessions: true, sidebar: false });
 if (minimal.sidebar || minimal.attachments) throw new Error("capabilities must gate zones");
 if (ATELIER_SLOT_NAMES.join(",") !==
-    "toolbar,sidebar-extra,message-extensions,composer-extra,actions,notifications") {
+    "toolbar,sidebar-extra,message-extensions,composer-extra,actions") {
   throw new Error("slot names changed");
 }
 const slots = createSlotRegistry();

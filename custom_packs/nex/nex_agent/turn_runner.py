@@ -700,6 +700,10 @@ class TurnRunnerMixin:
 
     def _call_provider_step(self, ctx: dict[str, Any], step: int) -> bool:
         turn, chat, cancel = ctx["turn"], ctx["chat"], ctx["cancel"]
+        with self._lock:
+            turn["phase"] = "prefill"
+            turn["load_stage"] = ""
+            turn["updated_at"] = time.time()
         if ctx["user_text"] is None:
             stream = ctx["stream_fn"](chat, None)
         elif ctx["images"]:

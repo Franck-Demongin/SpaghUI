@@ -14,6 +14,7 @@ export const EN_STATS_LABELS = {
 };
 
 export const FR_CODE_TURN_LABELS = {
+  prefill: "Prefill…",
   compaction: "Compactage du contexte…",
   stopping: "Arrêt…",
   awaiting: "Confirmation requise.",
@@ -29,6 +30,7 @@ export const FR_CODE_TURN_LABELS = {
 };
 
 export const FR_PROMPT_TURN_LABELS = {
+  prefill: "Prefill…",
   compaction: "Compactage du contexte…",
   stopping: "Stopping…",
   awaiting: "Confirmation requise.",
@@ -44,6 +46,7 @@ export const FR_PROMPT_TURN_LABELS = {
 };
 
 export const EN_TURN_LABELS = {
+  prefill: "Prefill…",
   compaction: "Compacting context…",
   stopping: "Stopping…",
   awaiting: "Confirmation required.",
@@ -115,6 +118,7 @@ export function turnStatusText(turn, { localModel = false, labels = EN_TURN_LABE
     return turn.current_tool ? labels.toolNamed(turn.current_tool) : labels.tool;
   }
   if (phase === "generating") return labels.generating;
+  if (phase === "prefill") return labels.prefill || "Prefill…";
   if (phase === "loading") {
     const stage = String(turn.load_stage || "");
     if (stage === "starting_server") return labels.startingServer;

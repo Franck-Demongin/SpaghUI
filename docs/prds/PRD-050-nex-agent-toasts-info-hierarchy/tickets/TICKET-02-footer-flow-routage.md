@@ -76,17 +76,32 @@ Cœur SpaghUI, autres changements backend hors phase `prefill`.
 ## Critères d'acceptation
 
 - [x] PRD parent validé par l'utilisateur le 2027-01-02.
-- [ ] Footer flow de la zone de chat : uniquement déroulement (phases tour/
+- [x] Footer flow de la zone de chat : uniquement déroulement (phases tour/
       activité), aucune erreur/succès/alerte, plus de slot notifications vide.
-- [ ] Messages ponctuels Chat + modules partagés + shell/modal routés vers
+- [x] Messages ponctuels Chat + modules partagés + shell/modal routés vers
       les toasts sans doublon ; zones inline listées conservées.
-- [ ] `Done`/`Stopped` affichés dans le footer flow ; phase `prefill`
+- [x] `Done`/`Stopped` affichés dans le footer flow ; phase `prefill`
       observable backend + affichée dans le footer ; aucune régression
       Chat/Prompt/Code (legacy non modifié).
-- [ ] Aucun appel navigateur à `window.notice` ; cœur SpaghUI intact.
-- [ ] Gate ciblée du ticket au vert + tests ajoutés/mis à jour.
-- [ ] Commit atomique référencé `[PRD-050/TICKET-02]`.
+- [x] Aucun appel navigateur à `window.notice` ; cœur SpaghUI intact.
+- [x] Gate ciblée du ticket au vert + tests ajoutés/mis à jour.
+- [x] Commit atomique référencé `[PRD-050/TICKET-02]`.
 
 ## Notes / décisions
 
-- À compléter à l'exécution.
+- Exécuté le 2027-01-02 : phase backend `prefill` ajoutée dans
+  `turn_runner._call_provider_step` (après chargement, avant chaque stream)
+  + libellé `Prefill…` dans `shared/format.js` ; nouveau composant partagé
+  `shared/flow-status.js` (`FLOW_PHASES`, `createFlowStatus`, neutre sans
+  classes error/success) branché dans `atelier-template.js` via
+  `setFlowStatus` ; slot `.nxa-slot-notifications` vide supprimé
+  (`ATELIER_SLOT_NAMES`, template, chats/tests alignés) ; routage Chat :
+  phases de tour/progression dans le footer, succès/warnings/alertes/infos en
+  toasts, doublons supprimés, `Done`/`Stopped` en footer, validation d'édition
+  inline conservée sans toast ; `composer-attachments` : progression en flux,
+  succès/refus/erreurs en toasts ; `message-actions` erreur copie en `alert` ;
+  `index.js` : refresh/release/validation workflow en toasts, `setModalStatus`
+  conservé pour Prompt legacy non modifié ; fallback `window.notice` absent ;
+  tests headless/statiques migrés (composer, édition, message actions, loading
+  spinner avec `Prefill…`, chat/shell/template/web structure/tokens) et
+  `test_nex_agent_routes.py` étendu (`prefill`).

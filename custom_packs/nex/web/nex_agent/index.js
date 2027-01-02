@@ -303,7 +303,7 @@ function openModal(state, { fromRun = false } = {}) {
   if (state.activeAtelier === "code") state.codeAtelier?.setActive?.(true);
   if (state.activeAtelier === "chat") state.chatAtelier?.setActive?.(true);
   if (fromRun) {
-    setModalStatus(state, "Le workflow a besoin d'un prompt validé : chattez puis cliquez Valider.", true);
+    state.notifier?.alert("Le workflow a besoin d'un prompt validé : chattez puis cliquez Valider.");
   }
 }
 
@@ -320,9 +320,9 @@ function updateVersion(state) {
 async function refreshModal(state, options = {}) {
   const refresh = Boolean(options?.refresh);
   const provider = String(options?.provider || "");
-  setModalStatus(state, provider && refresh
-    ? `Refreshing provider ${provider}…`
-    : (refresh ? "Refreshing providers…" : "Loading providers…"));
+  if (refresh) {
+    state.notifier?.info(provider ? `Refreshing provider ${provider}…` : "Refreshing providers…");
+  }
   try {
     const params = new URLSearchParams();
     if (refresh) params.set("refresh", "1");
@@ -347,12 +347,12 @@ async function refreshModal(state, options = {}) {
       state.promptAtelier?.renderMessages?.();
     }
     paintConfigFromActive(state);
-    if (inputError) setModalStatus(state, `Entrées liées non résolues : ${inputError}`, true);
-    else setModalStatus(state, `Settings: ${providers.settings_path || ""}`);
+    if (inputError) state.notifier?.alert(`Entrées liées non résolues : ${inputError}`);
+    else if (refresh) state.notifier?.success("Providers refreshed.");
     syncControls(state);
     updateMini(state);
   } catch (error) {
-    setModalStatus(state, error.message || String(error), true);
+    state.notifier?.alert(error.message || String(error));
   }
 }
 
@@ -360,7 +360,7 @@ async function releaseLocal(state) {
   if (state.releasing) return;
   state.releasing = true;
   syncControls(state);
-  setModalStatus(state, "Releasing local models…", false, true);
+  state.notifier?.info("Releasing local models…");
   try {
     const result = await postJSON("/api/nex_agent/release", { all: true });
     const unloaded = (result.release_ollama || []).join(", ") || "none";
@@ -374,9 +374,9 @@ async function releaseLocal(state) {
       state.polling = setTimeout(() => state.promptAtelier.pollTurn(), 120);
     }
     syncControls(state);
-    setModalStatus(state, `Local models unloaded: ${unloaded} · managed models unloaded: ${models} · stopped: ${stopped} · busy: ${busy}`);
+    state.notifier?.success(`Local models unloaded: ${unloaded} · managed models unloaded: ${models} · stopped: ${stopped} · busy: ${busy}`);
   } catch (error) {
-    setModalStatus(state, error.message || String(error), true);
+    state.notifier?.alert(error.message || String(error));
   } finally {
     state.releasing = false;
     syncControls(state);

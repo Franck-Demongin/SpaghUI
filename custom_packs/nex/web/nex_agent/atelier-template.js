@@ -7,6 +7,7 @@ import { createAutoScrollController } from "./shared/autoscroll.js";
 import { createMessageNav } from "./shared/message-nav.js";
 import { iconSvg } from "../shared/icons.js";
 import { ensurePackStyles } from "../shared/styles.js";
+import { createFlowStatus } from "./shared/flow-status.js";
 
 export const ATELIER_SLOT_NAMES = [
   "toolbar",
@@ -14,7 +15,6 @@ export const ATELIER_SLOT_NAMES = [
   "message-extensions",
   "composer-extra",
   "actions",
-  "notifications",
 ];
 
 export function atelierZones(capabilities = {}) {
@@ -162,7 +162,6 @@ export function createAtelierTemplate({
         <div class="nxa-slot nxa-slot-actions"></div>
         <button type="button" class="nxa-btn primary nxa-action nxa-atelier-action" title="${text.send}" aria-label="${text.send}"></button>
       </div>
-      <div class="nxa-slot nxa-slot-notifications"></div>
       <div class="nxa-status nxa-atelier-status" role="status"></div>
     </div>`;
   container.replaceChildren(root);
@@ -202,7 +201,6 @@ export function createAtelierTemplate({
     "message-extensions": root.querySelector(".nxa-slot-message-extensions"),
     "composer-extra": root.querySelector(".nxa-slot-composer-extra"),
     actions: root.querySelector(".nxa-slot-actions"),
-    notifications: root.querySelector(".nxa-slot-notifications"),
   };
   const slots = createSlotRegistry(ATELIER_SLOT_NAMES);
   for (const [slot, host] of Object.entries(slotHosts)) {
@@ -440,12 +438,9 @@ export function createAtelierTemplate({
     elements.action.disabled = Boolean(value && busy);
   }
 
-  function setStatus(value, error = false, isBusy = false) {
-    const next = String(value || "");
-    if (elements.status.textContent !== next) elements.status.textContent = next;
-    elements.status.classList.toggle("error", Boolean(error));
-    elements.status.classList.toggle("busy", Boolean(isBusy));
-    elements.status.toggleAttribute("aria-busy", Boolean(isBusy));
+  const flowStatus = createFlowStatus(elements.status);
+  function setFlowStatus(flow = {}) {
+    flowStatus.set(flow);
   }
 
   elements.sidebarToggle?.addEventListener("click", () => setSidebarCollapsed(!sidebarCollapsed));
@@ -485,7 +480,8 @@ export function createAtelierTemplate({
     setBusy,
     isBusy: () => busy,
     setInputDisabled,
-    setStatus,
+    setFlowStatus,
+    flowStatus,
     autoGrow,
     mountSlots: contextFor => {
       const count = slots.mountAll(contextFor);

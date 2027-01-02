@@ -19,7 +19,7 @@ class ChatComposerAttachmentsTests(unittest.TestCase):
     def test_template_places_badges_above_field_inside_card(self):
         template = TEMPLATE.read_text(encoding="utf-8")
         start = template.index('class="nxa-compose nxa-atelier-composer"')
-        block = template[start:template.index('class="nxa-slot nxa-slot-notifications"', start)]
+        block = template[start:template.index('class="nxa-status nxa-atelier-status"', start)]
         self.assertIn('class="nxa-compose-main nxa-composer-card"', block)
         self.assertIn('class="nxa-atelier-attachments nxa-composer-attachments"', block)
         self.assertIn('class="nxa-composer-field"', block)

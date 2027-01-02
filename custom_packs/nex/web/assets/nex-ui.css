@@ -131,6 +131,7 @@
     .nxa-action .nxa-icon { width:14px; height:14px; display:block; }
     .nxa-action .nxa-icon[hidden] { display:none; }
     .nxa-status { padding:var(--nex-space-4) var(--nex-space-12); font-size:var(--nex-font-size-11); color:var(--nex-color-text-muted); background:var(--nex-color-bg-panel); min-height:16px; }
+    .nxa-flow-status { display:flex; align-items:center; gap:var(--nex-space-2); }
     .nxa-status.error { color:var(--nex-color-danger); }
     .nxa-status.busy { color:var(--nex-color-text-soft); }
     .nxa-status.busy::before { content:""; display:inline-block; width:10px; height:10px;

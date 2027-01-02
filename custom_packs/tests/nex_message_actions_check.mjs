@@ -157,7 +157,7 @@ try {
     return { title: button.title, aria: button.getAttribute("aria-label"), copied: button.classList.contains("copied"), status: status.textContent, notify: window.__events.notify[0] };
   });
   if (failure.title !== "Copy failed" || failure.aria !== "Copy failed" || failure.copied || failure.status !== "Copy failed") failures.push(`copy failure feedback wrong: ${JSON.stringify(failure)}`);
-  if (failure.notify.level !== "error" || failure.notify.text !== "Could not copy message.") failures.push(`copy failure notification wrong: ${JSON.stringify(failure.notify)}`);
+  if (failure.notify.level !== "alert" || failure.notify.text !== "Could not copy message.") failures.push(`copy failure notification wrong: ${JSON.stringify(failure.notify)}`);
   // Feedback restores after timeout.
   await page.waitForTimeout(1350);
   const restored = await page.evaluate(() => {

@@ -11,11 +11,12 @@ SCRIPT = Path(__file__).with_name("nex_agent_chat_loading_spinner_check.mjs")
 class ChatLoadingSpinnerTests(unittest.TestCase):
     def test_poll_sets_busy_only_while_loading_model(self):
         source = CHAT.read_text(encoding="utf-8") + (ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "shared" / "format.js").read_text(encoding="utf-8")
-        self.assertIn('const loadingModel = turn.phase === "loading"', source)
+        self.assertIn('const loadingModel = turn.phase === "loading" || turn.phase === "prefill"', source)
         self.assertIn('|| turn.compaction?.status === "running" || turn.status === "stopping";', source)
-        self.assertIn('setStatus(turnStatusText(turn, getConfig?.().local), false, loadingModel);', source)
+        self.assertIn('setFlowStatus(turnStatusText(turn, getConfig?.().local), loadingModel,', source)
         self.assertIn('startingServer: "Starting server…"', source)
         self.assertIn('loadingModel: "Loading model…"', source)
+        self.assertIn('prefill: "Prefill…"', source)
         self.assertIn('const stage = String(turn.load_stage || "");', source)
 
     def test_headless_spinner_when_playwright_is_available(self):

@@ -380,7 +380,7 @@ try {
   if (full.editorBadgeLabels.join("|") !== "note.txt|photo.png|new.png|added.md") failures.push(`editor add order wrong: ${JSON.stringify(full.editorBadgeLabels)}`);
   if (full.uploads.assets.length !== 1 || full.uploads.files.length !== 1) failures.push(`editor mixed upload endpoints wrong: ${JSON.stringify(full.uploads)}`);
   if (!full.editorAttachDisabled || !full.editorFileInputDisabled || full.editorAttachTitle !== "Maximum 4 attachments reached") failures.push(`editor quota state wrong: ${JSON.stringify({ attach: full.editorAttachDisabled, input: full.editorFileInputDisabled, title: full.editorAttachTitle })}`);
-  if (!full.status.includes("2 attachment(s) added.")) failures.push(`editor add status wrong: ${full.status}`);
+  if (!full.notices.some(n => n.level === "success" && n.text.includes("2 attachment(s) added."))) failures.push(`editor add success notice wrong: ${JSON.stringify({ status: full.status, notices: full.notices })}`);
   if (!near((full.editorAttachRect.top + full.editorAttachRect.bottom) / 2, full.editorBadgesRect.top + full.editorBadgesRect.height / 2, 0.75)) failures.push("editor button not centered after adding badges");
   // Viewer shared: document then image, close with Escape and restore focus.
   await page.locator(".nxa-msg-editing .nxa-attachment-open").nth(2).click();
@@ -430,7 +430,7 @@ try {
   const noVision = await page.evaluate(() => window.__inspect());
   if (noVision.editorBadgeLabels.join("|") !== "new.png|added.md|vision-ok.txt") failures.push(`editor vision-off labels wrong: ${JSON.stringify(noVision.editorBadgeLabels)}`);
   if (noVision.uploads.assets.length !== 1 || noVision.uploads.files.length !== 2) failures.push(`editor vision-off upload wrong: ${JSON.stringify(noVision.uploads)}`);
-  if (!noVision.status.includes("does not support vision") || !noVision.status.includes("refused.png")) failures.push(`editor vision-off status wrong: ${noVision.status}`);
+  if (!noVision.notices.some(n => n.level === "warning" && n.text.includes("does not support vision") && n.text.includes("refused.png"))) failures.push(`editor vision-off warning wrong: ${JSON.stringify({ status: noVision.status, notices: noVision.notices })}`);
   await page.evaluate(() => window.__setVision(true));
 
   // Remove added doc, add final image; final edited payload has order/labels.
@@ -484,10 +484,10 @@ try {
   const failed = await page.evaluate(() => window.__inspect());
   if (failed.editorCount !== 1 || failed.userTurns[0].value !== "FAIL") failures.push(`validation error should keep editor/content: ${JSON.stringify(failed)}`);
   if (failed.editorBadgeLabels.join("|") !== "kept.txt") failures.push(`validation error should keep editor attachments: ${JSON.stringify(failed.editorBadgeLabels)}`);
-  if (failed.error !== "Edit rejected." || !failed.status.includes("Edit rejected")) failures.push(`validation error feedback wrong: ${JSON.stringify(failed)}`);
+  if (failed.error !== "Edit rejected." || failed.status.includes("Edit rejected")) failures.push(`validation error feedback wrong (inline only, not footer): ${JSON.stringify(failed)}`);
   if (!failed.userTurns[1].text.includes("Deuxième question modifiée")) failures.push(`validation error must not mutate other history: ${JSON.stringify(failed.userTurns)}`);
   const notes = await page.evaluate(() => window.__notifications);
-  if (!notes.some(n => n.level === "error" && n.text.includes("Edit rejected"))) failures.push(`validation error notification missing: ${JSON.stringify(notes)}`);
+  if (notes.some(n => n.text.includes("Edit rejected"))) failures.push(`inline edit validation must not duplicate a toast: ${JSON.stringify(notes)}`);
   await page.evaluate(() => window.__clickCancel());
   await page.waitForFunction(() => !window.__inspect().userTurns.some(t => t.hasEditor), null, { timeout: 2000 });
   const restored = await page.evaluate(() => window.__inspect());
