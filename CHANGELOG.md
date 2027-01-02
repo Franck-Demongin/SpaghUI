@@ -24,7 +24,12 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   premier/dernier, deux disques pour précédent/suivant, point central plus gros
   purement décoratif et `aria-hidden` pour la symétrie, en accent vert discret) ;
   survol limité à un éclaircissement d'icône sans fond/bordure (règle cœur
-  `button:hover` neutralisée).
+  `button:hover` neutralisée). Dans Chat, le badge `.nxa-jump-bottom` n'est
+  affiché que pendant une génération active (sticky en pause) pour rejoindre et
+  suivre le stream ; il reste masqué en navigation d'historique et disparaît
+  dès que la réponse est terminée (le rail reprend la navigation) ; Prompt/Code
+  conservent le badge historique via `autoscroll.setBadgeEnabled` (activé par
+  défaut).
   Tests Node/headless : helpers, rail/géométrie, 4 actions, pause/
   reprise sticky, streaming, conversation courte, non-régression autoscroll ;
   `custom_packs/tests` **482/482**, `spaghui_app/tests` **183/183**,

@@ -129,6 +129,7 @@ window.__scrollBottom = () => {
   scroller.scrollTop = scroller.scrollHeight - scroller.clientHeight;
   scroller.dispatchEvent(new Event("scroll"));
 };
+window.__jumpBottom = () => mount.querySelector(".nxa-jump-bottom").click();
 window.__finishStream = () => { streamPhase = "completed"; };
 window.__send = text => {
   const input = mount.querySelector(".nxa-atelier-input");
@@ -207,14 +208,14 @@ try {
   // At load/bottom: sticky active, last disabled.
   if (!initial.jumpHidden) failures.push("jump-bottom badge should be hidden at bottom");
   if (!initial.buttons.find(b => b.action === "last")?.disabled) failures.push("last button should be disabled at bottom");
-  // First message -> top, sticky paused (jump badge visible), prev/first disabled.
+  // First message -> top, sticky paused; badge stays hidden outside generation.
   await page.evaluate(() => window.__clickNav("first"));
   await page.waitForFunction(() => {
     const info = window.__inspect();
     return info.scrollTop <= 12 && info.buttons.find(b => b.action === "first")?.disabled === true;
   }, null, { timeout: 2500 });
   const first = await page.evaluate(() => window.__inspect());
-  if (first.jumpHidden) failures.push(`first navigation should pause sticky (jump badge visible): ${JSON.stringify(first)}`);
+  if (!first.jumpHidden) failures.push(`jump banner should stay hidden during history navigation: ${JSON.stringify(first)}`);
   if (!first.buttons.find(b => b.action === "prev")?.disabled) failures.push(`prev should be disabled at first: ${JSON.stringify(first.buttons)}`);
   if (!first.buttons.find(b => b.action === "first")?.disabled) failures.push(`first should be disabled at first: ${JSON.stringify(first.buttons)}`);
   if (first.buttons.find(b => b.action === "next")?.disabled) failures.push(`next should be enabled at first: ${JSON.stringify(first.buttons)}`);
@@ -225,7 +226,8 @@ try {
     return info.scrollTop > 20 && info.buttons.find(b => b.action === "prev")?.disabled === false;
   }, null, { timeout: 2500 });
   const next = await page.evaluate(() => window.__inspect());
-  if (next.scrollTop <= 20 || next.jumpHidden) failures.push(`next navigation wrong: ${JSON.stringify(next)}`);
+  if (next.scrollTop <= 20) failures.push(`next navigation wrong: ${JSON.stringify(next)}`);
+  if (!next.jumpHidden) failures.push(`jump banner should stay hidden during history navigation (next): ${JSON.stringify(next)}`);
   if (next.buttons.find(b => b.action === "prev")?.disabled) failures.push("prev should be enabled after next");
   // Prev message -> back to top.
   await page.evaluate(() => window.__clickNav("prev"));
@@ -267,9 +269,25 @@ try {
   const resumedDistance = resumed.scrollHeight - resumed.scrollTop - resumed.clientHeight;
   if (resumedDistance > 4) failures.push(`returning to hidden streaming chat lost bottom: ${JSON.stringify({ distance: resumedDistance, scrollTop: resumed.scrollTop, scrollHeight: resumed.scrollHeight, clientHeight: resumed.clientHeight })}`);
   if (!resumed.jumpHidden) failures.push("jump badge should stay hidden after returning to streaming chat");
-  // Finish stream, then short conversation -> rail hidden.
+  // Pause during streaming: badge appears to rejoin and follow the active reply.
+  await page.evaluate(() => window.__scrollTo(10));
+  await page.waitForTimeout(150);
+  const pausedStream = await page.evaluate(() => window.__inspect());
+  if (pausedStream.jumpHidden) failures.push(`jump badge should appear when paused during streaming: ${JSON.stringify(pausedStream)}`);
+  await page.evaluate(() => window.__jumpBottom());
+  await page.waitForTimeout(350);
+  const rejoined = await page.evaluate(() => window.__inspect());
+  const rejoinedDistance = rejoined.scrollHeight - rejoined.scrollTop - rejoined.clientHeight;
+  if (rejoinedDistance > 4) failures.push(`jump badge during stream did not follow bottom: ${JSON.stringify({ distance: rejoinedDistance, scrollTop: rejoined.scrollTop, scrollHeight: rejoined.scrollHeight, clientHeight: rejoined.clientHeight })}`);
+  if (!rejoined.jumpHidden) failures.push("jump badge should hide again while following the stream");
+  // Pause, finish the stream: badge must hide once generation is done (rail takes over).
+  await page.evaluate(() => window.__scrollTo(10));
+  await page.waitForTimeout(120);
   await page.evaluate(() => window.__finishStream());
   await page.waitForFunction(() => window.__inspect().status === "Done.", null, { timeout: 3000 });
+  const donePaused = await page.evaluate(() => window.__inspect());
+  if (!donePaused.jumpHidden) failures.push(`jump badge must hide when generation completes: ${JSON.stringify(donePaused)}`);
+  // Short conversation -> rail hidden.
   await page.evaluate(() => document.querySelector('.nxa-session-row[data-session-id="s2"] .nxa-session-open').click());
   await page.waitForFunction(() => window.__inspect().activeSession === "s2" && window.__inspect().anchorCount === 1, null, { timeout: 3000 });
   const short = await page.evaluate(() => window.__inspect());

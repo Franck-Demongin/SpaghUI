@@ -734,9 +734,13 @@ l'annulation sont respectés.
   le sticky** (même chemin que `.nxa-jump-bottom`) ; le scroll manuel vers le
   bas réactive le sticky comme avant ; au retour d'un panneau Chat masqué
   (onglet/atelier/modale), le sticky actif se resynchronise sur le bas et le
-  suivi du stream reprend sans décalage ; le badge horizontal
-  `.nxa-jump-bottom` reste fonctionnel pendant le stream (scroll programmatique
-  non confondu avec un scroll utilisateur).
+  suivi du stream reprend sans décalage.
+- **Badge `.nxa-jump-bottom` réservé à la génération active (Chat)** : il reste
+  masqué pendant la consultation/navigation de l'historique (le rail assure la
+  navigation) et n'apparaît que pendant une réponse en cours lorsque le sticky
+  est en pause, pour rejoindre et suivre le stream ; dès que la réponse est
+  terminée il se masque. Prompt/Code conservent le badge historique (PRD-020),
+  le contrôleur `autoscroll.js` exposant `setBadgeEnabled` (activé par défaut).
 - **Tests** : `nex_agent_message_nav.test.mjs` / `test_nex_agent_message_nav.py`
   (helpers/états/scroll cible), `nex_agent_message_nav_check.mjs` +
   `test_nex_agent_message_nav_ui.py` (rail, 4 actions, sticky/réactivation,

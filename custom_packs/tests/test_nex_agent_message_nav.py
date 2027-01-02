@@ -5,6 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 HELPER = ROOT / "custom_packs" / "nex" / "web" / "shared" / "message-nav.js"
+AUTOSCROLL = ROOT / "custom_packs" / "nex" / "web" / "shared" / "autoscroll.js"
 TEMPLATE = ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "atelier-template.js"
 CHAT = ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "ateliers" / "chat.js"
 TEST_SCRIPT = Path(__file__).with_name("nex_agent_message_nav.test.mjs")
@@ -27,6 +28,7 @@ class MessageNavHelperTests(unittest.TestCase):
         template = TEMPLATE.read_text(encoding="utf-8")
         chat = CHAT.read_text(encoding="utf-8")
         helper = HELPER.read_text(encoding="utf-8")
+        autoscroll = AUTOSCROLL.read_text(encoding="utf-8")
         for needle in (
             "export const MESSAGE_ANCHOR_SELECTOR",
             "export function collectMessageAnchors",
@@ -65,13 +67,17 @@ class MessageNavHelperTests(unittest.TestCase):
             'data-action="last" aria-label="Last message" title="Last message"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg>',
             "prefers-reduced-motion:reduce",
             "template.messageNav?.refresh?.()",
+            "template.scroll?.setBadgeEnabled?.(active)",
             "messageNav?.dispose?.()",
         ):
             with self.subTest(needle=needle):
-                if needle == "template.messageNav?.refresh?.()":
+                if needle in ("template.messageNav?.refresh?.()", "template.scroll?.setBadgeEnabled?.(active)"):
                     self.assertIn(needle, chat)
                 else:
                     self.assertIn(needle, template)
+        for needle in ("function setBadgeEnabled(enabled)", "setBadgeEnabled,"):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, autoscroll)
 
 
 if __name__ == "__main__":

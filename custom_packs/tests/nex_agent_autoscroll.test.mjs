@@ -229,4 +229,29 @@ function fakeButton() {
   ctrl.dispose();
 }
 
+// Chat badge gating: only show when explicitly enabled (active generation).
+{
+  const scroller = new FakeScroller({ scrollHeight: 1000, clientHeight: 300, scrollTop: 700 });
+  const button = fakeButton();
+  const ctrl = createAutoScrollController({ scroller, button });
+  ctrl.afterRender();
+  scroller.scrollTop = 100;
+  scroller.dispatch("scroll");
+  assert.equal(ctrl.isSticky(), false);
+  assert.equal(button.hidden, false);
+  ctrl.setBadgeEnabled(false);
+  assert.equal(button.hidden, true);
+  scroller.scrollTop = 700;
+  scroller.dispatch("scroll");
+  scroller.scrollTop = 100;
+  scroller.dispatch("scroll");
+  assert.equal(ctrl.isSticky(), false);
+  assert.equal(button.hidden, true);
+  ctrl.setBadgeEnabled(true);
+  assert.equal(button.hidden, false);
+  ctrl.setBadgeEnabled(false);
+  assert.equal(button.hidden, true);
+  ctrl.dispose();
+}
+
 console.log("autoscroll helper tests OK");

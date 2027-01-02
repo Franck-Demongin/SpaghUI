@@ -487,6 +487,7 @@ export function mountChatAtelier(container, {
     const active = turnBusy();
     const stopping = state.turn?.status === "stopping";
     const busy = Boolean(active || state.starting || state.compacting || state.uploading);
+    template.scroll?.setBadgeEnabled?.(active);
     template.setBusy(active);
     if (els.action) {
       els.action.disabled = Boolean(state.starting || stopping || state.compacting || state.uploading);

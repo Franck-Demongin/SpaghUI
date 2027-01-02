@@ -36,6 +36,7 @@ export function createAutoScrollController({
   let programmaticUntil = 0;
   let disposed = false;
   let touchY = null;
+  let badgeEnabled = true;
   let wasHidden = false;
   let resizeObserver = null;
   const listeners = [];
@@ -54,8 +55,14 @@ export function createAutoScrollController({
 
   function updateBadge() {
     if (!button) return;
-    const show = shouldShowBadge(sticky, metrics(), threshold);
+    const show = badgeEnabled && shouldShowBadge(sticky, metrics(), threshold);
     button.hidden = !show;
+  }
+
+  function setBadgeEnabled(enabled) {
+    if (disposed) return;
+    badgeEnabled = Boolean(enabled);
+    updateBadge();
   }
 
   function nowMs() {
@@ -293,6 +300,7 @@ export function createAutoScrollController({
     reset,
     dispose,
     isSticky: () => sticky,
+    setBadgeEnabled,
     setSticky,
     scrollToBottom,
     scrollToOffset,

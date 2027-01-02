@@ -182,6 +182,7 @@ messages, les états, l'accessibilité et l'articulation exacte avec
 | 8 | Ancres et amendement IRL | tranché (utilisateur) | Navigation de message utilisateur à message utilisateur : seules les ancres `.nxa-user-turn` comptent (les réponses assistant restent sous leur question) ; premier/précédent/suivant ciblent les messages utilisateur, dernier = bas + sticky ; tooltips `First/Previous/Next user message` et `Last message`. | 2027-01-01 |
 | 9 | Retour dans un Chat masqué | tranché (utilisateur) | Pendant une génération, un panneau Chat masqué (`display:none`, changement d'onglet/atelier/modale) ne déplace plus le scroll à zéro ; au retour le sticky actif se resynchronise sur le bas et le stream reprend sans décalage. | 2027-01-01 |
 | 10 | Apparence du rail | tranché (utilisateur) | Rail transparent sans bordure ni fond, inspiré de la capture : chevron haut = premier message utilisateur, chevron bas = dernier message (bas + sticky, sans régression), deux disques = précédent/suivant, point central plus gros purement décoratif (`aria-hidden`, sans effet) en accent vert discret pour la symétrie ; survol/focus limité à un changement de couleur d'icône sans fond ni bordure ; pas un disque par message. | 2027-01-02 |
+| 11 | Badge pendant la génération | tranché (utilisateur) | Dans Chat, `.nxa-jump-bottom` n'est visible que pendant une génération active (sticky en pause) pour rejoindre et suivre la réponse en streaming ; il est masqué pendant l'historique et dès que la réponse est générée (la navigation revient au rail). Prompt/Code conservent le badge PRD-020 ; `autoscroll.js` expose `setBadgeEnabled` (activé par défaut). | 2027-01-02 |
 
 **Points bloquants avant exécution** : aucun sur le cadrage ; mode d'exécution
 à préciser. **Non bloquants** : icônes exactes, libellés tooltips.
@@ -205,8 +206,9 @@ messages, les états, l'accessibilité et l'articulation exacte avec
       question) ; premier/précédent/suivant/dernier ; états
       bornes/désactivation ; `last` réactive le sticky, navigation manuelle le
       met en pause ; retour d'un Chat masqué resynchronisé sur le bas ;
-      badge horizontal/autoscroll PRD-020 non régressés ;
-      clavier/responsive/tests headless.
+      badge horizontal limité à la génération active dans Chat (masqué en
+      historique et après génération), autoscroll PRD-020 non régressé
+      (Prompt/Code inchangés) ; clavier/responsive/tests headless.
 - [x] Non-régression : `custom_packs/tests` **482/482**, `spaghui_app/tests`
       **183/183**, `node --check` OK, `check_install.py --mode cuda
       --require-cuda` OK, lint brain 13 notes/0 erreur.
