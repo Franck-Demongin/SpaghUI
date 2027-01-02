@@ -56,6 +56,8 @@ Ce dépôt n'est pas le moteur d'inférence `PolyStrata` d'un autre projet.
 - Gates locales : `unittest` (43 tests), `scripts/check_install.py`
   (`--require-cuda` si GPU disponible), hook pré-commit brain
   (`scripts/git-hooks/pre-commit`), `pr_workflow.py check` avant toute PR amont.
+- Pendant un PRD : tests ciblés par ticket ; batterie complète au ticket de
+  finalisation et sur changement de contrat partagé (voir `docs/prds/README.md`).
 - Une PR amont ne contient **que** du code/tests/docs upstream-compatibles ;
   voir `CONVENTIONS.md` C-008 et le skill `upstream-pr`.
 - Contournement du hook (`git commit --no-verify`) : dérapage assumé, justifié

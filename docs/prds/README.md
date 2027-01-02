@@ -14,6 +14,20 @@ de nature `process` (méthode, outillage, harness, skills, brain) vivent dans
   PRD naît `brouillon` (tickets `à faire`) et aucun ticket n'est exécuté avant
   son passage à `validé`.
 
+## Tests et gates d'un PRD
+
+- **Par ticket** : set de tests ciblé couvrant le périmètre modifié (commandes
+  exactes listées dans le ticket), `node --check` sur les JS touchés,
+  `test_nex_design_tokens.py` si du CSS change, `scripts/check_status.py`.
+- **Batterie complète** : au ticket de finalisation du PRD (`custom_packs/tests`,
+  `spaghui_app/tests`, `node --check` global, `check_install.py`, lint brain,
+  `check_status.py`) et dès qu'un ticket modifie un contrat partagé (module
+  `shared/`, gabarit/CSS commun, API/runtime) → inclure les tests des
+  consommateurs concernés.
+- **Fidélité du test** : les harnais headless reproduisent l'environnement réel
+  (CSS hôte `spaghui_app/web/style.css` inclus) ; chaque bug corrigé garde une
+  assertion de non-régression.
+
 ## Initiatives
 
 | Réf | Titre | Nature | État | Dernière maj |

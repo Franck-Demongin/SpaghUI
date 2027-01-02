@@ -380,6 +380,10 @@ Hiérarchie des vérifications :
 
 Principes :
 
+- **Exécution par ticket** : un set de tests ciblé couvre le périmètre modifié
+  (commandes exactes dans le ticket) ; la batterie complète est passée au
+  ticket de finalisation du PRD et dès qu'un contrat partagé change — voir
+  `docs/prds/README.md`.
 - **Un test qui ne peut pas échouer ne prouve rien** : vérifier que la
   méthodologie de test est valide avant de conclure (signaux, environnement,
   mocks, état initial).

@@ -36,7 +36,11 @@
 
 <Stack, qualité (commandes de gate réelles), dépendances autorisées,
 architecture existante à préserver, limites de performance/resources,
-contraintes de compatibilité (fork/upstream, formats, API…).>
+contraintes de compatibilité (fork/upstream, formats, API…).
+
+Stratégie de gates : set ciblé par ticket (commandes exactes dans chaque
+ticket) ; batterie complète au ticket de finalisation et sur changement de
+contrat partagé — voir `docs/prds/README.md`.>
 
 ## 4. Backlog du PRD
 
@@ -66,7 +70,9 @@ ticket : `à faire` ; aucun ticket ne passe `en cours` avant la validation du PR
 ### Vérification finale du PRD
 
 - [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
-- [ ] Tous les tickets validés (gate au vert, commit référencé).
+- [ ] Tous les tickets validés (gate ciblée au vert, commit référencé).
+- [ ] Batterie complète exécutée au ticket de finalisation (et sur changement
+      de contrat partagé), preuves consignées.
 - [ ] Critères de réussite observés (décrire la preuve : tests, smoke, IRL).
 - [ ] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`, `GLOSSARY.md`,
       `brain/` si connaissance durable, docs de référence).

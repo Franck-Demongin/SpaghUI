@@ -29,13 +29,16 @@ Hors périmètre : <ce que le ticket exclut explicitement>
 
 - Contexte / faits observés :
 - Étapes :
-- Vérification prévue (test qui peut échouer, smoke, preuve) :
+- Vérification prévue (tests ciblés du périmètre — commandes exactes —, test qui
+  peut échouer, smoke, preuve) :
 
 ## Critères d'acceptation
 
 - [ ] PRD parent validé par l'utilisateur (date) avant exécution.
 - [ ] <critère vérifiable et observable>
-- [ ] Gate(s) du projet au vert : <commandes réelles de AGENTS.md>
+- [ ] Gate ciblée du ticket au vert : <commandes exactes du périmètre>
+      (batterie complète réservée au ticket de finalisation du PRD ou si
+      contrat partagé touché)
 - [ ] Tests ajoutés/mis à jour (ou justification explicite s'il n'y en a pas)
 - [ ] Traces mises à jour : `STATUS.md`, PRD (décisions/§), `CHANGELOG.md` si
       notable, `brain/` si connaissance durable
