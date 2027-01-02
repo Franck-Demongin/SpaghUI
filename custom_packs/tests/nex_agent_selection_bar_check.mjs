@@ -242,10 +242,11 @@ try {
         { id: "ollama", inventory_state: "ok", models: [
           { id: "gemma:e4b", label: "Gemma", state: "ready", local: true,
             capabilities: { tools: true, vision: true, context_window: 131072 },
+            parameters: "39.8B", quantization: "Q4_K_M", size_bytes: 24166853011,
             thinking: { supported: true, values: ["off", "low", "high"], default: "low" } },
           { id: "failing", state: "failed", error: "boom", local: true, capabilities: { tools: true } },
         ]},
-        { id: "basalt", inventory_state: "ok", models: [{ id: "qwen4-stq4", state: "unloaded", local: true, capabilities: { tools: true, context_window: 32768 } }] },
+        { id: "basalt", inventory_state: "ok", models: [{ id: "qwen4-stq4", state: "unloaded", local: true, capabilities: { tools: true, context_window: 32768 }, parameters: "35B" }] },
       ],
       provider: "ollama", model: "gemma:e4b", thinking: "high",
       status: { state: "active", title: "ready" }, disabled: false,
@@ -272,7 +273,9 @@ try {
   const gemmaCaps = menu.modelCaps.find((caps, index) => menu.modelOptions[index].includes("gemma:e4b")) || [];
   if (!gemmaCaps.includes("tools") || !gemmaCaps.includes("vision") || !gemmaCaps.includes("thinking") || !gemmaCaps.includes("local")) failures.push(`model capability icons wrong: ${JSON.stringify(menu.modelCaps)}`);
   const gemmaMeta = menu.modelMetas.find((meta, index) => menu.modelOptions[index].includes("gemma:e4b")) || "";
-  if (!gemmaMeta.includes("ctx 131k")) failures.push(`model meta context missing: ${JSON.stringify(menu.modelMetas)}`);
+  if (gemmaMeta !== "ctx 131k · 39.8B · Q4_K_M · 22.5 GB") failures.push(`model meta composition wrong: ${JSON.stringify(menu.modelMetas)}`);
+  const failingMeta = menu.modelMetas.find((meta, index) => menu.modelOptions[index].includes("failing")) || "";
+  if (failingMeta !== "boom") failures.push(`failed model meta wrong: ${JSON.stringify(menu.modelMetas)}`);
   await page.locator('.nxa-provider-option[data-provider="basalt"]').click();
   await page.waitForTimeout(40);
   menu = await page.evaluate(() => window.__menu());
@@ -281,7 +284,7 @@ try {
   if (menu.modelOptions.length !== 1 || !menu.modelOptions[0].includes("qwen4-stq4")) failures.push(`model column not relinked to basalt: ${JSON.stringify(menu.modelOptions)}`);
   if (Math.abs(menu.menuHeight - 360) > 1) failures.push(`provider menu height changed with model count: ${menu.menuHeight}`);
   if (Math.abs(menu.providerColWidth - 214) > 1 || Math.abs(menu.modelColWidth - 344) > 1) failures.push(`menu column widths changed with model count: ${JSON.stringify({ provider: menu.providerColWidth, model: menu.modelColWidth })}`);
-  if (!(menu.modelMetas[0] || "").includes("ctx 33k")) failures.push(`relinked model meta context missing: ${JSON.stringify(menu.modelMetas)}`);
+  if (menu.modelMetas[0] !== "ctx 33k · 35B · unloaded") failures.push(`relinked partial model meta wrong: ${JSON.stringify(menu.modelMetas)}`);
   if (menu.events.length !== 0) failures.push(`provider switch should not emit selection yet: ${JSON.stringify(menu.events)}`);
   // Periodic UI sync (same data) must not rebuild the open menu DOM between provider switch and model click.
   const stableMenu = await page.evaluate(() => {
@@ -291,10 +294,11 @@ try {
         { id: "ollama", inventory_state: "ok", models: [
           { id: "gemma:e4b", label: "Gemma", state: "ready", local: true,
             capabilities: { tools: true, vision: true, context_window: 131072 },
+            parameters: "39.8B", quantization: "Q4_K_M", size_bytes: 24166853011,
             thinking: { supported: true, values: ["off", "low", "high"], default: "low" } },
           { id: "failing", state: "failed", error: "boom", local: true, capabilities: { tools: true } },
         ]},
-        { id: "basalt", inventory_state: "ok", models: [{ id: "qwen4-stq4", state: "unloaded", local: true, capabilities: { tools: true, context_window: 32768 } }] },
+        { id: "basalt", inventory_state: "ok", models: [{ id: "qwen4-stq4", state: "unloaded", local: true, capabilities: { tools: true, context_window: 32768 }, parameters: "35B" }] },
       ],
       provider: "ollama", model: "gemma:e4b", thinking: "high",
       status: { state: "active", title: "ready" }, disabled: false,

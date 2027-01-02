@@ -31,12 +31,15 @@ function formatContext(value) {
   return String(n);
 }
 
-function formatSize(model) {
+function formatBytes(model) {
   const bytes = Number(model.size_bytes ?? model.size);
-  if (Number.isFinite(bytes) && bytes > 0) {
-    if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
-    if (bytes >= 1024 ** 2) return `${Math.round(bytes / 1024 ** 2)} MB`;
-  }
+  if (!Number.isFinite(bytes) || bytes <= 0) return "";
+  if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
+  if (bytes >= 1024 ** 2) return `${Math.round(bytes / 1024 ** 2)} MB`;
+  return "";
+}
+
+function formatParameters(model) {
   const params = model.parameters ?? model.parameter_count;
   if (typeof params === "string" && params.trim()) return params.trim();
   if (Number.isFinite(Number(params)) && Number(params) > 0) {
@@ -44,6 +47,10 @@ function formatSize(model) {
     if (n >= 1e9) return `${Number((n / 1e9).toFixed(1))}B`;
     if (n >= 1e6) return `${Number((n / 1e6).toFixed(1))}M`;
   }
+  return "";
+}
+
+function formatQuantization(model) {
   const quant = model.quantization ?? model.quant;
   if (typeof quant === "string" && quant.trim()) return quant.trim();
   return "";
@@ -54,7 +61,11 @@ function modelMetaText(model) {
   const caps = model?.capabilities && typeof model.capabilities === "object" ? model.capabilities : {};
   const context = formatContext(caps.context_window ?? model?.context_window);
   if (context) parts.push(`ctx ${context}`);
-  const size = formatSize(model || {});
+  const parameters = formatParameters(model || {});
+  if (parameters) parts.push(parameters);
+  const quantization = formatQuantization(model || {});
+  if (quantization) parts.push(quantization);
+  const size = formatBytes(model || {});
   if (size) parts.push(size);
   if (model?.error) parts.push(String(model.error));
   else if (model?.state && model.state !== "ready") parts.push(String(model.state));

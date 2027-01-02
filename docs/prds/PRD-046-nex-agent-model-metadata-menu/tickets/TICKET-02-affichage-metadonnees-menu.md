@@ -46,13 +46,19 @@ ou des badges.
 ## Critères d'acceptation
 
 - [x] PRD parent validé par l'utilisateur le 2027-01-02.
-- [ ] Un modèle Ollama complet affiche contexte, paramètres, quantification et
+- [x] Un modèle Ollama complet affiche contexte, paramètres, quantification et
       taille ; un modèle sans ces champs n'affiche aucun séparateur ni ligne
       vide ; les payloads partiels restent lisibles.
-- [ ] Tests headless et statiques mis à jour, non-régression menu vérifiée.
-- [ ] Gate ciblée du ticket au vert : commandes exactes ci-dessus.
-- [ ] Commit atomique référencé `[PRD-046/TICKET-02]`.
+- [x] Tests headless et statiques mis à jour, non-régression menu vérifiée.
+- [x] Gate ciblée du ticket au vert : commandes exactes ci-dessus.
+- [x] Commit atomique référencé `[PRD-046/TICKET-02]`.
 
 ## Notes / décisions
 
-- À compléter à l'exécution.
+- Exécuté le 2027-01-02 : `selection-bar.js` remplace `formatSize()` par
+  `formatBytes`/`formatParameters`/`formatQuantization` et compose
+  `ctx · parameters · quantization · taille` puis erreur/état ; champs absents
+  omis sans séparateur ; alias legacy conservés. Check headless étendu
+  (Gemma complet `ctx 131k · 39.8B · Q4_K_M · 22.5 GB`, modèle partiel
+  `ctx 33k · 35B · unloaded`, modèle en échec `boom`) ; tests sélection et
+  design tokens OK ; `check_status.py` OK.
