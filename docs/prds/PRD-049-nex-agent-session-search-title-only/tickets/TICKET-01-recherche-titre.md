@@ -50,15 +50,26 @@ runtime/gates finales (T02), tri pertinence.
 ## Critères d'acceptation
 
 - [x] PRD parent validé par l'utilisateur le 2027-01-02.
-- [ ] Recherche uniquement sur le titre (casse/accents, termes AND) ; provider,
+- [x] Recherche uniquement sur le titre (casse/accents, termes AND) ; provider,
       modèle et preview ne produisent plus de match.
-- [ ] `preview` retiré du résumé / `derive_preview` supprimé sans appelant
+- [x] `preview` retiré du résumé / `derive_preview` supprimé sans appelant
       restant ; pagination/cap 50/cache/route/atelier inchangés.
-- [ ] Tests backend + headless migrés/ajoutés (dont régression faux positif)
+- [x] Tests backend + headless migrés/ajoutés (dont régression faux positif)
       au vert ; docs mises à jour.
-- [ ] Gate ciblée du ticket au vert : commandes exactes ci-dessus.
-- [ ] Commit atomique référencé `[PRD-049/TICKET-01]`.
+- [x] Gate ciblée du ticket au vert : commandes exactes ci-dessus.
+- [x] Commit atomique référencé `[PRD-049/TICKET-01]`.
 
 ## Notes / décisions
 
-- À compléter à l'exécution.
+- Exécuté le 2027-01-02 : `sessions.py::_search_haystack` réduit au `title`
+  normalisé (casse/accents, termes AND, tri `updated_at` desc, cap 50,
+  pagination/cache intacts) ; `provider`, `model`, `preview` exclus ;
+  suppression de `preview` dans `_summary_item` et de
+  `context_projection.derive_preview()` (aucun consommateur restant) ; test
+  backend renommé/étendu (`Éclair Lumineux` matche `eclair lumineux`/`ECLAIR`,
+  provider/modèle/contenu/`tu` ne matchent pas, champ `preview` absent du
+  résumé) ; mock headless aligné (filtre titre seul, régression provider/
+  modèle/preview) ; README `nex_agent` (section PRD-033 mise à jour) et
+  `CHANGELOG.md`. Gates ciblées : session search, session UI search,
+  pagination, chat, context capacity, sidebar sections OK ; `check_status.py`
+  OK.

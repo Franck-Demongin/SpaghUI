@@ -7,6 +7,15 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` Chat — recherche des sessions limitée au titre (PRD-049)** :
+  correction de PRD-033 : `SessionStore` filtre uniquement sur le `title`
+  normalisé (casse/accents, termes AND, tri récence, cap 50, pagination et
+  cache inchangés) ; `provider`, `model` et `preview` retirés du haystack ;
+  suppression du champ calculé `preview` des résumés et de
+  `context_projection.derive_preview()` (aucun consommateur UI) ; tests
+  backend/headless migrés (non-correspondance provider/modèle/contenu, faux
+  positif « Hi! »/`tu` couvert) ; recherche dans les messages remise au
+  backlog (option explicite à case + tooltip si ajoutée).
 - **`nexAgent` Chat — recherche des sessions dans le header de la sidebar (PRD-048, `nexAgent` 0.6.0)** :
   la loupe migre dans `.nxa-sidebar-section-actions` juste avant `New session` ;
   le champ partagé `createSearchBar` s'ouvre dans l'espace existant du header

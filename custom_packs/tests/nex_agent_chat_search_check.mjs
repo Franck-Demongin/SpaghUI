@@ -51,7 +51,7 @@ window.fetch = async (url, options = {}) => {
     if (q.includes("slow")) await delay(450);
     const needle = q.casefold ? q.casefold() : q.toLowerCase();
     const filtered = sessions.filter(item => {
-      const hay = [item.title, item.provider, item.model, item.preview].join(" ").toLowerCase();
+      const hay = String(item.title || "").toLowerCase();
       return !needle || needle.split(/\\s+/).every(term => hay.includes(term));
     });
     return json({ sessions: filtered.slice(offset, offset + limit), total: filtered.length, has_more: offset + limit < filtered.length });
@@ -223,13 +223,20 @@ try {
   if (byTitle.clearBox && textSafeRight > byTitle.clearBox.left + 0.5) failures.push(`input text padding-right does not clear overlay button: ${JSON.stringify({ textSafeRight, clearLeft: byTitle.clearBox.left })}`);
   if (!byTitle.messages.some(text => text.includes("Message de s1"))) failures.push(`active session content lost during search: ${JSON.stringify(byTitle.messages)}`);
   if (byTitle.activeCount !== 1 || byTitle.rows.find(row => row.id === "s1")?.active !== true) failures.push(`filtered page changed active session: ${JSON.stringify(byTitle.rows)}`);
-  // 2. Provider/model search + preview search + no result.
+  // 2. Provider/model/preview excluded (title only): basalt/qwen3/paysage match nothing; title beta matches.
   await input.fill("basalt");
+  await page.waitForFunction(() => document.querySelector("#mount .nxa-empty")?.textContent === "No matching sessions." && document.querySelectorAll("#mount .nxa-session-row").length === 0, null, { timeout: 2000 });
+  const providerExcluded = await page.evaluate(() => window.__inspect());
+  if (providerExcluded.rows.length !== 0 || providerExcluded.emptyText !== "No matching sessions.") failures.push(`provider/model should not match session search: ${JSON.stringify(providerExcluded)}`);
+  if (!providerExcluded.messages.some(text => text.includes("Message de s1"))) failures.push(`active session content lost when filtered out: ${JSON.stringify(providerExcluded.messages)}`);
+  await input.fill("paysage");
+  await page.waitForTimeout(260);
+  const previewExcluded = await page.evaluate(() => window.__inspect());
+  if (previewExcluded.rows.length !== 0 || previewExcluded.emptyText !== "No matching sessions.") failures.push(`preview/message content should not match session search: ${JSON.stringify(previewExcluded)}`);
+  await input.fill("beta");
   await page.waitForFunction(() => [...document.querySelectorAll("#mount .nxa-session-title")].map(el => el.textContent).join("|") === "Beta session", null, { timeout: 2000 });
   const absentActive = await page.evaluate(() => window.__inspect());
   if (absentActive.activeCount !== 0 || !absentActive.messages.some(text => text.includes("Message de s1"))) failures.push(`active session not preserved when filtered out of page: ${JSON.stringify({ active: absentActive.activeCount, messages: absentActive.messages })}`);
-  await input.fill("paysage");
-  await page.waitForFunction(() => document.querySelectorAll("#mount .nxa-session-row").length === 1 && document.querySelector("#mount .nxa-session-title")?.textContent === "Gamma alpha", null, { timeout: 2000 });
   await input.fill("zzz-absent");
   await page.waitForFunction(() => document.querySelector("#mount .nxa-empty")?.textContent === "No matching sessions.", null, { timeout: 2000 });
   const noMatch = await page.evaluate(() => window.__inspect());

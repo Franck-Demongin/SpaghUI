@@ -1139,7 +1139,7 @@ pack. Conventions et provenance : `web/assets/icons/README.md`.
 - **Version** : `nexAgent` **0.6.0** (MINOR, nouvelle interaction de recherche
   sessions dans le header) ; runtime recopié.
 
-## Recherche et pagination des sessions du Chat (PRD-033, 2027-01-01)
+## Recherche et pagination des sessions du Chat (PRD-033, 2027-01-01 ; recherche titre PRD-049, 2027-01-02)
 
 - **Plafond conservé** : `MAX_SESSIONS = 50` par atelier et prune des plus
   anciennes inchangés (décision utilisateur) ; la pagination borne le payload
@@ -1149,16 +1149,19 @@ pack. Conventions et provenance : `web/assets/icons/README.md`.
   `{sessions, total, has_more, limit, offset, query}` (champ `sessions`
   conservé ; sans paramètres = comportement legacy ≤ 50 pour Prompt/Code).
   `limit`/`offset` invalides → 400 ; `limit` borné au plafond 50 ; recherche
-  insensible casse/accents, termes multiples AND sur **titre, provider,
-  modèle, aperçu**, tri `updated_at` desc.
+  insensible casse/accents, termes multiples AND sur le **titre uniquement**
+  (PRD-049 : `provider`, modèle et `preview` retirés du haystack ; le champ
+  `preview` calculé et `derive_preview()` sont supprimés), tri `updated_at`
+  desc.
 - **Cache de résumés** : cache mémoire dans `SessionStore`
   (`path -> (mtime_ns, size, résumé)`) évitant de parser les JSON inchangés à
   chaque recherche/page ; invalidé sur `save`, `delete` et `prune` ; aucun
   format disque nouveau. Champs résumé : `id`, `atelier`, `title`, `provider`,
-  `model`, `prompt_profile`, `updated_at`, `message_count`, `preview`.
-- **UI Chat** : barre de recherche fixe sous l'en-tête `Sessions` (loupe,
-  `Search sessions…`, bouton `× Clear search`, Échap efface/ferme, masquée
-  sidebar repliée), debounce 200 ms, requêtes serveur paginées par 30 avec
+  `model`, `prompt_profile`, `updated_at`, `message_count`.
+- **UI Chat** : champ de recherche dans le header `Sessions` (PRD-048 : loupe
+  avant `New session`, ouverture progressive, loupe intégrée à gauche,
+  Échap/`×`/loupe/clic session/New session ferment et vident, sidebar repliée
+  ferme la recherche), debounce 200 ms, requêtes serveur paginées par 30 avec
   **sequence guard** (réponses obsolètes ignorées), état `No matching
   sessions.` distinct de `No sessions yet.` ; session active et brouillon
   PRD-031 préservés si absents d'une page filtrée.

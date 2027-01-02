@@ -81,16 +81,16 @@ class SessionSearchTests(unittest.TestCase):
             created.append(record)
         return created
 
-    def test_search_title_provider_model_preview_case_accent_terms(self):
+    def test_search_limited_to_title_case_accent_terms(self):
         with tempfile.TemporaryDirectory() as folder:
             store = SessionStore(Path(folder) / "sessions")
             first = store.new_session(provider="ollama", model="qwen3:8b",
-                                      atelier="chat", title="Étude Éclair")
+                                      atelier="chat", title="Éclair Lumineux")
             first["entries"] = [
                 {"id": "e1", "type": "message", "role": "user",
                  "content": "Un aperçu de paysage"},
                 {"id": "e2", "type": "message", "role": "assistant",
-                 "content": "Un paysage de montagne"},
+                 "content": "Voici le statut de la session"},
             ]
             store.save(first)
             second = store.new_session(provider="basalt", model="muse-stq30",
@@ -98,14 +98,17 @@ class SessionSearchTests(unittest.TestCase):
             second["entries"] = [{"id": "e2", "type": "message", "role": "user",
                                   "content": "code python"}]
             store.save(second)
-            self.assertEqual([s["id"] for s in store.list_page("chat", query="etude eclair")["sessions"]],
+            self.assertEqual([s["id"] for s in store.list_page("chat", query="eclair lumineux")["sessions"]],
                              [first["id"]])
-            self.assertEqual([s["id"] for s in store.list_page("chat", query="BASALT")["sessions"]],
-                             [second["id"]])
-            self.assertEqual([s["id"] for s in store.list_page("chat", query="paysage")["sessions"]],
+            self.assertEqual([s["id"] for s in store.list_page("chat", query="ECLAIR")["sessions"]],
                              [first["id"]])
-            self.assertEqual([s["id"] for s in store.list_page("chat", query="qwen3")["sessions"]],
-                             [first["id"]])
+            self.assertEqual([s["id"] for s in store.list_page("chat", query="eclair autre")["sessions"]], [])
+            # Provider, model, preview and message content are not searched (PRD-049).
+            for excluded in ("BASALT", "muse-stq30", "qwen3", "paysage", "statut", "python", "tu"):
+                self.assertEqual(store.list_page("chat", query=excluded)["sessions"], [], excluded)
+            # The hidden preview field was removed from session summaries.
+            summary = store.list_page("chat")["sessions"][0]
+            self.assertNotIn("preview", summary)
             self.assertEqual(store.list_page("chat", query="absent")["total"], 0)
             # Prompt/Code legacy list() shape is unchanged.
             self.assertEqual(len(store.list("chat")), 2)

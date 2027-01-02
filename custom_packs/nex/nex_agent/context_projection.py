@@ -194,13 +194,6 @@ def derive_compactions(entries: list[Any]) -> list[dict[str, Any]]:
     return out
 
 
-def derive_preview(messages: list[Any]) -> str:
-    for message in reversed(messages or []):
-        if isinstance(message, dict) and message.get("role") == "assistant" and message.get("content"):
-            return str(message["content"])[:120]
-    return ""
-
-
 # --- Typed resource references (PRD-025 T01) ----------------------------
 
 def _ref(kind: str, value: str, *, label: str = "", path: str = "",

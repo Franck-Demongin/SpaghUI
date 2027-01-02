@@ -60,9 +60,8 @@ def normalize_search(value: Any) -> str:
 
 
 def _search_haystack(item: dict[str, Any]) -> str:
-    return normalize_search(" ".join(str(item.get(key) or "") for key in (
-        "title", "provider", "model", "preview",
-    )))
+    """Session search only matches the visible session title (PRD-049)."""
+    return normalize_search(item.get("title") or "")
 
 
 def agent_root() -> Path:
@@ -296,7 +295,6 @@ class SessionStore:
             "prompt_profile": str(data.get("prompt_profile", "text")),
             "updated_at": data.get("updated_at", 0),
             "message_count": len(messages),
-            "preview": projection.derive_preview(messages),
         }
         self._summary_cache[path] = (stat.st_mtime_ns, stat.st_size, dict(item))
         return item
