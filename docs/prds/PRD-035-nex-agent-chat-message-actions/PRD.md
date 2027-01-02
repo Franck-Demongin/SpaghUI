@@ -2,7 +2,7 @@
 
 - Référence : PRD-035
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — implémentation livrée, validation IRL en attente
+- État : terminé — validé IRL le 2027-01-02
 - Date d'ouverture : 2027-01-02
 - Validé par l'utilisateur le : 2027-01-02
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
@@ -233,8 +233,9 @@ périmètre ci-dessus. **Non bloquants** : icônes exactes des boutons, libellé
 - [x] Non-régression complète : `custom_packs/tests` **504/504**,
       `spaghui_app/tests` **183/183**, `node --check`, `check_install.py --mode
       cuda --require-cuda`, lint brain 13 notes/0 erreur.
-- [ ] Documentation/`STATUS.md`/`CHANGELOG.md`/runtime à jour ; validation IRL
-      utilisateur en attente ; push/PR : accord explicite requis (non effectué).
+- [x] Documentation/`STATUS.md`/`CHANGELOG.md`/runtime à jour ; **validation IRL
+      utilisateur OK le 2027-01-02** (« Ok, c'est bon, ça fonctionne très bien. »)
+      ; push/PR : accord explicite requis (non effectué).
 
 ## 7. Validation et clôture
 
@@ -245,7 +246,16 @@ PRD-036, barre d'actions et copie user/assistant/live câblées dans Chat,
 route générique `POST /api/nex_agent/<atelier>/session/edit`, édition inline
 Chat avec régénération/erreurs/pièces jointes. Gates : `custom_packs/tests`
 **504/504**, `spaghui_app/tests` **183/183**, `node --check`, `check_install
---mode cuda --require-cuda`, lint brain 13/0 ; runtime recopié. Validation IRL
-utilisateur en attente (copie user/assistant/live, édition, annulation/clavier,
-erreur, stream, rail/sidebar) avant clôture définitive. Push `origin`
-volontairement différé (accord explicite requis).
+--mode cuda --require-cuda`, lint brain 13/0 ; runtime recopié.
+
+### Validation IRL (2027-01-02)
+
+Validation IRL utilisateur **OK** (« Ok, c'est bon, ça fonctionne très bien. »)
+après test de la copie user/assistant/live, de l'édition de message avec
+troncature/régénération, annulation/clavier/erreur, pièces jointes conservées
+et non-régression sidebar/rail. Amendements IRL appliqués : actions user et
+assistant harmonisées dans les cartes de message alignées à gauche, bulle user
+`min-width:160px`, boutons d'édition aux standards `.nxa-btn`, carte en édition
+`padding-right:22px` calculé. Commits : T01 `1748877`, T02 `2471a48`, T03
+`2275f39`, T04 `e43a993`, amendements `1ba3d4c`, `43a14f8`, `d09d905`,
+`742d8ec`. Push `origin` volontairement différé (accord explicite requis).

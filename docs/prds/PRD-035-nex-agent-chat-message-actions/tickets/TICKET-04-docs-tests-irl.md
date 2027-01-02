@@ -34,8 +34,9 @@ passer les gates complètes et remettre la validation IRL à l'utilisateur.
 - [x] Docs/PRD/STATUS/CHANGELOG à jour ; runtime recopié ; gates au vert.
 - [x] Recette headless consignée ; validation IRL demandée ; commit atomique
       `[PRD-035/TICKET-04]`.
-- [ ] Clôture documentaire du PRD après validation IRL (« validé »).
+- [x] Clôture documentaire du PRD après validation IRL (« Ok, c'est bon, ça fonctionne très bien. »).
 
 ## Notes / décisions
 
 - Docs README pack/`nex_agent`, CHANGELOG, STATUS, PRD, tickets ; runtime recopié ; gates 504/504 + 183/183 + `node --check` + `check_install --mode cuda --require-cuda` + lint brain 13/0 ; validation IRL demandée ; commit T04 ([PRD-035/TICKET-04]).
+- Validation IRL reçue le 2027-01-02 : « Ok, c'est bon, ça fonctionne très bien. » après amendements apparence ; PRD clôturé.
