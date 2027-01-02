@@ -1,11 +1,11 @@
 # TICKET-01 — Limiter la recherche des sessions au titre
 
 - PRD : PRD-049-nex-agent-session-search-title-only
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2027-01-02
 
-> **Prérequis (C-003)** : ne pas exécuter avant que PRD-049 soit `validé`.
+> **Prérequis (C-003)** : PRD-049 validé le 2027-01-02 (mode autonome).
 
 ## Objectif (atomique)
 
@@ -49,7 +49,7 @@ runtime/gates finales (T02), tri pertinence.
 
 ## Critères d'acceptation
 
-- [ ] PRD parent validé par l'utilisateur (date) avant exécution.
+- [x] PRD parent validé par l'utilisateur le 2027-01-02.
 - [ ] Recherche uniquement sur le titre (casse/accents, termes AND) ; provider,
       modèle et preview ne produisent plus de match.
 - [ ] `preview` retiré du résumé / `derive_preview` supprimé sans appelant

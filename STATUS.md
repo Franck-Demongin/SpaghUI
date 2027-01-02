@@ -44,9 +44,8 @@
   sessions Chat dans le header de la sidebar, loupe avant New session, champ
   dans l'espace existant, fermeture clic session/New session, ouverture de
   section à l'activation) ; validation IRL suspendue à la correction PRD-049.
-- **PRD-049 (brouillon) en attente de validation** : recherche des sessions
-  limitée au titre (retrait provider/modèle/preview) ; aucun code avant
-  validation.
+- **PRD-049** : validé le 2027-01-02 (mode autonome) — recherche des sessions
+  limitée au titre (retrait provider/modèle/preview), exécution T01→T02.
 - Sur accord explicite : push `origin/main` (commits locaux depuis `b9a73a2`) ;
   PRD-042 i18n validé mais exécution différée.
 

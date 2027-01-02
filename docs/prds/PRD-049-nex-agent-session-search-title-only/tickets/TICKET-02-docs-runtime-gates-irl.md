@@ -1,11 +1,11 @@
 # TICKET-02 — Documentation, runtime, version 0.6.1, gates complètes et IRL
 
 - PRD : PRD-049-nex-agent-session-search-title-only
-- Statut : à faire
+- Statut : validé
 - Dépend de : TICKET-01
 - Dernière maj : 2027-01-02
 
-> **Prérequis (C-003)** : ne pas exécuter avant que PRD-049 soit `validé`.
+> **Prérequis (C-003)** : PRD-049 validé le 2027-01-02 (mode autonome).
 
 ## Objectif (atomique)
 
@@ -39,7 +39,7 @@ Hors périmètre : PRD-048 (validation finale séparée), full-text futur, push.
 
 ## Critères d'acceptation
 
-- [ ] PRD parent validé par l'utilisateur (date) avant exécution.
+- [x] PRD parent validé par l'utilisateur le 2027-01-02.
 - [ ] Docs/CHANGELOG/PRD/INDEX/STATUS à jour ; `nexAgent` 0.6.1 et runtime
       recopié à l'identique.
 - [ ] Batterie complète au vert ; preuves consignées ; aucun push.

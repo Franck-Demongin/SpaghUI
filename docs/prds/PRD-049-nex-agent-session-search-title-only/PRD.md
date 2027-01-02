@@ -2,19 +2,18 @@
 
 - Référence : PRD-049
 - Nature : `feat` (destination : `docs/prds/`) — correction de PRD-033
-- État : brouillon
+- État : validé
 - Date d'ouverture : 2027-01-02
-- Validé par l'utilisateur le : en attente
+- Validé par l'utilisateur le : 2027-01-02
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
 - Point de reprise global : `STATUS.md`
 
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-049/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : ce PRD est une **proposition** (`brouillon`) ; aucun
-> ticket, aucune branche, aucun code/commit avant validation explicite de
-> l'utilisateur (passage à `validé`, champ « Validé par l'utilisateur le »
-> renseigné). PRD-048 reste de son côté en attente de validation finale.
+> **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2027-01-02, mode
+> autonome accordé pour l'exécution des tickets T01→T02. PRD-048 reste de son
+> côté en attente de validation finale.
 
 ## 1. Contexte et objectif
 
@@ -115,23 +114,23 @@ traitée dans un PRD séparé (backlog §4).
 
 | # | Sujet | Statut | Décision / proposition | Date |
 |---|---|---|---|---|
-| 1 | Champs recherchés | proposé | Titre uniquement ; retirer `provider`, `model`, `preview` du haystack | 2027-01-02 |
-| 2 | Champ `preview` | proposé | Retirer `preview` du résumé `/sessions` et supprimer `derive_preview()` (aucun consommateur UI) | 2027-01-02 |
-| 3 | Matching | proposé | Conserver sous-chaîne insensible casse/accents, termes AND, tri `updated_at` desc, cap 50, pagination/cache | 2027-01-02 |
-| 4 | Full-text futur | proposé | Hors PRD ; plus tard option explicite (case à cocher + tooltip) dans un PRD dédié | 2027-01-02 |
-| 5 | Version / gates | proposé | `nexAgent` **0.6.1** (PATCH), runtime recopié, batterie complète, aucun push | 2027-01-02 |
-| 6 | PRD-048 | proposé | Reste en attente de validation finale ; PRD-049 corrige le comportement de recherche découvert pendant son IRL | 2027-01-02 |
+| 1 | Champs recherchés | validé (utilisateur, 2027-01-02) | Titre uniquement ; retirer `provider`, `model`, `preview` du haystack | 2027-01-02 |
+| 2 | Champ `preview` | validé (utilisateur, 2027-01-02) | Retirer `preview` du résumé `/sessions` et supprimer `derive_preview()` (aucun consommateur UI) | 2027-01-02 |
+| 3 | Matching | validé (utilisateur, 2027-01-02) | Conserver sous-chaîne insensible casse/accents, termes AND, tri `updated_at` desc, cap 50, pagination/cache | 2027-01-02 |
+| 4 | Full-text futur | validé (utilisateur, 2027-01-02) | Hors PRD ; plus tard option explicite (case à cocher + tooltip) dans un PRD dédié | 2027-01-02 |
+| 5 | Version / gates | validé (utilisateur, 2027-01-02) | `nexAgent` **0.6.1** (PATCH), runtime recopié, batterie complète, aucun push | 2027-01-02 |
+| 6 | PRD-048 | validé (utilisateur, 2027-01-02) | Reste en attente de validation finale ; PRD-049 corrige le comportement de recherche découvert pendant son IRL | 2027-01-02 |
 
 ## 6. Plan d'attaque
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Limiter la recherche des sessions au titre](tickets/TICKET-01-recherche-titre.md) | — | à faire |
-| T02 | [Documentation, runtime, version 0.6.1, gates complètes et IRL](tickets/TICKET-02-docs-runtime-gates-irl.md) | T01 | à faire |
+| T01 | [Limiter la recherche des sessions au titre](tickets/TICKET-01-recherche-titre.md) | — | validé |
+| T02 | [Documentation, runtime, version 0.6.1, gates complètes et IRL](tickets/TICKET-02-docs-runtime-gates-irl.md) | T01 | validé |
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
+- [x] PRD validé par l'utilisateur avant l'exécution des tickets (2027-01-02).
 - [ ] Tous les tickets validés (gate ciblée au vert, commit référencé).
 - [ ] Batterie complète exécutée au ticket T02 (preuves consignées).
 - [ ] Critères observés : recherche uniquement sur titre, provider/modèle/
