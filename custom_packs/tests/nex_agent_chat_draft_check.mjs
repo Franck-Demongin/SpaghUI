@@ -156,6 +156,7 @@ try {
   await page.evaluate(() => window.__send("Premier message de test"));
   await page.waitForFunction(() => [...document.querySelectorAll(".nxa-session-title")].some(el => el.textContent === "Premier message de test"), null, { timeout: 3000 });
   await page.waitForFunction(() => [...document.querySelectorAll(".nxa-msg.assistant")].some(el => el.textContent.includes("Réponse finale")), null, { timeout: 3000 });
+  await page.waitForFunction(() => [...document.querySelectorAll(".nxa-session-row")].some(row => (row.querySelector(".nxa-session-meta")?.textContent || "").includes("2 messages")), null, { timeout: 3000 });
   const created = await page.evaluate(() => window.__inspect());
   if (created.calls.sessionNew.length !== 1) failures.push(`expected 1 session/new, got ${JSON.stringify(created.calls.sessionNew)}`);
   if (created.calls.sessionNew[0]?.title !== "Premier message de test") failures.push(`auto title missing/wrong: ${JSON.stringify(created.calls.sessionNew)}`);
