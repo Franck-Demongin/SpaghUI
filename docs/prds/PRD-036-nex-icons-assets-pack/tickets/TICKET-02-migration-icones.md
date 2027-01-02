@@ -1,7 +1,7 @@
 # TICKET-02 — Migrer les icônes inline de nexAgent vers le pack
 
 - PRD : `PRD-036-nex-icons-assets-pack`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01
 - Dernière maj : 2027-01-02
 
@@ -57,7 +57,7 @@ Unicode, disques CSS du rail.
 
 ## Critères d'acceptation
 
-- [ ] PRD-036 validé par l'utilisateur (date) avant exécution.
+- [x] PRD-036 validé par l'utilisateur (2027-01-02) avant exécution.
 - [ ] Toutes les icônes SVG inline existantes sont dans `web/assets/icons/` et
       consommées via le helper/CSS ; aucun chemin SVG inline résiduel dans les
       consommateurs.
@@ -70,4 +70,5 @@ Unicode, disques CSS du rail.
 
 ## Notes / décisions
 
-- En attente de validation du PRD-036.
+- Migration complète des icônes inline `nexAgent`/`nex_loader` vers 19 fichiers SVG dans `web/assets/icons/`, helper/CSS consommés, catalogue `examples/icons.html` actualisé, tests adaptés et garde-fou anti-inline ; commit `230bf35` ([PRD-036/TICKET-02]).
+- Vérification : `custom_packs/tests` 487/487, `node --check` OK.

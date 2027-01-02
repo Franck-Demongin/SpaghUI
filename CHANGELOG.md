@@ -7,6 +7,18 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nex` — pack d'icônes SVG centralisé dans les assets web (PRD-036)** :
+  dossier `custom_packs/nex/web/assets/icons/` (un fichier `name.svg` par
+  icône, `viewBox 24×24`, `id="icon-name"`, `currentColor`, dimensions CSS) +
+  `icons.css` (classes `.nxi`/`.nxi-<name>` via `mask` et
+  `background-color:currentColor`) + helper partagé `web/shared/icons.js`
+  (`iconSvg` retournant un `<svg><use href="…/name.svg#icon-name">` inline
+  synchrone, `iconEl`, `iconUrl`, `ensureIconStyles`, validation stricte des
+  noms). Toutes les icônes inline de `nexAgent`/`nex_loader` (gabarit, Chat,
+  barre de sélection, Prompt/Code legacy, boutons loader) sont migrées dans les
+  assets ; les glyphes Unicode et disques CSS du rail restent inchangés.
+  Catalogue `examples/icons.html` mis à jour, garde-fou statique contre les
+  chemins inline et tests Node/headless/HTTP ajoutés ; runtime recopié.
 - **`nexAgent` — navigation verticale de message en message dans le Chat (PRD-034)** :
   rail discret à droite de `.nxa-msgs-wrap` (`.nxa-msg-nav`, 4 boutons carrés
   24×24 : premier/précédent/suivant/dernier, tooltips/aria anglais, opacité

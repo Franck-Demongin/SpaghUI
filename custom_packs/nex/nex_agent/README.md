@@ -747,6 +747,20 @@ l'annulation sont respectés.
   streaming, conversation courte, géométrie) et non-régression
   autoscroll/layout/sessions/Prompt/Code.
 
+## Pack d'icônes partagé (PRD-036, 2027-01-02)
+
+Les icônes SVG de l'interface `nexAgent` ne sont plus des chemins inline dans
+les JS : elles vivent dans `custom_packs/nex/web/assets/icons/` (`name.svg`,
+`icons.css`) et sont consommées via
+`custom_packs/nex/web/shared/icons.js` (`iconSvg`, `iconEl`, `iconUrl`,
+`ensureIconStyles`) ou les classes CSS `.nxi-.nxi-<name>`. Le helper retourne un
+`<svg><use href="…/assets/icons/name.svg#icon-name">` synchrone qui conserve
+les sélecteurs/tailles existants et hérite de `currentColor` ; les assets sont
+servis par le mécanisme web du node (`/nodes/<kind>/web/assets/icons/...`),
+sans modification du cœur. Cette base est partagée par les ateliers et le
+panneau `nex_loader` ; PRD-035 (`Copy`/`Edit`) ajoutera ses icônes au même
+pack. Conventions et provenance : `web/assets/icons/README.md`.
+
 ## Recherche et pagination des sessions du Chat (PRD-033, 2027-01-01)
 
 - **Plafond conservé** : `MAX_SESSIONS = 50` par atelier et prune des plus

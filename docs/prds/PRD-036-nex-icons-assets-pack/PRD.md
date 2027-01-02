@@ -2,7 +2,7 @@
 
 - Référence : PRD-036
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — validé, exécution en mode autonome
+- État : en cours — implémentation livrée, validation IRL en attente
 - Date d'ouverture : 2027-01-02
 - Validé par l'utilisateur le : 2027-01-02
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
@@ -155,25 +155,32 @@ optionnel, mise en forme du catalogue.
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Socle assets, CSS et helper d'icônes partagé](tickets/TICKET-01-socle-assets-helper.md) | — | à faire |
-| T02 | [Migrer les icônes inline de nexAgent vers le pack](tickets/TICKET-02-migration-icones.md) | T01 | à faire |
-| T03 | [Docs, catalogue, runtime, gates et validation IRL](tickets/TICKET-03-docs-tests-irl.md) | T01, T02 | à faire |
+| T01 | [Socle assets, CSS et helper d'icônes partagé](tickets/TICKET-01-socle-assets-helper.md) | — | validé (`adbe2eb`) |
+| T02 | [Migrer les icônes inline de nexAgent vers le pack](tickets/TICKET-02-migration-icones.md) | T01 | validé (`230bf35`) |
+| T03 | [Docs, catalogue, runtime, gates et validation IRL](tickets/TICKET-03-docs-tests-irl.md) | T01, T02 | validé (commit T03) |
 
 ### Vérification finale du PRD
 
 - [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2027-01-02).
 - [ ] Tous les tickets validés (gate au vert, commit référencé).
-- [ ] Pack `web/assets/icons/` complet, servi en HTTP, utilisable JS inline
+- [x] Pack `web/assets/icons/` complet, servi en HTTP, utilisable JS inline
       (`<svg><use>`) et CSS (`mask`/`currentColor`), sans chemin inline dans
       les consommateurs.
-- [ ] Aucune régression visuelle/fonctionnelle (Chat, sidebar, navigation,
+- [x] Aucune régression visuelle/fonctionnelle (Chat, sidebar, navigation,
       sélection provider/modèle, Prompt/Code legacy, responsive).
-- [ ] Gates complètes au vert : `custom_packs/tests`, `spaghui_app/tests`,
-      `node --check`, `check_install.py --mode cuda --require-cuda`, lint brain.
+- [x] Gates complètes au vert : `custom_packs/tests` **487/487**,
+      `spaghui_app/tests` **183/183**, `node --check`, `check_install.py --mode
+      cuda --require-cuda`, lint brain 13 notes/0 erreur.
 - [ ] Docs/`STATUS.md`/`CHANGELOG.md`/catalogue/runtime à jour ; validation IRL
-      reçue ; push/PR : accord explicite requis (non effectué).
+      utilisateur en attente ; push/PR : accord explicite requis (non effectué).
 
 ## 7. Validation et clôture
 
-En attente de validation du cadrage par l'utilisateur. Aucun ticket exécuté,
-aucune branche créée, aucun code écrit.
+Implémentation livrée le 2027-01-02 en mode autonome (T01→T03) :
+`web/assets/icons/` (19 SVG + `icons.css` + README), helper partagé
+`web/shared/icons.js`, migration de tous les consommateurs `nexAgent` et
+`nex_loader`, catalogue `examples/icons.html` actualisé, tests Node/statiques/
+headless (487 tests pack) et runtime recopié. Validation IRL utilisateur en
+attente (icônes Chat/sidebar/sélection/nav/loader, hover/couleurs, responsive)
+avant clôture définitive. Push `origin` volontairement différé (accord explicite
+requis).

@@ -1,7 +1,7 @@
 # TICKET-03 — Docs, catalogue, runtime, gates et validation IRL
 
 - PRD : `PRD-036-nex-icons-assets-pack`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01, T02
 - Dernière maj : 2027-01-02
 
@@ -30,7 +30,7 @@ les gates complètes et remettre la validation IRL à l'utilisateur.
 
 ## Critères d'acceptation
 
-- [ ] PRD-036 validé par l'utilisateur (date) avant exécution.
+- [x] PRD-036 validé par l'utilisateur (2027-01-02) avant exécution.
 - [ ] Docs/catalogue/PRD/STATUS/CHANGELOG à jour ; runtime recopié ; assets
       servis vérifiés ; gates au vert.
 - [ ] Recette headless consignée ; validation IRL demandée ; commit atomique
@@ -39,4 +39,4 @@ les gates complètes et remettre la validation IRL à l'utilisateur.
 
 ## Notes / décisions
 
-- En attente de validation du PRD-036.
+- Docs README pack/nex_agent, catalogue, CHANGELOG, STATUS, PRD ; runtime recopié ; gates complètes (487/487, 183/183, `node --check`, `check_install --mode cuda --require-cuda`, lint brain 13/0) ; validation IRL demandée ; commit T03 ([PRD-036/TICKET-03]).

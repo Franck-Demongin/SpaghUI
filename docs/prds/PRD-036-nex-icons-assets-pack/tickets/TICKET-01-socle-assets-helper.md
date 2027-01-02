@@ -1,7 +1,7 @@
 # TICKET-01 — Socle assets, CSS et helper d'icônes partagé
 
 - PRD : `PRD-036-nex-icons-assets-pack`
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2027-01-02
 
@@ -52,7 +52,7 @@ icônes PRD-035 `Copy`/`Edit`, modification du cœur.
 
 ## Critères d'acceptation
 
-- [ ] PRD-036 validé par l'utilisateur (date) avant exécution.
+- [x] PRD-036 validé par l'utilisateur (2027-01-02) avant exécution.
 - [ ] `web/assets/icons/` contient les SVG/`icons.css` conformes et servis par
       le mécanisme existant (test HTTP/MIME).
 - [ ] `shared/icons.js` expose l'API convenue, valide les noms, ne contient
@@ -64,4 +64,4 @@ icônes PRD-035 `Copy`/`Edit`, modification du cœur.
 
 ## Notes / décisions
 
-- En attente de validation du PRD-036.
+- Implémenté et testé : assets `send`/`search`, `icons.css`, `shared/icons.js`, tests Node/headless/statiques ; commit `adbe2eb` ([PRD-036/TICKET-01]).

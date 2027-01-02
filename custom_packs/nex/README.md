@@ -34,6 +34,8 @@ custom_packs/nex/
 │   ├── tools.example.toml
 │   └── README.md          # doc du nœud
 ├── web/                   # assets web servis par SpaghUI
+│   ├── assets/
+│   │   └── icons/         # pack d'icônes SVG (un fichier par icône + icons.css)
 │   ├── nex_loader/
 │   │   └── index.js       # panneau du nœud
 │   ├── nex_agent/
@@ -45,9 +47,10 @@ custom_packs/nex/
 │   │   │   ├── chat.js    # atelier Chat (sessions, brouillon, titre)
 │   │   │   └── code.js    # atelier Code (sessions, sandbox, approbations)
 │   └── shared/
+│       ├── icons.js       # helper partagé du pack d'icônes (iconSvg/iconEl/iconUrl)
 │       └── session-state.js # session active persistée par atelier
 └── examples/
-    └── icons.html         # catalogue autonome des icônes SVG de l'UI (cœur + nex)
+    └── icons.html         # catalogue autonome des icônes (cœur + assets du pack nex)
 ```
 
 ## Nœuds
@@ -89,8 +92,34 @@ Pour `nexAgent`, créer ensuite `data/nex_agent/settings.toml` (exemple :
 ## Références UI
 
 - [`examples/icons.html`](examples/icons.html) — page autonome (offline) qui
-  catalogue les icônes SVG utilisées par l'UI cœur (`spaghui_app/web/`) et le
-  pack `nex` : aperçus, sources, snippets `<svg>` copiables et rappel des styles
-  (stroke 1.7 / `currentColor` pour le cœur, `fill="currentColor"` pour
-  `nexAgent`). À ouvrir directement dans un navigateur ou depuis la carte
-  [`docs/README.md`](../../docs/README.md).
+  catalogue les icônes SVG du cœur (`spaghui_app/web/`) et les assets du pack
+  `nex` (`web/assets/icons/`) : aperçus, sources, snippets d'utilisation
+  (`iconSvg()` / classes `.nxi-*`). À ouvrir directement dans un navigateur ou
+  depuis la carte [`docs/README.md`](../../docs/README.md).
+- [`web/assets/icons/README.md`](web/assets/icons/README.md) — conventions
+  d'ajout d'une icône, usage JS inline (`iconSvg`) et CSS (`mask`), provenance.
+
+## Pack d'icônes (PRD-036, 2027-01-02)
+
+Toutes les icônes SVG de l'UI `nex` sont centralisées dans
+`web/assets/icons/` (un fichier `name.svg` par icône, `viewBox 24×24`,
+`id="icon-name"`, `currentColor`, sans `width`/`height` fixes) et servies sans
+modification du cœur via `/nodes/<kind>/web/assets/icons/...`.
+
+- **JS inline** : `web/shared/icons.js` expose `iconSvg(name, options)`
+  (retourne un `<svg><use href="…/name.svg#icon-name">` synchrone),
+  `iconEl(name)` / classes `.nxi .nxi-<name>` pour les masques CSS,
+  `iconUrl(name)` et `ensureIconStyles()` (injection unique de `icons.css`),
+  avec validation stricte des noms `[a-z0-9-]+`.
+- **CSS** : `icons.css` définit `.nxi-svg` (taille `1em`, `currentColor`) et
+  les classes `.nxi-<name>` (`-webkit-mask`/`mask` + `background-color:
+  currentColor`) pour une utilisation directe dans les feuilles de style.
+- **Périmètre migré** : icônes du gabarit d'atelier (send/stop, chevrons
+  sidebar/navigation), Chat (sessions, nouvelle session, recherche, globe web
+  tools, settings), barre de sélection provider/modèle (en-têtes et capacités),
+  Prompt/Code legacy et boutons du panneau `nex_loader` (upload, galerie,
+  preview). Glyphes Unicode et disques CSS du rail restent inchangés.
+- **Garde-fous/tests** : `test_nex_icons_pack.py` valide conventions SVG/CSS,
+  absence de chemins SVG inline dans les consommateurs, helper Node et rendu
+  headless (`<use>` + `currentColor`, masque CSS, service HTTP des assets) ;
+  catalogue `examples/icons.html` synchronisé.
