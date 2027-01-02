@@ -32,10 +32,11 @@
 
 ## Prochaine action
 
-- Aucun PRD ou ticket actif.
-- En attente d'accord explicite : push `origin/main` (commits locaux depuis `b9a73a2`) ; lancement
-  d'une nouvelle initiative (PRD-042 i18n validé mais exécution différée,
-  entrées `BACKLOG.md` / études).
+- **Attendre la validation utilisateur de PRD-044** (`brouillon`, composeur
+  pièces jointes Chat, tickets T01→T03 `à faire`) avant toute exécution ; aucun
+  autre PRD/ticket actif.
+- Sur accord explicite : push `origin/main` (commits locaux depuis `b9a73a2`) ;
+  PRD-042 i18n validé mais exécution différée.
 
 ## Comment reprendre
 
