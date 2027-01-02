@@ -1,7 +1,7 @@
 # TICKET-03 — Chat : édition inline d'un message utilisateur et régénération
 
 - PRD : `PRD-035-nex-agent-chat-message-actions`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01, T02
 - Dernière maj : 2027-01-02
 
@@ -80,5 +80,5 @@ Prompt/Code legacy.
 
 ## Notes / décisions
 
-- En attente de validation du PRD. UX exacte du bouton de sauvegarde et du
+- Édition inline Chat (éditeur `.nxa-msg-edit-*`, `Save & regenerate`/`Cancel`, `Ctrl/Cmd+Enter`/`Échap`, focus, garde busy, erreur sans mutation, pièces jointes en lecture seule, stream + reload session/liste) ; tests headless/statiques ; commit `2275f39`. UX exacte du bouton de sauvegarde et du
   message d'avertissement à confirmer au cadrage.

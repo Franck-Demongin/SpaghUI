@@ -2,7 +2,7 @@
 
 - Référence : PRD-035
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — validé, exécution en mode autonome
+- État : en cours — implémentation livrée, validation IRL en attente
 - Date d'ouverture : 2027-01-02
 - Validé par l'utilisateur le : 2027-01-02
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
@@ -216,27 +216,35 @@ périmètre ci-dessus. **Non bloquants** : icônes exactes des boutons, libellé
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Barre d'actions des messages et copie user/LLM](tickets/TICKET-01-actions-messages-copie.md) | PRD-036 T01 | à faire |
-| T02 | [Backend : identifiants de message, troncature et édition atomique](tickets/TICKET-02-backend-edition-troncature.md) | — | à faire |
-| T03 | [Chat : édition inline d'un message utilisateur et régénération](tickets/TICKET-03-ui-edition-utilisateur.md) | T01, T02 | à faire |
-| T04 | [Docs, runtime, gates et validation IRL](tickets/TICKET-04-docs-tests-irl.md) | T01→T03 | à faire |
+| T01 | [Barre d'actions des messages et copie user/LLM](tickets/TICKET-01-actions-messages-copie.md) | PRD-036 T01 | validé (`1748877`) |
+| T02 | [Backend : identifiants de message, troncature et édition atomique](tickets/TICKET-02-backend-edition-troncature.md) | — | validé (`2471a48`) |
+| T03 | [Chat : édition inline d'un message utilisateur et régénération](tickets/TICKET-03-ui-edition-utilisateur.md) | T01, T02 | validé (`2275f39`) |
+| T04 | [Docs, runtime, gates et validation IRL](tickets/TICKET-04-docs-tests-irl.md) | T01→T03 | validé (commit T04) |
 
 ### Vérification finale du PRD
 
 - [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2027-01-02 ; en attente PRD-036).
-- [ ] Tous les tickets validés (gate au vert, commit référencé).
-- [ ] Copie fiable user + assistant (historique, live, feedback, accessibilité).
-- [ ] Édition user : troncature canonique correcte (y compris compactages),
+- [x] Tous les tickets validés (T01 `1748877`, T02 `2471a48`, T03 `2275f39`, T04 commit docs/runtime).
+- [x] Copie fiable user + assistant (historique, live, feedback, accessibilité).
+- [x] Édition user : troncature canonique correcte (y compris compactages),
       régénération, garde tour actif, aucune perte sur erreur de validation,
       message édité conservé en cas d'échec de génération.
-- [ ] Non-régression complète : `custom_packs/tests`, `spaghui_app/tests`,
-      `node --check`, `check_install.py --mode cuda --require-cuda`, lint brain.
+- [x] Non-régression complète : `custom_packs/tests` **504/504**,
+      `spaghui_app/tests` **183/183**, `node --check`, `check_install.py --mode
+      cuda --require-cuda`, lint brain 13 notes/0 erreur.
 - [ ] Documentation/`STATUS.md`/`CHANGELOG.md`/runtime à jour ; validation IRL
-      utilisateur reçue ; push/PR : accord explicite requis (non effectué).
+      utilisateur en attente ; push/PR : accord explicite requis (non effectué).
 
 ## 7. Validation et clôture
 
-PRD validé par l'utilisateur le 2027-01-02 (points 1–10 tranchés, mode
-autonome accordé). Dépendances PRD-036 (pack d'icônes) et PRD-037 (structure
-web) livrées et validées IRL le 2027-01-02 : exécution autonome T01→T04
-démarrée, arrêt au dernier ticket et validation IRL utilisateur remise.
+Implémentation livrée le 2027-01-02 en mode autonome (T01→T04) :
+`web/nex_agent/shared/message-actions.js`, icônes `copy`/`edit` dans le pack
+PRD-036, barre d'actions et copie user/assistant/live câblées dans Chat,
+`entry_id` dérivé + troncature canonique + `AgentRuntime.edit_user_message` +
+route générique `POST /api/nex_agent/<atelier>/session/edit`, édition inline
+Chat avec régénération/erreurs/pièces jointes. Gates : `custom_packs/tests`
+**504/504**, `spaghui_app/tests` **183/183**, `node --check`, `check_install
+--mode cuda --require-cuda`, lint brain 13/0 ; runtime recopié. Validation IRL
+utilisateur en attente (copie user/assistant/live, édition, annulation/clavier,
+erreur, stream, rail/sidebar) avant clôture définitive. Push `origin`
+volontairement différé (accord explicite requis).

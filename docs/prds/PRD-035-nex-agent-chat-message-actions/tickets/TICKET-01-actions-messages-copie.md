@@ -1,7 +1,7 @@
 # TICKET-01 — Barre d'actions des messages et copie user/LLM
 
 - PRD : `PRD-035-nex-agent-chat-message-actions`
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2027-01-02
 
@@ -73,5 +73,4 @@ code, câblage Prompt/Code legacy (module partagé prêt pour eux).
 
 ## Notes / décisions
 
-- En attente de validation du PRD. Style exact des boutons (texte compact ou
-  icônes+tooltip) à confirmer au cadrage.
+- Module partagé `web/nex_agent/shared/message-actions.js` (barre `.nxa-msg-actions`, copie user/assistant/live, feedback, action Edit désactivable), icônes `copy.svg`/`edit.svg` + `icons.css` + catalogue, câblage Chat, tests Node/headless/statiques ; commit `1748877`.

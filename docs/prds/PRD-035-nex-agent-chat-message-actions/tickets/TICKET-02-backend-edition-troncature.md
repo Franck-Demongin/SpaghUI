@@ -1,7 +1,7 @@
 # TICKET-02 — Backend : identifiants de message, troncature et édition atomique
 
 - PRD : `PRD-035-nex-agent-chat-message-actions`
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2027-01-02
 
@@ -79,6 +79,6 @@ changement de titre, Prompt/Code legacy, modification du protocole `/chat` et
 
 ## Notes / décisions
 
-- En attente de validation du PRD. Points à trancher à l'implémentation :
+- `entry_id` additif dans `derive_display_messages`, `SessionStore.truncate_from_entry`, `AgentRuntime.edit_user_message` (validation/rollback, pré-insertion persistée, `start_turn` sans doublon via `_existing_user_entry_id`, audit `edit_message`, `{session, turn}`) et route générique `POST /api/nex_agent/<atelier>/session/edit` ; tests Python dédiés ; commit `2471a48`. Points à trancher à l'implémentation :
   forme exacte de la réponse `{session, turn}` et mécanisme d'insertion du
   message user édité sans doublon dans `_run_turn`.

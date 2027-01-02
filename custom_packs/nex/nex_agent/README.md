@@ -761,6 +761,52 @@ sans modification du cœur. Cette base est partagée par les ateliers et le
 panneau `nex_loader` ; PRD-035 (`Copy`/`Edit`) ajoutera ses icônes au même
 pack. Conventions et provenance : `web/assets/icons/README.md`.
 
+## Actions des messages : copie et édition utilisateur (PRD-035, 2027-01-02)
+
+- **Barre d'actions générique** : module interne partagé
+  `web/nex_agent/shared/message-actions.js` (réutilisable par tous les ateliers ;
+  Chat est le premier câblage) — `.nxa-msg-actions` discret sous chaque message,
+  aligné côté bulle, boutons icônes 24×24 du pack PRD-036 (`copy`, `edit`) avec
+  tooltips/`aria-label` anglais (`Copy message`, `Edit message`), survol/focus
+  limité à la couleur d'icône (aucun fond/bordure), `prefers-reduced-motion`.
+- **Copie** : `Copy` sur les messages utilisateur et les réponses assistant
+  (historique et live de streaming), copie du `content` brut (Markdown source
+  pour l'assistant, hors reasoning/stats/pièces jointes), feedback transitoire
+  `Copied` / `Copy failed` (titre/aria + statut live) et notification
+  `Could not copy message.` en cas d'échec ; bouton désactivé si contenu vide.
+  L'ancien bouton isolé `.nxa-user-copy` est supprimé.
+- **Édition utilisateur (Chat v1)** : `Edit` sur les messages utilisateur
+  persistés (`entry_id`) uniquement, désactivé pendant une génération/un
+  envoi/une compaction/un upload ou quand un autre éditeur est ouvert
+  (tooltip explicite) ; éditeur inline (textarea préremplie, mention « les
+  messages postérieurs sont supprimés et la réponse régénérée », boutons
+  `Save & regenerate` / `Cancel`, `Ctrl/Cmd+Enter` pour sauver, `Échap` pour
+  annuler, focus géré, sauvegarde désactivée si vide) ; une seule édition à la
+  fois.
+- **API backend générique** : `messages` dérivés exposent `entry_id` additif
+  pour chaque message utilisateur ; `POST /api/nex_agent/<atelier>/session/edit`
+  (`{session_id, entry_id, message}`) tronque canoniquement depuis l'entrée
+  cible (elle incluse, compactages/messages suivants supprimés, antérieurs
+  conservés), réinsère le message édité avec ses pièces jointes et relance un
+  tour ; validation complète avant mutation (session/atelier, cible user,
+  message borné, garde tour actif, provider/modèle/vision) ; en cas d'échec de
+  validation la session reste intacte, en cas d'échec de génération le message
+  édité reste conservé dans l'historique tronqué ; audit `edit_message`
+  (`entry_id`, `removed_entries`), titre inchangé, assets non supprimés ;
+  réponse `{session, turn}`.
+- **UI après sauvegarde** : historique tronqué + message édité affiché,
+  nouveau tour suivi via `/poll` (sticky auto-scroll), puis
+  `loadSession`/`refreshSessions` ; erreur de validation : éditeur conservé
+  avec erreur et historique inchangé ; le rail de navigation PRD-034 et les
+  actions se mettent à jour après reconstruction.
+- **Tests** : `test_nex_message_actions.py` + `nex_message_actions_check.mjs`
+  (barre, copie user/assistant/live, feedback/erreur, édition désactivée,
+  icônes/hover), `test_nex_agent_message_edit.py` (entry_id, troncature,
+  compactages, validations, rollback/échec génération, route), 
+  `test_nex_agent_chat_edit_ui.py` + `nex_agent_chat_edit_check.mjs` (édition
+  inline clavier/annulation/erreur/stream/pièces jointes) ; non-régression
+  optimiste/rail/autoscroll/sessions.
+
 ## Recherche et pagination des sessions du Chat (PRD-033, 2027-01-01)
 
 - **Plafond conservé** : `MAX_SESSIONS = 50` par atelier et prune des plus
@@ -1104,7 +1150,7 @@ observe l'évolution du contexte par rapport au maximum autorisé.
   `GET /api/nex_agent/<atelier>/sessions` accepte `q`, `limit`, `offset` et
   renvoie `{sessions, total, has_more, limit, offset, query}` :
   `GET|POST /api/nex_agent/<atelier>/sessions|session|session/new|session/config|
-  session/rename|session/reset|session/delete|session/hitl|chat|poll|stop|
+  session/rename|session/edit|session/reset|session/delete|session/hitl|chat|poll|stop|
   compact|approval`.
 - `POST /api/nex_agent/release` — libère les modèles Ollama et les modèles des
   serveurs managés (PolyStrata/Basalt, serveur conservé) ; renvoie

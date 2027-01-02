@@ -7,6 +7,21 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` — actions des messages : copie user/LLM et édition utilisateur
+  (PRD-035)** : module partagé `web/nex_agent/shared/message-actions.js`
+  (barre `.nxa-msg-actions` discrète sous chaque message, icônes du pack
+  PRD-036 + tooltips, user `Copy`+`Edit`, assistant `Copy` uniquement) ;
+  copie du contenu brut sur historique, pending user et assistant live avec
+  feedback `Copied`/`Copy failed` et notification d'échec ; API générique
+  `POST /api/nex_agent/<atelier>/session/edit` (`entry_id` additif sur les
+  messages user dérivés, troncature canonique depuis la cible avec suppression
+  des messages/compactages postérieurs, conservation des antérieurs, pièces
+  jointes et titre, audit `edit_message`, validation préalable sans mutation,
+  garde tour actif, message édité conservé en cas d'échec de génération,
+  réponse `{session, turn}`) ; édition inline Chat (`Save & regenerate`,
+  `Cancel`, `Ctrl/Cmd+Enter`, `Échap`, focus, désactivation pendant
+  génération/occupation, erreur conservée sans mutation, pièces jointes en
+  lecture seule) ; tests Node/headless/Python ajoutés ; runtime recopié.
 - **`nex` — pack d'icônes SVG centralisé dans les assets web (PRD-036)** :
   dossier `custom_packs/nex/web/assets/icons/` (un fichier `name.svg` par
   icône, `viewBox 24×24`, `id="icon-name"`, `currentColor`, dimensions CSS) +

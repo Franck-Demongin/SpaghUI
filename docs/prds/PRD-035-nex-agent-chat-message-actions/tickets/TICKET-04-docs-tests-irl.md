@@ -1,7 +1,7 @@
 # TICKET-04 — Docs, runtime, gates et validation IRL
 
 - PRD : `PRD-035-nex-agent-chat-message-actions`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01→T03
 - Dernière maj : 2027-01-02
 
@@ -30,12 +30,12 @@ passer les gates complètes et remettre la validation IRL à l'utilisateur.
 
 ## Critères d'acceptation
 
-- [ ] PRD-035 validé par l'utilisateur (date) avant exécution.
-- [ ] Docs/PRD/STATUS/CHANGELOG à jour ; runtime recopié ; gates au vert.
-- [ ] Recette headless consignée ; validation IRL demandée ; commit atomique
+- [x] PRD-035 validé par l'utilisateur (2027-01-02) avant exécution.
+- [x] Docs/PRD/STATUS/CHANGELOG à jour ; runtime recopié ; gates au vert.
+- [x] Recette headless consignée ; validation IRL demandée ; commit atomique
       `[PRD-035/TICKET-04]`.
 - [ ] Clôture documentaire du PRD après validation IRL (« validé »).
 
 ## Notes / décisions
 
-- En attente de validation du PRD.
+- Docs README pack/`nex_agent`, CHANGELOG, STATUS, PRD, tickets ; runtime recopié ; gates 504/504 + 183/183 + `node --check` + `check_install --mode cuda --require-cuda` + lint brain 13/0 ; validation IRL demandée ; commit T04 ([PRD-035/TICKET-04]).

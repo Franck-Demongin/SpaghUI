@@ -52,7 +52,7 @@ de nature `process` (méthode, outillage, harness, skills, brain) vivent dans
 | PRD-032 | `nexAgent` UI : badge provider/modèle et menu deux colonnes | feat | terminé (validé IRL 2027-01-01) | 2027-01-01 |
 | PRD-033 | `nexAgent` Chat : recherche et pagination des sessions | feat | terminé (validé IRL 2027-01-01) | 2027-01-01 |
 | PRD-034 | `nexAgent` Chat : navigation verticale de message en message | feat | terminé (validé IRL 2027-01-02, amendements appliqués) | 2027-01-01 |
-| PRD-035 | `nexAgent` Chat : actions des messages (copie et édition utilisateur) | feat | en cours — mode autonome T01→T04 | 2027-01-02 |
+| PRD-035 | `nexAgent` Chat : actions des messages (copie et édition utilisateur) | feat | en cours — implémentation livrée, validation IRL en attente | 2027-01-02 |
 | PRD-036 | `nex` : pack d'icônes SVG centralisé dans les assets web | feat | terminé (validé IRL 2027-01-02) | 2027-01-02 |
 | PRD-037 | `nex` : refactorisation de la structure web du pack | tech | terminé (validé IRL 2027-01-02) | 2027-01-02 |
 
