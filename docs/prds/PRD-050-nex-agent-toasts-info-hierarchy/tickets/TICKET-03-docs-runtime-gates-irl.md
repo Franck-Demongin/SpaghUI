@@ -1,11 +1,11 @@
 # TICKET-03 — Documentation, runtime, version 0.7.0, gates complètes et IRL
 
 - PRD : PRD-050-nex-agent-toasts-info-hierarchy
-- Statut : à faire
+- Statut : validé
 - Dépend de : TICKET-01, TICKET-02
 - Dernière maj : 2027-01-02
 
-> **Prérequis (C-003)** : ne pas exécuter avant que PRD-050 soit `validé`.
+> **Prérequis (C-003)** : PRD-050 validé le 2027-01-02 (mode autonome).
 
 ## Objectif (atomique)
 
@@ -39,7 +39,7 @@ Hors périmètre : Prompt/Code migration complète si backlog, push, dépendance
 
 ## Critères d'acceptation
 
-- [ ] PRD parent validé par l'utilisateur (date) avant exécution.
+- [x] PRD parent validé par l'utilisateur le 2027-01-02.
 - [ ] Docs/CHANGELOG/PRD/INDEX/STATUS à jour ; `nexAgent` 0.7.0 et runtime
       recopié à l'identique.
 - [ ] Batterie complète au vert ; preuves consignées ; aucun push.

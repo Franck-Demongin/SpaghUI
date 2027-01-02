@@ -1,11 +1,11 @@
 # TICKET-01 — Composant Toast nexAgent (pile, TTL, fermeture, animations, placement)
 
 - PRD : PRD-050-nex-agent-toasts-info-hierarchy
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2027-01-02
 
-> **Prérequis (C-003)** : ne pas exécuter avant que PRD-050 soit `validé`.
+> **Prérequis (C-003)** : PRD-050 validé le 2027-01-02 (mode autonome).
 
 ## Objectif (atomique)
 
@@ -57,7 +57,7 @@ Prompt/Code legacy, cœur SpaghUI.
 
 ## Critères d'acceptation
 
-- [ ] PRD parent validé par l'utilisateur (date) avant exécution.
+- [x] PRD parent validé par l'utilisateur le 2027-01-02.
 - [ ] Niveaux info/success/warning/alert (+ alias) rendus avec styles tokens
       distincts, `textContent` uniquement, accessibles (`role`/`aria-live`,
       croix focusable).

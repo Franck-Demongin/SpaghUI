@@ -81,7 +81,7 @@ de nature `process` (méthode, outillage, harness, skills, brain) vivent dans
 | PRD-047 | `nexAgent` : barre de recherche mutualisée, recherche de modèles et header du menu | feat | terminé (validé définitif 2027-01-02) | 2027-01-02 |
 | PRD-048 | `nexAgent` Chat : recherche des sessions dans le header de la sidebar | feat | terminé (validé définitif 2027-01-02) | 2027-01-02 |
 | PRD-049 | `nexAgent` Chat : recherche des sessions limitée au titre | feat | terminé (validé définitif 2027-01-02) | 2027-01-02 |
-| PRD-050 | `nexAgent` : composant Toast et hiérarchie des messages d'information | feat | brouillon | 2027-01-02 |
+| PRD-050 | `nexAgent` : composant Toast et hiérarchie des messages d'information | feat | en cours | 2027-01-02 |
 
 <!-- Une ligne par PRD au lancement, état tenu à jour (brouillon / validé /
      en cours / terminé / mergé). Le détail des tickets reste dans le dossier. -->

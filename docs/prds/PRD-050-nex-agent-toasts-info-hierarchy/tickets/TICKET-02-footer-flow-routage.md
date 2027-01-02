@@ -1,11 +1,11 @@
 # TICKET-02 — Footer flow partagé et routage des messages Chat/shell
 
 - PRD : PRD-050-nex-agent-toasts-info-hierarchy
-- Statut : à faire
+- Statut : validé
 - Dépend de : TICKET-01
 - Dernière maj : 2027-01-02
 
-> **Prérequis (C-003)** : ne pas exécuter avant que PRD-050 soit `validé`.
+> **Prérequis (C-003)** : PRD-050 validé le 2027-01-02 (mode autonome).
 
 ## Objectif (atomique)
 
@@ -75,7 +75,7 @@ Cœur SpaghUI, autres changements backend hors phase `prefill`.
 
 ## Critères d'acceptation
 
-- [ ] PRD parent validé par l'utilisateur (date) avant exécution.
+- [x] PRD parent validé par l'utilisateur le 2027-01-02.
 - [ ] Footer flow de la zone de chat : uniquement déroulement (phases tour/
       activité), aucune erreur/succès/alerte, plus de slot notifications vide.
 - [ ] Messages ponctuels Chat + modules partagés + shell/modal routés vers

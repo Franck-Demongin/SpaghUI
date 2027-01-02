@@ -2,19 +2,17 @@
 
 - Référence : PRD-050
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon
+- État : validé
 - Date d'ouverture : 2027-01-02
-- Validé par l'utilisateur le : en attente
+- Validé par l'utilisateur le : 2027-01-02
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
 - Point de reprise global : `STATUS.md`
 
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-050/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : ce PRD est une **proposition** (`brouillon`) ; aucun
-> ticket, aucune branche, aucun code/commit avant validation explicite de
-> l'utilisateur (passage à `validé`, champ « Validé par l'utilisateur le »
-> renseigné).
+> **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2027-01-02, mode
+> autonome accordé pour l'exécution des tickets T01→T03.
 
 ## 1. Contexte et objectif
 
@@ -203,28 +201,28 @@ ateliers (Prompt/Code à terme).
 
 | # | Sujet | Statut | Décision / proposition | Date |
 |---|---|---|---|---|
-| 1 | Décomposition | proposé | Un PRD, 3 tickets : T01 Toast, T02 footer flow + taxonomie/migration Chat, T03 docs/runtime/version/gates/IRL | 2027-01-02 |
-| 2 | Niveaux Toast | proposé | `info`, `success`, `warning`, `alert` (alias `error`/`danger` → `alert`) ; icône/ton par niveau via tokens | 2027-01-02 |
-| 3 | Durée de vie | proposé | 5 s par défaut pour tous les niveaux, surcharge par toast/niveau ; `persistent` uniquement sur demande explicite ; minuterie annulée au dismiss/`dispose` | 2027-01-02 |
-| 4 | Placement / pile | proposé | Placement configurable (conteneur + ancrage) pour tester ; défaut proposé `top-right` dans le panneau/éditeur nexAgent ; insertion côté ancrage (haut : récent en haut pousse vers le bas ; bas : récent en bas pousse vers le haut) ; animations entrée/sortie/réordonnancement FLIP, reduced-motion | 2027-01-02 |
-| 5 | Footer flow | proposé | Footer de la zone de chat conservé comme **unique** zone de flux par atelier (contrat structuré générique) ; n'affiche jamais succès/alerte/erreur (ni classe error/success) ; erreurs/succès → Toast | 2027-01-02 |
-| 6 | Zones inline | proposé | Conserver inline : avertissements modèle/vision, validation inline, busy overlay, approbation HITL, statut sélection, icônes footer, mini-carte ; pas de doublon toast | 2027-01-02 |
+| 1 | Décomposition | validé (utilisateur, 2027-01-02) | Un PRD, 3 tickets : T01 Toast, T02 footer flow + taxonomie/migration Chat, T03 docs/runtime/version/gates/IRL | 2027-01-02 |
+| 2 | Niveaux Toast | validé (utilisateur, 2027-01-02) | `info`, `success`, `warning`, `alert` (alias `error`/`danger` → `alert`) ; icône/ton par niveau via tokens | 2027-01-02 |
+| 3 | Durée de vie | validé (utilisateur, 2027-01-02) | 5 s par défaut pour tous les niveaux, surcharge par toast/niveau ; `persistent` uniquement sur demande explicite ; minuterie annulée au dismiss/`dispose` | 2027-01-02 |
+| 4 | Placement / pile | validé (utilisateur, 2027-01-02) | Placement configurable (conteneur + ancrage) pour tester ; défaut proposé `top-right` dans le panneau/éditeur nexAgent ; insertion côté ancrage (haut : récent en haut pousse vers le bas ; bas : récent en bas pousse vers le haut) ; animations entrée/sortie/réordonnancement FLIP, reduced-motion | 2027-01-02 |
+| 5 | Footer flow | validé (utilisateur, 2027-01-02) | Footer de la zone de chat conservé comme **unique** zone de flux par atelier (contrat structuré générique) ; n'affiche jamais succès/alerte/erreur (ni classe error/success) ; erreurs/succès → Toast | 2027-01-02 |
+| 6 | Zones inline | validé (utilisateur, 2027-01-02) | Conserver inline : avertissements modèle/vision, validation inline, busy overlay, approbation HITL, statut sélection, icônes footer, mini-carte ; pas de doublon toast | 2027-01-02 |
 | 7 | SpaghUI natif | confirmé par analyse | Pas de toast popup dans le cœur : `window.notice` = barre `#message` réservée workflow/cœur ; retirer le fallback `window.notice` de nexAgent ; cœur non modifié | 2027-01-02 |
-| 8 | Périmètre ateliers | proposé | Migrer Chat + modules partagés + shell/modal dans ce PRD ; Prompt/Code legacy triés et composants prêts, migration complète en suivi (sauf validation contraire) | 2027-01-02 |
+| 8 | Périmètre ateliers | validé (utilisateur, 2027-01-02) | Migrer Chat + modules partagés + shell/modal dans ce PRD ; Prompt/Code legacy triés et composants prêts, migration complète en suivi (sauf validation contraire) | 2027-01-02 |
 | 9 | « preffil » | ouvert | À clarifier : profil de prompt (`prompt_profile` déjà présent) ou stade `prefill` (non exposé par le backend aujourd'hui) | 2027-01-02 |
-| 10 | Version / runtime | proposé | `nexAgent` **0.7.0** (MINOR), runtime recopié, batterie complète, aucun push | 2027-01-02 |
+| 10 | Version / runtime | validé (utilisateur, 2027-01-02) | `nexAgent` **0.7.0** (MINOR), runtime recopié, batterie complète, aucun push | 2027-01-02 |
 
 ## 6. Plan d'attaque
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Composant Toast nexAgent (pile, TTL, fermeture, animations, placement)](tickets/TICKET-01-composant-toast.md) | — | à faire |
-| T02 | [Footer flow partagé et routage des messages Chat/shell](tickets/TICKET-02-footer-flow-routage.md) | T01 | à faire |
-| T03 | [Documentation, runtime, version 0.7.0, gates complètes et IRL](tickets/TICKET-03-docs-runtime-gates-irl.md) | T01, T02 | à faire |
+| T01 | [Composant Toast nexAgent (pile, TTL, fermeture, animations, placement)](tickets/TICKET-01-composant-toast.md) | — | validé |
+| T02 | [Footer flow partagé et routage des messages Chat/shell](tickets/TICKET-02-footer-flow-routage.md) | T01 | validé |
+| T03 | [Documentation, runtime, version 0.7.0, gates complètes et IRL](tickets/TICKET-03-docs-runtime-gates-irl.md) | T01, T02 | validé |
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
+- [x] PRD validé par l'utilisateur avant l'exécution des tickets (2027-01-02).
 - [ ] Tous les tickets validés (gate ciblée au vert, commit référencé).
 - [ ] Batterie complète exécutée au ticket T03 (preuves consignées).
 - [ ] Critères observés : Toast conforme (placement souple, niveaux, TTL 5 s,
