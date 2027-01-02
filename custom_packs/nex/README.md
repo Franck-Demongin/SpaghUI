@@ -36,22 +36,47 @@ custom_packs/nex/
 ├── web/                   # assets web servis par SpaghUI
 │   ├── assets/
 │   │   └── icons/         # pack d'icônes SVG (un fichier par icône + icons.css)
+│   ├── shared/            # pack-level uniquement (≥ 2 nœuds)
+│   │   ├── icons.js       # helper partagé du pack d'icônes (iconSvg/iconEl/iconUrl)
+│   │   ├── render-source.js # import/récupération de rendus (nex_agent + nex_loader)
+│   │   └── README.md      # règle de propriété pack-level
 │   ├── nex_loader/
-│   │   └── index.js       # panneau du nœud
-│   ├── nex_agent/
-│   │   ├── index.js       # modale nexAgent + atelier Prompt legacy
-│   │   ├── shell.js       # coquille modale commune (onglets, overlays)
-│   │   ├── atelier-template.js # gabarit d'atelier (sidebar, composer, slots)
-│   │   ├── selection-bar.js # barre provider/modèle/Thinking mutualisée
-│   │   ├── ateliers/
-│   │   │   ├── chat.js    # atelier Chat (sessions, brouillon, titre)
-│   │   │   └── code.js    # atelier Code (sessions, sandbox, approbations)
-│   └── shared/
-│       ├── icons.js       # helper partagé du pack d'icônes (iconSvg/iconEl/iconUrl)
-│       └── session-state.js # session active persistée par atelier
+│   │   ├── index.js       # panneau du nœud
+│   │   └── workflow-images.js # inventaire images workflow (interne loader)
+│   └── nex_agent/
+│       ├── index.js       # modale nexAgent + atelier Prompt legacy
+│       ├── shell.js       # coquille modale commune (onglets, overlays)
+│       ├── atelier-template.js # gabarit d'atelier (sidebar, composer, slots)
+│       ├── selection-bar.js # barre provider/modèle/Thinking mutualisée
+│       ├── shared/        # interne nexAgent (shell + ateliers)
+│       │   ├── active-atelier.js, autoscroll.js, compaction.js
+│       │   ├── context-stats.js, markdown.js, message-nav.js
+│       │   ├── segments.js, session-state.js, thinking.js
+│       ├── ateliers/
+│       │   ├── chat.js    # atelier Chat (sessions, brouillon, titre)
+│       │   └── code.js    # atelier Code (sessions, sandbox, approbations)
 └── examples/
     └── icons.html         # catalogue autonome des icônes (cœur + assets du pack nex)
 ```
+
+
+## Organisation des modules web (PRD-037, 2027-01-02)
+
+Règle de propriété **souple** : un composant spécifique à un nœud vit dans le
+dossier de ce nœud (`web/<node>/`, ou `web/<node>/shared/` s'il est partagé
+entre plusieurs ateliers/écrans du même nœud) ; dès qu'un composant devient
+utile à plusieurs nœuds, il migre dans `web/shared/` (pack-level). Aucun
+module propre à un seul nœud ne réside dans `web/shared/`.
+
+- `web/shared/` : `icons.js`, `render-source.js` (consommés par `nex_agent` et
+  `nex_loader`) — voir `web/shared/README.md`.
+- `web/nex_agent/shared/` : 9 modules internes partagés entre le shell
+  `nex_agent` et ses ateliers (gabarit/Chat/Prompt/Code).
+- `web/nex_loader/` : `index.js` + `workflow-images.js` (spécifique loader).
+- `web/assets/icons/` : assets pack-level (PRD-036).
+- Garde-fou : `custom_packs/tests/test_nex_web_structure.py` (liste blanche
+  `web/shared/`, imports relatifs résolus, pas de dépendance loader →
+  nex_agent).
 
 ## Nœuds
 

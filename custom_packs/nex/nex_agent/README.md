@@ -402,7 +402,7 @@ signalées explicitement (stdlib + deps core uniquement, jamais d'installation).
 
 Les réponses assistant des ateliers Prompt et Code sont rendues en HTML sûr à
 partir du **Markdown brut** via le module pack-local partagé
-`web/shared/markdown.js` (vanilla ES module, aucune dépendance ni build). Les
+`web/nex_agent/shared/markdown.js` (vanilla ES module, aucune dépendance ni build). Les
 messages utilisateur, le raisonnement `Thinking` (accordéon texte brut), la
 ligne éphémère d'outil et les pièces jointes restent en texte brut ;
 **Copier** et **Utiliser** conservent le Markdown brut et la finalisation des
@@ -442,7 +442,7 @@ désactive sticky et préserve la position de lecture pendant le stream et les
 reconstructions d'historique. Un badge `↓ Rejoindre le dernier message`
 (`.nxa-jump-bottom`) apparaît en bas de la zone des messages ; le clic redescend,
 réactive auto-scroll et masque le badge, et un retour manuel en bas fait de même.
-Chaque atelier a son propre contrôleur (`web/shared/autoscroll.js`), réinitialisé
+Chaque atelier a son propre contrôleur (`web/nex_agent/shared/autoscroll.js`), réinitialisé
 à l'ouverture, au changement de session et à l'envoi d'un nouveau message ;
 listeners nettoyés au dispose.
 
@@ -724,7 +724,7 @@ l'annulation sont respectés.
   `aria-hidden="true"` si moins de 2 ancres ou pas de débordement ;
   `prefers-reduced-motion` respecté.
 - **Ancres** : uniquement les messages utilisateur `.nxa-user-turn`, collectés
-  dans l'ordre du DOM par le module partagé `web/shared/message-nav.js`
+  dans l'ordre du DOM par le module partagé `web/nex_agent/shared/message-nav.js`
   (réutilisable par d'autres ateliers) ; les réponses assistant restent
   visibles sous leur question et ne sont pas des arrêts de navigation ; états
   `first/prev/next/last` désactivés aux bornes.
@@ -810,7 +810,7 @@ pack. Conventions et provenance : `web/assets/icons/README.md`.
   `session_id` dans la définition du nœud ; les anciens params de workflows sont
   ignorés sans code legacy.
 - **Atelier = liste de sessions + session active** : la référence de la session
-  active est persistée dans l'état de l'atelier (`web/shared/session-state.js`,
+  active est persistée dans l'état de l'atelier (`web/nex_agent/shared/session-state.js`,
   clé `spaghui.nex-agent.session.<atelier>.<nodeId>`), pas dans les params du
   nœud. L'atelier actif (Prompt/Code) appartient au nœud : il est persisté dans
   le paramètre de workflow `active_atelier` (posé à chaque changement d'onglet
@@ -953,7 +953,7 @@ observe l'évolution du contexte par rapport au maximum autorisé.
 - **Affichage** (Prompt + Code, live et historique) : la ligne de stats ajoute
   `contexte : 8 102 / 32 768 (25 %)` (dernier appel, provider prioritaire) ou
   `contexte : ≈ 8 240 / 32 768 (25 %) (estimé)`, avec `· max par défaut` quand
-  la fenêtre vient du repli. Helper partagé `web/shared/context-stats.js`
+  la fenêtre vient du repli. Helper partagé `web/nex_agent/shared/context-stats.js`
   (texte seul, aucun contrôle interactif). Les anciennes sessions ne sont pas
   migrées (aucune rétro-compatibilité requise) ; les nouveaux champs sont
   optionnels à l'affichage.

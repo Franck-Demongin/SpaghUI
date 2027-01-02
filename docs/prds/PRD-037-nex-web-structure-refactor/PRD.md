@@ -2,7 +2,7 @@
 
 - Référence : PRD-037
 - Nature : `tech` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — validé, exécution en mode autonome
+- État : en cours — implémentation livrée, validation IRL en attente
 - Date d'ouverture : 2027-01-02
 - Validé par l'utilisateur le : 2027-01-02
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
@@ -167,22 +167,29 @@ changement de comportement.**
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Déplacer les modules et mettre à jour les imports/tests](tickets/TICKET-01-deplacer-modules-imports.md) | — | à faire |
-| T02 | [Garde-fous structure, docs, runtime, gates et validation IRL](tickets/TICKET-02-garde-fous-docs-irl.md) | T01 | à faire |
+| T01 | [Déplacer les modules et mettre à jour les imports/tests](tickets/TICKET-01-deplacer-modules-imports.md) | — | validé (`c766be9`) |
+| T02 | [Garde-fous structure, docs, runtime, gates et validation IRL](tickets/TICKET-02-garde-fous-docs-irl.md) | T01 | validé (commit T02) |
 
 ### Vérification finale du PRD
 
 - [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2027-01-02).
-- [ ] Tous les tickets validés (gate au vert, commit référencé).
-- [ ] Arborescence cible effective, aucun module nexAgent dans `web/shared/`,
+- [x] Tous les tickets validés (T01 `c766be9`, T02 commit docs/runtime).
+- [x] Arborescence cible effective, aucun module nexAgent dans `web/shared/`,
       `workflow-images.js` dans `nex_loader/`, imports résolus.
-- [ ] Aucun changement fonctionnel/visuel (tests existants + headless).
-- [ ] Gates complètes au vert : `custom_packs/tests`, `spaghui_app/tests`,
-      `node --check`, `check_install.py --mode cuda --require-cuda`, lint brain.
-- [ ] Docs/`STATUS.md`/`CHANGELOG.md`/runtime à jour ; validation IRL reçue ;
-      push/PR : accord explicite requis (non effectué).
+- [x] Aucun changement fonctionnel/visuel (tests existants + headless).
+- [x] Gates complètes au vert : `custom_packs/tests` **493/493**,
+      `spaghui_app/tests` **183/183**, `node --check`, `check_install.py --mode
+      cuda --require-cuda`, lint brain 13 notes/0 erreur.
+- [ ] Docs/`STATUS.md`/`CHANGELOG.md`/runtime à jour ; validation IRL
+      utilisateur en attente ; push/PR : accord explicite requis (non effectué).
 
 ## 7. Validation et clôture
 
-En attente de validation du cadrage par l'utilisateur. Aucun ticket exécuté,
-aucune branche créée, aucun code écrit.
+Implémentation livrée le 2027-01-02 en mode autonome (T01→T02) : modules
+déplacés (`web/shared/` pack-level, `web/nex_agent/shared/` interne, loader
+`workflow-images.js`), imports/tests/docs alignés, garde-fou
+`test_nex_web_structure.py`, runtime recopié, gates 493/493 + 183/183 +
+`node --check` + `check_install --mode cuda --require-cuda` + lint brain OK.
+Validation IRL utilisateur en attente (non-régression visuelle/navigateur)
+avant clôture définitive. Push `origin` volontairement différé (accord explicite
+requis).

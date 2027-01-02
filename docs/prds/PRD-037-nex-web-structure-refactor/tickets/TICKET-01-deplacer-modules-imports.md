@@ -1,7 +1,7 @@
 # TICKET-01 — Déplacer les modules et mettre à jour les imports/tests
 
 - PRD : `PRD-037-nex-web-structure-refactor`
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2027-01-02
 
@@ -60,4 +60,4 @@ Hors périmètre : garde-fou structurel global (T02), docs/PD/CHANGELOG/runtime
 
 ## Notes / décisions
 
-- En attente de validation du PRD-037.
+- Déplacements effectués via `git mv`, imports consommateurs/tests mis à jour sans changement de comportement ; `node --check` OK, `custom_packs/tests` 488/488 après T01 ; commit `c766be9`.

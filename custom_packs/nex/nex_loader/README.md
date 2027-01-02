@@ -49,7 +49,7 @@ au nœud cœur `Load Image`. Doc du pack : [`../README.md`](../README.md).
   ouvre le même sélecteur natif que le clic sur l'aperçu (comportement du clic
   conservé).
 - **Galerie d'images** (bouton-icône style image, sans label, tooltip/
-  `aria-label` « Voir la galerie d'images » ; `web/shared/workflow-images.js`) :
+  `aria-label` « Voir la galerie d'images » ; `web/nex_loader/workflow-images.js`) :
   fenêtre modale (Échap/clic fond/×) de vignettes dans **un seul flux flex
   `flex-wrap`** (largeur de carte fixe calculée pour remplir les rangées ;
   badge `Entrée`/`Rendu` sur chaque carte, Entrées puis Rendus ; hauteur du corps

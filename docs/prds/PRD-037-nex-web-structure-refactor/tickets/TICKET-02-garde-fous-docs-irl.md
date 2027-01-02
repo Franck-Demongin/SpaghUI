@@ -1,7 +1,7 @@
 # TICKET-02 — Garde-fous structure, docs, runtime, gates et validation IRL
 
 - PRD : `PRD-037-nex-web-structure-refactor`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01
 - Dernière maj : 2027-01-02
 
@@ -51,4 +51,4 @@ comportement, PRD-035 code.
 
 ## Notes / décisions
 
-- En attente de validation du PRD-037.
+- Ajout `test_nex_web_structure.py` (5 tests), docs pack/nex_agent/nex_loader + `web/shared/README.md`, CHANGELOG/STATUS/PRD ; runtime recopié ; gates 493/493 + 183/183 + `node --check` + `check_install` + lint brain OK ; validation IRL demandée ; commit T02.

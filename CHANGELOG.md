@@ -178,6 +178,18 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Changed
 
+- **`nex` — refactorisation de la structure web du pack (PRD-037)** : le
+  dossier `web/shared/` est désormais strictement **pack-level** (`icons.js`,
+  `render-source.js`, consommés par `nex_agent` et `nex_loader`) ; les 9
+  modules internes partagés entre le shell `nex_agent` et ses ateliers
+  (`active-atelier.js`, `autoscroll.js`, `compaction.js`, `context-stats.js`,
+  `markdown.js`, `message-nav.js`, `segments.js`, `session-state.js`,
+  `thinking.js`) migrent dans `web/nex_agent/shared/` ; `workflow-images.js`
+  (spécifique loader) migre dans `web/nex_loader/`. Imports, tests et docs
+  mis à jour, garde-fou statique `test_nex_web_structure.py` (liste blanche
+  `web/shared/`, imports relatifs résolus, absence de dépendance loader →
+  nex_agent) ; refactor pur sans changement de comportement/rendu/API ; runtime
+  recopié.
 - **`nexAgent` — contrat d'ateliers déclaratif et espace legacy (PRD-029 T01/T02)** :
   capacités explicites exposées dans `/api/nex_agent/providers` (champs
   historiques conservés), nouvel atelier **Chat** en premier (`chat`, `prompt`,
