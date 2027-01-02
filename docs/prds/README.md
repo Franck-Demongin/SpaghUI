@@ -56,6 +56,9 @@ de nature `process` (méthode, outillage, harness, skills, brain) vivent dans
 | PRD-036 | `nex` : pack d'icônes SVG centralisé dans les assets web | feat | terminé (validé IRL 2027-01-02) | 2027-01-02 |
 | PRD-037 | `nex` : refactorisation de la structure web du pack | tech | terminé (validé IRL 2027-01-02) | 2027-01-02 |
 | PRD-038 | `nexAgent` Chat : affichage des pièces jointes dans les messages | feat | terminé (validé IRL 2027-01-02) | 2027-01-02 |
+| PRD-039 | `nex` : design tokens CSS, fondation de thèmes et extraction des styles | tech | brouillon | 2027-01-02 |
+| PRD-040 | `nexAgent` UI : dégraissage de `index.js` et mutualisation des ateliers | tech | brouillon | 2027-01-02 |
+| PRD-041 | `nexAgent` runtime : décomposition de `AgentRuntime` et purge du code mort | tech | brouillon | 2027-01-02 |
 
 <!-- Une ligne par PRD au lancement, état tenu à jour (brouillon / validé /
      en cours / terminé / mergé). Le détail des tickets reste dans le dossier. -->

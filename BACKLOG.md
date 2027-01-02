@@ -66,6 +66,9 @@ Natures : `feat` | `process` | `tech` | `docs`.
 | 2027-01-02 | PRD-036 | `nex` : pack d'icônes SVG centralisé dans les assets web | `docs/prds/PRD-036-nex-icons-assets-pack/` (socle icônes génériques, cadrage brouillon) |
 | 2027-01-02 | PRD-037 | `nex` : refactorisation de la structure web du pack | `docs/prds/PRD-037-nex-web-structure-refactor/` (demande directe, cadrage brouillon) |
 | 2027-01-02 | PRD-038 | `nexAgent` Chat : affichage des pièces jointes dans les messages | `docs/prds/PRD-038-nex-agent-message-attachments-display/` (demande directe, cadrage brouillon) |
+| 2027-01-02 | PRD-039 | `nex` : design tokens CSS, fondation de thèmes et extraction des styles | `docs/prds/PRD-039-nex-design-tokens/` (demande directe, cadrage brouillon) |
+| 2027-01-02 | PRD-040 | `nexAgent` UI : dégraissage de `index.js` et mutualisation des ateliers | `docs/prds/PRD-040-nex-agent-ui-refactor/` (demande directe, cadrage brouillon) |
+| 2027-01-02 | PRD-041 | `nexAgent` runtime : décomposition de `AgentRuntime` et purge du code mort | `docs/prds/PRD-041-nex-agent-runtime-refactor/` (demande directe, cadrage brouillon) |
 
 ## Entrées
 
