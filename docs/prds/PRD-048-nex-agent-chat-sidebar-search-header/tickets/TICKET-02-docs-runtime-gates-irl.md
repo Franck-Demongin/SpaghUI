@@ -1,11 +1,11 @@
 # TICKET-02 — Documentation, runtime, version 0.6.0, gates complètes et IRL
 
 - PRD : PRD-048-nex-agent-chat-sidebar-search-header
-- Statut : à faire
+- Statut : validé
 - Dépend de : TICKET-01
 - Dernière maj : 2027-01-02
 
-> **Prérequis (C-003)** : ne pas exécuter avant que PRD-048 soit `validé`.
+> **Prérequis (C-003)** : PRD-048 validé le 2027-01-02 (mode autonome).
 
 ## Objectif (atomique)
 
@@ -45,7 +45,7 @@ de `VERSION` racine, Prompt/Code.
 
 ## Critères d'acceptation
 
-- [ ] PRD parent validé par l'utilisateur (date) avant exécution.
+- [x] PRD parent validé par l'utilisateur le 2027-01-02.
 - [ ] READMEs, CHANGELOG, PRD/tickets, `docs/prds/README.md`, `STATUS.md` à
       jour ; `nexAgent` 0.6.0 et runtime recopié à l'identique.
 - [ ] Batterie complète au vert ; preuves consignées ; aucun push.

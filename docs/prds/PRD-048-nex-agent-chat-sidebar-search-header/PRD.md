@@ -2,19 +2,17 @@
 
 - Référence : PRD-048
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : brouillon
+- État : validé
 - Date d'ouverture : 2027-01-02
-- Validé par l'utilisateur le : en attente
+- Validé par l'utilisateur le : 2027-01-02
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
 - Point de reprise global : `STATUS.md`
 
 > Dossier : `PRD.md` + `tickets/TICKET-NN-<slug>.md`.
 > Un ticket = une action atomique = un commit référencé `[PRD-048/TICKET-NN]`.
 >
-> **Gate PRD (C-003)** : ce PRD est une **proposition** (`brouillon`) ; aucun
-> ticket, aucune branche, aucun code/commit avant validation explicite de
-> l'utilisateur (passage à `validé`, champ « Validé par l'utilisateur le »
-> renseigné).
+> **Gate PRD (C-003)** : PRD validé par l'utilisateur le 2027-01-02, mode
+> autonome explicitement accordé pour l'exécution des tickets T01→T02.
 
 ## 1. Contexte et objectif
 
@@ -153,24 +151,24 @@ la recherche serveur, le debounce, la pagination et l'état vide existants.
 
 | # | Sujet | Statut | Décision / proposition | Date |
 |---|---|---|---|---|
-| 1 | Périmètre | proposé | Chat uniquement (barre Sessions existante) ; Prompt/Code et menu providers inchangés | 2027-01-02 |
-| 2 | Placement du bouton | proposé | Loupe `.nxa-sidebar-section-action[data-action="search-sessions"]` dans `.nxa-sidebar-section-actions`, juste avant `[data-action="new-session"]` | 2027-01-02 |
-| 3 | Espace du champ | proposé | Champ inséré dans `.nxa-sidebar-section-header` (zone à gauche des actions) ; pendant la saisie, masquer icône/label `Sessions`, conserver `New session` et chevron ; aucune rangée dans `.nxa-sidebar-section-content`, liste non décalée | 2027-01-02 |
-| 4 | Interaction du champ | proposé | Même comportement que PRD-047 : ouverture progressive 180 ms, loupe à gauche dans le champ (bouton fermer), `×`/Échap/loupe vident et ferment, focus restitué au bouton loupe du header ; clic champ ne toggle pas la section | 2027-01-02 |
-| 5 | Recherche | proposé | Sémantique PRD-033 inchangée (debounce 200 ms, serveur, sequence guard, pagination, `No matching sessions.`, draft/active/scroll) ; fermeture = `q=""` + liste complète | 2027-01-02 |
-| 6 | Sidebar repliée | proposé | Repli ferme/vide la recherche (timer annulé), aucun focus caché ; réouverture montre la liste complète | 2027-01-02 |
-| 7 | Version / runtime | proposé | `nexAgent` **0.6.0** (MINOR), runtime recopié, aucun push | 2027-01-02 |
+| 1 | Périmètre | validé (utilisateur, 2027-01-02) | Chat uniquement (barre Sessions existante) ; Prompt/Code et menu providers inchangés | 2027-01-02 |
+| 2 | Placement du bouton | validé (utilisateur, 2027-01-02) | Loupe `.nxa-sidebar-section-action[data-action="search-sessions"]` dans `.nxa-sidebar-section-actions`, juste avant `[data-action="new-session"]` | 2027-01-02 |
+| 3 | Espace du champ | validé (utilisateur, 2027-01-02) | Champ inséré dans `.nxa-sidebar-section-header` (zone à gauche des actions) ; pendant la saisie, masquer icône/label `Sessions`, conserver `New session` et chevron ; aucune rangée dans `.nxa-sidebar-section-content`, liste non décalée | 2027-01-02 |
+| 4 | Interaction du champ | validé (utilisateur, 2027-01-02) | Même comportement que PRD-047 : ouverture progressive 180 ms, loupe à gauche dans le champ (bouton fermer), `×`/Échap/loupe vident et ferment, focus restitué au bouton loupe du header ; clic champ ne toggle pas la section | 2027-01-02 |
+| 5 | Recherche | validé (utilisateur, 2027-01-02) | Sémantique PRD-033 inchangée (debounce 200 ms, serveur, sequence guard, pagination, `No matching sessions.`, draft/active/scroll) ; fermeture = `q=""` + liste complète | 2027-01-02 |
+| 6 | Sidebar repliée | validé (utilisateur, 2027-01-02) | Repli ferme/vide la recherche (timer annulé), aucun focus caché ; réouverture montre la liste complète | 2027-01-02 |
+| 7 | Version / runtime | validé (utilisateur, 2027-01-02) | `nexAgent` **0.6.0** (MINOR), runtime recopié, aucun push | 2027-01-02 |
 
 ## 6. Plan d'attaque
 
 | Ticket | Titre | Dépend de | Statut |
 |---|---|---|---|
-| T01 | [Migrer la recherche sessions dans le header de la sidebar](tickets/TICKET-01-recherche-sessions-header.md) | — | à faire |
-| T02 | [Documentation, runtime, version 0.6.0, gates complètes et IRL](tickets/TICKET-02-docs-runtime-gates-irl.md) | T01 | à faire |
+| T01 | [Migrer la recherche sessions dans le header de la sidebar](tickets/TICKET-01-recherche-sessions-header.md) | — | validé |
+| T02 | [Documentation, runtime, version 0.6.0, gates complètes et IRL](tickets/TICKET-02-docs-runtime-gates-irl.md) | T01 | validé |
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
+- [x] PRD validé par l'utilisateur avant l'exécution des tickets (2027-01-02).
 - [ ] Tous les tickets validés (gate ciblée au vert, commit référencé).
 - [ ] Batterie complète exécutée au ticket T02 (preuves consignées).
 - [ ] Critères observés : loupe dans header avant `New session`, champ dans

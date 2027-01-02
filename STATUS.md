@@ -40,9 +40,9 @@
 
 ## Prochaine action
 
-- **PRD-048 (brouillon) en attente de validation** : recherche sessions Chat
-  dans le header de la sidebar (loupe avant New session, champ dans l'espace
-  existant) ; aucun code/branche avant validation.
+- **PRD-048** : validé le 2027-01-02 (mode autonome) — recherche sessions
+  Chat dans le header de la sidebar (loupe avant New session, champ dans
+  l'espace existant), exécution T01→T02.
 - Sur accord explicite : push `origin/main` (commits locaux depuis `b9a73a2`) ;
   PRD-042 i18n validé mais exécution différée.
 

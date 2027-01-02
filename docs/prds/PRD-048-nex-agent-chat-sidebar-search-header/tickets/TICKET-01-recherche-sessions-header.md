@@ -1,11 +1,11 @@
 # TICKET-01 — Migrer la recherche sessions dans le header de la sidebar
 
 - PRD : PRD-048-nex-agent-chat-sidebar-search-header
-- Statut : à faire
+- Statut : validé
 - Dépend de : —
 - Dernière maj : 2027-01-02
 
-> **Prérequis (C-003)** : ne pas exécuter avant que PRD-048 soit `validé`.
+> **Prérequis (C-003)** : PRD-048 validé le 2027-01-02 (mode autonome).
 
 ## Objectif (atomique)
 
@@ -71,7 +71,7 @@ serveur/backend, template générique au-delà du nécessaire, nouvelle donnée.
 
 ## Critères d'acceptation
 
-- [ ] PRD parent validé par l'utilisateur (date) avant exécution.
+- [x] PRD parent validé par l'utilisateur le 2027-01-02.
 - [ ] Bouton loupe dans `.nxa-sidebar-section-actions` juste avant
       `New session` ; champ dans le header (espace existant), aucune rangée
       dans `.nxa-sidebar-section-content`, liste non décalée.
