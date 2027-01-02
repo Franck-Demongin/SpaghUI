@@ -36,15 +36,19 @@
 - **PRD-047** : terminé — validé définitif (IRL 2027-01-02, ajustements inclus) ;
   barre de recherche mutualisée, recherche modèles dans le header, headers
   agrandis.
-- **Points bloquants** : aucun.
-
-## Prochaine action
-
 - **PRD-048** : terminé — validé définitif (IRL 2027-01-02, ajustements inclus) ;
   recherche sessions dans le header de la sidebar (`nexAgent` 0.6.0).
 - **PRD-049** : terminé — validé définitif (IRL 2027-01-02) ; recherche
   sessions limitée au titre (`nexAgent` 0.6.1, provider/modèle/preview
   retirés).
+- **Points bloquants** : aucun.
+
+## Prochaine action
+
+- **PRD-050 (brouillon) en attente de validation** : composant Toast nexAgent
+  + hiérarchie des messages (toasts ponctuels / footer flow partagé / zones
+  inline) ; questions ouvertes : « preffil », placement par défaut, migration
+  Prompt/Code legacy.
 - Sur accord explicite : push `origin/main` (commits locaux depuis `b9a73a2`) ;
   PRD-042 i18n validé mais exécution différée.
 
