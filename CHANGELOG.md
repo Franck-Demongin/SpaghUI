@@ -21,7 +21,9 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   réponse `{session, turn}`) ; édition inline Chat (`Save & regenerate`,
   `Cancel`, `Ctrl/Cmd+Enter`, `Échap`, focus, désactivation pendant
   génération/occupation, erreur conservée sans mutation, pièces jointes en
-  lecture seule) ; tests Node/headless/Python ajoutés ; runtime recopié.
+  lecture seule) ; actions user/assistant harmonisées dans les cartes de
+  message, alignées à gauche, bulle user `min-width:160px` ; tests
+  Node/headless/Python ajoutés ; runtime recopié.
 - **`nex` — pack d'icônes SVG centralisé dans les assets web (PRD-036)** :
   dossier `custom_packs/nex/web/assets/icons/` (un fichier `name.svg` par
   icône, `viewBox 24×24`, `id="icon-name"`, `currentColor`, dimensions CSS) +

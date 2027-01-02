@@ -765,8 +765,11 @@ pack. Conventions et provenance : `web/assets/icons/README.md`.
 
 - **Barre d'actions générique** : module interne partagé
   `web/nex_agent/shared/message-actions.js` (réutilisable par tous les ateliers ;
-  Chat est le premier câblage) — `.nxa-msg-actions` discret sous chaque message,
-  aligné côté bulle, boutons icônes 24×24 du pack PRD-036 (`copy`, `edit`) avec
+  Chat est le premier câblage) — `.nxa-msg-actions` discret **dans la carte de
+  chaque message** (user et assistant), aligné à gauche dans les deux cas pour
+  ne pas passer sous le rail de navigation ; bulle user avec largeur minimale
+  `160px` (même pour un contenu court type `Hi!`), boutons icônes 24×24 du pack
+  PRD-036 (`copy`, `edit`) avec
   tooltips/`aria-label` anglais (`Copy message`, `Edit message`), survol/focus
   limité à la couleur d'icône (aucun fond/bordure), `prefers-reduced-motion`.
 - **Copie** : `Copy` sur les messages utilisateur et les réponses assistant

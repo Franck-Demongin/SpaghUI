@@ -14,7 +14,7 @@ function ensureMessageActionsStyle(doc = typeof document !== "undefined" ? docum
   style.textContent = `
 .nxa-msg-actions { display:flex; align-items:center; gap:2px; min-height:20px;
   opacity:.72; transition:opacity 120ms ease; }
-.nxa-msg-actions-user { justify-content:flex-end; justify-self:end; }
+.nxa-msg-actions-user,
 .nxa-msg-actions-assistant { justify-content:flex-start; margin-top:4px; }
 .nxa-msg-actions:hover, .nxa-msg-actions:focus-within { opacity:1; }
 .nxa-msg-action { box-sizing:border-box; width:24px; height:24px; min-width:24px; min-height:0;

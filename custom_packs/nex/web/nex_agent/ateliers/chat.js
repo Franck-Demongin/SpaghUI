@@ -543,7 +543,6 @@ export function mountChatAtelier(container, {
     if (pending) bubble.dataset.pending = "1";
     if (message?.content) bubble.appendChild(document.createTextNode(message.content));
     messageAttachments(bubble, message?.attachments);
-    wrap.appendChild(bubble);
     const blocked = editBlockedReason();
     const actions = createMessageActions({
       role: "user",
@@ -554,7 +553,8 @@ export function mountChatAtelier(container, {
       onEdit: () => startEdit(message),
       notify,
     });
-    wrap.appendChild(actions.element);
+    bubble.appendChild(actions.element);
+    wrap.appendChild(bubble);
     return wrap;
   }
 

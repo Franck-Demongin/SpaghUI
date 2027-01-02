@@ -28,6 +28,7 @@ class MessageActionsTests(unittest.TestCase):
             ".nxa-msg-actions",
             ".nxa-msg-actions-user",
             ".nxa-msg-actions-assistant",
+            ".nxa-msg-actions-user,\n.nxa-msg-actions-assistant { justify-content:flex-start; margin-top:4px; }",
             ".nxa-msg-action",
             ".nxa-msg-action.copied",
             "Copy message",
@@ -53,6 +54,8 @@ class MessageActionsTests(unittest.TestCase):
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, chat)
+        self.assertIn("bubble.appendChild(actions.element)", chat)
+        self.assertIn(".nxa-user-turn .nxa-msg.user { justify-self:end; min-width:160px; }", template)
         self.assertNotIn("appendUserCopy", chat)
         self.assertNotIn("copyTextToClipboard", chat)
         self.assertNotIn("nxa-user-copy", template)

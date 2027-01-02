@@ -84,6 +84,7 @@ try {
       assistantButtons: [...assistant.element.querySelectorAll("button")].map(b => b.dataset.action),
       feedbackRole: user.element.querySelector(".nxa-msg-action-feedback")?.getAttribute("role") || "",
       feedbackLive: user.element.querySelector(".nxa-msg-action-feedback")?.getAttribute("aria-live") || "",
+      userJustify: getComputedStyle(user.element).justifyContent,
       cssRules: document.getElementById("nxa-message-actions-style")?.sheet?.cssRules.length || 0,
     };
   });
@@ -97,6 +98,7 @@ try {
   if (!setup.userButtons[1].disabled) failures.push("edit should be disabled when editDisabled is true");
   if (!setup.userButtons.every(b => Math.abs(b.rect.width - 24) <= 1 && Math.abs(b.rect.height - 24) <= 1)) failures.push(`action buttons not square 24px: ${JSON.stringify(setup.userButtons)}`);
   if (setup.feedbackRole !== "status" || setup.feedbackLive !== "polite") failures.push(`copy feedback should be a live status: ${JSON.stringify(setup)}`);
+  if (setup.userJustify !== "flex-start") failures.push(`user message actions should align left: ${setup.userJustify}`);
   if (setup.cssRules <= 0) failures.push("message actions style not injected");
   const assistantDisabled = await page.evaluate(() => window.__refs.assistant.copyButton.disabled);
   if (!assistantDisabled) failures.push("copy should be disabled when assistant content is empty");

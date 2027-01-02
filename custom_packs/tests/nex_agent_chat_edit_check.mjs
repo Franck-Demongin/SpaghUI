@@ -110,6 +110,24 @@ window.__inspect = () => {
       };
     }),
     assistantActions: assistantCards.map(card => [...card.querySelectorAll(".nxa-msg-action")].map(b => b.dataset.action)),
+    userActionsInBubble: turns.every(turn => turn.querySelector(".nxa-msg-actions-user")?.closest(".nxa-msg.user") === turn.querySelector(".nxa-msg.user")),
+    assistantActionsInBubble: assistantCards.every(card => card.querySelector(".nxa-msg-actions-assistant")?.closest(".nxa-msg.assistant") === card),
+    userActionsJustify: (() => {
+      const actions = turns[0]?.querySelector(".nxa-msg-actions-user");
+      return actions ? getComputedStyle(actions).justifyContent : "";
+    })(),
+    shortBubbleWidth: (() => {
+      const wrap = document.createElement("div");
+      wrap.className = "nxa-user-turn";
+      const bubble = document.createElement("div");
+      bubble.className = "nxa-msg user";
+      bubble.textContent = "Hi!";
+      wrap.appendChild(bubble);
+      mount.appendChild(wrap);
+      const width = bubble.getBoundingClientRect().width;
+      wrap.remove();
+      return width;
+    })(),
     editorCount: mount.querySelectorAll(".nxa-msg-edit-input").length,
     editorDisabled: editor ? editor.disabled : null,
     saveLabel: save?.textContent || "",
@@ -174,6 +192,9 @@ try {
   const initial = await page.evaluate(() => window.__inspect());
   if (!initial.assistantActions.every(actions => JSON.stringify(actions) === JSON.stringify(["copy"]))) failures.push(`assistant actions should be copy-only: ${JSON.stringify(initial.assistantActions)}`);
   if (initial.userTurns.some(turn => JSON.stringify([turn.hasCopy, turn.hasEdit]) !== JSON.stringify([true, true]))) failures.push(`user actions should be copy+edit: ${JSON.stringify(initial.userTurns)}`);
+  if (!initial.userActionsInBubble || !initial.assistantActionsInBubble) failures.push(`actions should be inside the message cards: ${JSON.stringify({ user: initial.userActionsInBubble, assistant: initial.assistantActionsInBubble })}`);
+  if (initial.userActionsJustify !== "flex-start") failures.push(`user actions should be left-aligned in card: ${initial.userActionsJustify}`);
+  if (initial.shortBubbleWidth < 150) failures.push(`short user bubble should keep a minimum width: ${initial.shortBubbleWidth}`);
   if (!initial.userTurns[1].attachments.includes("note.txt")) failures.push(`seed attachment missing: ${JSON.stringify(initial.userTurns[1])}`);
   // Open editor on second user message.
   await page.evaluate(() => window.__clickEdit("u2"));

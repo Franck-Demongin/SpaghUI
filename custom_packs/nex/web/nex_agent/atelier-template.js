@@ -261,7 +261,7 @@ function ensureTemplateStyle(documentRef = document) {
   background:var(--accent,#84efd5); opacity:.72; display:block; }
 @media (prefers-reduced-motion:reduce) { .nxa-msg-nav { transition:none; } }
 .nxa-user-turn { display:grid; justify-items:end; gap:3px; min-width:0; }
-.nxa-user-turn .nxa-msg.user { justify-self:end; }
+.nxa-user-turn .nxa-msg.user { justify-self:end; min-width:160px; }
 .nxa-session-draft-hint { margin:2px 4px 6px; padding:6px 8px; border:1px dashed #3c4d63;
   border-radius:5px; font-size:10px; line-height:1.35; color:#93a4b8; }
 .nxa-session-search { position:relative; display:flex; align-items:center; gap:5px; padding:6px 8px;
