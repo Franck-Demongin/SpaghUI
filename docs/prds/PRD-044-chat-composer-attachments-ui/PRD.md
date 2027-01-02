@@ -2,9 +2,9 @@
 
 - Référence : PRD-044
 - Nature : `feat` (destination : `docs/prds/`) — évolution locale du fork
-- État : validé
+- État : auto-validé (mode autonome — validation IRL finale en attente)
 - Date d'ouverture : 2027-01-02
-- Validé par l'utilisateur le : 2027-01-02 (mode autonome engagé pour T01→T03)
+- Validé par l'utilisateur le : 2027-01-02 (mode autonome engagé pour T01→T03 ; validation définitive après IRL et accord explicite)
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
 - Point de reprise global : `STATUS.md`
 
@@ -277,20 +277,38 @@ legacy.
 
 ### Vérification finale du PRD
 
-- [ ] PRD validé par l'utilisateur avant l'exécution des tickets (date : …).
-- [ ] Un seul bouton `+` rond intégré dans le champ (haut gauche), un seul
+- [x] PRD validé par l'utilisateur avant l'exécution des tickets (date : 2027-01-02, mode autonome).
+- [x] Un seul bouton `+` rond intégré dans le champ (haut gauche), un seul
       sélecteur fichiers images/documents, tri automatique vérifié sur sélection
       mixte.
-- [ ] Badges et compteur au-dessus du champ dans la carte du composeur ; rangée
+- [x] Badges et compteur au-dessus du champ dans la carte du composeur ; rangée
       masquée vide ; limites 4 et vision respectées ; suppression et envoi OK.
-- [ ] Prompt/Code legacy, viewer PRD-038, édition PRD-035 et backend inchangés ;
+- [x] Prompt/Code legacy, viewer PRD-038, édition PRD-035 et backend inchangés ;
       tokens CSS sans littéral ; tests migrés et gates complètes au vert.
-- [ ] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`, READMEs pack),
+- [x] Documentation mise à jour (`STATUS.md`, `CHANGELOG.md`, READMEs pack),
       runtime recopié, version 0.2.2.
 - [ ] Validation IRL utilisateur Chat (sélection mixte réelle, badge, retrait,
       envoi, vision off, étroit) ; aucun push.
 
 ## 7. Validation et clôture
 
-<À compléter après exécution : ce qui a été livré, preuves headless/gates,
-validation IRL utilisateur, réserves éventuelles, commits.>
+Implémentation livrée le 2027-01-02 en mode autonome (commits T01 `c4d8f74`,
+T02 `eb23dbd`, T03 à clore) : bouton unique `+` rond intégré en haut à gauche
+du champ, sélecteur unique images/textes avec classification automatique et
+upload unifié, carte `.nxa-compose-main` avec badges `.nxa-atelier-attachments`
+au-dessus du champ et compteur `N/4`, styles scopés Chat via tokens ; Prompt/
+Code legacy, viewer PRD-038, édition PRD-035 et backend inchangés ; `nexAgent`
+passé en **0.2.2** ; runtime recopié ; documentation (READMEs pack/agent,
+CHANGELOG, `docs/prds/README.md`, `STATUS.md`) mise à jour.
+
+Preuves gates : `custom_packs/tests` **536/536**, `spaghui_app/tests`
+**183/183**, `node --check` OK, `scripts/check_install.py --mode cuda
+--require-cuda` OK, lint brain 13 notes / 0 erreur, `scripts/check_status.py`
+OK ; check headless composeur `nex_agent_chat_composer_attachments_check.mjs`
+OK (structure/carte, géométrie, sélection mixte, limites, non supportés, vision
+off, payload d'envoi, étroit/sidebar repliée) et non-régression layout/draft
+OK.
+
+Validation IRL utilisateur Chat **en attente** (sélection mixte réelle, badge,
+retrait, envoi, vision off, étroit). PRD `auto-validé` en attendant le retour
+IRL et l'accord final ; aucun push effectué.

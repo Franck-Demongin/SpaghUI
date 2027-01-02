@@ -19,12 +19,12 @@
   `pre-upstream-0.1.9`).
 - **Pack custom `nex`** : actif dans `data/custom_nodes/nex/` (source
   `custom_packs/nex/`, runtime recopié) — nœuds `nex_loader`, `nex_ksampler`,
-  `nex_agent` ; **`nexAgent` 0.2.1** (`nex_agent/VERSION`, sans tag git).
+  `nex_agent` ; **`nexAgent` 0.2.2** (`nex_agent/VERSION`, sans tag git).
 - **Environnement** : modèles partagés via `data/model_paths.json` →
   `/home/franck/Applications/ComfyUI/models` ; Basalt externe v0.12.0
   (`~/Dev/Basalt/`, port 8081, configs `qwen4-stq40` / `muse-stq30`) ;
   workflows perso dans `workflow/Local/`.
-- **Gates** : cœur **183/183**, `custom_packs/tests` **530/530**,
+- **Gates** : cœur **183/183**, `custom_packs/tests` **536/536**,
   `check_install.py --mode cuda --require-cuda` OK (CUDA 13.2, INT8 ConvRot),
   lint brain 13 notes / 0 erreur, `node --check` OK ; `tesseract` absent du PATH
   (OCR indisponible, non bloquant).
@@ -32,9 +32,9 @@
 
 ## Prochaine action
 
-- **PRD-044 en cours (mode autonome)** : T01 et T02 validés ; prochain ticket
-  T03 (docs, runtime 0.2.2, gates, validation IRL) ; aucun autre PRD/ticket
-  actif.
+- **PRD-044 implémenté (mode autonome)** : T01→T03 livrés, gates au vert,
+  `nexAgent` 0.2.2 ; validation IRL Chat utilisateur en attente pour clôture
+  définitive ; aucun autre PRD/ticket actif.
 - Sur accord explicite : push `origin/main` (commits locaux depuis `b9a73a2`) ;
   PRD-042 i18n validé mais exécution différée.
 

@@ -18,7 +18,7 @@ const html = `<!doctype html><html><head><link rel="stylesheet" href="/assets/to
 <script type="module">
 import "/nex_agent/index.js";
 const providers = {
-  version: "0.2.1",
+  version: "0.2.2",
   settings_path: "/tmp/settings.toml",
   settings_reload_pending: false,
   default_provider: "ollama",
@@ -147,7 +147,7 @@ try {
   await page.waitForFunction(() => document.querySelector(".nxa-thinking-label")?.textContent === "Thinking: high" && document.querySelector(".nxa-provider-badge")?.dataset.pending === "false", null, { timeout: 3000 });
   const selected = await page.evaluate(() => window.__inspect());
   if (selected.label !== "ollama / qwen3:8b" || selected.thinking !== "Thinking: high") failures.push(`selection not applied: ${JSON.stringify(selected)}`);
-  if (selected.versionText !== "v0.2.1" || selected.versionHidden || selected.versionTitle !== "nexAgent version 0.2.1") failures.push(`editor header version wrong: ${JSON.stringify(selected)}`);
+  if (selected.versionText !== "v0.2.2" || selected.versionHidden || selected.versionTitle !== "nexAgent version 0.2.2") failures.push(`editor header version wrong: ${JSON.stringify(selected)}`);
   // 2. New discussion keeps user selection (not default gemma:e4b).
   await page.locator('.nxa-sidebar-section-actions [data-action="new-session"]').click();
   await page.waitForSelector(".nxa-session-draft-hint", { timeout: 1000 });

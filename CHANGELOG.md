@@ -7,6 +7,26 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **`nexAgent` Chat — composeur de pièces jointes unifié (PRD-044, `nexAgent` 0.2.2)** :
+  remplacement des deux boutons `+ Add image` / `+ Add text file` et des deux
+  inputs séparés par un unique bouton rond `+` (`plus.svg`, `.nxa-composer-attach`)
+  intégré en haut à gauche du champ de saisie (`.nxa-composer-field`, textarea
+  `padding-left:var(--nex-space-40)`) ouvrant un seul sélecteur `multiple` avec
+  `accept` combiné images + textes ; module partagé
+  `web/nex_agent/shared/composer-attachments.js` (`MAX_ATTACHMENTS = 4`,
+  `ATTACHMENT_ACCEPT`, `classifyAttachmentFile(s)` MIME/extension) et upload
+  unifié (tri automatique image/texte/non supporté, endpoints `/api/assets` et
+  `/api/files` inchangés, limite 4, refus explicite des non supportés, vision
+  off : images refusées et textes du lot mixte acceptés, ordre conservé) ;
+  carte composeur `.nxa-compose-main` (bordure/rayon/fond) avec rangée de badges
+  `.nxa-atelier-attachments` au-dessus du champ, rangée masquée vide, compteur
+  `N/4` conservé, badges `.nxa-attachment` inchangés ; styles scopés Chat via
+  tokens, Prompt/Code legacy et viewer PRD-038 inchangés ; tests
+  `test_nex_agent_composer_attachments.py` + helper Node et
+  `test_nex_agent_chat_composer_attachments.py` + check headless
+  (`nex_agent_chat_composer_attachments_check.mjs`), tests Chat/parité/gabarit
+  migrés ; version pack-local `nexAgent` **0.2.2** (PATCH UI) ; runtime
+  recopié.
 - **`nexAgent` Chat — dégagement du rail par marge externe et cartes utilisateur plafonnées (PRD-043, `nexAgent` 0.2.1)** :
   suppression des `padding-right:22px` internes de dégagement du rail
   (`.nxa-atelier-messages .nxa-msg` et `.nxa-msg.user.nxa-msg-editing`) ;

@@ -73,8 +73,8 @@ absence des symboles morts retirés, `_run_turn` découpé ≤ 100 lignes).
     `/api/nex_agent/<atelier>/…`, `turnBusy`) ;
   - `message-view.js` (accordéon thinking, marqueur de compaction, signatures
     d'historique), avec `segments.js`, `thinking.js`, `markdown.js`,
-    `message-actions.js`, `message-attachments.js`, `compaction.js`,
-    `context-stats.js`, `autoscroll.js`, `session-state.js` ;
+    `message-actions.js`, `message-attachments.js`, `composer-attachments.js`,
+    `compaction.js`, `context-stats.js`, `autoscroll.js`, `session-state.js` ;
   - `provider-config.js` (providers/modèles/config/badges/barre de sélection),
     `modal-controls.js` (statuts/busy/contrôles), `selection-actions.js`
     (changements de config), `atelier-mounts.js` (montage Code/Chat).
@@ -86,11 +86,11 @@ absence des symboles morts retirés, `_run_turn` découpé ≤ 100 lignes).
 ## Version
 
 `nexAgent` possède sa version de travail dans `custom_packs/nex/nex_agent/VERSION`
-(actuellement **`0.2.1`**, SemVer), lue/validée par `version.py`. Elle est
+(actuellement **`0.2.2`**, SemVer), lue/validée par `version.py`. Elle est
 indépendante du `VERSION` racine SpaghUI (amont) et ne fait l'objet d'aucun tag
 git : le dépôt suit le core + fork, pas les releases du nœud. Le payload
 `GET /api/nex_agent/providers` expose `version` (additif) et l'en-tête de la
-modale affiche `v0.2.1` à côté de `◉ nexAgent`. Bump : `PATCH` corrections/UI,
+modale affiche `v0.2.2` à côté de `◉ nexAgent`. Bump : `PATCH` corrections/UI,
 `MINOR` fonctionnalité rétrocompatible, `MAJOR` rupture.
 
 ## Installation
@@ -882,8 +882,8 @@ pack. Conventions et provenance : `web/assets/icons/README.md`.
 - **Remplacement des vignettes inline** : dans Chat, les pièces jointes des
   messages ne sont plus affichées en vignettes/chips sous le texte
   (`.nxa-msg-attachments` supprimé du rendu des messages user/assistant/pending
-  et de l'éditeur) ; les chips du composer (avant envoi) et Prompt/Code legacy
-  restent inchangés.
+  et de l'éditeur) ; les chips du composer (avant envoi, refonte PRD-044) et
+  Prompt/Code legacy restent inchangés.
 - **Icône/badge** : module partagé interne
   `web/nex_agent/shared/message-attachments.js` (`createAttachmentAction`,
   `closeAttachmentPopover`, `normalizeAttachmentItems`, `attachmentCount`) +
@@ -924,6 +924,42 @@ pack. Conventions et provenance : `web/assets/icons/README.md`.
   images/documents placeholder, fallback image cassée, zoom toggle/focus
   trap/Échap/backdrop, viewport étroit, une popover max) ; non-régression
   actions/copie/édition/rail/composer.
+
+## Composeur de pièces jointes unifié (PRD-044, 2027-01-02)
+
+- **Bouton unique intégré** : dans Chat, les deux boutons `+ Add image` /
+  `+ Add text file` et leurs deux inputs sont remplacés par un seul bouton rond
+  `+` (`iconSvg("plus")`, asset `plus.svg` existant, classe
+  `.nxa-composer-attach`) placé en haut à gauche **à l'intérieur** du champ de
+  saisie (`.nxa-composer-field`), le textarea étant repoussé par
+  `padding-left:var(--nex-space-40)` ; il ouvre un unique `input[type=file]
+  multiple` (`.nxa-composer-file-input`) dont l'`accept` combine images
+  PNG/JPEG/WebP et textes `.txt/.md/.json/.csv/.yaml/.yml/.xml/.log`.
+- **Tri automatique** : `web/nex_agent/shared/composer-attachments.js` expose
+  `MAX_ATTACHMENTS = 4`, les listes d'extensions/types, `ATTACHMENT_ACCEPT` et
+  `classifyAttachmentFile(s)` (MIME + extension, ordre conservé) ; une sélection
+  mixte est classée image/texte/non supporté avant upload ; images →
+  `POST /api/assets`, textes → `POST /api/files` (+ `X-File-Name`), métadonnées
+  et `attachmentPayload()` inchangés. Fichiers non supportés (PDF, binaires,
+  autres) refusés explicitement sans bloquer les fichiers supportés du lot ;
+  limite 4 sur les fichiers supportés ; modèle sans vision : images refusées
+  avec le message `does not support vision`, textes du lot mixte acceptés ;
+  ordre de sélection conservé ; erreur réseau : arrêt du lot, pièces déjà
+  ajoutées conservées ; bouton/input désactivés pendant upload ou tour.
+- **Carte composeur et badges** : `.nxa-compose-main` devient une carte (bordure,
+  rayon, fond `--nex-color-bg-input`, padding) contenant la rangée
+  `.nxa-atelier-attachments` **au-dessus** du champ puis `.nxa-composer-field` ;
+  badges `.nxa-attachment` inchangés (vignette 24px image, nom, `×`), compteur
+  `N/4` discret dans la rangée (masqué à 0), rangée masquée quand vide ; styles
+  scopés `.nxa-atelier-composer` via tokens uniquement, sans modifier Prompt/Code
+  legacy ni les marqueurs CSS partagés.
+- **Tests** : `test_nex_agent_composer_attachments.py` +
+  `nex_agent_composer_attachments.test.mjs` (classification/accept),
+  `test_nex_agent_chat_composer_attachments.py` +
+  `nex_agent_chat_composer_attachments_check.mjs` (structure/carte, géométrie
+  bouton/champ/badges, sélection mixte/endpoints/ordre, retrait, limite 4,
+  non supportés, vision off mixte, envoi payload + vidage, étroit/sidebar
+  repliée) ; tests statiques Chat/parité/gabarit migrés.
 
 ## Recherche et pagination des sessions du Chat (PRD-033, 2027-01-01)
 

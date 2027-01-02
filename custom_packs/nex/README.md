@@ -38,7 +38,7 @@ custom_packs/nex/
 │   ├── prompts.py         # composition hiérarchique + nettoyage/validation jsonschema
 │   ├── prompts/           # prompts par défaut + manifest.toml + schemas/ + ateliers/
 │   ├── examples/          # exemple de brouillon sandbox Code
-│   ├── VERSION            # version SemVer de travail de nexAgent (0.2.1)
+│   ├── VERSION            # version SemVer de travail de nexAgent (0.2.2)
 │   ├── version.py         # lecture/validation de VERSION
 │   ├── settings.example.toml
 │   ├── tools.example.toml
@@ -64,7 +64,7 @@ custom_packs/nex/
 │       ├── selection-bar.js # barre provider/modèle/Thinking mutualisée
 │       ├── shared/        # interne nexAgent (shell + ateliers)
 │       │   ├── active-atelier.js, atelier-mounts.js, autoscroll.js
-│       │   ├── compaction.js, context-stats.js, format.js, http.js
+│       │   ├── compaction.js, composer-attachments.js, context-stats.js, format.js, http.js
 │       │   ├── markdown.js, message-actions.js, message-attachments.js
 │       │   ├── message-nav.js, message-view.js, modal-controls.js
 │       │   ├── provider-config.js, selection-actions.js, segments.js
@@ -90,8 +90,10 @@ module propre à un seul nœud ne réside dans `web/shared/`.
   `nex_agent` et `nex_loader`) — voir `web/shared/README.md`.
 - `web/nex_agent/shared/` : modules internes partagés entre le shell
   `nex_agent` et ses ateliers (gabarit/Chat/Prompt/Code), dont
-  `message-actions.js` (barre d'actions de message PRD-035) et
-  `message-attachments.js` (icône/badge + popover/zoom pièces jointes PRD-038).
+  `message-actions.js` (barre d'actions de message PRD-035),
+  `message-attachments.js` (icône/badge + popover/zoom pièces jointes PRD-038)
+  et `composer-attachments.js` (sélecteur unique + tri automatique du composeur
+  Chat PRD-044).
 - `web/nex_loader/` : `index.js` + `workflow-images.js` (spécifique loader).
 - `web/assets/icons/` : assets pack-level (PRD-036).
 - `web/assets/tokens.css` + `web/assets/nex-ui.css` : design tokens et styles
@@ -104,11 +106,11 @@ module propre à un seul nœud ne réside dans `web/shared/`.
 ## Version de `nexAgent`
 
 `nexAgent` porte sa propre version de travail **SemVer** dans
-`custom_packs/nex/nex_agent/VERSION` (actuellement **`0.2.1`**), indépendante
+`custom_packs/nex/nex_agent/VERSION` (actuellement **`0.2.2`**), indépendante
 du `VERSION` racine de SpaghUI (version amont) et **sans tag git du dépôt**.
 `nex_agent/version.py` lit et valide ce fichier, `/api/nex_agent/providers`
 expose un champ additif `version`, et l'en-tête de l'éditeur affiche
-discrètement `v0.2.1` à côté de `◉ nexAgent`.
+discrètement `v0.2.2` à côté de `◉ nexAgent`.
 
 Règles de bump : `PATCH` corrections/UI ; `MINOR` nouveau PRD/fonctionnalité
 rétrocompatible ; `MAJOR` rupture session/API/structure. Le bump se fait dans

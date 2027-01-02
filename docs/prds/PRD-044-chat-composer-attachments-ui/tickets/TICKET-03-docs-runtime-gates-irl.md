@@ -1,7 +1,7 @@
 # TICKET-03 — Documentation, runtime, gates et validation IRL
 
 - PRD : `PRD-044-chat-composer-attachments-ui`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01, T02
 - Dernière maj : 2027-01-02
 
@@ -71,4 +71,10 @@ cœur.
 
 ## Notes / décisions
 
-- À compléter à l'exécution.
+- Implémenté le 2027-01-02 : READMEs pack/`nex_agent` (section PRD-044),
+  `CHANGELOG.md`, `docs/prds/README.md`, PRD §7 ; `nexAgent` **0.2.2**,
+  assertions version/barre de sélection mises à jour ; runtime recopié
+  (`custom_packs/nex/` → `data/custom_nodes/nex/`, diff vide hors
+  `__pycache__`) ; gates complètes au vert (liste dans PRD §7) ;
+  validation IRL Chat demandée à l'utilisateur, en attente de son retour
+  avant clôture définitive du PRD.
