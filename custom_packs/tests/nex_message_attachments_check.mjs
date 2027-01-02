@@ -255,6 +255,7 @@ try {
       prevDisabled: prev?.disabled,
       nextDisabled: next?.disabled,
       toggleHidden: toggle?.hidden,
+      toggleDisplay: toggle ? getComputedStyle(toggle).display : "",
       hasImg: Boolean(dialog?.querySelector(".nxa-attachment-zoom-img")),
       prevIcon: prev?.querySelector("use")?.getAttribute("href") || "",
       nextIcon: next?.querySelector("use")?.getAttribute("href") || "",
@@ -278,7 +279,8 @@ try {
     };
   });
   if (docViewer.ariaLabel !== "Document preview: notes.txt" || docViewer.count !== "2 / 2" || !docViewer.content.includes("Contenu du document")) failures.push(`document viewer content wrong: ${JSON.stringify(docViewer)}`);
-  if (docViewer.pageBg !== "rgb(255, 255, 255)" || docViewer.hasImg || !docViewer.toggleHidden) failures.push(`document viewer layout wrong: ${JSON.stringify(docViewer)}`);
+  if (docViewer.pageBg !== "rgb(255, 255, 255)" || docViewer.hasImg || !docViewer.toggleHidden || docViewer.toggleDisplay !== "none") failures.push(`document viewer layout wrong: ${JSON.stringify(docViewer)}`);
+  if (docViewer.toggleDisplay !== "none") failures.push(`document viewer must hide resize control: ${JSON.stringify(docViewer)}`);
   if (docViewer.prevDisabled !== false || docViewer.nextDisabled !== true) failures.push(`document viewer navigation bounds wrong: ${JSON.stringify(docViewer)}`);
   if (!docViewer.prevIcon.endsWith("/assets/icons/chevron-left.svg#icon-chevron-left") || !docViewer.nextIcon.endsWith("/assets/icons/chevron-right.svg#icon-chevron-right")) failures.push(`viewer nav icons wrong: ${JSON.stringify(docViewer)}`);
   if (JSON.stringify(docViewer.barOrder) !== JSON.stringify(["name", "prev", "count", "next", "toggle", "close"])) failures.push(`viewer header order wrong: ${JSON.stringify(docViewer.barOrder)}`);

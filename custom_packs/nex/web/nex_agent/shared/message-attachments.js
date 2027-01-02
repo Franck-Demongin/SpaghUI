@@ -317,6 +317,7 @@ export function createAttachmentAction({ attachments = [], className = "", notif
       navPrev.disabled = currentIndex <= 0;
       navNext.disabled = currentIndex >= items.length - 1;
       toggle.hidden = !isImage;
+      toggle.style.display = isImage ? "" : "none";
       toggle.disabled = false;
       zoomed = false;
       renderToken += 1;
@@ -340,6 +341,8 @@ export function createAttachmentAction({ attachments = [], className = "", notif
           img.hidden = true;
           error.hidden = false;
           toggle.disabled = true;
+          toggle.hidden = true;
+          toggle.style.display = "none";
         });
         img.addEventListener("click", event => {
           event.stopPropagation();
