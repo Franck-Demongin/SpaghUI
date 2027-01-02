@@ -14,6 +14,7 @@ TEST_SCRIPT = Path(__file__).with_name("nex_agent_autoscroll.test.mjs")
 WEB = ROOT / "custom_packs" / "nex" / "web"
 AUTOSCROLL = WEB / "nex_agent" / "shared" / "autoscroll.js"
 INDEX = WEB / "nex_agent" / "index.js"
+PROMPT = ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "ateliers" / "prompt.js"
 CODE = WEB / "nex_agent" / "ateliers" / "code.js"
 
 
@@ -49,7 +50,7 @@ class AutoscrollUiTests(unittest.TestCase):
         self.assertIn("removeEventListener", source)
 
     def test_prompt_and_code_integrate_shared_autoscroll_and_badge(self):
-        index = INDEX.read_text(encoding="utf-8")
+        index = INDEX.read_text(encoding="utf-8") + PROMPT.read_text(encoding="utf-8")
         pack_css = (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
         code = CODE.read_text(encoding="utf-8")
         self.assertIn('from "./shared/autoscroll.js"', index)

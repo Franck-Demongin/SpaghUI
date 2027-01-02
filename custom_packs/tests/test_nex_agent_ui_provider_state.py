@@ -11,11 +11,12 @@ for entry in (ROOT, ROOT / "spaghui_app"):
         sys.path.insert(0, str(entry))
 
 INDEX = ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "index.js"
+PROMPT = ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "ateliers" / "prompt.js"
 
 
 class ProviderStateUiTests(unittest.TestCase):
     def test_labels_provenance_state_and_warnings_are_rendered(self):
-        source = INDEX.read_text(encoding="utf-8")
+        source = INDEX.read_text(encoding="utf-8") + PROMPT.read_text(encoding="utf-8")
         for needle in (
             "function modelStateLabel(value)",
             "function inventoryStateLabel(value)",
@@ -41,17 +42,17 @@ class ProviderStateUiTests(unittest.TestCase):
                 self.assertIn(needle, source)
 
     def test_unavailable_model_blocks_send_with_explicit_message(self):
-        source = INDEX.read_text(encoding="utf-8")
+        source = INDEX.read_text(encoding="utf-8") + PROMPT.read_text(encoding="utf-8")
         send = source[source.index("async function sendMessage(state)"):]
         send = send[:send.index("async function stopTurn(state)")]
-        self.assertIn("const modelBlock = modelBlockReason(state);", send)
-        self.assertIn("if (modelBlock) { setModalStatus(state, modelBlock, true); return; }", send)
+        self.assertIn("const modelBlock = api.modelBlockReason();", send)
+        self.assertIn("if (modelBlock) { api.setStatus(modelBlock, true); return; }", send)
         ensure = source[source.index("async function ensurePromptSession(state)"):]
         ensure = ensure[:ensure.index("async function sendMessage(state)")]
         self.assertIn("if (modelBlock) throw new Error(modelBlock);", ensure)
 
     def test_provider_refresh_uses_targeted_force_refresh_query(self):
-        source = INDEX.read_text(encoding="utf-8")
+        source = INDEX.read_text(encoding="utf-8") + PROMPT.read_text(encoding="utf-8")
         for needle in (
             "async function refreshModal(state, options = {})",
             'params.set("refresh", "1")',

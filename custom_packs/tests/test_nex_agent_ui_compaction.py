@@ -18,6 +18,7 @@ from custom_packs.nex.nex_agent import context_projection as PROJ  # noqa: E402
 WEB = ROOT / "custom_packs" / "nex" / "web"
 HELPER = WEB / "nex_agent" / "shared" / "compaction.js"
 INDEX = WEB / "nex_agent" / "index.js"
+PROMPT = ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "ateliers" / "prompt.js"
 CODE = WEB / "nex_agent" / "ateliers" / "code.js"
 TEST_SCRIPT = Path(__file__).with_name("nex_agent_compaction.test.mjs")
 
@@ -36,7 +37,7 @@ class CompactionUiTests(unittest.TestCase):
         self.assertIn("compaction helper tests OK", result.stdout)
 
     def test_prompt_and_code_intercept_compact_command(self):
-        index = INDEX.read_text(encoding="utf-8")
+        index = INDEX.read_text(encoding="utf-8") + PROMPT.read_text(encoding="utf-8")
         code = CODE.read_text(encoding="utf-8")
         self.assertIn('from "./shared/compaction.js"', index)
         self.assertIn('from "../shared/compaction.js"', code)
@@ -59,7 +60,7 @@ class CompactionUiTests(unittest.TestCase):
                         code_send.index('postJSON("/api/nex_agent/code/chat"'))
 
     def test_history_signatures_include_compactions(self):
-        for path in (INDEX, CODE):
+        for path in (PROMPT, CODE):
             source = path.read_text(encoding="utf-8")
             self.assertIn("state.session?.compactions", source)
             self.assertIn('"cmp", compaction?.id', source)

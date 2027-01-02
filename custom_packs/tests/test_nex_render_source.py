@@ -8,6 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SHARED = ROOT / "custom_packs" / "nex" / "web" / "shared" / "render-source.js"
 NEX_AGENT = ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "index.js"
+PROMPT = ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "ateliers" / "prompt.js"
 
 
 class RenderSourceStaticTests(unittest.TestCase):
@@ -28,7 +29,7 @@ class RenderSourceStaticTests(unittest.TestCase):
         self.assertIn("preview.batch.revision", shared)
         self.assertIn('fetch("/api/assets"', shared)
         self.assertIn("cache: \"no-store\"", shared)
-        agent = NEX_AGENT.read_text(encoding="utf-8")
+        agent = NEX_AGENT.read_text(encoding="utf-8") + PROMPT.read_text(encoding="utf-8")
         self.assertIn('from "../shared/render-source.js"', agent)
         self.assertIn("currentRender(state.context)", agent)
         self.assertIn("uploadRenderAsset(render)", agent)

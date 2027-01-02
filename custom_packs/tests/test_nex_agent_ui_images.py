@@ -9,11 +9,12 @@ for entry in (ROOT, ROOT / "spaghui_app"):
         sys.path.insert(0, str(entry))
 
 JS = ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "index.js"
+PROMPT = ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "ateliers" / "prompt.js"
 
 
 class ImageSelectorStaticTests(unittest.TestCase):
     def test_browser_file_input_under_compose_and_no_tkinter_picker(self):
-        source = JS.read_text(encoding="utf-8")
+        source = JS.read_text(encoding="utf-8") + PROMPT.read_text(encoding="utf-8")
         self.assertIn('type="file"', source)
         self.assertIn('class="nxa-file-input"', source)
         self.assertIn('accept="image/png,image/jpeg,image/webp"', source)
@@ -25,7 +26,7 @@ class ImageSelectorStaticTests(unittest.TestCase):
         self.assertIn("Maximum 4 images par message", source)
 
     def test_add_render_button_and_current_render_detection(self):
-        source = JS.read_text(encoding="utf-8")
+        source = JS.read_text(encoding="utf-8") + PROMPT.read_text(encoding="utf-8")
         shared = (ROOT / "custom_packs" / "nex" / "web" / "shared" / "render-source.js").read_text(encoding="utf-8")
         self.assertIn("nxa-add-render", source)
         self.assertIn("+ Ajouter la preview", source)
@@ -46,7 +47,7 @@ class ImageSelectorStaticTests(unittest.TestCase):
         self.assertIn("/api/assets", shared)
 
     def test_vision_blocking_and_history_thumbnails(self):
-        source = JS.read_text(encoding="utf-8")
+        source = JS.read_text(encoding="utf-8") + PROMPT.read_text(encoding="utf-8")
         self.assertIn("modelSupportsVision", source)
         self.assertIn("visionWarning", source)
         self.assertIn("ne prend pas en charge les images (vision)", source)
@@ -54,7 +55,7 @@ class ImageSelectorStaticTests(unittest.TestCase):
         self.assertIn('"/api/assets"', source)
 
     def test_busy_status_spinner_and_phase_labels(self):
-        source = JS.read_text(encoding="utf-8") + (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8") + (ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "shared" / "format.js").read_text(encoding="utf-8")
+        source = JS.read_text(encoding="utf-8") + PROMPT.read_text(encoding="utf-8") + (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8") + (ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "shared" / "format.js").read_text(encoding="utf-8")
         self.assertIn(".nxa-status.busy::before", source)
         self.assertIn("nxa-spin", source)
         self.assertIn("setBusyStatus", source)

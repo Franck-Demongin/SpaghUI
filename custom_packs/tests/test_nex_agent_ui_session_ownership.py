@@ -16,6 +16,7 @@ from custom_packs.nex.nex_agent import NODE  # noqa: E402
 
 WEB = ROOT / "custom_packs" / "nex" / "web"
 INDEX = WEB / "nex_agent" / "index.js"
+PROMPT = ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "ateliers" / "prompt.js"
 CODE = WEB / "nex_agent" / "ateliers" / "code.js"
 STATE = WEB / "nex_agent" / "shared" / "session-state.js"
 TEST_SCRIPT = Path(__file__).with_name("nex_agent_session_state.test.mjs")
@@ -44,7 +45,7 @@ class SessionOwnershipUiTests(unittest.TestCase):
         self.assertIn("session state helper tests OK", result.stdout)
 
     def test_prompt_ui_projects_session_config_and_updates_it_immediately(self):
-        source = INDEX.read_text(encoding="utf-8")
+        source = INDEX.read_text(encoding="utf-8") + PROMPT.read_text(encoding="utf-8")
         for needle in (
             'from "./shared/session-state.js"',
             'getActiveSession(nodeId, "prompt")',

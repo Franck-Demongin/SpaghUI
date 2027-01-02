@@ -14,22 +14,23 @@ for entry in (ROOT, ROOT / "spaghui_app"):
 
 WEB = ROOT / "custom_packs" / "nex" / "web"
 INDEX = WEB / "nex_agent" / "index.js"
+PROMPT = ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "ateliers" / "prompt.js"
 CODE = WEB / "nex_agent" / "ateliers" / "code.js"
 
 
 class UiRobustnessTests(unittest.TestCase):
     def test_prompt_poll_retries_then_clears_stuck_turn(self):
-        source = INDEX.read_text(encoding="utf-8")
+        source = INDEX.read_text(encoding="utf-8") + PROMPT.read_text(encoding="utf-8")
         self.assertIn("pollErrors: 0, releasing: false", source)
         self.assertIn("state.pollErrors += 1;", source)
         self.assertIn("if (state.pollErrors <= 2)", source)
-        self.assertIn('setModalStatus(state, "Reconnexion…", true, true);', source)
-        self.assertIn("state.pollErrors = 0;\n    state.polling = null;\n    state.turn = null;", source)
+        self.assertIn('api.setStatus("Reconnexion…", true, true);', source)
+        self.assertIn("state.pollErrors = 0;\n      state.polling = null;\n      state.turn = null;", source)
         # Terminal poll clears the turn before reloading session.
-        self.assertIn("state.polling = null;\n    state.turn = null;\n    syncControls(state);\n    renderMessages(state);", source)
+        self.assertIn("state.polling = null;\n      state.turn = null;\n      api.syncControls();\n      renderMessages(state);", source)
 
     def test_prompt_stop_uses_response_and_resumes_polling(self):
-        source = INDEX.read_text(encoding="utf-8")
+        source = INDEX.read_text(encoding="utf-8") + PROMPT.read_text(encoding="utf-8")
         self.assertIn("const turnId = state.turn.turn_id;", source)
         self.assertIn("state.turn = { ...state.turn, ...result };", source)
         self.assertIn("if (!state.polling) state.polling = setTimeout(() => pollTurn(state), 120);", source)
@@ -37,19 +38,19 @@ class UiRobustnessTests(unittest.TestCase):
         self.assertIn("if (!state.polling) state.polling = setTimeout(() => pollTurn(state), 200);", source)
 
     def test_release_button_has_inflight_guard_and_clears_stale_state(self):
-        source = INDEX.read_text(encoding="utf-8")
+        source = INDEX.read_text(encoding="utf-8") + PROMPT.read_text(encoding="utf-8")
         self.assertIn("if (state.releasing) return;", source)
         self.assertIn("state.releasing = true;", source)
         self.assertIn("state.releasing = false;", source)
         self.assertIn("els.releaseBtn.disabled = Boolean(state.releasing", source)
         self.assertIn("if (state.turn && !active) state.turn = null;", source)
-        self.assertIn("if (active && !state.polling) state.polling = setTimeout(() => pollTurn(state), 120);", source)
+        self.assertIn("state.polling = setTimeout(() => state.promptAtelier.pollTurn(), 120);", source)
         self.assertIn("setModalStatus(state, `Local models unloaded:", source)
         self.assertNotIn("Ollama unloaded:", source)
         self.assertNotIn("Unload local Ollama", source)
 
     def test_stale_error_cleared_on_provider_and_model_change(self):
-        source = INDEX.read_text(encoding="utf-8")
+        source = INDEX.read_text(encoding="utf-8") + PROMPT.read_text(encoding="utf-8")
         self.assertIn("function clearStaleError(state)", source)
         self.assertIn('if (els.status.classList.contains("error")) setModalStatus(state, "");', source)
         self.assertIn('handleSelectorChange(state, "provider")', source)

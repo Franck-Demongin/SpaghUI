@@ -16,6 +16,7 @@ TEST_SCRIPT = Path(__file__).with_name("nex_agent_context_stats.test.mjs")
 WEB = ROOT / "custom_packs" / "nex" / "web"
 CONTEXT_STATS = WEB / "nex_agent" / "shared" / "context-stats.js"
 INDEX = WEB / "nex_agent" / "index.js"
+PROMPT = ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "ateliers" / "prompt.js"
 CODE = WEB / "nex_agent" / "ateliers" / "code.js"
 
 
@@ -44,7 +45,7 @@ class ContextStatsUiTests(unittest.TestCase):
         self.assertIn("estimé", source)
 
     def test_prompt_and_code_stats_lines_include_context(self):
-        index = INDEX.read_text(encoding="utf-8")
+        index = INDEX.read_text(encoding="utf-8") + PROMPT.read_text(encoding="utf-8")
         code = CODE.read_text(encoding="utf-8")
         self.assertIn('from "./shared/context-stats.js"', index)
         self.assertIn('from "../shared/context-stats.js"', code)
@@ -57,7 +58,7 @@ class ContextStatsUiTests(unittest.TestCase):
             self.assertNotIn("setContextWindow", source)
 
     def test_prompt_live_stats_are_rendered_like_history(self):
-        index = INDEX.read_text(encoding="utf-8")
+        index = INDEX.read_text(encoding="utf-8") + PROMPT.read_text(encoding="utf-8")
         self.assertIn("const keepStats = segmentIndex === lastLiveContent && state.turn.stats;", index)
         self.assertIn("entry.statsEl.textContent = line;", index)
         self.assertIn("appendMessageNode", index)

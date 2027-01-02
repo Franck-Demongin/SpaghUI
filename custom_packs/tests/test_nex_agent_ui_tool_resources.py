@@ -14,12 +14,13 @@ for entry in (ROOT, ROOT / "spaghui_app"):
 
 WEB = ROOT / "custom_packs" / "nex" / "web"
 INDEX = WEB / "nex_agent" / "index.js"
+PROMPT = ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "ateliers" / "prompt.js"
 CODE = WEB / "nex_agent" / "ateliers" / "code.js"
 
 
 class ToolResourceUiTests(unittest.TestCase):
     def test_no_user_pin_or_restore_controls(self):
-        index = INDEX.read_text(encoding="utf-8")
+        index = INDEX.read_text(encoding="utf-8") + PROMPT.read_text(encoding="utf-8")
         code = CODE.read_text(encoding="utf-8")
         for source in (index, code):
             self.assertNotIn("session/resources/pin", source)

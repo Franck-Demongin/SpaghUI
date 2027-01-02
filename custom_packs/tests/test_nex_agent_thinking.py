@@ -14,6 +14,7 @@ TEST_SCRIPT = Path(__file__).with_name("nex_agent_thinking.test.mjs")
 WEB = ROOT / "custom_packs" / "nex" / "web"
 THINKING = WEB / "nex_agent" / "shared" / "thinking.js"
 INDEX = WEB / "nex_agent" / "index.js"
+PROMPT = ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "ateliers" / "prompt.js"
 CODE = WEB / "nex_agent" / "ateliers" / "code.js"
 
 
@@ -41,7 +42,7 @@ class ThinkingAccordionTests(unittest.TestCase):
         self.assertIn("nxa-cot", source)
 
     def test_prompt_and_code_use_shared_thinking_accordion(self):
-        index = INDEX.read_text(encoding="utf-8")
+        index = INDEX.read_text(encoding="utf-8") + PROMPT.read_text(encoding="utf-8")
         pack_css = (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
         code = CODE.read_text(encoding="utf-8")
         self.assertIn('from "./shared/thinking.js"', index)
