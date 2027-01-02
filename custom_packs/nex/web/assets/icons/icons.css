@@ -1,0 +1,9 @@
+/* nex icon pack — inline SVG assets shared by JS and CSS (PRD-036). */
+.nxi-svg { display:block; width:1em; height:1em; flex:0 0 auto; color:inherit; }
+.nxi { display:inline-block; width:1em; height:1em; flex:0 0 auto;
+  background-color:currentColor; color:inherit;
+  -webkit-mask-position:center; mask-position:center;
+  -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat;
+  -webkit-mask-size:contain; mask-size:contain; }
+.nxi-send { -webkit-mask-image:url("./send.svg"); mask-image:url("./send.svg"); }
+.nxi-search { -webkit-mask-image:url("./search.svg"); mask-image:url("./search.svg"); }
