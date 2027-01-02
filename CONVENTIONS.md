@@ -131,14 +131,23 @@
 
 ## C-005 — `STATUS.md` : point de reprise unique, mince, mis à jour à chaque jalon
 
-- Date / Origine : 2026-12-23 — initiation du cadre.
+- Date / Origine : 2026-12-23 — initiation du cadre ; **révisé 2027-01-02**
+  après dérive constatée : `STATUS.md` à 278 lignes, historique des PRD fusionné
+  par accumulation de blocs « Prochaine action », tableau des chantiers
+  recopiant `docs/prds/README.md`.
 - Règle : `STATUS.md` est mis à jour **avant de clore tout jalon** (ticket
-  validé, PRD mergé, release, décision codifiée, étude close). Il reste mince
-  (≤ ~150 lignes) : état courant + prochaine action + tableau synthétique des
-  chantiers + « comment reprendre ». L'historique détaillé vit dans `git log`,
-  `CHANGELOG.md` et les dossiers PRD/études.
-- Pourquoi : un point de reprise périmé ou obèse égare la reprise à froid.
-- Application : checklist (à chaque jalon) + jugement
+  validé, PRD mergé, release, décision codifiée, étude close). Il ne contient
+  **que** : un en-tête daté, **l'état courant** (faits utiles : dépôt/version,
+  environnement, gates, points bloquants) et **la prochaine action** (ou
+  « aucune »), plus un court « comment reprendre ». **Interdits** : historique,
+  récit de PRD/tickets, listes de commits, tableau de chantiers ou de statuts
+  PRD/études (→ `docs/prds/README.md`, `docs/etudes/README.md`), journal de
+  décisions (→ PRD/études, `git log`, `CHANGELOG.md`). Cible ~40-60 lignes,
+  plafond dur **150 lignes**.
+- Pourquoi : un point de reprise périmé, obèse ou mélangé à l'historique égare
+  la reprise à froid et perd sa fonction de synthèse immédiate.
+- Application : gate (`scripts/check_status.py` + hook pré-commit si
+  `STATUS.md` est stagé) + checklist (à chaque jalon) + jugement
 - Statut : active
 
 ## C-006 — Un jalon non tracé n'est pas terminé

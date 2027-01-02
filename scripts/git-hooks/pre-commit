@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 #
-# Gate pré-commit « brain/ » : si le commit staged touche brain/, exécute le
-# lint du second cerveau et BLOQUE le commit si des erreurs sont trouvées.
-# Un commit sans brain/ staged n'est jamais bloqué.
+# Gates pré-commit :
+# - « brain/ » : si le commit staged touche brain/, exécute le lint du second
+#   cerveau et BLOQUE le commit si des erreurs sont trouvées ;
+# - « STATUS.md » : s'il est stagé, vérifie scripts/check_status.py (minceur,
+#   structure état courant + prochaine action, pas d'historique/tableau) ;
+# - avertit si docs/prds/ ou docs/process/ est stagé sans STATUS.md.
 #
 # Installation (une fois par clone) :
 #     git config core.hooksPath scripts/git-hooks
@@ -40,4 +43,27 @@ if ! git diff --cached --quiet -- brain/; then
     fi
 
     echo "pre-commit[brain] : lint brain/ OK ✓"
+fi
+
+
+# Détection : des changements staged sur STATUS.md ?
+if ! git diff --cached --quiet -- STATUS.md; then
+    echo "pre-commit[status] : STATUS.md modifié — contrôle en cours…"
+    PY=".venv/bin/python"
+    [ -x "$PY" ] || PY="python3"
+    CHECK="scripts/check_status.py"
+    if [ ! -f "$CHECK" ]; then
+        echo "pre-commit[status] : $CHECK introuvable — commit BLOQUÉ." >&2
+        exit 1
+    fi
+    if ! "$PY" "$CHECK"; then
+        echo "" >&2
+        echo "pre-commit[status] : STATUS.md invalide — commit BLOQUÉ." >&2
+        echo "  STATUS.md = état courant + prochaine action uniquement (C-005)." >&2
+        echo "  corrige, ou force avec : git commit --no-verify (dérapage à justifier)" >&2
+        exit 1
+    fi
+    echo "pre-commit[status] : STATUS.md OK ✓"
+elif ! git diff --cached --quiet -- docs/prds/ docs/process/; then
+    echo "pre-commit[status] : jalon PRD/process modifié sans STATUS.md staged — vérifier la mise à jour de STATUS.md (C-005)."
 fi

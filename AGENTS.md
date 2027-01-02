@@ -29,6 +29,7 @@ Ce dépôt n'est pas le moteur d'inférence `PolyStrata` d'un autre projet.
 | Brain : index / lint / recherche | `.venv/bin/python .agents/skills/documentaliste/scripts/index.py` · `lint.py` · `search.py "<requête>"` |
 | Vérifier une branche PR amont | `python3 .agents/skills/upstream-pr/scripts/pr_workflow.py check` (depuis le worktree PR) |
 | Hook git (déjà installé) | `git config core.hooksPath` → `scripts/git-hooks` |
+| Vérifier `STATUS.md` | `.venv/bin/python scripts/check_status.py` (gate hook pré-commit) |
 
 ## Règles de code
 
@@ -93,7 +94,7 @@ Ce dépôt n'est pas le moteur d'inférence `PolyStrata` d'un autre projet.
 - `docs/PROCESS.md` — méthode de travail complète (artefacts, cycle de vie, protocoles).
 - `CONVENTIONS.md` — règles et leçons (`C-NNN`, gate/checklist/jugement). **À lire avant toute modification de code.**
 - `GLOSSARY.md` — vocabulaire normatif.
-- `STATUS.md` — **point de reprise unique** (état courant + prochaine action).
+- `STATUS.md` — **point de reprise unique** (état courant + prochaine action uniquement, ≤ 150 lignes).
 - `BACKLOG.md` — vivier d'idées **anonymes** (PRD ou étude à lancer).
 - `CHANGELOG.md` — historique du fork.
 - `brain/` — second cerveau : `SCHEMA.md`, `raw/`, `notes/`, `INDEX.md`, `LOG.md`.
@@ -136,7 +137,11 @@ Ce dépôt n'est pas le moteur d'inférence `PolyStrata` d'un autre projet.
 - **Décisions dans les PRD/études**, jamais dans `brain/` ; connaissance
   uniquement dans `brain/` (consulter `brain/` d'abord, toute recherche externe
   est ensuite ingérée).
-- **Mettre `STATUS.md` à jour avant de clore tout jalon.**
+- **Mettre `STATUS.md` à jour avant de clore tout jalon** ; il contient
+  uniquement l'état courant et la prochaine action (+ court « comment
+  reprendre »), jamais d'historique, de récit ou de tableau de PRD/études
+  (statuts → `docs/prds/README.md` / `docs/etudes/README.md` ; gate
+  `scripts/check_status.py`).
 - Reprise à froid : `STATUS.md` → `AGENTS.md` → `CONVENTIONS.md` →
   `GLOSSARY.md` si besoin → `git log --oneline -10` → ticket en cours.
 

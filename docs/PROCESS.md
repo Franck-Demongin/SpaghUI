@@ -19,9 +19,12 @@ la prochaine action en lisant le dépôt, puis exécuter ou proposer la suite.
 
 Invariants (à vérifier en cas de doute) :
 
-- **I1 — Point de reprise unique et mince** : `STATUS.md` dit ce qui vient d'être
-  fait et ce qui est prévu ensuite ; il ne contient ni historique long, ni
-  journal de décisions. Un jalon n'est pas terminé tant que `STATUS.md` est périmé.
+- **I1 — Point de reprise unique et mince** : `STATUS.md` ne contient que l'état
+  courant et la prochaine action (plus un court « comment reprendre ») ; jamais
+  d'historique, de récit de PRD ni de tableau de chantiers (statuts →
+  `docs/prds/README.md` / `docs/etudes/README.md`, historique → `git log`,
+  `CHANGELOG.md`, PRD). Gate mécanique : `scripts/check_status.py`. Un jalon
+  n'est pas terminé tant que `STATUS.md` est périmé.
 - **I2 — Une information, un foyer** : jamais de règle dans `brain/`, de décision
   dans une note de connaissance, de connaissance dans `CONVENTIONS.md`.
 - **I3 — Quatre natures séparées** :
@@ -104,7 +107,7 @@ Invariants (à vérifier en cas de doute) :
 | `AGENTS.md` | identité du projet, stack, commandes de validation, règles agent, protocole de travail, interdits, carte des ressources | l'historique, le détail des règles de code (→ `CONVENTIONS.md`) |
 | `CONVENTIONS.md` | règles numérotées `C-NNN` avec date/origine/pourquoi/application/statut | connaissance, vocabulaire, décisions d'initiative |
 | `GLOSSARY.md` | termes canoniques, définitions, variantes à éviter, rangés par catégorie | règles, connaissance |
-| `STATUS.md` | état courant (ce qui vient d'être fait), prochaine action, tableau synthétique des chantiers, « comment reprendre » | journal détaillé, historique PRD, décisions |
+| `STATUS.md` | état courant (faits utiles : versions, gates, blocages), prochaine action, court « comment reprendre » | historique, récit/tableau des PRD, journal de décisions |
 | `BACKLOG.md` | vivier d'idées **anonymes** + procédure de lancement + journal compact des lancements | numéros réservés, décisions détaillées |
 | `CHANGELOG.md` | changements notables par version (`Added`/`Changed`/`Fixed`/`Removed`) | journal de tickets |
 | `brain/SCHEMA.md` | conventions du wiki : couches, frontmatter, types, workflows, log, recherche | décisions d'initiatives |
@@ -462,8 +465,10 @@ Procédure détaillée : [`BOOTSTRAP.md`](BOOTSTRAP.md). Résumé :
 ## 10. Anti-patterns et défauts à corriger
 
 - **STATUS obèse** : récit détaillé des PRD fusionné dans `STATUS.md` → il cesse
-  d'être lisible à froid. Garder une synthèse en tableau ; le détail vit dans
-  les PRD et `CHANGELOG.md`.
+  d'être lisible à froid. Interdit par C-005 ; gate `scripts/check_status.py`
+  (≤ 150 lignes, sections état courant/prochaine action/comment reprendre
+  seulement, pas de tableau) ; le détail vit dans les PRD, `CHANGELOG.md`,
+  `git log`, et les statuts dans `docs/prds/README.md`.
 - **Backlog pollué** : gros commentaires d'historique des entrées lancées →
   préférer un tableau compact des lancements.
 - **Dérive documentaire** : chemins de scripts ou de fichiers cités dans les
@@ -499,8 +504,9 @@ Procédure détaillée : [`BOOTSTRAP.md`](BOOTSTRAP.md). Résumé :
 
 À dérouler par l'agent ou l'humain, périodiquement :
 
-- [ ] `STATUS.md` tient en ≤ ~150 lignes, est daté, liste la prochaine action et
-      reflète les commits récents.
+- [ ] `scripts/check_status.py` vert : `STATUS.md` ≤ 150 lignes, daté, sections
+      état courant + prochaine action + comment reprendre uniquement, sans
+      historique ni tableau, et reflète les commits récents.
 - [ ] `AGENTS.md` pointe vers les autres artefacts sans dupliquer les règles.
 - [ ] Chaque règle `CONVENTIONS.md` a date, origine, pourquoi, mode ; aucune
       règle violée deux fois n'est restée au stade « jugement ».
