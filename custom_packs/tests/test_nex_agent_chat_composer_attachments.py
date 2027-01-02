@@ -30,12 +30,14 @@ class ChatComposerAttachmentsTests(unittest.TestCase):
     def test_css_is_scoped_to_chat_composer_and_uses_tokens(self):
         css = CSS.read_text(encoding="utf-8")
         for needle in (
-            ".nxa-atelier-composer .nxa-compose-main {",
+            ".nxa-atelier-composer .nxa-compose-main { position:relative;",
             ".nxa-atelier-composer .nxa-atelier-attachments { display:flex;",
+            "padding-left:var(--nex-space-40); }",
             ".nxa-atelier-composer .nxa-atelier-attachments:empty { display:none; }",
-            ".nxa-atelier-composer .nxa-composer-field { position:relative;",
+            ".nxa-atelier-composer .nxa-composer-field { min-width:0; }",
             ".nxa-atelier-composer .nxa-composer-field textarea { padding-left:var(--nex-space-40);",
-            ".nxa-atelier-composer .nxa-composer-attach { position:absolute;",
+            ".nxa-atelier-composer .nxa-composer-attach { position:absolute; top:var(--nex-space-8); left:var(--nex-space-14);",
+            ".nxa-atelier-composer .nxa-attachment-open {",
             "border-radius:var(--nex-radius-round);",
         ):
             with self.subTest(needle=needle):

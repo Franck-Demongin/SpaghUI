@@ -952,7 +952,13 @@ pack. Conventions et provenance : `web/assets/icons/README.md`.
   badges `.nxa-attachment` inchangés (vignette 24px image, nom, `×`), compteur
   `N/4` discret dans la rangée (masqué à 0), rangée masquée quand vide ; styles
   scopés `.nxa-atelier-composer` via tokens uniquement, sans modifier Prompt/Code
-  legacy ni les marqueurs CSS partagés.
+  legacy ni les marqueurs CSS partagés. Ajustements IRL : bouton `+` positionné
+  par rapport à la carte (reste en haut de carte quand les badges apparaissent),
+  badges alignés au-dessus du textarea (même retrait gauche que le texte),
+  bouton/input désactivés au quota 4 atteint (`Maximum 4 attachments reached`),
+  badges cliquables `.nxa-attachment-open` ouvrant le même visualiseur que les
+  messages émis (`openAttachmentViewer`/`closeAttachmentViewer` partagés dans
+  `message-attachments.js` : zoom image, page document, navigation, Échap/focus).
 - **Tests** : `test_nex_agent_composer_attachments.py` +
   `nex_agent_composer_attachments.test.mjs` (classification/accept),
   `test_nex_agent_chat_composer_attachments.py` +

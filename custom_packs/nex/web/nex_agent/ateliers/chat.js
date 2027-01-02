@@ -13,7 +13,9 @@ import {
 import { contextStatsLine } from "../shared/context-stats.js";
 import { compactionMarkerText, parseCompactCommand } from "../shared/compaction.js";
 import { createMessageActions } from "../shared/message-actions.js";
-import { closeAttachmentPopover, createAttachmentAction } from "../shared/message-attachments.js";
+import {
+  closeAttachmentPopover, createAttachmentAction, openAttachmentViewer,
+} from "../shared/message-attachments.js";
 import {
   ATTACHMENT_ACCEPT, MAX_ATTACHMENTS, TEXT_EXTENSIONS, classifyAttachmentFiles,
 } from "../shared/composer-attachments.js";
@@ -537,8 +539,14 @@ export function mountChatAtelier(container, {
         ".nxa-session-open, .nxa-session-menu-btn, .nxa-session-menu-item",
       ).forEach(button => { button.disabled = busy; });
     }
-    if (state.attachButton) state.attachButton.disabled = busy;
-    if (state.fileInput) state.fileInput.disabled = busy;
+    if (state.attachButton) {
+      const quotaReached = state.attachments.length >= MAX_ATTACHMENTS;
+      state.attachButton.disabled = Boolean(busy || quotaReached);
+      state.attachButton.title = quotaReached
+        ? `Maximum ${MAX_ATTACHMENTS} attachments reached`
+        : "Add attachments (images or text files)";
+    }
+    if (state.fileInput) state.fileInput.disabled = Boolean(busy || state.attachments.length >= MAX_ATTACHMENTS);
     syncMessageEditActions();
     if (state.lastBusy !== busy) {
       state.lastBusy = busy;
@@ -917,22 +925,41 @@ export function mountChatAtelier(container, {
     if (state.newBtn) state.newBtn.disabled = actionsDisabled;
     observeSessionSentinel();
   }
+  function openComposerAttachmentViewer(index, trigger) {
+    if (!state.attachments.length) return;
+    closeAttachmentPopover();
+    state.composerViewer = openAttachmentViewer(state.attachments, index, { trigger });
+  }
+
   function renderAttachments() {
     if (!els.attachments) return;
+    state.composerViewer?.close?.({ restoreFocus: false });
+    state.composerViewer = null;
     els.attachments.replaceChildren();
     state.attachments.forEach((item, index) => {
       const chip = document.createElement("span");
       chip.className = "nxa-attachment";
+      const preview = document.createElement("button");
+      preview.type = "button";
+      preview.className = "nxa-attachment-open";
+      const label = item.label || (item.asset ? "image" : "file");
+      preview.title = `Preview ${label}`;
+      preview.setAttribute("aria-label", `Preview ${label}`);
       if (item.asset) {
         const img = document.createElement("img");
         img.src = `/api/assets/${encodeURIComponent(item.asset)}/preview`;
-        img.alt = item.label || "Attached image";
-        chip.appendChild(img);
+        img.alt = label;
+        preview.appendChild(img);
       }
       const name = document.createElement("span");
       name.className = "nxa-attachment-name";
-      name.textContent = item.label || (item.asset ? "image" : "file");
+      name.textContent = label;
       name.title = item.label || item.store_key || "attachment";
+      preview.appendChild(name);
+      preview.addEventListener("click", event => {
+        event.stopPropagation();
+        openComposerAttachmentViewer(index, preview);
+      });
       const remove = document.createElement("button");
       remove.type = "button";
       remove.className = "nxa-attachment-remove";
@@ -945,7 +972,7 @@ export function mountChatAtelier(container, {
         renderAttachments();
         syncControls();
       });
-      chip.append(name, remove);
+      chip.append(preview, remove);
       els.attachments.appendChild(chip);
     });
     if (state.attachments.length) {
@@ -1784,6 +1811,8 @@ export function mountChatAtelier(container, {
       if (state.sessionsSearchTimer) { clearTimeout(state.sessionsSearchTimer); state.sessionsSearchTimer = null; }
       if (sessionObserver) { sessionObserver.disconnect(); sessionObserver = null; }
       document.removeEventListener("click", onDocumentClick);
+      state.composerViewer?.close?.({ restoreFocus: false });
+      state.composerViewer = null;
       closeSessionModal();
       template.dispose();
     },

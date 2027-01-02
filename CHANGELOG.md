@@ -25,8 +25,13 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   `test_nex_agent_composer_attachments.py` + helper Node et
   `test_nex_agent_chat_composer_attachments.py` + check headless
   (`nex_agent_chat_composer_attachments_check.mjs`), tests Chat/parité/gabarit
-  migrés ; version pack-local `nexAgent` **0.2.2** (PATCH UI) ; runtime
-  recopié.
+  migrés ; ajustements IRL : bouton `+` fixé en haut de la carte et badges
+  alignés au-dessus de la zone de saisie (même retrait que le texte), bouton et
+  input désactivés au quota 4 (`Maximum 4 attachments reached`), badges du
+  composeur cliquables ouvrant le visualiseur partagé des messages émis
+  (`openAttachmentViewer`/`closeAttachmentViewer` : zoom image, page document,
+  navigation précédente/suivante, Échap/focus) ; version pack-local `nexAgent`
+  **0.2.2** (PATCH UI) ; runtime recopié.
 - **`nexAgent` Chat — dégagement du rail par marge externe et cartes utilisateur plafonnées (PRD-043, `nexAgent` 0.2.1)** :
   suppression des `padding-right:22px` internes de dégagement du rail
   (`.nxa-atelier-messages .nxa-msg` et `.nxa-msg.user.nxa-msg-editing`) ;

@@ -8,6 +8,7 @@ import { ensurePackStyles } from "../../shared/styles.js";
 
 let popoverSeq = 0;
 let activePopover = null;
+let activeViewer = null;
 
 
 export function normalizeAttachmentItems(attachments) {
@@ -110,6 +111,250 @@ export function closeAttachmentPopover() {
   current.close();
 }
 
+export function closeAttachmentViewer() {
+  if (!activeViewer) return;
+  activeViewer.close({ restoreFocus: false });
+}
+
+export function openAttachmentViewer(attachments = [], startIndex = 0, { trigger = null } = {}) {
+  if (typeof document === "undefined") {
+    throw new TypeError("openAttachmentViewer requires a DOM document.");
+  }
+  const items = normalizeAttachmentItems(attachments);
+  if (!items.length) return null;
+  ensurePackStyles();
+  closeAttachmentViewer();
+  const safeStart = Math.max(0, Math.min(items.length - 1, Number(startIndex) || 0));
+  const backdrop = document.createElement("div");
+  backdrop.className = "nxa-attachment-zoom-backdrop";
+  const dialog = document.createElement("div");
+  dialog.className = "nxa-attachment-zoom";
+  dialog.setAttribute("role", "dialog");
+  dialog.setAttribute("aria-modal", "true");
+  const bar = document.createElement("div");
+  bar.className = "nxa-attachment-zoom-bar";
+  const navPrev = document.createElement("button");
+  navPrev.type = "button";
+  navPrev.className = "nxa-attachment-zoom-nav";
+  navPrev.dataset.action = "previous";
+  navPrev.title = "Previous attachment";
+  navPrev.setAttribute("aria-label", "Previous attachment");
+  navPrev.appendChild(iconSvg("chevron-left"));
+  const navNext = document.createElement("button");
+  navNext.type = "button";
+  navNext.className = "nxa-attachment-zoom-nav";
+  navNext.dataset.action = "next";
+  navNext.title = "Next attachment";
+  navNext.setAttribute("aria-label", "Next attachment");
+  navNext.appendChild(iconSvg("chevron-right"));
+  const countEl = document.createElement("span");
+  countEl.className = "nxa-attachment-zoom-count";
+  const nameEl = document.createElement("span");
+  nameEl.className = "nxa-attachment-zoom-name";
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "nxa-attachment-zoom-toggle";
+  toggle.title = "Actual size";
+  toggle.setAttribute("aria-label", "Actual size");
+  toggle.appendChild(iconSvg("actual-size"));
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.className = "nxa-attachment-zoom-close";
+  closeBtn.textContent = "×";
+  closeBtn.title = "Close preview";
+  closeBtn.setAttribute("aria-label", "Close preview");
+  bar.append(nameEl, navPrev, countEl, navNext, toggle, closeBtn);
+  const stage = document.createElement("div");
+  stage.className = "nxa-attachment-zoom-stage";
+  dialog.append(bar, stage);
+  backdrop.appendChild(dialog);
+  document.body.appendChild(backdrop);
+
+  let currentIndex = safeStart;
+  let zoomed = false;
+  let renderToken = 0;
+  let controller = null;
+
+  function updateZoomToggle() {
+    stage.classList.toggle("zoomed", zoomed);
+    const text = zoomed ? "Fit image" : "Actual size";
+    toggle.title = text;
+    toggle.setAttribute("aria-label", text);
+    toggle.replaceChildren(iconSvg(zoomed ? "fit" : "actual-size"));
+  }
+
+  function toggleZoom() {
+    if (!controller?.isImage) return;
+    zoomed = !zoomed;
+    updateZoomToggle();
+  }
+
+  function renderCurrent() {
+    const item = items[currentIndex];
+    if (!item) return;
+    const isImage = Boolean(item.asset);
+    const label = attachmentLabel(item);
+    dialog.setAttribute("aria-label", `${isImage ? "Image" : "Document"} preview: ${label}`);
+    nameEl.textContent = label;
+    nameEl.title = label;
+    countEl.textContent = `${currentIndex + 1} / ${items.length}`;
+    navPrev.disabled = currentIndex <= 0;
+    navNext.disabled = currentIndex >= items.length - 1;
+    toggle.hidden = false;
+    toggle.style.display = "";
+    toggle.disabled = !isImage;
+    zoomed = false;
+    renderToken += 1;
+    const token = renderToken;
+    stage.className = `nxa-attachment-zoom-stage${isImage ? "" : " doc"}`;
+    if (!isImage) {
+      toggle.title = "Fit / actual size unavailable for documents";
+      toggle.setAttribute("aria-label", "Fit / actual size unavailable for documents");
+      toggle.replaceChildren(iconSvg("actual-size"));
+    }
+    stage.replaceChildren();
+    if (controller) {
+      controller.isImage = isImage;
+      controller.index = currentIndex;
+    }
+    if (isImage) {
+      const img = document.createElement("img");
+      img.className = "nxa-attachment-zoom-img";
+      img.src = `/api/assets/${encodeURIComponent(item.asset)}/image`;
+      img.alt = label;
+      const error = document.createElement("span");
+      error.className = "nxa-attachment-zoom-error";
+      error.textContent = "Image unavailable.";
+      error.hidden = true;
+      img.addEventListener("error", () => {
+        img.hidden = true;
+        error.hidden = false;
+        toggle.disabled = true;
+        toggle.hidden = false;
+        toggle.style.display = "";
+      });
+      img.addEventListener("click", event => {
+        event.stopPropagation();
+        toggleZoom();
+      });
+      stage.append(img, error);
+      updateZoomToggle();
+      return;
+    }
+    const page = document.createElement("pre");
+    page.className = "nxa-attachment-zoom-doc-page";
+    page.textContent = "Loading document…";
+    stage.appendChild(page);
+    const key = String(item.store_key || "");
+    fetch(`/api/nex_agent/attachment?store_key=${encodeURIComponent(key)}`)
+      .then(async response => {
+        let data = {};
+        try { data = await response.json(); } catch {}
+        if (!response.ok || data.error) throw new Error(data.error || `HTTP ${response.status}`);
+        return data;
+      })
+      .then(data => {
+        if (!page.isConnected || token !== renderToken) return;
+        page.textContent = String(data.content ?? "");
+      })
+      .catch(error => {
+        if (!page.isConnected || token !== renderToken) return;
+        page.classList.add("error");
+        page.textContent = "Unable to load document.";
+        page.title = error?.message || String(error);
+      });
+  }
+
+  function goTo(index) {
+    const next = Math.max(0, Math.min(items.length - 1, index));
+    if (next === currentIndex) return;
+    const active = document.activeElement;
+    currentIndex = next;
+    renderCurrent();
+    const focusTargets = [navPrev, navNext, toggle, closeBtn].filter(el => !el.disabled && !el.hidden);
+    if (active && focusTargets.includes(active) && active.disabled) {
+      stage.closest(".nxa-attachment-zoom")?.querySelector(".nxa-attachment-zoom-nav:not(:disabled), .nxa-attachment-zoom-close")?.focus();
+    }
+  }
+
+  function close({ restoreFocus = false } = {}) {
+    if (!backdrop.isConnected) return;
+    document.removeEventListener("keydown", onKeydown, true);
+    backdrop.remove();
+    if (activeViewer === controller) activeViewer = null;
+    if (restoreFocus) {
+      const target = trigger?.isConnected ? trigger : null;
+      target?.focus();
+    }
+  }
+
+  function onKeydown(event) {
+    if (!backdrop.isConnected) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      close({ restoreFocus: true });
+      return;
+    }
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      const delta = event.key === "ArrowLeft" ? -1 : 1;
+      const next = Math.max(0, Math.min(items.length - 1, (controller?.index ?? 0) + delta));
+      if (next !== controller?.index) {
+        event.preventDefault();
+        event.stopPropagation();
+        goTo(next);
+      }
+      return;
+    }
+    if (event.key === "Tab") {
+      const focusable = [navPrev, navNext, toggle, closeBtn]
+        .filter(el => el && !el.disabled && !el.hidden);
+      if (!focusable.length) { event.preventDefault(); return; }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+  }
+
+  navPrev.addEventListener("click", event => {
+    event.stopPropagation();
+    goTo(currentIndex - 1);
+  });
+  navNext.addEventListener("click", event => {
+    event.stopPropagation();
+    goTo(currentIndex + 1);
+  });
+  toggle.addEventListener("click", event => {
+    event.stopPropagation();
+    toggleZoom();
+  });
+  closeBtn.addEventListener("click", event => {
+    event.stopPropagation();
+    close({ restoreFocus: true });
+  });
+  backdrop.addEventListener("click", event => {
+    if (event.target === backdrop) close({ restoreFocus: true });
+  });
+  document.addEventListener("keydown", onKeydown, true);
+
+  controller = {
+    backdrop, dialog, stage, toggle, closeBtn, navPrev, navNext, countEl, nameEl,
+    trigger: trigger || null, isImage: false, index: currentIndex,
+    goTo, close,
+    isOpen: () => backdrop.isConnected,
+  };
+  activeViewer = controller;
+  renderCurrent();
+  closeBtn.focus();
+  return controller;
+}
+
 export function createAttachmentAction({ attachments = [], className = "", notify = null } = {}) {
   if (typeof document === "undefined") {
     throw new TypeError("createAttachmentAction requires a DOM document.");
@@ -136,237 +381,10 @@ export function createAttachmentAction({ attachments = [], className = "", notif
 
   let popover = null;
   let listeners = null;
-  let zoom = null;
+  let viewer = null;
 
-  function closeZoom({ restoreFocus = false } = {}) {
-    if (!zoom) return;
-    const current = zoom;
-    zoom = null;
-    current.backdrop.remove();
-    if (restoreFocus) {
-      const target = current.trigger?.isConnected ? current.trigger
-        : (button.isConnected ? button : null);
-      target?.focus();
-    }
-  }
-
-  function openViewer(startIndex, trigger) {
-    closeZoom();
-    const safeStart = Math.max(0, Math.min(items.length - 1, Number(startIndex) || 0));
-    const backdrop = document.createElement("div");
-    backdrop.className = "nxa-attachment-zoom-backdrop";
-    const dialog = document.createElement("div");
-    dialog.className = "nxa-attachment-zoom";
-    dialog.setAttribute("role", "dialog");
-    dialog.setAttribute("aria-modal", "true");
-    const bar = document.createElement("div");
-    bar.className = "nxa-attachment-zoom-bar";
-    const navPrev = document.createElement("button");
-    navPrev.type = "button";
-    navPrev.className = "nxa-attachment-zoom-nav";
-    navPrev.dataset.action = "previous";
-    navPrev.title = "Previous attachment";
-    navPrev.setAttribute("aria-label", "Previous attachment");
-    navPrev.appendChild(iconSvg("chevron-left"));
-    const navNext = document.createElement("button");
-    navNext.type = "button";
-    navNext.className = "nxa-attachment-zoom-nav";
-    navNext.dataset.action = "next";
-    navNext.title = "Next attachment";
-    navNext.setAttribute("aria-label", "Next attachment");
-    navNext.appendChild(iconSvg("chevron-right"));
-    const countEl = document.createElement("span");
-    countEl.className = "nxa-attachment-zoom-count";
-    const nameEl = document.createElement("span");
-    nameEl.className = "nxa-attachment-zoom-name";
-    const toggle = document.createElement("button");
-    toggle.type = "button";
-    toggle.className = "nxa-attachment-zoom-toggle";
-    toggle.title = "Actual size";
-    toggle.setAttribute("aria-label", "Actual size");
-    toggle.appendChild(iconSvg("actual-size"));
-    const closeBtn = document.createElement("button");
-    closeBtn.type = "button";
-    closeBtn.className = "nxa-attachment-zoom-close";
-    closeBtn.textContent = "×";
-    closeBtn.title = "Close preview";
-    closeBtn.setAttribute("aria-label", "Close preview");
-    bar.append(nameEl, navPrev, countEl, navNext, toggle, closeBtn);
-    const stage = document.createElement("div");
-    stage.className = "nxa-attachment-zoom-stage";
-    dialog.append(bar, stage);
-    backdrop.appendChild(dialog);
-    backdrop.addEventListener("click", event => {
-      if (event.target === backdrop) closeZoom({ restoreFocus: true });
-    });
-    document.body.appendChild(backdrop);
-
-    let currentIndex = safeStart;
-    let zoomed = false;
-    let renderToken = 0;
-
-    function updateZoomToggle() {
-      stage.classList.toggle("zoomed", zoomed);
-      const text = zoomed ? "Fit image" : "Actual size";
-      toggle.title = text;
-      toggle.setAttribute("aria-label", text);
-      toggle.replaceChildren(iconSvg(zoomed ? "fit" : "actual-size"));
-    }
-
-    function toggleZoom() {
-      if (!zoom || !zoom.isImage) return;
-      zoomed = !zoomed;
-      updateZoomToggle();
-    }
-
-    function renderCurrent() {
-      const item = items[currentIndex];
-      if (!item) return;
-      const isImage = Boolean(item.asset);
-      const label = attachmentLabel(item);
-      dialog.setAttribute("aria-label", `${isImage ? "Image" : "Document"} preview: ${label}`);
-      nameEl.textContent = label;
-      nameEl.title = label;
-      countEl.textContent = `${currentIndex + 1} / ${items.length}`;
-      navPrev.disabled = currentIndex <= 0;
-      navNext.disabled = currentIndex >= items.length - 1;
-      toggle.hidden = false;
-      toggle.style.display = "";
-      toggle.disabled = !isImage;
-      zoomed = false;
-      renderToken += 1;
-      const token = renderToken;
-      stage.className = `nxa-attachment-zoom-stage${isImage ? "" : " doc"}`;
-      if (!isImage) {
-        toggle.title = "Fit / actual size unavailable for documents";
-        toggle.setAttribute("aria-label", "Fit / actual size unavailable for documents");
-        toggle.replaceChildren(iconSvg("actual-size"));
-      }
-      stage.replaceChildren();
-      if (zoom) {
-        zoom.isImage = isImage;
-        zoom.index = currentIndex;
-      }
-      if (isImage) {
-        const img = document.createElement("img");
-        img.className = "nxa-attachment-zoom-img";
-        img.src = `/api/assets/${encodeURIComponent(item.asset)}/image`;
-        img.alt = label;
-        const error = document.createElement("span");
-        error.className = "nxa-attachment-zoom-error";
-        error.textContent = "Image unavailable.";
-        error.hidden = true;
-        img.addEventListener("error", () => {
-          img.hidden = true;
-          error.hidden = false;
-          toggle.disabled = true;
-          toggle.hidden = false;
-          toggle.style.display = "";
-        });
-        img.addEventListener("click", event => {
-          event.stopPropagation();
-          toggleZoom();
-        });
-        stage.append(img, error);
-        updateZoomToggle();
-        return;
-      }
-      const page = document.createElement("pre");
-      page.className = "nxa-attachment-zoom-doc-page";
-      page.textContent = "Loading document…";
-      stage.appendChild(page);
-      const key = String(item.store_key || "");
-      fetch(`/api/nex_agent/attachment?store_key=${encodeURIComponent(key)}`)
-        .then(async response => {
-          let data = {};
-          try { data = await response.json(); } catch {}
-          if (!response.ok || data.error) throw new Error(data.error || `HTTP ${response.status}`);
-          return data;
-        })
-        .then(data => {
-          if (!page.isConnected || token !== renderToken) return;
-          page.textContent = String(data.content ?? "");
-        })
-        .catch(error => {
-          if (!page.isConnected || token !== renderToken) return;
-          page.classList.add("error");
-          page.textContent = "Unable to load document.";
-          page.title = error?.message || String(error);
-        });
-    }
-
-    function goTo(index) {
-      const next = Math.max(0, Math.min(items.length - 1, index));
-      if (next === currentIndex) return;
-      const active = document.activeElement;
-      currentIndex = next;
-      renderCurrent();
-      const focusTargets = [navPrev, navNext, toggle, closeBtn].filter(el => !el.disabled && !el.hidden);
-      if (active && focusTargets.includes(active) && active.disabled) {
-        stage.closest(".nxa-attachment-zoom")?.querySelector(".nxa-attachment-zoom-nav:not(:disabled), .nxa-attachment-zoom-close")?.focus();
-      }
-    }
-
-    navPrev.addEventListener("click", event => {
-      event.stopPropagation();
-      goTo(currentIndex - 1);
-    });
-    navNext.addEventListener("click", event => {
-      event.stopPropagation();
-      goTo(currentIndex + 1);
-    });
-    toggle.addEventListener("click", event => {
-      event.stopPropagation();
-      toggleZoom();
-    });
-    closeBtn.addEventListener("click", event => {
-      event.stopPropagation();
-      closeZoom({ restoreFocus: true });
-    });
-
-    zoom = {
-      backdrop, dialog, stage, toggle, closeBtn, navPrev, navNext, countEl, nameEl,
-      trigger: trigger || null, isImage: false, index: currentIndex,
-      goTo,
-    };
-    renderCurrent();
-    closeBtn.focus();
-  }
-
-  function handleZoomKeydown(event) {
-    if (!zoom) return false;
-    if (event.key === "Escape") {
-      event.preventDefault();
-      event.stopPropagation();
-      closeZoom({ restoreFocus: true });
-      return true;
-    }
-    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-      const delta = event.key === "ArrowLeft" ? -1 : 1;
-      const next = Math.max(0, Math.min(items.length - 1, (zoom.index ?? 0) + delta));
-      if (next !== zoom.index) {
-        event.preventDefault();
-        event.stopPropagation();
-        zoom.goTo(next);
-      }
-      return true;
-    }
-    if (event.key === "Tab") {
-      const focusable = [zoom.navPrev, zoom.navNext, zoom.toggle, zoom.closeBtn]
-        .filter(el => el && !el.disabled && !el.hidden);
-      if (!focusable.length) { event.preventDefault(); return true; }
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (event.shiftKey && (document.activeElement === first || !zoom.dialog.contains(document.activeElement))) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && (document.activeElement === last || !zoom.dialog.contains(document.activeElement))) {
-        event.preventDefault();
-        first.focus();
-      }
-      return true;
-    }
-    return false;
+  function openViewer(index, trigger) {
+    viewer = openAttachmentViewer(items, index, { trigger });
   }
 
   function position() {
@@ -397,7 +415,8 @@ export function createAttachmentAction({ attachments = [], className = "", notif
 
   function close({ restoreFocus = false } = {}) {
     if (!popover) return;
-    closeZoom();
+    viewer?.close({ restoreFocus: false });
+    viewer = null;
     removeListeners();
     popover.remove();
     popover = null;
@@ -438,13 +457,13 @@ export function createAttachmentAction({ attachments = [], className = "", notif
     listeners = {
       pointerdown: event => {
         if (!popover) return;
-        if (zoom?.backdrop?.contains(event.target)) return;
+        if (activeViewer?.backdrop?.contains(event.target)) return;
         if (popover.contains(event.target) || button.contains(event.target)) return;
         close();
       },
       keydown: event => {
         if (!popover) return;
-        if (handleZoomKeydown(event)) return;
+        if (activeViewer?.isOpen?.()) return;
         if (event.key !== "Escape") return;
         event.preventDefault();
         event.stopPropagation();
@@ -453,7 +472,7 @@ export function createAttachmentAction({ attachments = [], className = "", notif
       resize: () => position(),
       scroll: event => {
         if (!popover) return;
-        if (zoom?.backdrop?.contains(event.target)) return;
+        if (activeViewer?.backdrop?.contains(event.target)) return;
         if (event.target instanceof Node && popover.contains(event.target)) return;
         close();
       },
@@ -482,7 +501,6 @@ export function createAttachmentAction({ attachments = [], className = "", notif
     toggle,
     isOpen: () => Boolean(popover),
     dispose() {
-      closeZoom();
       close();
       if (activePopover === action) activePopover = null;
     },

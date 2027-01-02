@@ -113,3 +113,13 @@ version/IRL (T03), Prompt/Code legacy, nouveau design de badges, backend.
   non supportés, vision off mixte, envoi payload + vidage, étroit/sidebar
   repliée). Gates : `custom_packs/tests` 536/536 OK, `node --check` OK,
   `test_nex_design_tokens.py` OK, headless layout/draft OK.
+- Ajustements IRL 2027-01-02 (décisions PRD-044 11–13) : bouton `+`
+  positionné par rapport à la carte (`.nxa-compose-main { position:relative }`,
+  `top/left` tokens) pour rester en haut de carte quand les badges apparaissent ;
+  badges alignés au-dessus du textarea (`padding-left:var(--nex-space-40)`,
+  même retrait que le texte) ; bouton/input désactivés au quota 4
+  (`syncControls` + tooltip dédié) ; badges cliquables `.nxa-attachment-open`
+  ouvrant `openAttachmentViewer` (viewer partagé PRD-038 extrait de
+  `message-attachments.js` avec `closeAttachmentViewer`) ; check headless
+  composeur étendu (stabilité position bouton, alignement badges, quota,
+  viewer image/document/Échap/focus).

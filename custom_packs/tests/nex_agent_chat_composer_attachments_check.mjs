@@ -48,6 +48,7 @@ window.fetch = async (url, options = {}) => {
     return json({ turn_id: "t1", session_id: "s1", atelier: "chat", status: "completed", content: "Réponse", segments: [{ type: "content", text: "Réponse" }] });
   }
   if (u.endsWith("/api/nex_agent/chat/stop")) return json({ turn_id: "t1", status: "stopping" });
+  if (u.includes("/api/nex_agent/attachment?")) return json({ content: "# Notes\\nContenu du document." });
   if (u.endsWith("/api/assets")) {
     const n = window.__calls.assets.length + 1;
     window.__calls.assets.push({ method: options.method, contentType: options.headers?.["Content-Type"] || "", size: options.body?.size || 0 });
@@ -127,6 +128,7 @@ window.__metrics = () => {
     buttonBg: button ? getComputedStyle(button).backgroundColor : "",
     cardBorderWidth: card ? getComputedStyle(card).borderTopWidth : "",
     badgesDisplay: badges ? getComputedStyle(badges).display : "",
+    previewButtons: mount.querySelectorAll(".nxa-attachment-open").length,
     badgeLabels: chips.map(chip => chip.querySelector(".nxa-attachment-name")?.textContent || ""),
     badgeRects: chips.map(chip => rect(chip)),
     badgeImages: chips.map(chip => Boolean(chip.querySelector("img"))),
@@ -136,7 +138,9 @@ window.__metrics = () => {
     calls: JSON.parse(JSON.stringify(window.__calls)),
     notices: JSON.parse(JSON.stringify(window.__notices)),
     inputDisabled: input?.disabled || false,
+    fileInputDisabled: mount.querySelector('input[type="file"]')?.disabled || false,
     attachDisabled: button?.disabled || false,
+    attachTitle: button?.title || "",
   };
 };
 window.__ready = true;
@@ -146,7 +150,7 @@ const server = http.createServer((req, res) => {
   if (urlPath === "/" || urlPath === "/harness.html") {
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }); res.end(html); return;
   }
-  if (urlPath.includes("/api/assets/") && urlPath.endsWith("/preview")) {
+  if (urlPath.includes("/api/assets/") && (urlPath.endsWith("/preview") || urlPath.endsWith("/image"))) {
     res.writeHead(200, { "Content-Type": "image/png" }); res.end(PNG); return;
   }
   const target = path.resolve(root, "." + urlPath);
@@ -201,6 +205,10 @@ try {
       && initial.card.top <= initial.field.top && initial.card.bottom >= initial.field.bottom - 1)) {
       failures.push("field not inside composer card");
     }
+    if (!(initial.button.left >= initial.card.left && initial.button.top >= initial.card.top
+      && initial.button.right <= initial.card.right && initial.button.bottom <= initial.card.bottom)) {
+      failures.push("attach button outside composer card");
+    }
     if (initial.cardBorderWidth === "0px") failures.push("composer card has no border");
     if (!(initial.action.left >= initial.card.right - 1)) failures.push("send button overlaps card");
     if (initial.badgesDisplay !== "none") failures.push(`empty badge row should be hidden: ${initial.badgesDisplay}`);
@@ -231,9 +239,23 @@ try {
   if (mixed.calls.files.some(call => call.method !== "POST" || !call.contentType.includes("application/octet-stream") || !call.name)) {
     failures.push(`file upload headers wrong: ${JSON.stringify(mixed.calls.files)}`);
   }
-  if (!mixed.badgeRects.length || !mixed.card || !mixed.input || !mixed.badges) failures.push("missing mixed geometry");
+  if (!mixed.badgeRects.length || !mixed.card || !mixed.input || !mixed.badges || !mixed.button) failures.push("missing mixed geometry");
   else {
     if (!(mixed.badges.bottom <= mixed.input.top + 1)) failures.push("badges should be above the textarea");
+    const initialOffset = { top: initial.button.top - initial.card.top, left: initial.button.left - initial.card.left };
+    const mixedOffset = { top: mixed.button.top - mixed.card.top, left: mixed.button.left - mixed.card.left };
+    if (!near(mixedOffset.top, initialOffset.top) || !near(mixedOffset.left, initialOffset.left)) {
+      failures.push(`attach button moved when badges appeared: ${JSON.stringify({ initialOffset, mixedOffset })}`);
+    }
+    if (!(mixed.button.left >= mixed.card.left && mixed.button.top >= mixed.card.top
+      && mixed.button.right <= mixed.card.right && mixed.button.bottom <= mixed.card.bottom)) {
+      failures.push("attach button outside card with badges");
+    }
+    const padLeft = parseFloat(mixed.inputPaddingLeft) || 0;
+    if (Math.abs(mixed.badgeRects[0].left - (mixed.input.left + padLeft)) > 2) {
+      failures.push(`badges not aligned above input text start: ${JSON.stringify({ badgeLeft: mixed.badgeRects[0].left, textStart: mixed.input.left + padLeft })}`);
+    }
+    if (mixed.badgeRects[0].left < mixed.button.right + 2) failures.push("badges overlap attach button");
     for (const rect of mixed.badgeRects) {
       if (!(rect.left >= mixed.card.left - 1 && rect.right <= mixed.card.right + 1
         && rect.top >= mixed.card.top - 1 && rect.bottom <= mixed.card.bottom + 1)) {
@@ -244,6 +266,50 @@ try {
   }
   if (mixed.status !== "3 attachment(s) added.") failures.push(`mixed status wrong: ${mixed.status}`);
 
+  // 2b. Composer badges open the same attachment viewer as message attachments
+  // (image zoom + document page + Escape/focus restore).
+  if (mixed.previewButtons !== 3) failures.push(`composer preview buttons missing: ${mixed.previewButtons}`);
+  await page.locator(".nxa-attachment-open").first().click();
+  await page.waitForSelector(".nxa-attachment-zoom-backdrop", { timeout: 2000 });
+  await page.waitForFunction(() => {
+    const img = document.querySelector(".nxa-attachment-zoom-img");
+    return img && img.complete && img.naturalWidth > 0;
+  }, null, { timeout: 2000 });
+  const viewerImage = await page.evaluate(() => ({
+    dialogRole: document.querySelector(".nxa-attachment-zoom")?.getAttribute("role") || "",
+    ariaModal: document.querySelector(".nxa-attachment-zoom")?.getAttribute("aria-modal") || "",
+    ariaLabel: document.querySelector(".nxa-attachment-zoom")?.getAttribute("aria-label") || "",
+    count: document.querySelector(".nxa-attachment-zoom-count")?.textContent || "",
+    name: document.querySelector(".nxa-attachment-zoom-name")?.textContent || "",
+    src: document.querySelector(".nxa-attachment-zoom-img")?.getAttribute("src") || "",
+    toggle: Boolean(document.querySelector(".nxa-attachment-zoom-toggle")),
+  }));
+  if (viewerImage.dialogRole !== "dialog" || viewerImage.ariaModal !== "true") failures.push(`composer viewer dialog attrs wrong: ${JSON.stringify(viewerImage)}`);
+  if (!viewerImage.ariaLabel.startsWith("Image preview: photo.png") || viewerImage.count !== "1 / 3" || viewerImage.name !== "photo.png") {
+    failures.push(`composer image viewer header wrong: ${JSON.stringify(viewerImage)}`);
+  }
+  if (!/^\/api\/assets\/a{63}1\/image$/.test(viewerImage.src)) failures.push(`composer image viewer src wrong: ${viewerImage.src}`);
+  await page.locator('.nxa-attachment-zoom [data-action="next"]').click();
+  await page.waitForSelector(".nxa-attachment-zoom-doc-page", { timeout: 2000 });
+  await page.waitForFunction(() => document.querySelector(".nxa-attachment-zoom-doc-page")?.textContent.includes("# Notes"), null, { timeout: 2000 });
+  const viewerDoc = await page.evaluate(() => ({
+    count: document.querySelector(".nxa-attachment-zoom-count")?.textContent || "",
+    name: document.querySelector(".nxa-attachment-zoom-name")?.textContent || "",
+    doc: document.querySelector(".nxa-attachment-zoom-doc-page")?.textContent || "",
+    toggleDisabled: Boolean(document.querySelector(".nxa-attachment-zoom-toggle")?.disabled),
+    navPrevDisabled: Boolean(document.querySelector('.nxa-attachment-zoom [data-action="previous"]')?.disabled),
+  }));
+  if (viewerDoc.count !== "2 / 3" || viewerDoc.name !== "notes.md" || !viewerDoc.doc.includes("# Notes")) {
+    failures.push(`composer doc viewer wrong: ${JSON.stringify(viewerDoc)}`);
+  }
+  if (!viewerDoc.toggleDisabled || viewerDoc.navPrevDisabled) failures.push(`composer doc viewer controls wrong: ${JSON.stringify(viewerDoc)}`);
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => !document.querySelector(".nxa-attachment-zoom-backdrop"), null, { timeout: 2000 });
+  const viewerClosed = await page.evaluate(() => ({
+    focused: document.activeElement?.classList.contains("nxa-attachment-open") || false,
+  }));
+  if (!viewerClosed.focused) failures.push("composer viewer did not restore focus to badge");
+
   // 3. Remove one badge updates count and labels.
   await page.locator(".nxa-attachment-remove").first().click();
   await page.waitForFunction(() => document.querySelector(".nxa-chat-attachments-count")?.textContent === "2/4", null, { timeout: 2000 });
@@ -251,6 +317,7 @@ try {
   if (JSON.stringify(removed.badgeLabels) !== JSON.stringify(["notes.md", "journal.txt"])) {
     failures.push(`remove badge order wrong: ${JSON.stringify(removed.badgeLabels)}`);
   }
+  if (removed.attachDisabled) failures.push("attach button stayed disabled below quota");
 
   // 4. Limits: remaining slots and max reached (supported files only).
   await page.evaluate(() => { window.__resetCalls(); window.__clearBadges(); });
@@ -279,6 +346,8 @@ try {
   await page.waitForFunction(() => document.querySelector(".nxa-chat-attachments-count")?.textContent === "4/4", null, { timeout: 3000 });
   const full = await page.evaluate(() => window.__metrics());
   if (full.calls.files.length !== 4) failures.push(`limit-4 upload count wrong: ${JSON.stringify(full.calls)}`);
+  if (!full.attachDisabled || !full.fileInputDisabled) failures.push(`attach control not disabled at quota 4: ${JSON.stringify({ attach: full.attachDisabled, fileInput: full.fileInputDisabled })}`);
+  if (full.attachTitle !== "Maximum 4 attachments reached") failures.push(`quota tooltip wrong: ${full.attachTitle}`);
   await page.evaluate(() => window.__resetCalls());
   await page.locator(".nxa-composer-file-input").setInputFiles([
     { name: "e.txt", mimeType: "text/plain", buffer: Buffer.from("e") },
@@ -387,9 +456,13 @@ try {
     if (narrow.card.left < narrow.compose.left - 1 || narrow.card.right > narrow.compose.right + 1) {
       failures.push(`card overflows composer narrow: ${JSON.stringify({ card: narrow.card, compose: narrow.compose })}`);
     }
-    if (!(narrow.button.left >= narrow.input.left && narrow.button.top >= narrow.input.top
-      && narrow.button.right <= narrow.input.right && narrow.button.bottom <= narrow.input.bottom)) {
-      failures.push("narrow attach button outside input field");
+    if (!(narrow.button.left >= narrow.card.left && narrow.button.top >= narrow.card.top
+      && narrow.button.right <= narrow.card.right && narrow.button.bottom <= narrow.card.bottom)) {
+      failures.push("narrow attach button outside card");
+    }
+    const narrowPadLeft = parseFloat(narrow.inputPaddingLeft) || 0;
+    if (narrow.badgeRects.length && Math.abs(narrow.badgeRects[0].left - (narrow.input.left + narrowPadLeft)) > 2) {
+      failures.push("narrow badges not aligned above input text start");
     }
     for (const rect of narrow.badgeRects) {
       if (!(rect.left >= narrow.card.left - 1 && rect.right <= narrow.card.right + 1

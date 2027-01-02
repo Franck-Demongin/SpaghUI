@@ -263,9 +263,13 @@ legacy.
 | 8 | Backend / formats | tranché | Aucune modification backend ; réutiliser `/api/assets`, `/api/files`, `MAX_ATTACHMENTS = 4`, adaptateurs existants ; pas de PDF. | 2027-01-02 |
 | 9 | Message viewer / édition | tranché | Inchangés (PRD-038/PRD-035) : seules les pièces du composeur (avant envoi) sont concernées. | 2027-01-02 |
 | 10 | Version / runtime | validé | `nexAgent` 0.2.2 (PATCH), runtime recopié, aucun push. | 2027-01-02 |
+| 11 | Alignement badges / bouton (IRL) | tranché (utilisateur, 2027-01-02) | Badges alignés au-dessus de la zone de saisie (même retrait gauche que le texte du textarea) ; bouton `+` fixé en haut à gauche de la carte (position absolue par rapport à `.nxa-compose-main`), insensible à l'apparition des badges. | 2027-01-02 |
+| 12 | Quota atteint (IRL) | tranché (utilisateur, 2027-01-02) | Bouton `+` et input fichier désactivés dès que `attachments.length >= 4` (tooltip `Maximum 4 attachments reached`), réactivés dès qu'une pièce est retirée. | 2027-01-02 |
+| 13 | Visualiseur composeur (IRL) | tranché (utilisateur, 2027-01-02) | Badges du composeur cliquables (`.nxa-attachment-open`) et ouverture du **même visualiseur** que les messages émis via `openAttachmentViewer`/`closeAttachmentViewer` extraits de `shared/message-attachments.js` : zoom image fit/taille réelle, page document, navigation précédente/suivante, `Échap`/focus restitué. | 2027-01-02 |
 
 **Points bloquants avant exécution** : aucun — PRD validé par l'utilisateur le
-2027-01-02, mode autonome engagé pour T01→T03.
+2027-01-02, mode autonome engagé pour T01→T03 ; ajustements IRL 11–13
+appliqués le 2027-01-02, validation finale des ajustements en attente.
 
 ## 6. Plan d'attaque
 
@@ -309,6 +313,15 @@ OK (structure/carte, géométrie, sélection mixte, limites, non supportés, vis
 off, payload d'envoi, étroit/sidebar repliée) et non-régression layout/draft
 OK.
 
-Validation IRL utilisateur Chat **en attente** (sélection mixte réelle, badge,
-retrait, envoi, vision off, étroit). PRD `auto-validé` en attendant le retour
-IRL et l'accord final ; aucun push effectué.
+Validation IRL utilisateur Chat (2027-01-02) : **fonctionnel comme attendu**
+(sélection mixte réelle, badges, retrait, envoi, vision off, étroit), avec trois
+ajustements demandés et appliqués le même jour — alignement des badges
+au-dessus de la zone de saisie et bouton `+` maintenu en haut de la carte,
+bouton/input désactivés au quota 4 atteint, badges du composeur ouvrant le même
+visualiseur que les messages émis (image zoom/taille réelle, document texte,
+navigation précédente/suivante, Échap/focus). Tests headless/statiques mis à
+jour (géométrie bouton/badges + quota + viewer composeur) ; gates rejouées
+(`custom_packs/tests` 536/536, `spaghui_app/tests` 183/183, `node --check`,
+`check_install.py --mode cuda --require-cuda`, lint brain, `check_status.py`).
+PRD `auto-validé` : validation finale des ajustements IRL en attente avant
+clôture définitive ; aucun push effectué.
