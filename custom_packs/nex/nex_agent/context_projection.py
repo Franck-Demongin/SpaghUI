@@ -167,6 +167,8 @@ def derive_display_messages(entries: list[Any]) -> list[dict[str, Any]]:
         if role == "user":
             flush()
             item = {"role": "user", "content": str(entry.get("content") or "")}
+            if entry.get("id"):
+                item["entry_id"] = str(entry["id"])
             if entry.get("attachments"):
                 item["attachments"] = list(entry["attachments"])
             messages.append(item)

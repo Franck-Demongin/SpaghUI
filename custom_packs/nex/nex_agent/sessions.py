@@ -386,6 +386,27 @@ class SessionStore:
         return self.save(record)
 
     @staticmethod
+    def truncate_from_entry(record: dict[str, Any], target_entry_id: str) -> dict[str, Any]:
+        """Remove a user entry and everything after it from the canonical log."""
+        if not isinstance(target_entry_id, str) or not target_entry_id:
+            raise ValueError("entry_id is required.")
+        entries = record.get("entries")
+        if not isinstance(entries, list):
+            raise ValueError("Session entries unavailable.")
+        index = next((
+            i for i, entry in enumerate(entries)
+            if isinstance(entry, dict) and entry.get("id") == target_entry_id
+        ), None)
+        if index is None:
+            raise ValueError("User message not found in this session.")
+        target = entries[index]
+        if not isinstance(target, dict) or target.get("type") == "compaction" or target.get("role") != "user":
+            raise ValueError("Only user messages can be edited.")
+        removed = entries[index:]
+        record["entries"] = entries[:index]
+        return {"entry": target, "removed": len(removed)}
+
+    @staticmethod
     def append_entry(record: dict[str, Any], entry: dict[str, Any]) -> str:
         item = dict(entry)
         item.setdefault("id", entry_id())

@@ -228,6 +228,20 @@ def _register_atelier_routes(atelier_id: str) -> None:
         except _ERRORS as exc:
             return _error(str(exc))
 
+    @ROUTES.post(f"{base}/session/edit")
+    async def scoped_session_edit(request, _atelier=atelier_id):
+        try:
+            data = await _body(request)
+            result = get_runtime().edit_user_message(
+                str(data.get("session_id") or ""),
+                str(data.get("entry_id") or ""),
+                data.get("message"),
+                atelier=_atelier,
+            )
+            return web.json_response(result)
+        except _ERRORS as exc:
+            return _error(str(exc))
+
     @ROUTES.post(f"{base}/session/reset")
     async def scoped_session_reset(request, _atelier=atelier_id):
         try:

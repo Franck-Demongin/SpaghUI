@@ -4,6 +4,7 @@ No workflow execution: conversations live outside the graph engine.
 """
 from __future__ import annotations
 
+import copy
 import inspect
 import json
 import math
@@ -377,6 +378,81 @@ class AgentRuntime:
             "thinking": thinking_value,
             "prompt_profile": profile_value,
         }
+
+    def edit_user_message(
+        self,
+        session_id: str,
+        entry_id: str,
+        message: Any,
+        *,
+        atelier: str | None = None,
+    ) -> dict[str, Any]:
+        """Truncate from a user message, persist the edited replacement and start a turn."""
+        atelier_id = normalize_atelier(atelier) if atelier is not None else DEFAULT_ATELIER
+        if not isinstance(message, str) or not message.strip():
+            raise ValueError("Message is required.")
+        if len(message) > MAX_MESSAGE_CHARS:
+            raise ValueError(f"Message is limited to {MAX_MESSAGE_CHARS} characters.")
+        if not session_id:
+            raise ValueError("A session_id is required; create a session first.")
+        if not isinstance(entry_id, str) or not entry_id:
+            raise ValueError("entry_id is required.")
+        with self._lock:
+            for turn in self._turns.values():
+                if (turn.get("session_id") == session_id
+                        and turn.get("status") in {"running", "stopping", "awaiting_confirmation"}):
+                    raise ValueError("Cannot edit a session message while a turn is active.")
+        record = self.store.require(session_id, atelier_id)
+        if record.get("atelier", DEFAULT_ATELIER) != atelier_id:
+            raise ValueError("Session belongs to another atelier.")
+        entries = record.get("entries") or []
+        index = next((
+            i for i, entry in enumerate(entries)
+            if isinstance(entry, dict) and entry.get("id") == entry_id
+        ), None)
+        if index is None:
+            raise ValueError("User message not found in this session.")
+        target = entries[index]
+        if not isinstance(target, dict) or target.get("type") == "compaction" or target.get("role") != "user":
+            raise ValueError("Only user messages can be edited.")
+        attachments = copy.deepcopy(target.get("attachments") or [])
+        factory = self.factory()
+        provider_id, model_id = factory.resolve(
+            provider=record.get("provider") or None, model=record.get("model") or None,
+        )
+        validator = getattr(factory, "validate_model", None)
+        if callable(validator):
+            validator(provider_id, model_id)
+        capable = getattr(factory, "vision_capable", None)
+        vision_capable_flag = bool(capable(provider_id, model_id)) if callable(capable) else True
+        adapted = attachment_factory().adapt_all(attachments)
+        if any(item.kind == "image" for item in adapted) and not vision_capable_flag:
+            raise ValueError(
+                f"Model {provider_id}/{model_id} does not support vision; "
+                "select a vision-capable model or remove the images."
+            )
+        original = copy.deepcopy(record)
+        trunc = self.store.truncate_from_entry(record, entry_id)
+        new_entry_id = self.store.append_message(
+            record, "user", message, attachments=attachments,
+        )
+        self.store.append_audit(record, {
+            "kind": "edit_message",
+            "atelier": atelier_id,
+            "entry_id": entry_id,
+            "removed_entries": trunc["removed"],
+        })
+        saved = self.store.save(record)
+        session_payload = copy.deepcopy(saved)
+        try:
+            turn = self.start_turn(
+                session_id, message, atelier=atelier_id,
+                attachments=attachments, _existing_user_entry_id=new_entry_id,
+            )
+        except Exception:
+            self.store.save(original)
+            raise
+        return {"session": session_payload, "turn": turn}
 
     def update_session_config(self, session_id: str, *, atelier: str | None = None,
                               provider: Any = None, model: Any = None,
@@ -820,6 +896,7 @@ class AgentRuntime:
         source_prompt: str = "",
         instructions: str = "",
         attachments: list[dict[str, Any]] | None = None,
+        _existing_user_entry_id: str | None = None,
     ) -> dict[str, Any]:
         atelier_id = normalize_atelier(atelier)
         atelier_spec = get_atelier(atelier_id)
@@ -855,6 +932,7 @@ class AgentRuntime:
             isinstance(attachment, dict) and attachment.get("asset")
             for item in context_projection.projected_messages(record.get("entries", []))
             if isinstance(item, dict) and item.get("role") == "user"
+            and str(item.get("id") or "") != str(_existing_user_entry_id or "")
             for attachment in (item.get("attachments") or [])
         ))
         normalized_current = [item.image for item in adapted_images]
@@ -881,7 +959,10 @@ class AgentRuntime:
             chat.tools = list(schemas)
         except Exception:
             pass
-        self._load_chat_history(record, chat, vision=vision_capable_flag)
+        self._load_chat_history(
+            record, chat, vision=vision_capable_flag,
+            exclude_entry_id=_existing_user_entry_id,
+        )
         current_images = [item.data_uri for item in normalized_current]
         turn_id = "t_" + uuid.uuid4().hex[:16]
         turn = {
@@ -936,6 +1017,8 @@ class AgentRuntime:
                 ) if adapted_texts else "")
             ),
         }
+        if _existing_user_entry_id:
+            turn["existing_user_entry_id"] = str(_existing_user_entry_id)
         cancel = threading.Event()
         with self._lock:
             if is_local:
@@ -1278,10 +1361,12 @@ class AgentRuntime:
         ))
 
     def _load_chat_history(self, record: dict[str, Any], chat: Any, *,
-                           vision: bool = True) -> None:
+                           vision: bool = True, exclude_entry_id: str | None = None) -> None:
         """Rebuild chat.history from the session projection (summary + kept)."""
         chat.history.clear()
         for item in context_projection.projected_messages(record.get("entries", [])):
+            if exclude_entry_id and str(item.get("id") or "") == exclude_entry_id:
+                continue
             role = item.get("role")
             content = str(item.get("content") or "")
             if role == "user":
@@ -1590,10 +1675,15 @@ class AgentRuntime:
             vision_flag = bool(turn.get("vision_capable", True))
             # Materialize the current user entry in the canonical log so the
             # projection and compaction see it immediately (persisted only on commit).
-            user_entry_id = self.store.append_entry(record, {
-                "type": "message", "role": "user", "content": message,
-                "attachments": turn.get("attachments") or [],
-            })
+            # Edited messages are pre-appended and persisted by edit_user_message().
+            existing_user_entry_id = str(turn.get("existing_user_entry_id") or "")
+            if existing_user_entry_id and self._find_entry(record, existing_user_entry_id) is not None:
+                user_entry_id = existing_user_entry_id
+            else:
+                user_entry_id = self.store.append_entry(record, {
+                    "type": "message", "role": "user", "content": message,
+                    "attachments": turn.get("attachments") or [],
+                })
             stream_fn = factory.stream_fn(provider_id)
             user_text: str | None = turn.get("user_context_text", message)
             images = turn.get("images") or []
