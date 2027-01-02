@@ -20,13 +20,16 @@ les messages ponctuels passent par les toasts sans doublon.
 - `chat.js`, `shared/composer-attachments.js`, `shared/message-actions.js`,
   `index.js`, `shared/modal-controls.js`, `shared/format.js` : routage
   flow/toast/inline, suppression des doublons status+toast, `Done`/`Stopped`
-  à trancher.
+  dans le footer.
+- `custom_packs/nex/nex_agent/turn_runner.py` : phase `prefill` exposée
+  après chargement modèle avant le premier événement streamé/étape provider
+  suivante ; `shared/format.js` libellé `Prefill…` ; tests de tour.
 - Tests statiques/headless Chat, composer attachments, édition, message
   actions, web tools, notifications, shell/template, design tokens.
 
-Hors périmètre : migration complète Prompt/Code legacy (inventoriée/backlog),
-Toast component (T01), cœur SpaghUI, backend tour (sauf clarification besoin
-champ flow).
+Hors périmètre : **modification de Prompt/Code legacy** (code legacy non
+modifié ; bénéficieront des composants au portage), Toast component (T01),
+Cœur SpaghUI, autres changements backend hors phase `prefill`.
 
 ## Plan d'attaque
 
@@ -39,18 +42,23 @@ champ flow).
   1. Définir le contrat footer flow (champ/phase/label/detail/profile/busy)
      et l'API du gabarit (`setFlowStatus`/équivalent) neutre sans classes
      error/success ; supprimer/remplacer le slot notifications vide.
-  2. Router Chat : phases de tour et progression d'activité (upload) dans le
+  2. Backend `turn_runner.py` : poser `turn["phase"] = "prefill"` après
+     `ensure_ready`/avant l'itération du stream (et avant chaque appel
+     provider d'étape suivante), passer à thinking/generating au premier
+     événement ; libellé `Prefill…` dans `shared/format.js` ; `Done`/`Stopped`
+     restent des états de flow footer.
+  3. Router Chat : phases de tour et progression d'activité (upload) dans le
      footer ; succès/warnings/alertes/infos ponctuels dans les toasts ;
      supprimer les doubles `setStatus(..., true)`+`notify` ; conserver inline
      warnings modèle/vision, édition/validation, busy, HITL, micro-feedback
      copie, mini-carte, sélection/footer.
-  3. Router shell/modal : refresh providers/release local/gate validation/
+  4. Router shell/modal : refresh providers/release local/gate validation/
      entrées liées en toasts (résultats/erreurs), progressions bloquantes
      conservées ; supprimer le fallback `window.notice` restant.
-  4. Mettre à jour tests headless/statiques (un message = une destination,
+  5. Mettre à jour tests headless/statiques (un message = une destination,
      footer sans succès/erreur, toasts ponctuels, non-régression Chat/
      Prompt/Code, pièces jointes/édition/web tools).
-  5. Consigner la table de routage finale et le suivi Prompt/Code legacy.
+  6. Consigner la table de routage finale ; ne toucher aucun fichier Prompt/Code legacy.
 - Vérification prévue (commandes exactes) :
   `.venv/bin/python -m unittest discover -s custom_packs/tests -p 'test_nex_agent_ui_chat.py'`
   `.venv/bin/python -m unittest discover -s custom_packs/tests -p 'test_nex_agent_ui_session_search.py'`
@@ -59,6 +67,8 @@ champ flow).
   `.venv/bin/python -m unittest discover -s custom_packs/tests -p 'test_nex_agent_ui_web_tools.py'`
   `.venv/bin/python -m unittest discover -s custom_packs/tests -p 'test_nex_message_actions.py'`
   `.venv/bin/python -m unittest discover -s custom_packs/tests -p 'test_nex_agent_ui_shell.py'`
+  `.venv/bin/python -m unittest discover -s custom_packs/tests -p 'test_nex_agent_routes.py'`
+  `.venv/bin/python -m unittest discover -s custom_packs/tests -p 'test_nex_agent_ui_ateliers.py'`
   `.venv/bin/python -m unittest discover -s custom_packs/tests -p 'test_nex_design_tokens.py'`
   `node --check custom_packs/nex/web/nex_agent/ateliers/chat.js`
   `.venv/bin/python scripts/check_status.py`
@@ -70,8 +80,9 @@ champ flow).
       activité), aucune erreur/succès/alerte, plus de slot notifications vide.
 - [ ] Messages ponctuels Chat + modules partagés + shell/modal routés vers
       les toasts sans doublon ; zones inline listées conservées.
-- [ ] `Done`/`Stopped` et « preffil » traités conformément à la décision
-      validée ; aucune régression Chat/Prompt/Code.
+- [ ] `Done`/`Stopped` affichés dans le footer flow ; phase `prefill`
+      observable backend + affichée dans le footer ; aucune régression
+      Chat/Prompt/Code (legacy non modifié).
 - [ ] Aucun appel navigateur à `window.notice` ; cœur SpaghUI intact.
 - [ ] Gate ciblée du ticket au vert + tests ajoutés/mis à jour.
 - [ ] Commit atomique référencé `[PRD-050/TICKET-02]`.
