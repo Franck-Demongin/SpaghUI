@@ -1,5 +1,6 @@
 """PRD-036 T01 tests: centralized nex SVG icon pack assets, CSS and helper."""
 from __future__ import annotations
+import json
 import os
 import re
 import shutil
@@ -90,14 +91,52 @@ class IconsPackTests(unittest.TestCase):
         for forbidden in ("<path", "<circle", "<rect", "createElementNS(SVG_NS, \"path\")"):
             self.assertNotIn(forbidden, helper)
 
-    def test_catalog_lists_all_pack_icons(self):
+    def test_catalog_lists_all_icons_and_ui_structure(self):
         catalog = (ROOT / "custom_packs" / "nex" / "examples" / "icons.html").read_text(encoding="utf-8")
         self.assertIn("custom_packs/nex/web/assets/icons/", catalog)
         self.assertNotIn("GALLERY_ICON", catalog)
-        self.assertIn("custom_packs/nex/web/assets/icons/${name}.svg", catalog)
+        match = re.search(r"const ICONS = (\[.*?\]);\n", catalog, re.S)
+        self.assertIsNotNone(match, "catalog icon data missing")
+        icons = json.loads(match.group(1))
+        by_id = {item["id"]: item for item in icons}
+        self.assertEqual(sum(1 for item in icons if item["scope"] == "core"), 21)
+        self.assertEqual(sum(1 for item in icons if item["scope"] == "pack"), len(list(ICONS.glob("*.svg"))))
         for path in sorted(ICONS.glob("*.svg")):
             with self.subTest(icon=path.stem):
-                self.assertIn(f'["{path.stem}",', catalog)
+                self.assertIn(path.stem, by_id)
+                item = by_id[path.stem]
+                self.assertEqual(item["scope"], "pack")
+                self.assertEqual(item["origin"], "Asset SVG")
+                self.assertIn(f"custom_packs/nex/web/assets/icons/{path.stem}.svg", item["file"])
+                self.assertTrue(item["svg"].lstrip().startswith("<svg"))
+        for needle in (
+            "const ICONS =",
+            'class="icon-grid"',
+            "grid-template-columns:repeat(auto-fill, minmax(112px, 1fr))",
+            "width:24px; height:24px; margin:0 auto 15px;",
+            'id="drawer"',
+            'class="detail-drawer"',
+            "position:fixed; top:0; right:0;",
+            'id="scrim" class="drawer-scrim"',
+            'id="search"',
+            'class="filter-chip"',
+            'data-filter="legacy"',
+            'id="usageFilter"',
+            'data-size-preview="24"',
+            'data-size-preview="48"',
+            'data-size-preview="96"',
+            "Copier le SVG",
+            "detailUsage",
+            "detailMeta",
+            "prefers-reduced-motion:reduce",
+            "Échap",
+            "aria-modal=\"true\"",
+        ):
+            if needle == "Échap":
+                self.assertIn('event.key === "Escape"', catalog)
+            else:
+                with self.subTest(needle=needle):
+                    self.assertIn(needle, catalog)
 
     def test_no_inline_icon_paths_in_pack_consumers(self):
         helper = HELPER.resolve()
@@ -118,6 +157,9 @@ class IconsPackTests(unittest.TestCase):
 
     def test_headless_icons_render(self):
         self._run_node(HEADLESS, "Icons pack check OK")
+
+    def test_headless_catalog_page(self):
+        self._run_node(Path(__file__).with_name("nex_icons_catalog_check.mjs"), "Icon catalog check OK")
 
 
 if __name__ == "__main__":

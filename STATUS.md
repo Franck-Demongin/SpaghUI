@@ -44,6 +44,9 @@
   `custom_packs/nex/nex_agent/VERSION` (SemVer, sans tag git, indépendante du
   `VERSION` racine SpaghUI), exposée par `/api/nex_agent/providers` et affichée
   `v0.1.0` dans l'en-tête de l'éditeur.
+- **Catalogue d’icônes** : `custom_packs/nex/examples/icons.html` refondu en
+  bibliothèque compacte interactive (grille, recherche/filtres, détail overlay
+  3 tailles + métadonnées/usages + copie SVG).
 - **Gates** : `unittest` cœur 183/183 (avant 0.1.9 : 179 + 4 tests
   `test_https_client.py`) ; `custom_packs/tests` 482/482 ;
   `check_install.py --mode cuda --require-cuda` OK (CUDA 13.2, RTX 5080

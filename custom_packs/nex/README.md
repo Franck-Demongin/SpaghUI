@@ -59,7 +59,7 @@ custom_packs/nex/
 │       │   ├── chat.js    # atelier Chat (sessions, brouillon, titre)
 │       │   └── code.js    # atelier Code (sessions, sandbox, approbations)
 └── examples/
-    └── icons.html         # catalogue autonome des icônes (cœur + assets du pack nex)
+    └── icons.html         # bibliothèque compacte d'icônes (grille, recherche/filtres, détail)
 ```
 
 
@@ -136,11 +136,13 @@ Pour `nexAgent`, créer ensuite `data/nex_agent/settings.toml` (exemple :
 
 ## Références UI
 
-- [`examples/icons.html`](examples/icons.html) — page autonome (offline) qui
-  catalogue les icônes SVG du cœur (`spaghui_app/web/`) et les assets du pack
-  `nex` (`web/assets/icons/`) : aperçus, sources, snippets d'utilisation
-  (`iconSvg()` / classes `.nxi-*`). À ouvrir directement dans un navigateur ou
-  depuis la carte [`docs/README.md`](../../docs/README.md).
+- [`examples/icons.html`](examples/icons.html) — bibliothèque autonome
+  (offline) des icônes SVG du cœur (`spaghui_app/web/`) et des assets du pack
+  `nex` (`web/assets/icons/`) : grille compacte de cartes centrées 24×24,
+  recherche en en-tête et filtres (portée Cœur/Pack nex/Legacy, node/usage),
+  colonne de détail escamotable en overlay (3 tailles 24/48/96, métadonnées,
+  nodes/usages, tags, code SVG copiable). À ouvrir directement dans un
+  navigateur ou depuis la carte [`docs/README.md`](../../docs/README.md).
 - [`web/assets/icons/README.md`](web/assets/icons/README.md) — conventions
   d'ajout d'une icône, usage JS inline (`iconSvg`) et CSS (`mask`), provenance.
 

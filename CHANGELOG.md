@@ -7,6 +7,14 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
 
 ### Added
 
+- **Catalogue d’icônes `examples/icons.html` — bibliothèque interactive** :
+  grille compacte de cartes centrées 24×24 avec marges généreuses, recherche
+  en en-tête (nom, source, node, tags) + filtres Cœur/Pack nex/Legacy et
+  node/usage, colonne de détail escamotable en overlay (sans déplacement de
+  la grille) affichant l’icône en 24/48/96 px, métadonnées (ID, portée,
+  origine, fichier/source, ViewBox, taille initiale, style/trait, legacy, tags),
+  nodes/usages et code SVG copiable ; 46 icônes (21 cœur + 25 pack) ; tests
+  statiques/headless ajoutés.
 - **`nexAgent` — version de travail locale `0.1.0`** : fichier source
   `custom_packs/nex/nex_agent/VERSION` (SemVer, indépendant du `VERSION` racine
   SpaghUI et sans tag git), lecteur/validateur `version.py`, champ additif

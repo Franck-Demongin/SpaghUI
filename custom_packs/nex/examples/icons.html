@@ -3,220 +3,1424 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SpaghUI — icônes SVG utilisées</title>
+<title>SpaghUI — bibliothèque d’icônes</title>
 <style>
-  :root { color-scheme: dark; --bg:#0f1620; --panel:#141c27; --panel2:#192331; --line:#2a3849;
-    --line2:#3c4d63; --text:#e2e8f2; --muted:#93a4b8; --accent:#84efd5; }
-  * { box-sizing: border-box; }
-  body { margin:0; padding:24px; background:var(--bg); color:var(--text);
-    font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-  header { max-width:1200px; margin:0 auto 20px; }
-  h1 { margin:0 0 6px; font-size:20px; }
-  h2 { margin:28px 0 10px; font-size:14px; color:var(--accent); text-transform:uppercase;
-    letter-spacing:.06em; }
-  p { margin:4px 0; color:var(--muted); }
-  code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; }
-  .note { max-width:1200px; margin:0 auto 18px; padding:10px 12px; background:var(--panel);
-    border:1px solid var(--line); border-radius:8px; color:#b9c7d6; font-size:12px; }
-  .grid { max-width:1200px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr));
-    gap:12px; }
-  .card { min-width:0; background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:10px 12px 12px;
-    display:grid; grid-template-columns:minmax(0,1fr); gap:8px; align-content:start; }
-  .head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-  .name { font-weight:600; font-size:13px; }
-  .source { color:var(--muted); font-size:11px; }
-  .preview { display:flex; align-items:center; gap:14px; min-height:48px; padding:8px 10px;
-    background:var(--panel2); border:1px solid var(--line); border-radius:7px; }
-  .preview .node-icon-button { display:grid; place-items:center; width:27px; min-height:25px;
-    padding:0; color:#b8d1df; background:#1d2633; border:1px solid var(--line2); border-radius:4px; }
-  .preview .big { width:48px; min-height:48px; }
-  /* Rendu du cœur : 15×15, stroke 1.7, currentColor */
-  .preview .core svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.7;
-    stroke-linecap:round; stroke-linejoin:round; display:block; }
-  .preview .core.big svg { width:32px; height:32px; }
-  /* Rendu pack nex : 14×14 ou 32×32 via masque d'asset */
-  .preview .preview-asset-icon { display:inline-block; width:14px; height:14px;
-    color:#b8d1df; background:currentColor;
-    -webkit-mask:var(--icon) center/contain no-repeat; mask:var(--icon) center/contain no-repeat; }
-  .preview .preview-asset-icon.big { width:32px; height:32px; }
-  .preview .nxa-btn { display:inline-flex; align-items:center; justify-content:center;
-    min-width:34px; min-height:26px; border:1px solid var(--accent); border-radius:4px;
-    background:#23424a; color:var(--text); }
-  .code { position:relative; min-width:0; }
-  .code pre { margin:0; padding:7px 58px 7px 8px; background:#0f1620; border:1px solid var(--line);
-    border-radius:6px; overflow:auto; max-width:100%; color:#b9c7d6; font-size:11px; line-height:1.35;
-    max-height:110px; white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-word; }
-  .copy { position:absolute; top:5px; right:5px; padding:2px 7px; border:1px solid var(--line2);
-    border-radius:4px; background:var(--panel2); color:var(--text); font-size:10px; cursor:pointer; }
-  .copy:hover { border-color:var(--accent); }
-  .copy.ok { color:var(--accent); border-color:var(--accent); }
+  :root {
+    color-scheme: dark;
+    --bg:#0b1118; --panel:#141c27; --panel2:#192331; --panel3:#1f2b3a;
+    --line:#2a3849; --line2:#3c4d63; --text:#e2e8f2; --muted:#93a4b8;
+    --dim:#6f8195; --accent:#84efd5; --accent2:#7cc9ba;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; min-height:100%; }
+  body {
+    background:var(--bg); color:var(--text); font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    min-height:100vh; overflow-x:hidden;
+  }
+  button, input, select { font:inherit; }
+  code, pre { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+
+  .catalog-header {
+    position:sticky; top:0; z-index:20; background:rgba(11,17,24,.92);
+    border-bottom:1px solid var(--line); backdrop-filter:blur(10px);
+  }
+  .header-inner { max-width:1480px; margin:0 auto; padding:16px 24px 13px; display:grid; gap:12px; }
+  .header-top { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  .brand h1 { margin:0; font-size:18px; letter-spacing:.01em; }
+  .brand p { margin:3px 0 0; color:var(--muted); font-size:12px; }
+  .header-stats { color:var(--muted); font-size:11px; white-space:nowrap; }
+  .header-stats strong { color:var(--text); font-weight:600; }
+  .filters { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .search-box { position:relative; flex:1 1 260px; max-width:440px; min-width:210px; }
+  .search-box svg { position:absolute; left:11px; top:50%; transform:translateY(-50%); width:14px; height:14px; color:var(--muted); pointer-events:none; }
+  .search-box input {
+    width:100%; height:34px; padding:0 32px 0 33px; border:1px solid var(--line2); border-radius:7px;
+    background:var(--panel); color:var(--text); outline:none; font-size:12px;
+  }
+  .search-box input::placeholder { color:var(--dim); }
+  .search-box input:focus-visible { border-color:var(--accent); box-shadow:0 0 0 2px rgba(132,239,213,.12); }
+  .clear-search {
+    position:absolute; right:7px; top:50%; transform:translateY(-50%); width:22px; height:22px; padding:0;
+    border:0; border-radius:4px; background:transparent; color:var(--muted); cursor:pointer; line-height:1;
+  }
+  .clear-search:hover { color:var(--text); background:rgba(255,255,255,.06); }
+  .clear-search[hidden] { display:none; }
+  .chip-row { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
+  .filter-chip {
+    height:28px; padding:0 10px; border:1px solid var(--line); border-radius:999px;
+    background:var(--panel); color:var(--muted); cursor:pointer; font-size:11px; white-space:nowrap;
+  }
+  .filter-chip:hover { color:var(--text); border-color:var(--line2); }
+  .filter-chip[aria-pressed="true"] { color:#0f1620; background:var(--accent); border-color:var(--accent); font-weight:600; }
+  .usage-select {
+    height:28px; padding:0 24px 0 9px; border:1px solid var(--line); border-radius:6px;
+    background:var(--panel); color:var(--muted); font-size:11px; outline:none; cursor:pointer;
+  }
+  .usage-select:focus-visible { border-color:var(--accent); }
+
+  .catalog-main { max-width:1480px; margin:0 auto; padding:22px 24px 48px; }
+  .icon-grid {
+    display:grid; grid-template-columns:repeat(auto-fill, minmax(112px, 1fr)); gap:10px;
+    align-items:stretch;
+  }
+  .icon-card {
+    appearance:none; text-align:center; min-width:0; min-height:112px; padding:22px 10px 12px;
+    display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+    border:1px solid var(--line); border-radius:9px; background:var(--panel); color:var(--text);
+    cursor:pointer; transition:background 120ms ease, border-color 120ms ease, transform 120ms ease;
+  }
+  .icon-card:hover { background:var(--panel2); border-color:var(--line2); transform:translateY(-1px); }
+  .icon-card:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .icon-card.selected { border-color:var(--accent); background:#172733; box-shadow:0 0 0 1px var(--accent) inset; }
+  .icon-stage {
+    width:24px; height:24px; margin:0 auto 15px; display:flex; align-items:center; justify-content:center;
+    color:#dce6f2; flex:0 0 auto;
+  }
+  .icon-stage svg { width:24px; height:24px; display:block; }
+  .icon-card.selected .icon-stage { color:var(--accent); }
+  .icon-card-name {
+    width:100%; min-width:0; font-size:11px; font-weight:600; line-height:1.3; color:#dce6f2;
+    overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+  }
+  .icon-card-meta { margin-top:4px; width:100%; min-width:0; font-size:9px; color:var(--dim);
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .empty-state { padding:60px 20px; text-align:center; color:var(--muted); font-size:13px; }
+  .empty-state[hidden] { display:none; }
+
+  .drawer-scrim {
+    position:fixed; inset:0; z-index:80; background:rgba(4,8,14,.58); backdrop-filter:blur(2px);
+  }
+  .drawer-scrim[hidden] { display:none; }
+  .detail-drawer {
+    position:fixed; top:0; right:0; z-index:90; height:100vh; width:min(400px, 94vw);
+    display:flex; flex-direction:column; background:var(--panel); border-left:1px solid var(--line2);
+    box-shadow:-18px 0 48px rgba(0,0,0,.45); transform:translateX(105%);
+    transition:transform 200ms cubic-bezier(.2,.7,.2,1); visibility:hidden;
+  }
+  .detail-drawer.open { transform:translateX(0); visibility:visible; }
+  .drawer-header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
+    padding:16px 16px 12px; border-bottom:1px solid var(--line); background:var(--panel2); }
+  .drawer-title-wrap { min-width:0; display:grid; gap:7px; }
+  .drawer-kicker { color:var(--dim); font-size:9px; text-transform:uppercase; letter-spacing:.08em; }
+  .drawer-title { margin:0; font-size:15px; line-height:1.25; overflow-wrap:anywhere; }
+  .badges { display:flex; flex-wrap:wrap; gap:4px; }
+  .badge { display:inline-flex; align-items:center; height:18px; padding:0 6px; border-radius:999px;
+    border:1px solid var(--line2); color:var(--muted); font-size:9px; line-height:1; }
+  .badge.accent { color:#0f1620; background:var(--accent); border-color:var(--accent); font-weight:600; }
+  .badge.legacy { color:#f2c879; border-color:#6f5a2c; }
+  .drawer-close { flex:0 0 28px; width:28px; height:28px; padding:0; border:1px solid var(--line2);
+    border-radius:5px; background:transparent; color:var(--muted); cursor:pointer; font-size:16px; line-height:1; }
+  .drawer-close:hover { color:var(--text); border-color:var(--accent); background:rgba(255,255,255,.04); }
+  .drawer-body { flex:1; min-height:0; overflow:auto; padding:14px 16px 22px; display:grid; gap:18px; align-content:start; }
+  .sizes-panel { display:flex; align-items:flex-end; justify-content:space-around; gap:10px;
+    padding:16px 10px 12px; background:#0f1620; border:1px solid var(--line); border-radius:8px; }
+  .size-sample { display:grid; justify-items:center; gap:8px; min-width:0; color:#dce6f2; }
+  .size-sample .sample-svg { display:flex; align-items:center; justify-content:center; }
+  .size-sample .sample-svg svg { display:block; width:var(--sz); height:var(--sz); max-width:100%; }
+  .size-sample span { color:var(--dim); font-size:9px; }
+  .section-title { margin:0 0 8px; font-size:10px; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); }
+  .detail-meta { margin:0; display:grid; grid-template-columns:auto 1fr; gap:6px 10px; font-size:11px; }
+  .detail-meta dt { color:var(--dim); }
+  .detail-meta dd { margin:0; min-width:0; overflow-wrap:anywhere; color:#cbd7e5; }
+  .detail-meta code { color:#b9e8dc; font-size:10.5px; }
+  .usage-list { margin:0; padding:0; list-style:none; display:grid; gap:5px; }
+  .usage-list li { padding:5px 8px; border:1px solid var(--line); border-radius:5px; background:var(--panel2);
+    color:#cbd7e5; font-size:11px; line-height:1.35; }
+  .tag-row { display:flex; flex-wrap:wrap; gap:4px; }
+  .tag { padding:2px 6px; border-radius:4px; background:var(--panel2); border:1px solid var(--line);
+    color:var(--muted); font-size:9px; }
+  .code-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+  .code-head .section-title { margin:0; }
+  .copy-svg { height:26px; padding:0 9px; border:1px solid var(--line2); border-radius:5px;
+    background:var(--panel2); color:#dce6f2; cursor:pointer; font-size:10px; white-space:nowrap; }
+  .copy-svg:hover { border-color:var(--accent); color:#eef4fb; }
+  .copy-svg.copied { color:var(--accent); border-color:var(--accent); }
+  .svg-code { margin:0; padding:11px 12px; background:#0a1016; border:1px solid var(--line); border-radius:7px;
+    color:#cfe7e1; font-size:10.5px; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; max-height:260px; overflow:auto; }
+  .copy-feedback { min-height:16px; margin-top:5px; color:var(--muted); font-size:10px; }
+  @media (prefers-reduced-motion:reduce) {
+    .detail-drawer, .icon-card { transition:none; }
+  }
+  @media (max-width:640px) {
+    .header-inner { padding:12px 14px 10px; }
+    .catalog-main { padding:16px 14px 36px; }
+    .icon-grid { grid-template-columns:repeat(auto-fill, minmax(98px, 1fr)); gap:8px; }
+    .icon-card { min-height:102px; padding:18px 8px 10px; }
+    .detail-drawer { width:96vw; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1>SpaghUI — icônes SVG utilisées</h1>
-  <p>Référence des SVG inline présents dans l'UI cœur (<code>spaghui_app/web/</code>) et le pack
-    <code>nex</code> (<code>custom_packs/nex/web/</code>). Page autonome, aucune ressource externe.</p>
+<header class="catalog-header">
+  <div class="header-inner">
+    <div class="header-top">
+      <div class="brand">
+        <h1>SpaghUI · bibliothèque d’icônes</h1>
+        <p>Icônes SVG du cœur SpaghUI et du pack <code>nex</code> — aperçu, usages, code et copie.</p>
+      </div>
+      <div class="header-stats" id="stats" aria-live="polite"></div>
+    </div>
+    <div class="filters">
+      <label class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
+        <input id="search" type="search" placeholder="Rechercher une icône, une source, un node…" aria-label="Rechercher une icône" autocomplete="off" spellcheck="false">
+        <button id="clearSearch" class="clear-search" type="button" title="Effacer la recherche" aria-label="Effacer la recherche" hidden>×</button>
+      </label>
+      <div class="chip-row" role="group" aria-label="Filtrer par portée">
+        <button type="button" class="filter-chip" data-filter="all" aria-pressed="true">Toutes</button>
+        <button type="button" class="filter-chip" data-filter="core" aria-pressed="false">Cœur</button>
+        <button type="button" class="filter-chip" data-filter="pack" aria-pressed="false">Pack nex</button>
+        <button type="button" class="filter-chip" data-filter="legacy" aria-pressed="false">Legacy</button>
+      </div>
+      <select id="usageFilter" class="usage-select" aria-label="Filtrer par node ou usage">
+        <option value="all">Tous les usages</option>
+        <option value="core">Éditeur cœur</option>
+        <option value="nexAgent">nexAgent</option>
+        <option value="nexLoader">nexLoader</option>
+        <option value="legacy">Legacy Prompt/Code</option>
+      </select>
+    </div>
+  </div>
 </header>
-<div class="note">
-  <strong>Rappel :</strong> les icônes du cœur utilisent un <code>&lt;path&gt;</code> 24×24 dans
-  <code>&lt;svg viewBox="0 0 24 24"&gt;</code>, stylé par
-  <code>.node-icon-button svg { width:15px; height:15px; fill:none; stroke:currentColor;
-  stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }</code>.
-  Les icônes du pack <code>nex</code> vivent désormais dans
-  <code>custom_packs/nex/web/assets/icons/</code> (un SVG par fichier, servis
-  par le web du node) et sont utilisées via <code>iconSvg()</code> ou les
-  classes CSS <code>.nxi-&lt;name&gt;</code>. Les glyphes Unicode de la barre d'outils
-  (▶, Ⅱ, ■, ＋, ×, ↻, ↑, ◉, ▧…) ne sont pas des SVG. Le logo est le fichier
-  <code>spaghui_app/web/logonode.svg</code>.
-</div>
-
-<h2>Cœur — SVG stroke 24×24</h2>
-<div class="grid" id="core"></div>
-
-<h2>Pack nex — SVG pleins</h2>
-<div class="grid" id="nex"></div>
-
+<main class="catalog-main">
+  <div id="grid" class="icon-grid" role="list"></div>
+  <div id="emptyState" class="empty-state" hidden>Aucune icône ne correspond à cette recherche.</div>
+</main>
+<div id="scrim" class="drawer-scrim" hidden></div>
+<aside id="drawer" class="detail-drawer" role="dialog" aria-modal="true" aria-label="Détail de l’icône" aria-hidden="true">
+  <div class="drawer-header">
+    <div class="drawer-title-wrap">
+      <div class="drawer-kicker" id="detailKicker">Icône</div>
+      <h2 class="drawer-title" id="detailTitle"></h2>
+      <div class="badges" id="detailBadges"></div>
+    </div>
+    <button id="closeDrawer" class="drawer-close" type="button" title="Fermer" aria-label="Fermer le détail">×</button>
+  </div>
+  <div class="drawer-body">
+    <div class="sizes-panel" aria-label="Aperçu en trois tailles">
+      <div class="size-sample"><div class="sample-svg" style="--sz:24px" data-size-preview="24"></div><span>24 px</span></div>
+      <div class="size-sample"><div class="sample-svg" style="--sz:48px" data-size-preview="48"></div><span>48 px</span></div>
+      <div class="size-sample"><div class="sample-svg" style="--sz:96px" data-size-preview="96"></div><span>96 px</span></div>
+    </div>
+    <section>
+      <h3 class="section-title">Métadonnées</h3>
+      <dl class="detail-meta" id="detailMeta"></dl>
+    </section>
+    <section>
+      <h3 class="section-title">Nodes &amp; usages</h3>
+      <ul class="usage-list" id="detailUsage"></ul>
+    </section>
+    <section>
+      <h3 class="section-title">Tags</h3>
+      <div class="tag-row" id="detailTags"></div>
+    </section>
+    <section>
+      <div class="code-head">
+        <h3 class="section-title">Code SVG</h3>
+        <button id="copySvg" class="copy-svg" type="button">Copier le SVG</button>
+      </div>
+      <pre class="svg-code"><code id="svgCode"></code></pre>
+      <div id="copyFeedback" class="copy-feedback" role="status" aria-live="polite"></div>
+    </section>
+  </div>
+</aside>
 <script>
-const CORE = [
-  ["Œil actif (activation)", "spaghui_app/web/app.js · eyeButton()",
-   "M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"],
-  ["Œil fermé (bypass / mute)", "spaghui_app/web/app.js · eyeButton()",
-   "M3 12c2 2.8 5.2 4 9 4s7-1.2 9-4M6 15l-2 3m5-2 0 3m6-3 0 3m3-4 2 3"],
-  ["Panneau Nodes", "spaghui_app/web/editor-panels.js · dockPanels.nodes",
-   "M4 12h4m8 0h4M11 7h5a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-3m0 2H8a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h3"],
-  ["Panneau Workflows", "spaghui_app/web/editor-panels.js · dockPanels.workflows",
-   "M6 8v8m2-10h8m2 2v8m-2 2h-4M4 4h4v4H4zm12 0h4v4h-4zM4 16h4v4H4zm12 0h4v4h-4zm-6 2h2"],
-  ["Panneau Console", "spaghui_app/web/editor-panels.js · dockPanels.console",
-   "M4 4h16v16H4zm3 5 3 3-3 3m6 0h4"],
-  ["Panneau Settings", "spaghui_app/web/editor-panels.js · dockPanels.settings",
-   "M5 4v16m7-16v16m7-16v16M3 8h4m3 7h4m3-5h4"],
-  ["Aligner à gauche", "spaghui_app/web/graph-selection.js · alignmentOptions",
-   "M4 3v18M7 6h11v4H7zM7 14h7v4H7z"],
-  ["Centrer horizontalement", "spaghui_app/web/graph-selection.js · alignmentOptions",
-   "M12 3v18M5 6h14v4H5zM8 14h8v4H8z"],
-  ["Aligner à droite", "spaghui_app/web/graph-selection.js · alignmentOptions",
-   "M20 3v18M6 6h11v4H6zM10 14h7v4h-7z"],
-  ["Aligner en haut", "spaghui_app/web/graph-selection.js · alignmentOptions",
-   "M3 4h18M6 7h4v11H6zM14 7h4v7h-4z"],
-  ["Centrer verticalement", "spaghui_app/web/graph-selection.js · alignmentOptions",
-   "M3 12h18M6 5h4v14H6zM14 8h4v8h-4z"],
-  ["Aligner en bas", "spaghui_app/web/graph-selection.js · alignmentOptions",
-   "M3 20h18M6 6h4v11H6zM14 10h4v7h-4z"],
-  ["Replier toutes les catégories", "spaghui_app/web/index.html · #toggle-categories",
-   "M6 3l6 6 6-6M6 21l6-6 6 6"],
-  ["Compter les images", "spaghui_app/web/image-import.js · Count images",
-   "M10 3 6 21m12-18-4 18M4 9h17M2 15h17"],
-  ["Main (pan)", "spaghui_app/web/media-preview.js · Hand tool",
-   "M18 11V7a1.5 1.5 0 0 0-3 0v4m0-4V5a1.5 1.5 0 0 0-3 0v6m0-6V4a1.5 1.5 0 0 0-3 0v9l-2-2a1.8 1.8 0 0 0-2.6 2.5l4.3 5.2A6 6 0 0 0 13.3 21H15a6 6 0 0 0 6-6v-4a1.5 1.5 0 0 0-3 0"],
-  ["Exporter la preview en PNG", "spaghui_app/web/media-preview.js · node-export",
-   "M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"],
-  ["Upload depuis le navigateur", "spaghui_app/web/node-fields.js · media-upload",
-   "M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"],
-  ["Dossier moteur TensorRT", "spaghui_app/web/node-renderer.js · node-title",
-   "M3 6h7l2 2h9v12H3Z"],
-  ["Get models (dossier)", "spaghui_app/web/node-renderer.js · node-title",
-   "M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"],
-  ["Ouvrir un cluster", "spaghui_app/web/node-renderer.js · node-cluster-open",
-   "M3 8V5h18v14H3v-3m0-4h10m-4-4 4 4-4 4"],
-  ["Pipette (color picker)", "spaghui_app/web/color-picker.js · eyedropper",
-   "m16 3 5 5-5 5-2-2-7 7-4 1 1-4 7-7-2-2 2-2m3 7 2 2"],
+const ICONS = [
+  {
+    "id": "core-eye-on",
+    "name": "Œil actif (activation)",
+    "scope": "core",
+    "origin": "Inline JS",
+    "style": "stroke",
+    "strokeWidth": "1.7",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "spaghui_app/web/app.js",
+    "source": "spaghui_app/web/app.js · eyeButton()",
+    "usageKeys": [
+      "core"
+    ],
+    "usedBy": [
+      "Éditeur SpaghUI — bouton œil (visibilité du nœud)",
+      "Rendu des nœuds (état actif)"
+    ],
+    "tags": "eye active visibility visibilité œil actif",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z\"/>\n</svg>"
+  },
+  {
+    "id": "core-eye-off",
+    "name": "Œil fermé (bypass / mute)",
+    "scope": "core",
+    "origin": "Inline JS",
+    "style": "stroke",
+    "strokeWidth": "1.7",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "spaghui_app/web/app.js",
+    "source": "spaghui_app/web/app.js · eyeButton()",
+    "usageKeys": [
+      "core"
+    ],
+    "usedBy": [
+      "Éditeur SpaghUI — bouton œil (nœud masqué / bypass)",
+      "Rendu des nœuds (état inactif)"
+    ],
+    "tags": "eye closed bypass mute œil fermé",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M3 12c2 2.8 5.2 4 9 4s7-1.2 9-4M6 15l-2 3m5-2 0 3m6-3 0 3m3-4 2 3\"/>\n</svg>"
+  },
+  {
+    "id": "core-panel-nodes",
+    "name": "Panneau Nodes",
+    "scope": "core",
+    "origin": "Inline JS",
+    "style": "stroke",
+    "strokeWidth": "1.7",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "spaghui_app/web/editor-panels.js",
+    "source": "spaghui_app/web/editor-panels.js · dockPanels.nodes",
+    "usageKeys": [
+      "core"
+    ],
+    "usedBy": [
+      "Éditeur SpaghUI — barre de panneaux"
+    ],
+    "tags": "panel nodes panneau dock",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M4 12h4m8 0h4M11 7h5a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-3m0 2H8a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h3\"/>\n</svg>"
+  },
+  {
+    "id": "core-panel-workflows",
+    "name": "Panneau Workflows",
+    "scope": "core",
+    "origin": "Inline JS",
+    "style": "stroke",
+    "strokeWidth": "1.7",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "spaghui_app/web/editor-panels.js",
+    "source": "spaghui_app/web/editor-panels.js · dockPanels.workflows",
+    "usageKeys": [
+      "core"
+    ],
+    "usedBy": [
+      "Éditeur SpaghUI — barre de panneaux"
+    ],
+    "tags": "panel workflows panneau",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M6 8v8m2-10h8m2 2v8m-2 2h-4M4 4h4v4H4zm12 0h4v4h-4zM4 16h4v4H4zm12 0h4v4h-4zm-6 2h2\"/>\n</svg>"
+  },
+  {
+    "id": "core-panel-console",
+    "name": "Panneau Console",
+    "scope": "core",
+    "origin": "Inline JS",
+    "style": "stroke",
+    "strokeWidth": "1.7",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "spaghui_app/web/editor-panels.js",
+    "source": "spaghui_app/web/editor-panels.js · dockPanels.console",
+    "usageKeys": [
+      "core"
+    ],
+    "usedBy": [
+      "Éditeur SpaghUI — barre de panneaux"
+    ],
+    "tags": "panel console panneau",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M4 4h16v16H4zm3 5 3 3-3 3m6 0h4\"/>\n</svg>"
+  },
+  {
+    "id": "core-panel-settings",
+    "name": "Panneau Settings",
+    "scope": "core",
+    "origin": "Inline JS",
+    "style": "stroke",
+    "strokeWidth": "1.7",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "spaghui_app/web/editor-panels.js",
+    "source": "spaghui_app/web/editor-panels.js · dockPanels.settings",
+    "usageKeys": [
+      "core"
+    ],
+    "usedBy": [
+      "Éditeur SpaghUI — barre de panneaux"
+    ],
+    "tags": "panel settings panneau réglages",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M5 4v16m7-16v16m7-16v16M3 8h4m3 7h4m3-5h4\"/>\n</svg>"
+  },
+  {
+    "id": "core-align-left",
+    "name": "Aligner à gauche",
+    "scope": "core",
+    "origin": "Inline JS",
+    "style": "stroke",
+    "strokeWidth": "1.7",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "spaghui_app/web/graph-selection.js",
+    "source": "spaghui_app/web/graph-selection.js · alignmentOptions",
+    "usageKeys": [
+      "core"
+    ],
+    "usedBy": [
+      "Éditeur SpaghUI — alignement de sélection"
+    ],
+    "tags": "align left aligner gauche",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M4 3v18M7 6h11v4H7zM7 14h7v4H7z\"/>\n</svg>"
+  },
+  {
+    "id": "core-align-center-h",
+    "name": "Centrer horizontalement",
+    "scope": "core",
+    "origin": "Inline JS",
+    "style": "stroke",
+    "strokeWidth": "1.7",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "spaghui_app/web/graph-selection.js",
+    "source": "spaghui_app/web/graph-selection.js · alignmentOptions",
+    "usageKeys": [
+      "core"
+    ],
+    "usedBy": [
+      "Éditeur SpaghUI — alignement de sélection"
+    ],
+    "tags": "align center horizontal centrer horizontalement",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M12 3v18M5 6h14v4H5zM8 14h8v4H8z\"/>\n</svg>"
+  },
+  {
+    "id": "core-align-right",
+    "name": "Aligner à droite",
+    "scope": "core",
+    "origin": "Inline JS",
+    "style": "stroke",
+    "strokeWidth": "1.7",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "spaghui_app/web/graph-selection.js",
+    "source": "spaghui_app/web/graph-selection.js · alignmentOptions",
+    "usageKeys": [
+      "core"
+    ],
+    "usedBy": [
+      "Éditeur SpaghUI — alignement de sélection"
+    ],
+    "tags": "align right aligner droite",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M20 3v18M6 6h11v4H6zM10 14h7v4h-7z\"/>\n</svg>"
+  },
+  {
+    "id": "core-align-top",
+    "name": "Aligner en haut",
+    "scope": "core",
+    "origin": "Inline JS",
+    "style": "stroke",
+    "strokeWidth": "1.7",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "spaghui_app/web/graph-selection.js",
+    "source": "spaghui_app/web/graph-selection.js · alignmentOptions",
+    "usageKeys": [
+      "core"
+    ],
+    "usedBy": [
+      "Éditeur SpaghUI — alignement de sélection"
+    ],
+    "tags": "align top aligner haut",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M3 4h18M6 7h4v11H6zM14 7h4v7h-4z\"/>\n</svg>"
+  },
+  {
+    "id": "core-align-center-v",
+    "name": "Centrer verticalement",
+    "scope": "core",
+    "origin": "Inline JS",
+    "style": "stroke",
+    "strokeWidth": "1.7",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "spaghui_app/web/graph-selection.js",
+    "source": "spaghui_app/web/graph-selection.js · alignmentOptions",
+    "usageKeys": [
+      "core"
+    ],
+    "usedBy": [
+      "Éditeur SpaghUI — alignement de sélection"
+    ],
+    "tags": "align center vertical centrer verticalement",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M3 12h18M6 5h4v14H6zM14 8h4v8h-4z\"/>\n</svg>"
+  },
+  {
+    "id": "core-align-bottom",
+    "name": "Aligner en bas",
+    "scope": "core",
+    "origin": "Inline JS",
+    "style": "stroke",
+    "strokeWidth": "1.7",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "spaghui_app/web/graph-selection.js",
+    "source": "spaghui_app/web/graph-selection.js · alignmentOptions",
+    "usageKeys": [
+      "core"
+    ],
+    "usedBy": [
+      "Éditeur SpaghUI — alignement de sélection"
+    ],
+    "tags": "align bottom aligner bas",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M3 20h18M6 6h4v11H6zM14 10h4v7h-4z\"/>\n</svg>"
+  },
+  {
+    "id": "core-collapse-categories",
+    "name": "Replier toutes les catégories",
+    "scope": "core",
+    "origin": "Inline JS",
+    "style": "stroke",
+    "strokeWidth": "1.7",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "spaghui_app/web/index.html",
+    "source": "spaghui_app/web/index.html · #toggle-categories",
+    "usageKeys": [
+      "core"
+    ],
+    "usedBy": [
+      "Éditeur SpaghUI — bibliothèque de nœuds"
+    ],
+    "tags": "collapse categories replier catégories",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M6 3l6 6 6-6M6 21l6-6 6 6\"/>\n</svg>"
+  },
+  {
+    "id": "core-count-images",
+    "name": "Compter les images",
+    "scope": "core",
+    "origin": "Inline JS",
+    "style": "stroke",
+    "strokeWidth": "1.7",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "spaghui_app/web/image-import.js",
+    "source": "spaghui_app/web/image-import.js · Count images",
+    "usageKeys": [
+      "core"
+    ],
+    "usedBy": [
+      "Éditeur SpaghUI — import d'images"
+    ],
+    "tags": "count images compter images",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M10 3 6 21m12-18-4 18M4 9h17M2 15h17\"/>\n</svg>"
+  },
+  {
+    "id": "core-hand-tool",
+    "name": "Main (pan)",
+    "scope": "core",
+    "origin": "Inline JS",
+    "style": "stroke",
+    "strokeWidth": "1.7",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "spaghui_app/web/media-preview.js",
+    "source": "spaghui_app/web/media-preview.js · Hand tool",
+    "usageKeys": [
+      "core"
+    ],
+    "usedBy": [
+      "Éditeur SpaghUI — aperçu média (déplacement)"
+    ],
+    "tags": "hand tool pan main déplacement",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M18 11V7a1.5 1.5 0 0 0-3 0v4m0-4V5a1.5 1.5 0 0 0-3 0v6m0-6V4a1.5 1.5 0 0 0-3 0v9l-2-2a1.8 1.8 0 0 0-2.6 2.5l4.3 5.2A6 6 0 0 0 13.3 21H15a6 6 0 0 0 6-6v-4a1.5 1.5 0 0 0-3 0\"/>\n</svg>"
+  },
+  {
+    "id": "core-export-png",
+    "name": "Exporter la preview en PNG",
+    "scope": "core",
+    "origin": "Inline JS",
+    "style": "stroke",
+    "strokeWidth": "1.7",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "spaghui_app/web/media-preview.js",
+    "source": "spaghui_app/web/media-preview.js · node-export",
+    "usageKeys": [
+      "core"
+    ],
+    "usedBy": [
+      "Éditeur SpaghUI — aperçu média (export PNG)"
+    ],
+    "tags": "export png preview exporter",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4\"/>\n</svg>"
+  },
+  {
+    "id": "core-upload",
+    "name": "Upload depuis le navigateur",
+    "scope": "core",
+    "origin": "Inline JS",
+    "style": "stroke",
+    "strokeWidth": "1.7",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "spaghui_app/web/node-fields.js",
+    "source": "spaghui_app/web/node-fields.js · media-upload",
+    "usageKeys": [
+      "core"
+    ],
+    "usedBy": [
+      "Éditeur SpaghUI — champs média"
+    ],
+    "tags": "upload importer depuis navigateur",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5\"/>\n</svg>"
+  },
+  {
+    "id": "core-tensorrt-folder",
+    "name": "Dossier moteur TensorRT",
+    "scope": "core",
+    "origin": "Inline JS",
+    "style": "stroke",
+    "strokeWidth": "1.7",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "spaghui_app/web/node-renderer.js",
+    "source": "spaghui_app/web/node-renderer.js · node-title",
+    "usageKeys": [
+      "core"
+    ],
+    "usedBy": [
+      "Éditeur SpaghUI — titre de nœud (modèle TensorRT)"
+    ],
+    "tags": "folder dossier moteur TensorRT",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M3 6h7l2 2h9v12H3Z\"/>\n</svg>"
+  },
+  {
+    "id": "core-get-models-folder",
+    "name": "Get models (dossier)",
+    "scope": "core",
+    "origin": "Inline JS",
+    "style": "stroke",
+    "strokeWidth": "1.7",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "spaghui_app/web/node-renderer.js",
+    "source": "spaghui_app/web/node-renderer.js · node-title",
+    "usageKeys": [
+      "core"
+    ],
+    "usedBy": [
+      "Éditeur SpaghUI — titre de nœud (dossier modèles)"
+    ],
+    "tags": "folder dossier get models",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5\"/>\n</svg>"
+  },
+  {
+    "id": "core-open-cluster",
+    "name": "Ouvrir un cluster",
+    "scope": "core",
+    "origin": "Inline JS",
+    "style": "stroke",
+    "strokeWidth": "1.7",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "spaghui_app/web/node-renderer.js",
+    "source": "spaghui_app/web/node-renderer.js · node-cluster-open",
+    "usageKeys": [
+      "core"
+    ],
+    "usedBy": [
+      "Éditeur SpaghUI — titre de nœud (cluster)"
+    ],
+    "tags": "open cluster ouvrir cluster",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M3 8V5h18v14H3v-3m0-4h10m-4-4 4 4-4 4\"/>\n</svg>"
+  },
+  {
+    "id": "core-eyedropper",
+    "name": "Pipette (color picker)",
+    "scope": "core",
+    "origin": "Inline JS",
+    "style": "stroke",
+    "strokeWidth": "1.7",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "spaghui_app/web/color-picker.js",
+    "source": "spaghui_app/web/color-picker.js · eyedropper",
+    "usageKeys": [
+      "core"
+    ],
+    "usedBy": [
+      "Éditeur SpaghUI — sélecteur de couleur"
+    ],
+    "tags": "eyedropper pipette color picker couleur",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"m16 3 5 5-5 5-2-2-7 7-4 1 1-4 7-7-2-2 2-2m3 7 2 2\"/>\n</svg>"
+  },
+  {
+    "id": "actual-size",
+    "name": "Taille réelle",
+    "scope": "pack",
+    "origin": "Asset SVG",
+    "style": "stroke",
+    "strokeWidth": "1.8",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "custom_packs/nex/web/assets/icons/actual-size.svg",
+    "source": "custom_packs/nex/web/assets/icons/actual-size.svg",
+    "usageKeys": [
+      "nexAgent"
+    ],
+    "usedBy": [
+      "nexAgent — visionneuse pièces jointes (taille réelle)"
+    ],
+    "tags": "pack nex actual-size Taille réelle ",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"icon-actual-size\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M4 9V4h5\"/>\n  <path d=\"M20 9V4h-5\"/>\n  <path d=\"M4 15v5h5\"/>\n  <path d=\"M20 15v5h-5\"/>\n</svg>"
+  },
+  {
+    "id": "chevron-down",
+    "name": "Chevron vers le bas",
+    "scope": "pack",
+    "origin": "Asset SVG",
+    "style": "stroke",
+    "strokeWidth": "2",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "custom_packs/nex/web/assets/icons/chevron-down.svg",
+    "source": "custom_packs/nex/web/assets/icons/chevron-down.svg",
+    "usageKeys": [
+      "nexAgent"
+    ],
+    "usedBy": [
+      "nexAgent Chat — navigation messages (dernier)"
+    ],
+    "tags": "pack nex chevron-down Chevron vers le bas ",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"icon-chevron-down\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M7 10l5 5 5-5\"/>\n</svg>"
+  },
+  {
+    "id": "chevron-left",
+    "name": "Chevron vers la gauche",
+    "scope": "pack",
+    "origin": "Asset SVG",
+    "style": "stroke",
+    "strokeWidth": "2",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "custom_packs/nex/web/assets/icons/chevron-left.svg",
+    "source": "custom_packs/nex/web/assets/icons/chevron-left.svg",
+    "usageKeys": [
+      "nexAgent"
+    ],
+    "usedBy": [
+      "nexAgent — sidebar repliée, visionneuse pièces jointes (précédent)"
+    ],
+    "tags": "pack nex chevron-left Chevron vers la gauche ",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"icon-chevron-left\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M15 6l-6 6 6 6\"/>\n</svg>"
+  },
+  {
+    "id": "chevron-right",
+    "name": "Chevron vers la droite",
+    "scope": "pack",
+    "origin": "Asset SVG",
+    "style": "stroke",
+    "strokeWidth": "2",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "custom_packs/nex/web/assets/icons/chevron-right.svg",
+    "source": "custom_packs/nex/web/assets/icons/chevron-right.svg",
+    "usageKeys": [
+      "nexAgent"
+    ],
+    "usedBy": [
+      "nexAgent — visionneuse pièces jointes (suivant)"
+    ],
+    "tags": "pack nex chevron-right Chevron vers la droite ",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"icon-chevron-right\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M9 6l6 6-6 6\"/>\n</svg>"
+  },
+  {
+    "id": "chevron-up",
+    "name": "Chevron vers le haut",
+    "scope": "pack",
+    "origin": "Asset SVG",
+    "style": "stroke",
+    "strokeWidth": "2",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "custom_packs/nex/web/assets/icons/chevron-up.svg",
+    "source": "custom_packs/nex/web/assets/icons/chevron-up.svg",
+    "usageKeys": [
+      "nexAgent"
+    ],
+    "usedBy": [
+      "nexAgent Chat — navigation messages (premier)"
+    ],
+    "tags": "pack nex chevron-up Chevron vers le haut ",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"icon-chevron-up\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M7 14l5-5 5 5\"/>\n</svg>"
+  },
+  {
+    "id": "copy",
+    "name": "Copier un message",
+    "scope": "pack",
+    "origin": "Asset SVG",
+    "style": "stroke",
+    "strokeWidth": "1.8",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "custom_packs/nex/web/assets/icons/copy.svg",
+    "source": "custom_packs/nex/web/assets/icons/copy.svg",
+    "usageKeys": [
+      "nexAgent"
+    ],
+    "usedBy": [
+      "nexAgent — barre d’actions des messages (copier)"
+    ],
+    "tags": "pack nex copy Copier un message ",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"icon-copy\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <rect x=\"9\" y=\"9\" width=\"11\" height=\"11\" rx=\"2\"/>\n  <path d=\"M5 15V5a2 2 0 0 1 2-2h8\"/>\n</svg>"
+  },
+  {
+    "id": "edit",
+    "name": "Éditer un message",
+    "scope": "pack",
+    "origin": "Asset SVG",
+    "style": "stroke",
+    "strokeWidth": "1.8",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "custom_packs/nex/web/assets/icons/edit.svg",
+    "source": "custom_packs/nex/web/assets/icons/edit.svg",
+    "usageKeys": [
+      "nexAgent"
+    ],
+    "usedBy": [
+      "nexAgent Chat — barre d’actions des messages (éditer)"
+    ],
+    "tags": "pack nex edit Éditer un message ",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"icon-edit\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M4 20h4L19 9l-4-4L4 16v4z\"/>\n  <path d=\"M13.5 6.5l4 4\"/>\n</svg>"
+  },
+  {
+    "id": "fit",
+    "name": "Ajuster à la fenêtre",
+    "scope": "pack",
+    "origin": "Asset SVG",
+    "style": "stroke",
+    "strokeWidth": "1.8",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "custom_packs/nex/web/assets/icons/fit.svg",
+    "source": "custom_packs/nex/web/assets/icons/fit.svg",
+    "usageKeys": [
+      "nexAgent"
+    ],
+    "usedBy": [
+      "nexAgent — visionneuse pièces jointes (fit)"
+    ],
+    "tags": "pack nex fit Ajuster à la fenêtre ",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"icon-fit\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M9 4v5H4\"/>\n  <path d=\"M15 4v5h5\"/>\n  <path d=\"M9 20v-5H4\"/>\n  <path d=\"M15 20v-5h5\"/>\n</svg>"
+  },
+  {
+    "id": "gallery",
+    "name": "Galerie d’images",
+    "scope": "pack",
+    "origin": "Asset SVG",
+    "style": "stroke",
+    "strokeWidth": "1.7",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "custom_packs/nex/web/assets/icons/gallery.svg",
+    "source": "custom_packs/nex/web/assets/icons/gallery.svg",
+    "usageKeys": [
+      "nexLoader"
+    ],
+    "usedBy": [
+      "nexLoader — bouton galerie workflow"
+    ],
+    "tags": "pack nex gallery Galerie d’images ",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"icon-gallery\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M7 3H20A1 1 0 0 1 21 4V17M4 7H17A1 1 0 0 1 18 8V20A1 1 0 0 1 17 21H4A1 1 0 0 1 3 20V8A1 1 0 0 1 4 7ZM6 18L9.5 14.5L11.5 16.5L13.5 14.5L18 19M9 10A1 1 0 1 0 9 12A1 1 0 1 0 9 10Z\"/>\n</svg>"
+  },
+  {
+    "id": "globe",
+    "name": "Outils web",
+    "scope": "pack",
+    "origin": "Asset SVG",
+    "style": "stroke",
+    "strokeWidth": "1.8",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "custom_packs/nex/web/assets/icons/globe.svg",
+    "source": "custom_packs/nex/web/assets/icons/globe.svg",
+    "usageKeys": [
+      "nexAgent"
+    ],
+    "usedBy": [
+      "nexAgent — statut outils web (sidebar-extra)"
+    ],
+    "tags": "pack nex globe Outils web ",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"icon-globe\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <circle cx=\"12\" cy=\"12\" r=\"9\"/>\n  <ellipse cx=\"12\" cy=\"12\" rx=\"4\" ry=\"9\"/>\n  <path d=\"M3 12h18\"/>\n</svg>"
+  },
+  {
+    "id": "local",
+    "name": "Capacité Local",
+    "scope": "pack",
+    "origin": "Asset SVG",
+    "style": "stroke",
+    "strokeWidth": "1.8",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "custom_packs/nex/web/assets/icons/local.svg",
+    "source": "custom_packs/nex/web/assets/icons/local.svg",
+    "usageKeys": [
+      "nexAgent"
+    ],
+    "usedBy": [
+      "nexAgent — menu provider/modèle (capacité local)"
+    ],
+    "tags": "pack nex local Capacité Local ",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"icon-local\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M4 5h16v6H4z\"/>\n  <path d=\"M4 13h16v6H4z\"/>\n  <path d=\"M8 8h.01\"/>\n  <path d=\"M8 16h.01\"/>\n</svg>"
+  },
+  {
+    "id": "models",
+    "name": "Models",
+    "scope": "pack",
+    "origin": "Asset SVG",
+    "style": "stroke",
+    "strokeWidth": "1.8",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "custom_packs/nex/web/assets/icons/models.svg",
+    "source": "custom_packs/nex/web/assets/icons/models.svg",
+    "usageKeys": [
+      "nexAgent"
+    ],
+    "usedBy": [
+      "nexAgent — menu provider/modèle (en-tête Models)"
+    ],
+    "tags": "pack nex models Models ",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"icon-models\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z\"/>\n  <path d=\"M4 7.5l8 4.5 8-4.5\"/>\n  <path d=\"M12 12v9\"/>\n</svg>"
+  },
+  {
+    "id": "paperclip",
+    "name": "Pièces jointes",
+    "scope": "pack",
+    "origin": "Asset SVG",
+    "style": "stroke",
+    "strokeWidth": "1.8",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "custom_packs/nex/web/assets/icons/paperclip.svg",
+    "source": "custom_packs/nex/web/assets/icons/paperclip.svg",
+    "usageKeys": [
+      "nexAgent"
+    ],
+    "usedBy": [
+      "nexAgent — barre d’actions des messages (pièces jointes)"
+    ],
+    "tags": "pack nex paperclip Pièces jointes ",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"icon-paperclip\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M8 7v9a4 4 0 0 0 8 0V6a3 3 0 0 0-6 0v9a2 2 0 0 0 4 0V8\"/>\n</svg>"
+  },
+  {
+    "id": "plus",
+    "name": "Nouvelle session",
+    "scope": "pack",
+    "origin": "Asset SVG",
+    "style": "stroke",
+    "strokeWidth": "2",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "custom_packs/nex/web/assets/icons/plus.svg",
+    "source": "custom_packs/nex/web/assets/icons/plus.svg",
+    "usageKeys": [
+      "nexAgent"
+    ],
+    "usedBy": [
+      "nexAgent Chat — nouvelle session"
+    ],
+    "tags": "pack nex plus Nouvelle session ",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"icon-plus\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M12 5v14\"/>\n  <path d=\"M5 12h14\"/>\n</svg>"
+  },
+  {
+    "id": "preview",
+    "name": "Importer la preview",
+    "scope": "pack",
+    "origin": "Asset SVG",
+    "style": "stroke",
+    "strokeWidth": "1.7",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "custom_packs/nex/web/assets/icons/preview.svg",
+    "source": "custom_packs/nex/web/assets/icons/preview.svg",
+    "usageKeys": [
+      "nexLoader"
+    ],
+    "usedBy": [
+      "nexLoader — bouton preview workflow"
+    ],
+    "tags": "pack nex preview Importer la preview ",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"icon-preview\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M3 8V5h18v14H3v-3m0-4h10m-4-4 4 4-4 4\"/>\n</svg>"
+  },
+  {
+    "id": "providers",
+    "name": "Providers",
+    "scope": "pack",
+    "origin": "Asset SVG",
+    "style": "stroke",
+    "strokeWidth": "1.8",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "custom_packs/nex/web/assets/icons/providers.svg",
+    "source": "custom_packs/nex/web/assets/icons/providers.svg",
+    "usageKeys": [
+      "nexAgent"
+    ],
+    "usedBy": [
+      "nexAgent — menu provider/modèle (en-tête Providers)"
+    ],
+    "tags": "pack nex providers Providers ",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"icon-providers\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M9 3v3\"/>\n  <path d=\"M15 3v3\"/>\n  <path d=\"M9 18v3\"/>\n  <path d=\"M15 18v3\"/>\n  <path d=\"M3 9h3\"/>\n  <path d=\"M3 15h3\"/>\n  <path d=\"M18 9h3\"/>\n  <path d=\"M18 15h3\"/>\n  <path d=\"M7 7h10v10H7z\"/>\n</svg>"
+  },
+  {
+    "id": "search",
+    "name": "Recherche de sessions",
+    "scope": "pack",
+    "origin": "Asset SVG",
+    "style": "stroke",
+    "strokeWidth": "2",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "custom_packs/nex/web/assets/icons/search.svg",
+    "source": "custom_packs/nex/web/assets/icons/search.svg",
+    "usageKeys": [
+      "nexAgent"
+    ],
+    "usedBy": [
+      "nexAgent Chat — recherche de sessions"
+    ],
+    "tags": "pack nex search Recherche de sessions ",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"icon-search\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <circle cx=\"11\" cy=\"11\" r=\"6.5\"/>\n  <path d=\"M16 16l5 5\"/>\n</svg>"
+  },
+  {
+    "id": "send",
+    "name": "Envoyer (send)",
+    "scope": "pack",
+    "origin": "Asset SVG",
+    "style": "fill",
+    "strokeWidth": "",
+    "legacy": true,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "custom_packs/nex/web/assets/icons/send.svg",
+    "source": "custom_packs/nex/web/assets/icons/send.svg",
+    "usageKeys": [
+      "nexAgent",
+      "legacy"
+    ],
+    "usedBy": [
+      "nexAgent — Chat / Prompt legacy / Code legacy (envoyer)"
+    ],
+    "tags": "pack nex send Envoyer (send) legacy",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"icon-send\" viewBox=\"0 0 24 24\" aria-hidden=\"true\">\n  <path d=\"M3.4 20.4 22 12 3.4 3.6 3.4 10.2 16 12 3.4 13.8Z\" fill=\"currentColor\"/>\n</svg>"
+  },
+  {
+    "id": "sessions",
+    "name": "Historique Sessions",
+    "scope": "pack",
+    "origin": "Asset SVG",
+    "style": "stroke",
+    "strokeWidth": "1.8",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "custom_packs/nex/web/assets/icons/sessions.svg",
+    "source": "custom_packs/nex/web/assets/icons/sessions.svg",
+    "usageKeys": [
+      "nexAgent"
+    ],
+    "usedBy": [
+      "nexAgent Chat — section Sessions"
+    ],
+    "tags": "pack nex sessions Historique Sessions ",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"icon-sessions\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3 8.5\"/>\n  <path d=\"M3 3.5v5h5\"/>\n  <path d=\"M12 7v5l3 2\"/>\n</svg>"
+  },
+  {
+    "id": "settings",
+    "name": "Réglages",
+    "scope": "pack",
+    "origin": "Asset SVG",
+    "style": "stroke",
+    "strokeWidth": "1.8",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "custom_packs/nex/web/assets/icons/settings.svg",
+    "source": "custom_packs/nex/web/assets/icons/settings.svg",
+    "usageKeys": [
+      "nexAgent"
+    ],
+    "usedBy": [
+      "nexAgent Chat — placeholder réglages footer"
+    ],
+    "tags": "pack nex settings Réglages ",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"icon-settings\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z\"/>\n  <circle cx=\"12\" cy=\"12\" r=\"3\"/>\n</svg>"
+  },
+  {
+    "id": "stop",
+    "name": "Arrêter (stop)",
+    "scope": "pack",
+    "origin": "Asset SVG",
+    "style": "fill",
+    "strokeWidth": "",
+    "legacy": true,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "custom_packs/nex/web/assets/icons/stop.svg",
+    "source": "custom_packs/nex/web/assets/icons/stop.svg",
+    "usageKeys": [
+      "nexAgent",
+      "legacy"
+    ],
+    "usedBy": [
+      "nexAgent — Chat / Prompt legacy / Code legacy (arrêter)"
+    ],
+    "tags": "pack nex stop Arrêter (stop) legacy",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"icon-stop\" viewBox=\"0 0 24 24\" aria-hidden=\"true\">\n  <rect x=\"5\" y=\"5\" width=\"14\" height=\"14\" rx=\"1.5\" fill=\"currentColor\"/>\n</svg>"
+  },
+  {
+    "id": "thinking",
+    "name": "Capacité Thinking",
+    "scope": "pack",
+    "origin": "Asset SVG",
+    "style": "stroke",
+    "strokeWidth": "1.8",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "custom_packs/nex/web/assets/icons/thinking.svg",
+    "source": "custom_packs/nex/web/assets/icons/thinking.svg",
+    "usageKeys": [
+      "nexAgent"
+    ],
+    "usedBy": [
+      "nexAgent — menu provider/modèle (capacité thinking)"
+    ],
+    "tags": "pack nex thinking Capacité Thinking ",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"icon-thinking\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M12 3a6 6 0 0 0-3.5 10.9V17h7v-3.1A6 6 0 0 0 12 3z\"/>\n  <path d=\"M9 20h6\"/>\n</svg>"
+  },
+  {
+    "id": "tools",
+    "name": "Capacité Tools",
+    "scope": "pack",
+    "origin": "Asset SVG",
+    "style": "stroke",
+    "strokeWidth": "1.8",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "custom_packs/nex/web/assets/icons/tools.svg",
+    "source": "custom_packs/nex/web/assets/icons/tools.svg",
+    "usageKeys": [
+      "nexAgent"
+    ],
+    "usedBy": [
+      "nexAgent — menu provider/modèle (capacité tools)"
+    ],
+    "tags": "pack nex tools Capacité Tools ",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"icon-tools\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M14.7 6.3a4 4 0 0 0-5 5L3 18l3 3 6.7-6.7a4 4 0 0 0 5-5l-2.3 2.3-2.5-2.5 2.8-2.8z\"/>\n</svg>"
+  },
+  {
+    "id": "upload",
+    "name": "Uploader une image",
+    "scope": "pack",
+    "origin": "Asset SVG",
+    "style": "stroke",
+    "strokeWidth": "1.7",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "custom_packs/nex/web/assets/icons/upload.svg",
+    "source": "custom_packs/nex/web/assets/icons/upload.svg",
+    "usageKeys": [
+      "nexLoader"
+    ],
+    "usedBy": [
+      "nexLoader — bouton upload image"
+    ],
+    "tags": "pack nex upload Uploader une image ",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"icon-upload\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5\"/>\n</svg>"
+  },
+  {
+    "id": "vision",
+    "name": "Capacité Vision",
+    "scope": "pack",
+    "origin": "Asset SVG",
+    "style": "stroke",
+    "strokeWidth": "1.8",
+    "legacy": false,
+    "size": "24 × 24",
+    "viewBox": "0 0 24 24",
+    "file": "custom_packs/nex/web/assets/icons/vision.svg",
+    "source": "custom_packs/nex/web/assets/icons/vision.svg",
+    "usageKeys": [
+      "nexAgent"
+    ],
+    "usedBy": [
+      "nexAgent — menu provider/modèle (capacité vision)"
+    ],
+    "tags": "pack nex vision Capacité Vision ",
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" id=\"icon-vision\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n  <path d=\"M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z\"/>\n  <circle cx=\"12\" cy=\"12\" r=\"2.5\"/>\n</svg>"
+  }
 ];
 
-const NEX = [
-  ["send", "Envoyer (send)"],
-  ["stop", "Arrêter (stop)"],
-  ["search", "Recherche de sessions"],
-  ["chevron-left", "Chevron sidebar repliée"],
-  ["chevron-right", "Pièce jointe précédente/suivante"],
-  ["chevron-up", "Premier message utilisateur"],
-  ["chevron-down", "Dernier message"],
-  ["sessions", "Historique Sessions"],
-  ["plus", "Nouvelle session"],
-  ["globe", "Outils web"],
-  ["settings", "Réglages"],
-  ["providers", "En-tête Providers"],
-  ["models", "En-tête Models"],
-  ["tools", "Capacité Tools"],
-  ["vision", "Capacité Vision"],
-  ["thinking", "Capacité Thinking"],
-  ["local", "Capacité Local"],
-  ["upload", "Uploader une image (nexLoader)"],
-  ["gallery", "Galerie d'images (nexLoader)"],
-  ["preview", "Preview workflow (nexLoader)"],
-  ["copy", "Copier un message"],
-  ["edit", "Éditer un message utilisateur"],
-  ["paperclip", "Pièces jointes d'un message"],
-  ["actual-size", "Visualiseur : taille réelle"],
-  ["fit", "Visualiseur : ajuster à la fenêtre"],
-];
+const SCOPE_LABELS = { core: "Cœur", pack: "Pack nex" };
+const USAGE_LABELS = {
+  core: "Éditeur cœur",
+  nexAgent: "nexAgent",
+  nexLoader: "nexLoader",
+  legacy: "Legacy Prompt/Code",
+};
+const STYLE_LABELS = { stroke: "Tracé (stroke)", fill: "Plein (fill)" };
 
-function snippetCore(d) {
-  return `<svg viewBox="0 0 24 24" aria-hidden="true">\n  <path d="${d}"/>\n</svg>`;
-}
-function snippetNex(name) {
-  return `// JS : iconSvg("${name}", { className: "…" })\n// CSS : <span class="nxi nxi-${name}" aria-hidden="true"></span>\n// Asset : custom_packs/nex/web/assets/icons/${name}.svg`;
+const grid = document.getElementById("grid");
+const emptyState = document.getElementById("emptyState");
+const searchInput = document.getElementById("search");
+const clearSearch = document.getElementById("clearSearch");
+const stats = document.getElementById("stats");
+const usageFilter = document.getElementById("usageFilter");
+const filterChips = [...document.querySelectorAll(".filter-chip")];
+const drawer = document.getElementById("drawer");
+const scrim = document.getElementById("scrim");
+const closeDrawerBtn = document.getElementById("closeDrawer");
+
+let activeFilter = "all";
+let selectedId = "";
+let lastSelectedCard = null;
+
+function normalize(value) {
+  return String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase();
 }
 
-function card(name, source, snippet, previewHtml) {
-  const article = document.createElement("article");
-  article.className = "card";
-  const head = document.createElement("div");
-  head.className = "head";
-  const title = document.createElement("div");
-  title.innerHTML = `<div class="name"></div><div class="source"></div>`;
-  title.querySelector(".name").textContent = name;
-  title.querySelector(".source").textContent = source;
-  head.append(title);
-  const preview = document.createElement("div");
-  preview.className = "preview";
-  preview.innerHTML = previewHtml;
-  const code = document.createElement("div");
-  code.className = "code";
-  const pre = document.createElement("pre");
-  const codeEl = document.createElement("code");
-  codeEl.textContent = snippet;
-  pre.append(codeEl);
-  const copy = document.createElement("button");
-  copy.className = "copy";
-  copy.type = "button";
-  copy.textContent = "Copier";
-  copy.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(snippet);
-    } catch {
-      const area = document.createElement("textarea");
-      area.value = snippet;
-      document.body.append(area);
-      area.select();
-      document.execCommand("copy");
-      area.remove();
-    }
-    copy.textContent = "Copié";
-    copy.classList.add("ok");
-    setTimeout(() => { copy.textContent = "Copier"; copy.classList.remove("ok"); }, 1200);
+function previewSvg(icon) {
+  return icon.svg.replace(/\\s+id="[^"]*"/g, "");
+}
+
+function matches(icon) {
+  if (activeFilter === "legacy" && !icon.legacy) return false;
+  if (activeFilter !== "all" && activeFilter !== "legacy" && icon.scope !== activeFilter) return false;
+  const usage = usageFilter.value;
+  if (usage !== "all" && !icon.usageKeys.includes(usage)) return false;
+  const query = normalize(searchInput.value).trim();
+  if (!query) return true;
+  const haystack = normalize([
+    icon.id, icon.name, icon.scope, icon.origin, icon.style, icon.strokeWidth,
+    icon.file, icon.source, icon.usageKeys.join(" "), icon.usedBy.join(" "), icon.tags,
+  ].join(" "));
+  return query.split(/\\s+/).every(term => haystack.includes(term));
+}
+
+function createCard(icon) {
+  const card = document.createElement("button");
+  card.type = "button";
+  card.className = "icon-card";
+  card.dataset.id = icon.id;
+  card.setAttribute("role", "listitem");
+  card.title = `${icon.name} — ${icon.id}`;
+  if (icon.id === selectedId) card.classList.add("selected");
+  const stage = document.createElement("span");
+  stage.className = "icon-stage";
+  stage.setAttribute("aria-hidden", "true");
+  stage.innerHTML = previewSvg(icon);
+  const name = document.createElement("span");
+  name.className = "icon-card-name";
+  name.textContent = icon.name;
+  const meta = document.createElement("span");
+  meta.className = "icon-card-meta";
+  meta.textContent = `${SCOPE_LABELS[icon.scope] || icon.scope}${icon.legacy ? " · legacy" : ""} · ${icon.style === "fill" ? "plein" : "tracé"}`;
+  card.append(stage, name, meta);
+  card.addEventListener("click", () => selectIcon(icon.id, card));
+  return card;
+}
+
+function renderGrid() {
+  const visible = ICONS.filter(matches);
+  grid.replaceChildren(...visible.map(createCard));
+  emptyState.hidden = visible.length > 0;
+  stats.innerHTML = `<strong>${visible.length}</strong> icône${visible.length === 1 ? "" : "s"} affichée${visible.length === 1 ? "" : "s"} sur ${ICONS.length}`;
+}
+
+function badge(text, cls = "") {
+  const span = document.createElement("span");
+  span.className = `badge${cls ? " " + cls : ""}`;
+  span.textContent = text;
+  return span;
+}
+
+function metaRow(dl, label, value, code = false) {
+  const dt = document.createElement("dt");
+  dt.textContent = label;
+  const dd = document.createElement("dd");
+  if (code) {
+    const el = document.createElement("code");
+    el.textContent = value;
+    dd.appendChild(el);
+  } else {
+    dd.textContent = value;
+  }
+  dl.append(dt, dd);
+}
+
+function selectIcon(id, card = null) {
+  const icon = ICONS.find(item => item.id === id);
+  if (!icon) return;
+  selectedId = id;
+  if (card) lastSelectedCard = card;
+  document.querySelectorAll(".icon-card").forEach(el => el.classList.toggle("selected", el.dataset.id === id));
+  document.getElementById("detailKicker").textContent = `Icône · ${icon.id}`;
+  document.getElementById("detailTitle").textContent = icon.name;
+  const badges = document.getElementById("detailBadges");
+  badges.replaceChildren(
+    badge(SCOPE_LABELS[icon.scope] || icon.scope, "accent"),
+    badge(icon.style === "fill" ? "Plein" : "Tracé"),
+  );
+  if (icon.legacy) badges.appendChild(badge("Legacy", "legacy"));
+  document.querySelectorAll("[data-size-preview]").forEach(host => {
+    host.innerHTML = previewSvg(icon);
   });
-  code.append(pre, copy);
-  article.append(head, preview, code);
-  return article;
+  const meta = document.getElementById("detailMeta");
+  meta.replaceChildren();
+  metaRow(meta, "ID", icon.id, true);
+  metaRow(meta, "Portée", SCOPE_LABELS[icon.scope] || icon.scope);
+  metaRow(meta, "Origine", icon.origin);
+  metaRow(meta, "Fichier", icon.file, true);
+  metaRow(meta, "Référence", icon.source, true);
+  metaRow(meta, "ViewBox", icon.viewBox, true);
+  metaRow(meta, "Taille initiale", icon.size);
+  metaRow(meta, "Style", STYLE_LABELS[icon.style] || icon.style);
+  metaRow(meta, "Épaisseur du trait", icon.strokeWidth || "—");
+  metaRow(meta, "Legacy", icon.legacy ? "Oui" : "Non");
+  const usageList = document.getElementById("detailUsage");
+  usageList.replaceChildren(...icon.usedBy.map(text => {
+    const li = document.createElement("li");
+    li.textContent = text;
+    return li;
+  }));
+  const tagRow = document.getElementById("detailTags");
+  const tags = String(icon.tags || "").split(/\\s+/).filter(Boolean);
+  tagRow.replaceChildren(...tags.map(tag => {
+    const span = document.createElement("span");
+    span.className = "tag";
+    span.textContent = tag;
+    return span;
+  }));
+  document.getElementById("svgCode").textContent = icon.svg;
+  document.getElementById("copyFeedback").textContent = "";
+  const copyBtn = document.getElementById("copySvg");
+  copyBtn.textContent = "Copier le SVG";
+  copyBtn.classList.remove("copied");
+  drawer.classList.add("open");
+  drawer.setAttribute("aria-hidden", "false");
+  scrim.hidden = false;
+  closeDrawerBtn.focus();
 }
 
-const coreRoot = document.getElementById("core");
-for (const [name, source, d] of CORE) {
-  const svg = snippetCore(d);
-  coreRoot.append(card(name, source, svg,
-    `<span class="node-icon-button core big">${svg}</span>
-     <span class="node-icon-button core">${svg}</span>`));
+function closeDrawer() {
+  if (!drawer.classList.contains("open")) return;
+  drawer.classList.remove("open");
+  drawer.setAttribute("aria-hidden", "true");
+  scrim.hidden = true;
+  selectedId = "";
+  document.querySelectorAll(".icon-card.selected").forEach(el => el.classList.remove("selected"));
+  if (lastSelectedCard?.isConnected) lastSelectedCard.focus();
+  lastSelectedCard = null;
 }
-const nexRoot = document.getElementById("nex");
-for (const [name, label] of NEX) {
-  const source = `custom_packs/nex/web/assets/icons/${name}.svg`;
-  const snippet = snippetNex(name);
-  const icon = `url('../web/assets/icons/${name}.svg')`;
-  nexRoot.append(card(label, source, snippet,
-    `<span class="preview-asset-icon big" style="--icon:${icon}"></span>
-     <span class="preview-asset-icon" style="--icon:${icon}"></span>`));
+
+for (const chip of filterChips) {
+  chip.addEventListener("click", () => {
+    activeFilter = chip.dataset.filter || "all";
+    for (const item of filterChips) item.setAttribute("aria-pressed", String(item === chip));
+    renderGrid();
+  });
 }
+usageFilter.addEventListener("change", renderGrid);
+searchInput.addEventListener("input", () => {
+  clearSearch.hidden = !searchInput.value;
+  renderGrid();
+});
+clearSearch.addEventListener("click", () => {
+  searchInput.value = "";
+  clearSearch.hidden = true;
+  searchInput.focus();
+  renderGrid();
+});
+closeDrawerBtn.addEventListener("click", closeDrawer);
+scrim.addEventListener("click", closeDrawer);
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && drawer.classList.contains("open")) {
+    event.preventDefault();
+    closeDrawer();
+  }
+});
+document.getElementById("copySvg").addEventListener("click", async () => {
+  const code = document.getElementById("svgCode").textContent;
+  const feedback = document.getElementById("copyFeedback");
+  const button = document.getElementById("copySvg");
+  let ok = false;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(code);
+      ok = true;
+    }
+  } catch {}
+  if (!ok) {
+    try {
+      const area = document.createElement("textarea");
+      area.value = code;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      ok = document.execCommand("copy");
+      area.remove();
+    } catch { ok = false; }
+  }
+  feedback.textContent = ok ? "SVG copié dans le presse-papiers." : "Impossible de copier le SVG.";
+  button.textContent = ok ? "Copié !" : "Échec";
+  button.classList.toggle("copied", ok);
+  setTimeout(() => {
+    if (!button.isConnected) return;
+    button.textContent = "Copier le SVG";
+    button.classList.remove("copied");
+  }, 1400);
+});
+
+renderGrid();
 </script>
 </body>
 </html>
