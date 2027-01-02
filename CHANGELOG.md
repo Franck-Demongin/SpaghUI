@@ -189,7 +189,8 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   mis à jour, garde-fou statique `test_nex_web_structure.py` (liste blanche
   `web/shared/`, imports relatifs résolus, absence de dépendance loader →
   nex_agent) ; refactor pur sans changement de comportement/rendu/API ; runtime
-  recopié.
+  recopié ; validé IRL utilisateur le 2027-01-02 (« Pas de regression de mon côté.
+  Validé. »).
 - **`nexAgent` — contrat d'ateliers déclaratif et espace legacy (PRD-029 T01/T02)** :
   capacités explicites exposées dans `/api/nex_agent/providers` (champs
   historiques conservés), nouvel atelier **Chat** en premier (`chat`, `prompt`,

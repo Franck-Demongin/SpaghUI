@@ -2,7 +2,7 @@
 
 - Référence : PRD-037
 - Nature : `tech` (destination : `docs/prds/`) — évolution locale du fork
-- État : en cours — implémentation livrée, validation IRL en attente
+- État : terminé — validé IRL le 2027-01-02
 - Date d'ouverture : 2027-01-02
 - Validé par l'utilisateur le : 2027-01-02
 - Branche : aucune PR — implémentation locale directe sur `main` après validation
@@ -180,8 +180,9 @@ changement de comportement.**
 - [x] Gates complètes au vert : `custom_packs/tests` **493/493**,
       `spaghui_app/tests` **183/183**, `node --check`, `check_install.py --mode
       cuda --require-cuda`, lint brain 13 notes/0 erreur.
-- [ ] Docs/`STATUS.md`/`CHANGELOG.md`/runtime à jour ; validation IRL
-      utilisateur en attente ; push/PR : accord explicite requis (non effectué).
+- [x] Docs/`STATUS.md`/`CHANGELOG.md`/runtime à jour ; **validation IRL
+      utilisateur OK le 2027-01-02** (« Pas de regression de mon côté.
+      Validé. ») ; push/PR : accord explicite requis (non effectué).
 
 ## 7. Validation et clôture
 
@@ -190,6 +191,9 @@ déplacés (`web/shared/` pack-level, `web/nex_agent/shared/` interne, loader
 `workflow-images.js`), imports/tests/docs alignés, garde-fou
 `test_nex_web_structure.py`, runtime recopié, gates 493/493 + 183/183 +
 `node --check` + `check_install --mode cuda --require-cuda` + lint brain OK.
-Validation IRL utilisateur en attente (non-régression visuelle/navigateur)
-avant clôture définitive. Push `origin` volontairement différé (accord explicite
-requis).
+### Validation IRL (2027-01-02)
+
+Validation IRL utilisateur **OK** (« Pas de regression de mon côté. Validé. »)
+après redémarrage/rechargement : aucune régression visuelle ou fonctionnelle
+constatée. Commits : T01 `c766be9`, T02 `73383fb`. Push `origin` volontairement
+différé (accord explicite requis).

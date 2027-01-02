@@ -47,8 +47,9 @@ comportement, PRD-035 code.
       brain).
 - [ ] Recette headless consignée ; validation IRL demandée ; commit atomique
       `[PRD-037/TICKET-02]`.
-- [ ] Clôture documentaire du PRD après validation IRL (« validé »).
+- [x] Clôture documentaire du PRD après validation IRL (« Pas de regression de mon côté. Validé. »).
 
 ## Notes / décisions
 
 - Ajout `test_nex_web_structure.py` (5 tests), docs pack/nex_agent/nex_loader + `web/shared/README.md`, CHANGELOG/STATUS/PRD ; runtime recopié ; gates 493/493 + 183/183 + `node --check` + `check_install` + lint brain OK ; validation IRL demandée ; commit T02.
+- Validation IRL reçue le 2027-01-02 : « Pas de regression de mon côté. Validé. » ; PRD clôturé.
