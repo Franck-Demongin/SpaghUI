@@ -18,6 +18,7 @@ class ChatEditUiTests(unittest.TestCase):
         chat = CHAT.read_text(encoding="utf-8")
         actions = ACTIONS.read_text(encoding="utf-8")
         pack_css = (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
+        headless = HEADLESS.read_text(encoding="utf-8")
         for needle in (
             "state.editing",
             "editBlockedReason",
@@ -27,6 +28,12 @@ class ChatEditUiTests(unittest.TestCase):
             "cancelEdit()",
             "saveEdit()",
             "chatApi.editSession(",
+            "attachments: edit.composer?.payload() || []",
+            "createComposerAttachments({",
+            "edit.composer?.mount({ badgesHost: attachments, controlsHost: field })",
+            "nxa-msg user nxa-msg-editing nxa-composer-card",
+            "nxa-atelier-attachments nxa-composer-attachments",
+            "disposeEditing",
             "Save & regenerate",
             "Saving removes later messages and regenerates the response.",
             "Finish editing the current message first",
@@ -56,9 +63,19 @@ class ChatEditUiTests(unittest.TestCase):
             ".nxa-msg-edit-error",
             ".nxa-msg-edit-actions",
             ".nxa-msg.user.nxa-msg-editing",
+            ".nxa-msg.user.nxa-msg-editing.nxa-composer-card",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, actions + "\n" + pack_css)
+        # Editor uses the shared composer control/card and not the legacy read-only paperclip action.
+        self.assertNotIn("createAttachmentAction", chat)
+        self.assertIn("nxa-composer-file-input", headless)
+        self.assertIn('href="/host.css"', headless)
+        self.assertIn("spaghui_app", headless)
+        self.assertNotIn("min-height:32px", headless.split("<script", 1)[0])
+        for needle in ("__clickEdit", "nxa-msg-editing .nxa-composer-file-input", "nxa-attachment-zoom-backdrop", "Maximum 4 attachments reached"):
+            with self.subTest(headless_needle=needle):
+                self.assertIn(needle, headless)
 
     def test_headless_chat_edit(self):
         node, npm = shutil.which("node"), shutil.which("npm")

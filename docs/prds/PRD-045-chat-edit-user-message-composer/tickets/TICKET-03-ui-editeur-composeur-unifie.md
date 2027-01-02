@@ -90,18 +90,35 @@ Prompt/Code legacy, édition assistant, nettoyage assets, nouveaux formats.
 ## Critères d'acceptation
 
 - [x] PRD-045 validé par l'utilisateur le 2027-01-02.
-- [ ] Éditeur = même carte/contrôle que le composeur (badges au-dessus, bouton
+- [x] Éditeur = même carte/contrôle que le composeur (badges au-dessus, bouton
       centré sur la rangée, `padding-left:40`, viewer partagé, quota, vision),
       avec hint/erreur/Save & regenerate/Cancel, largeur 75 %/rail et
       clavier/focus conservés.
-- [ ] `saveEdit` envoie la liste `attachments` éditée ; erreur sans mutation ;
+- [x] `saveEdit` envoie la liste `attachments` éditée ; erreur sans mutation ;
       annulation restaure l'original ; paperclip lecture seule retiré de
       l'éditeur ; messages envoyés/composeur inchangés.
-- [ ] Check headless édition migré sur le CSS hôte réel, géométrie et
+- [x] Check headless édition migré sur le CSS hôte réel, géométrie et
       fonctionnalités au vert ; tests ciblés au vert.
-- [ ] Notes ticket + `STATUS.md` à jour.
-- [ ] Commit atomique référencé `[PRD-045/TICKET-03]`.
+- [x] Notes ticket + `STATUS.md` à jour.
+- [x] Commit atomique référencé `[PRD-045/TICKET-03]`.
 
 ## Notes / décisions
 
-- À compléter à l'exécution.
+- Implémenté le 2027-01-02 : `userEditorElement` utilise le contrôleur partagé
+  `createComposerAttachments` et la carte `.nxa-composer-card` (badges au-dessus,
+  bouton `+` centré, `padding-left:40`, viewer partagé, quota/vision) ;
+  `edit.attachments` initialisé depuis le message cible, ajout/suppression
+  avant sauvegarde, `saveEdit` envoie `attachments` (payload
+  `asset`/`store_key` + `label`) ; hint/erreur/`Save & regenerate`/`Cancel`,
+  largeur 75 %/rail, clavier/focus et busy conservés ; paperclip lecture seule
+  retiré ; `disposeEditing` ferme le viewer et nettoie le contrôleur ;
+  `nex_agent_chat_edit_check.mjs` migré sur le CSS hôte réel
+  (`spaghui_app/web/style.css`, suppression du `<style>` simulé) et étendu
+  (carte/alignement, ajout mixte, quota 4, viewer image/document, vision off,
+  payload, erreur avec pièces conservées, annulation, largeur étroite) ;
+  tests ciblés au vert (`test_nex_agent_chat_edit_ui.py`,
+  `test_nex_agent_message_edit.py`,
+  `test_nex_agent_chat_composer_attachments.py`,
+  `test_nex_agent_ui_chat_parity.py`, `test_nex_design_tokens.py`,
+  `test_nex_message_attachments.py`, `test_nex_message_actions.py`,
+  `test_nex_agent_ui_chat.py`), `node --check` OK, `check_status.py` OK.

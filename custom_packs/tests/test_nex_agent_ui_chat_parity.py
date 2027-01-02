@@ -76,13 +76,16 @@ class ChatVisualParityTests(unittest.TestCase):
 
     def test_chat_uses_composer_badges_sidebar_and_message_attachments(self):
         source = CHAT.read_text(encoding="utf-8")
-        composer = (ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "shared" / "composer-attachments.js").read_text(encoding="utf-8")
+        shared = "\n".join(
+            (ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "shared" / name).read_text(encoding="utf-8")
+            for name in ("composer-attachments.js", "message-actions.js")
+        )
         shared_needles = {
             'className = "nxa-attachment"', 'className = "nxa-attachment-open"',
             'className = "nxa-attachment-name"', 'className = "nxa-attachment-remove"',
             "openAttachmentViewer", 'className = "nxa-btn nxa-composer-attach"',
             'className = "nxa-file-input nxa-composer-file-input"',
-            "ATTACHMENT_ACCEPT", "classifyAttachmentFiles",
+            "ATTACHMENT_ACCEPT", "classifyAttachmentFiles", "createAttachmentAction",
         }
         for needle in (
             'className = "nxa-session-row"',
@@ -106,7 +109,7 @@ class ChatVisualParityTests(unittest.TestCase):
             'title: "New session"',
         ):
             with self.subTest(needle=needle):
-                self.assertIn(needle, source + composer if needle in shared_needles else source)
+                self.assertIn(needle, source + shared if needle in shared_needles else source)
         self.assertNotIn("nxa-atelier-chip", source)
 
     def test_legacy_css_markers_stay_intact(self):

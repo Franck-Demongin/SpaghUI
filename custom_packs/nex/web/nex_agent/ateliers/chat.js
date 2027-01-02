@@ -13,9 +13,7 @@ import {
 import { contextStatsLine } from "../shared/context-stats.js";
 import { compactionMarkerText, parseCompactCommand } from "../shared/compaction.js";
 import { createMessageActions } from "../shared/message-actions.js";
-import {
-  closeAttachmentPopover, createAttachmentAction,
-} from "../shared/message-attachments.js";
+import { closeAttachmentPopover } from "../shared/message-attachments.js";
 import { createComposerAttachments } from "../shared/composer-attachments.js";
 import { fetchJSON as httpFetchJSON, postJSON as httpPostJSON } from "../shared/http.js";
 import { createSessionApi, turnBusy as sharedTurnBusy } from "../shared/session-turn.js";
@@ -311,7 +309,7 @@ export function mountChatAtelier(container, {
   function editBlockedReason() {
     const busyReason = editBusyReason();
     if (busyReason) return busyReason;
-    if (state.editing?.busy) return "Edit unavailable while the conversation is busy";
+    if (state.editing?.busy || state.editing?.uploading) return "Edit unavailable while the conversation is busy";
     if (state.editing) return "Finish editing the current message first";
     return "";
   }
@@ -337,12 +335,19 @@ export function mountChatAtelier(container, {
   function updateEditorControls() {
     const edit = state.editing;
     if (!edit) return;
+    const busy = Boolean(edit.busy || edit.uploading);
+    edit.composer?.setDisabled(busy);
     const input = els.messages?.querySelector(".nxa-msg-edit-input");
     const save = els.messages?.querySelector(".nxa-msg-edit-save");
     const cancel = els.messages?.querySelector(".nxa-msg-edit-cancel");
-    if (input) input.disabled = Boolean(edit.busy);
-    if (cancel) cancel.disabled = Boolean(edit.busy);
-    if (save) save.disabled = Boolean(edit.busy) || !String(edit.content || "").trim();
+    if (input) input.disabled = busy;
+    if (cancel) cancel.disabled = busy;
+    if (save) save.disabled = busy || !String(edit.content || "").trim();
+  }
+
+  function disposeEditing() {
+    state.editing?.composer?.dispose();
+    state.editing = null;
   }
 
   function userEditorElement(message, edit) {
@@ -350,12 +355,17 @@ export function mountChatAtelier(container, {
     wrap.className = "nxa-user-turn";
     if (message?.entry_id) wrap.dataset.entryId = String(message.entry_id);
     const bubble = document.createElement("div");
-    bubble.className = "nxa-msg user nxa-msg-editing";
+    bubble.className = "nxa-msg user nxa-msg-editing nxa-composer-card";
+    const attachments = document.createElement("div");
+    attachments.className = "nxa-atelier-attachments nxa-composer-attachments";
+    attachments.setAttribute("aria-label", "Attachments");
+    const field = document.createElement("div");
+    field.className = "nxa-composer-field";
     const textarea = document.createElement("textarea");
     textarea.className = "nxa-msg-edit-input";
     textarea.rows = 3;
     textarea.value = String(edit.content || "");
-    textarea.disabled = Boolean(edit.busy);
+    textarea.disabled = Boolean(edit.busy || edit.uploading);
     textarea.setAttribute("aria-label", "Edit message");
     textarea.addEventListener("input", () => {
       edit.content = textarea.value;
@@ -375,8 +385,9 @@ export function mountChatAtelier(container, {
         saveEdit();
       }
     });
-    bubble.appendChild(textarea);
-    const attachmentAction = createAttachmentAction({ attachments: message?.attachments || [], notify });
+    field.appendChild(textarea);
+    bubble.append(attachments, field);
+    edit.composer?.mount({ badgesHost: attachments, controlsHost: field });
     const hint = document.createElement("div");
     hint.className = "nxa-msg-edit-hint";
     hint.textContent = "Saving removes later messages and regenerates the response.";
@@ -391,15 +402,14 @@ export function mountChatAtelier(container, {
     save.type = "button";
     save.className = "nxa-btn primary nxa-msg-edit-save";
     save.textContent = "Save & regenerate";
-    save.disabled = Boolean(edit.busy) || !String(edit.content || "").trim();
+    save.disabled = Boolean(edit.busy || edit.uploading) || !String(edit.content || "").trim();
     save.addEventListener("click", () => saveEdit());
     const cancel = document.createElement("button");
     cancel.type = "button";
     cancel.className = "nxa-btn nxa-msg-edit-cancel";
     cancel.textContent = "Cancel";
-    cancel.disabled = Boolean(edit.busy);
+    cancel.disabled = Boolean(edit.busy || edit.uploading);
     cancel.addEventListener("click", () => cancelEdit());
-    if (attachmentAction) actions.appendChild(attachmentAction.button);
     actions.append(save, cancel);
     bubble.append(hint, error, actions);
     wrap.appendChild(bubble);
@@ -409,13 +419,31 @@ export function mountChatAtelier(container, {
   function startEdit(message) {
     if (!message?.entry_id || !state.sessionId) return;
     if (editBlockedReason()) return;
-    state.editing = {
+    disposeEditing();
+    const edit = {
       sessionId: state.sessionId,
       entryId: String(message.entry_id),
       content: String(message.content || ""),
       busy: false,
+      uploading: false,
       error: "",
+      attachments: (message.attachments || []).map(item => ({ ...item })),
+      composer: null,
     };
+    edit.composer = createComposerAttachments({
+      items: edit.attachments,
+      getVision: () => getConfig?.().vision !== false,
+      isBlocked: () => Boolean(edit.busy),
+      notify,
+      setStatus,
+      onItemsChange: () => updateEditorControls(),
+      onBusyChange: uploading => {
+        edit.uploading = uploading;
+        updateEditorControls();
+        syncControls();
+      },
+    });
+    state.editing = edit;
     state.historySig = "";
     renderMessages();
     syncControls();
@@ -428,8 +456,8 @@ export function mountChatAtelier(container, {
 
   function cancelEdit() {
     const edit = state.editing;
-    if (!edit || edit.busy) return;
-    state.editing = null;
+    if (!edit || edit.busy || edit.uploading) return;
+    disposeEditing();
     state.historySig = "";
     renderMessages();
     syncControls();
@@ -438,7 +466,7 @@ export function mountChatAtelier(container, {
 
   async function saveEdit() {
     const edit = state.editing;
-    if (!edit || edit.busy) return;
+    if (!edit || edit.busy || edit.uploading) return;
     const text = String(edit.content || "").trim();
     if (!text) { updateEditorControls(); return; }
     if (editBusyReason()) return;
@@ -452,9 +480,10 @@ export function mountChatAtelier(container, {
         session_id: edit.sessionId,
         entry_id: edit.entryId,
         message: text,
+        attachments: edit.composer?.payload() || [],
       });
       if (!result?.session || !result?.turn?.turn_id) throw new Error("Invalid edit response.");
-      state.editing = null;
+      disposeEditing();
       state.session = result.session;
       state.pendingUser = null;
       state.historySig = "";
@@ -519,7 +548,7 @@ export function mountChatAtelier(container, {
   function syncControls() {
     const active = turnBusy();
     const stopping = state.turn?.status === "stopping";
-    const busy = Boolean(active || state.starting || state.compacting || state.uploading || state.editing?.busy);
+    const busy = Boolean(active || state.starting || state.compacting || state.uploading || state.editing?.busy || state.editing?.uploading);
     template.scroll?.setBadgeEnabled?.(active);
     template.setBusy(active);
     if (els.action) {
@@ -1208,7 +1237,7 @@ export function mountChatAtelier(container, {
   }
 
   async function loadSession(id) {
-    if (state.editing && state.editing.sessionId !== id) state.editing = null;
+    if (state.editing && state.editing.sessionId !== id) disposeEditing();
     if (!id) {
       state.session = null;
       state.pendingUser = null;
@@ -1284,7 +1313,7 @@ export function mountChatAtelier(container, {
   async function newSession() {
     if (turnBusy() || state.starting || state.compacting) return;
     state.pendingUser = null;
-    state.editing = null;
+    disposeEditing();
     state.sessionId = "";
     state.session = null;
     state.turn = null;
@@ -1314,7 +1343,7 @@ export function mountChatAtelier(container, {
         state.session = null;
         state.turn = null;
         state.pendingUser = null;
-        state.editing = null;
+        disposeEditing();
         state.draft = true;
         state.attachments.length = 0;
         state.sessions = state.sessions.filter(item => item.id !== targetId);
@@ -1656,7 +1685,7 @@ export function mountChatAtelier(container, {
     isDraft: () => state.draft,
     updateConfig,
     showStatus: (text, error = false) => setStatus(text, error),
-    isBusy: () => Boolean(turnBusy() || state.starting || state.compacting || state.uploading || state.editing?.busy),
+    isBusy: () => Boolean(turnBusy() || state.starting || state.compacting || state.uploading || state.editing?.busy || state.editing?.uploading),
     resetScroll: () => template.scroll?.reset(),
   };
 }

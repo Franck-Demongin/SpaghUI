@@ -72,14 +72,11 @@ class MessageAttachmentsTests(unittest.TestCase):
         for needle in (
             'from "../shared/message-attachments.js"',
             "closeAttachmentPopover",
-            "createAttachmentAction",
             "attachments: message?.attachments || []",
-            "editorAttachmentButton",
         ):
-            if needle == "editorAttachmentButton":
-                continue
             with self.subTest(needle=needle):
                 self.assertIn(needle, chat)
+        self.assertIn("createAttachmentAction", actions)
         self.assertNotIn("function messageAttachments(", chat)
         self.assertNotIn("nxa-msg-attachments", chat)
         self.assertNotIn("appendUserCopy", chat)
