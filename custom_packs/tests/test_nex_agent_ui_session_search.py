@@ -50,7 +50,7 @@ class ChatSessionSearchUiTests(unittest.TestCase):
         for needle in (
             "export function createSearchBar",
             'root.className = ["nxa-search-bar", String(className || "").trim()].filter(Boolean).join(" ");',
-            'icon.className = "nxa-search-bar-icon";',
+            'icon.className = onIconClick ? "nxa-search-bar-icon nxa-search-bar-icon-button" : "nxa-search-bar-icon";',
             'input.className = "nxa-search-bar-input";',
             'clearButton.className = "nxa-search-bar-clear";',
             "input.addEventListener(\"input\", onInputEvent);",
