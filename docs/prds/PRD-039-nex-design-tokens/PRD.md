@@ -241,3 +241,16 @@ accord explicite) : non-régression visuelle sombre (modale shell/Prompt/Code/
 Chat, loader/galerie, toasts, pièces jointes), bascule clair/sombre du
 catalogue, contrôle visuel du mode clair de la modale via
 `data-theme="light"`.
+
+### Retour IRL (2027-01-02)
+
+Tests utilisateur sur l'application :
+- atelier **Chat** : toutes les fonctionnalités testées sauf compaction auto — **VERT** ;
+- atelier **Code** : usage intensif des tools (lecture/écriture/édition) — **VERT** ;
+- atelier **Prompt** : test minimaliste, erreur isolée lors de l'ajout d'une image
+  (acceptée : atelier destiné à être reconstruit avec les briques récentes) ;
+- changements provider/modèle, gestion des sessions, sidebar : aucune régression constatée.
+
+Reste à couvrir pour la validation définitive : compaction auto (Chat),
+contrôle visuel mode clair (tokens/thème), puis accord explicite utilisateur
+pour le passage en `validé définitif`.

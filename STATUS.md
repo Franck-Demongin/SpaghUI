@@ -62,11 +62,12 @@
 
 ## Prochaine action
 
-1. **Attente validation IRL finale des 3 PRD auto-validés (super autonome)** :
-   PRD-039 (design tokens CSS), PRD-040 (UI refactor `index.js`/ateliers),
-   PRD-041 (runtime `AgentRuntime`/mixins) — implémentations livrées, tests
-   automatiques verts ; bascule en `validé définitif` après tests IRL et accord
-   explicite. **Push `origin` toujours en attente d'accord explicite.**
+1. **Validation IRL partielle reçue le 2027-01-02 — en attente d'accord explicite pour `validé définitif`** :
+   - Chat : toutes fonctionnalités sauf compaction auto — VERT ;
+   - Code : usage intensif tools lecture/écriture/édition — VERT ;
+   - Prompt : test minimaliste, erreur isolée ajout d'image acceptée (atelier à reconstruire avec les briques récentes) ;
+   - providers/modèles, sessions, sidebar : aucune régression.
+   Reste : compaction auto (Chat) + accord explicite. **Push `origin` en attente d'accord explicite.**
 1. **PRD-042 — `nex` : cartographie des chaînes, English-first et préparation i18n** :
    cadrage `brouillon` livré (`CARTOGRAPHIE.md` : ~118 occurrences FR web dans
    11 fichiers JS, ~116 côté Python dans 23 fichiers ; prompts système déjà EN ;

@@ -264,3 +264,15 @@ docs/README/CHANGELOG/STATUS à jour, runtime recopié, gates complètes au vert
 et accord explicite) : providers/inventaire/reload, release/switch
 Basalt/Ollama, Chat/Code/Prompt, compaction, HITL, reprise de session et
 mini-carte.
+
+### Retour IRL (2027-01-02)
+
+Tests utilisateur :
+- **Chat** : toutes les fonctionnalités sauf compaction auto — **VERT** ;
+- **Code** : usage intensif des tools (lecture/écriture/édition) — **VERT** ;
+- **Prompt** : test minimaliste ; erreur isolée à l'ajout d'une image, acceptée
+  (atelier à reconstruire) ;
+- changement provider/modèle, sessions, sidebar : aucune régression constatée.
+
+Reste : compaction auto (Chat) et accord explicite pour le passage en
+`validé définitif`.

@@ -258,3 +258,17 @@ recopié, gates complètes au vert.
 et accord explicite) : non-régression complète de la modale Prompt/Code/Chat,
 pièces jointes, compaction, HITL Code, sidebar Chat, sélection
 provider/modèle/Thinking, mini-carte nœud et badges providers.
+
+### Retour IRL (2027-01-02)
+
+Tests utilisateur :
+- **Chat** : toutes les fonctionnalités sauf compaction auto — **VERT** ;
+- **Code** : usage intensif des tools (lecture/écriture/édition) — **VERT** ;
+- **Prompt** : test minimaliste ; erreur isolée à l'ajout d'une image, acceptée
+  (atelier à reconstruire avec les briques récentes) ;
+- changement provider/modèle, sessions, sidebar : aucune régression constatée.
+
+Réserve acceptée : l'erreur d'ajout d'image de l'atelier Prompt n'est pas
+bloquante pour ce PRD et relève de la future reconstruction de l'atelier.
+Reste : compaction auto (Chat) et accord explicite pour le passage en
+`validé définitif`.
