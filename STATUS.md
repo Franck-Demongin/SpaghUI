@@ -41,13 +41,14 @@
 - **PRD-049** : terminé — validé définitif (IRL 2027-01-02) ; recherche
   sessions limitée au titre (`nexAgent` 0.6.1, provider/modèle/preview
   retirés).
+- **PRD-050** : terminé — validé définitif (IRL 2027-01-02, ajustements
+  inclus) ; `nexAgent` 0.7.0, composant Toast ancré sous le bord de l'éditeur,
+  footer flow partagé, phase `prefill`, routage Chat/shell.
 - **Points bloquants** : aucun.
 
 ## Prochaine action
 
-- **PRD-050** : implémentation T01→T03 livrée (`nexAgent` 0.7.0, composant
-  Toast ancré sous le bord de l'éditeur + footer flow partagé + phase `prefill`, routage
-  Chat/shell) ; validation IRL en attente.
+- Aucun PRD/ticket actif.
 - Sur accord explicite : push `origin/main` (commits locaux depuis `b9a73a2`) ;
   PRD-042 i18n validé mais exécution différée.
 

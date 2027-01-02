@@ -26,8 +26,9 @@ fichier. Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/)
   warnings/alertes/infos ponctuels en toasts, doublons supprimés, zones inline
   conservées, Prompt/Code legacy non modifiés ; tests service/headless/
   composer/édition/actions/loading/routes/chat/shell/template/structure/tokens ;
-  version pack-local `nexAgent` **0.7.0** (MINOR) ; runtime recopié ;
-  validation IRL utilisateur en attente avant clôture.
+  version pack-local `nexAgent` **0.7.0** (MINOR) ; runtime recopié ; validé
+  IRL le 2027-01-02 (ajustements : toasts ancrés sous le bord de l'éditeur,
+  fonds saturés par statut, texte 2 lignes).
 - **`nexAgent` Chat — recherche des sessions limitée au titre (PRD-049, `nexAgent` 0.6.1)** :
   correction de PRD-033 : `SessionStore` filtre uniquement sur le `title`
   normalisé (casse/accents, termes AND, tri récence, cap 50, pagination et
