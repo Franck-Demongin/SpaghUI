@@ -71,8 +71,8 @@ const chat = mountChatAtelier(mount, {
 chat.setActive(true);
 window.__inspect = () => {
   const search = mount.querySelector(".nxa-session-search");
-  const input = mount.querySelector(".nxa-session-search-input");
-  const clear = mount.querySelector(".nxa-session-search-clear");
+  const input = mount.querySelector(".nxa-search-bar-input");
+  const clear = mount.querySelector(".nxa-search-bar-clear");
   const body = mount.querySelector(".nxa-sidebar-section[data-section='sessions'] .nxa-sidebar-section-body");
   return {
     searchPresent: Boolean(search),
@@ -88,7 +88,7 @@ window.__inspect = () => {
     value: input?.value || "",
     clearHidden: Boolean(clear?.hidden),
     searchDisplay: search ? getComputedStyle(search).display : "",
-    icon: (() => { const el = mount.querySelector(".nxa-session-search-icon"); const r = el?.getBoundingClientRect(); return r ? { left: r.left, right: r.right, top: r.top, bottom: r.bottom, height: r.height } : null; })(),
+    icon: (() => { const el = mount.querySelector(".nxa-search-bar-icon"); const r = el?.getBoundingClientRect(); return r ? { left: r.left, right: r.right, top: r.top, bottom: r.bottom, height: r.height } : null; })(),
     inputBox: (() => { const r = input?.getBoundingClientRect(); const style = input ? getComputedStyle(input) : null; return r ? { left: r.left, right: r.right, width: r.width, height: r.height, paddingLeft: style.paddingLeft, paddingRight: style.paddingRight, background: style.backgroundColor, borderRadius: style.borderRadius } : null; })(),
     clearBox: (() => { const r = clear && !clear.hidden ? clear.getBoundingClientRect() : null; const style = clear ? getComputedStyle(clear) : null; return r ? { left: r.left, right: r.right, width: r.width, height: r.height, backgroundColor: style.backgroundColor, borderWidth: style.borderTopWidth, borderStyle: style.borderTopStyle } : null; })(),
     rows: [...mount.querySelectorAll(".nxa-session-row")].map(row => ({
@@ -147,7 +147,7 @@ try {
   if (initial.calls[0]?.limit !== 30 || initial.calls[0]?.offset !== 0) failures.push(`initial sessions request not paginated: ${JSON.stringify(initial.calls[0])}`);
   if (initial.activeCount !== 1 || initial.rows.find(r => r.id === "s1")?.active !== true) failures.push(`initial active session wrong: ${JSON.stringify(initial.rows)}`);
   if (!initial.messages.some(text => text.includes("Message de s1"))) failures.push("initial session messages missing");
-  const input = page.locator("#mount .nxa-session-search-input");
+  const input = page.locator("#mount .nxa-search-bar-input");
   // 1. Search by title (debounced server request), active content preserved.
   await input.fill("alpha");
   await page.waitForFunction(() => window.__calls.some(c => c.q === "alpha"), null, { timeout: 2000 });
@@ -177,7 +177,7 @@ try {
   const noMatch = await page.evaluate(() => window.__inspect());
   if (noMatch.rows.length !== 0 || noMatch.emptyText !== "No matching sessions.") failures.push(`no-match state wrong: ${JSON.stringify(noMatch)}`);
   // 3. Clear button resets list and hides itself.
-  await page.locator("#mount .nxa-session-search-clear").click();
+  await page.locator("#mount .nxa-search-bar-clear").click();
   await page.waitForFunction(() => document.querySelectorAll("#mount .nxa-session-row").length === 4, null, { timeout: 2000 });
   const cleared = await page.evaluate(() => window.__inspect());
   if (cleared.value !== "" || !cleared.clearHidden) failures.push(`clear search failed: ${JSON.stringify({ value: cleared.value, hidden: cleared.clearHidden })}`);
@@ -200,7 +200,7 @@ try {
   if (afterStale.rows.length !== 1 || afterStale.rows[0].title !== "Beta session") failures.push(`stale response overwrote current search: ${JSON.stringify(afterStale.rows)}`);
   if (!afterStale.calls.some(c => c.q === "slow") || !afterStale.calls.some(c => c.q === "beta")) failures.push(`sequence guard test requests missing: ${JSON.stringify(afterStale.calls)}`);
   // 6. Clear, then draft preserved across search.
-  await page.locator("#mount .nxa-session-search-clear").click();
+  await page.locator("#mount .nxa-search-bar-clear").click();
   await page.waitForFunction(() => document.querySelectorAll("#mount .nxa-session-row").length === 4, null, { timeout: 2000 });
   await page.evaluate(() => window.__clickNew());
   await page.waitForSelector("#mount .nxa-session-draft-hint", { timeout: 1000 });

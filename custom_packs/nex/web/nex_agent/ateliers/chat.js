@@ -15,6 +15,7 @@ import { compactionMarkerText, parseCompactCommand } from "../shared/compaction.
 import { createMessageActions } from "../shared/message-actions.js";
 import { closeAttachmentPopover } from "../shared/message-attachments.js";
 import { createComposerAttachments } from "../shared/composer-attachments.js";
+import { createSearchBar } from "../shared/search-bar.js";
 import { fetchJSON as httpFetchJSON, postJSON as httpPostJSON } from "../shared/http.js";
 import { createSessionApi, turnBusy as sharedTurnBusy } from "../shared/session-turn.js";
 import {
@@ -119,7 +120,7 @@ export function mountChatAtelier(container, {
     pendingUser: null, editing: null, draft: false, openMenuId: "", modal: null,
     sessionsLoading: false, sessionsError: "",
     sessionsTotal: 0, sessionsHasMore: false, sessionsQuery: "",
-    sessionsLoadingMore: false, sessionsRequestSeq: 0, sessionsSearchTimer: null,
+    sessionsLoadingMore: false, sessionsRequestSeq: 0, sessionSearch: null,
     composer: null,
   };
   let els = null;
@@ -156,32 +157,6 @@ export function mountChatAtelier(container, {
     });
   }
   if (sessionsSection) {
-    const search = document.createElement("div");
-    search.className = "nxa-session-search";
-    const searchIcon = document.createElement("span");
-    searchIcon.className = "nxa-session-search-icon";
-    searchIcon.setAttribute("aria-hidden", "true");
-    searchIcon.appendChild(iconSvg("search"));
-    const searchInput = document.createElement("input");
-    searchInput.type = "text";
-    searchInput.className = "nxa-session-search-input";
-    searchInput.placeholder = "Search sessions…";
-    searchInput.setAttribute("aria-label", "Search sessions");
-    searchInput.autocomplete = "off";
-    searchInput.spellcheck = false;
-    const searchClear = document.createElement("button");
-    searchClear.type = "button";
-    searchClear.className = "nxa-session-search-clear";
-    searchClear.textContent = "×";
-    searchClear.title = "Clear search";
-    searchClear.setAttribute("aria-label", "Clear search");
-    searchClear.hidden = true;
-    const cancelSearchTimer = () => {
-      if (state.sessionsSearchTimer) {
-        clearTimeout(state.sessionsSearchTimer);
-        state.sessionsSearchTimer = null;
-      }
-    };
     const applySearchQuery = value => {
       const query = String(value || "").trim();
       if (query === state.sessionsQuery && !state.sessionsError) return;
@@ -189,34 +164,17 @@ export function mountChatAtelier(container, {
         setStatus(error.message || String(error), true);
       });
     };
-    const clearSearch = () => {
-      cancelSearchTimer();
-      searchInput.value = "";
-      searchClear.hidden = true;
-      applySearchQuery("");
-      searchInput.focus();
-    };
-    searchInput.addEventListener("input", () => {
-      searchClear.hidden = !searchInput.value.trim();
-      cancelSearchTimer();
-      const value = searchInput.value;
-      state.sessionsSearchTimer = setTimeout(() => {
-        state.sessionsSearchTimer = null;
-        if (disposed) return;
-        applySearchQuery(value);
-      }, SESSION_SEARCH_DEBOUNCE_MS);
+    const searchBar = createSearchBar({
+      placeholder: "Search sessions…",
+      ariaLabel: "Search sessions",
+      clearLabel: "Clear search",
+      className: "nxa-session-search",
+      debounceMs: SESSION_SEARCH_DEBOUNCE_MS,
+      onInput: applySearchQuery,
+      onClear: () => applySearchQuery(""),
     });
-    searchInput.addEventListener("keydown", event => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      if (searchInput.value) clearSearch();
-      else searchInput.blur();
-    });
-    searchClear.addEventListener("click", clearSearch);
-    search.append(searchIcon, searchInput, searchClear);
-    sessionsSection.content.insertBefore(search, sessionsSection.body);
-    state.sessionSearchInput = searchInput;
-    state.sessionSearchClear = searchClear;
+    sessionsSection.content.insertBefore(searchBar.root, sessionsSection.body);
+    state.sessionSearch = searchBar;
   }
   state.composer = createComposerAttachments({
     items: state.attachments,
@@ -1165,9 +1123,7 @@ export function mountChatAtelier(container, {
     state.sessionsLoading = true;
     state.sessionsLoadingMore = false;
     state.sessionsError = "";
-    if (state.sessionSearchClear && state.sessionSearchInput) {
-      state.sessionSearchClear.hidden = !state.sessionSearchInput.value.trim();
-    }
+    state.sessionSearch?.syncClear();
     renderSidebar();
     try {
       const data = await chatApi.sessions({ limit: SESSION_PAGE_SIZE, offset: 0, q: cleanQuery });
@@ -1671,7 +1627,8 @@ export function mountChatAtelier(container, {
       state.disposed = true;
       disposed = true;
       if (state.polling) { clearTimeout(state.polling); state.polling = null; }
-      if (state.sessionsSearchTimer) { clearTimeout(state.sessionsSearchTimer); state.sessionsSearchTimer = null; }
+      state.sessionSearch?.dispose();
+      state.sessionSearch = null;
       if (sessionObserver) { sessionObserver.disconnect(); sessionObserver = null; }
       document.removeEventListener("click", onDocumentClick);
       state.composer?.dispose();

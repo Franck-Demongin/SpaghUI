@@ -57,14 +57,24 @@ modification du comportement de recherche backend des sessions.
 ## Critères d'acceptation
 
 - [x] PRD parent validé par l'utilisateur le 2027-01-02.
-- [ ] La sidebar Chat utilise `createSearchBar` ; placeholder/aria, debounce
+- [x] La sidebar Chat utilise `createSearchBar` ; placeholder/aria, debounce
       200 ms, clear/Échap/focus/état vide strictement inchangés.
-- [ ] Le composant est générique, sans dépendance Chat, et `dispose()` nettoie
+- [x] Le composant est générique, sans dépendance Chat, et `dispose()` nettoie
       timer/listeners ; CSS tokens-only.
-- [ ] Tests statiques/headless migrés et test dédié du composant au vert.
-- [ ] Gate ciblée du ticket au vert : commandes exactes ci-dessus.
-- [ ] Commit atomique référencé `[PRD-047/TICKET-01]`.
+- [x] Tests statiques/headless migrés et test dédié du composant au vert.
+- [x] Gate ciblée du ticket au vert : commandes exactes ci-dessus.
+- [x] Commit atomique référencé `[PRD-047/TICKET-01]`.
 
 ## Notes / décisions
 
-- À compléter à l'exécution.
+- Exécuté le 2027-01-02 : nouveau module `shared/search-bar.js`
+  (`createSearchBar` avec DOM/aria/debounce/clear/Échap/focus/syncClear/
+  dispose et retrait des listeners) ; styles génériques `.nxa-search-bar*`
+  tokens-only extraits dans `nex-ui.css` ; Chat migré sur le composant avec
+  `.nxa-session-search` conservé comme wrapper et debounce 200 ms ; sélecteurs
+  des checks headless mis à jour ; nouveau check dédié
+  `nex_agent_search_bar_check.mjs` + `test_nex_agent_search_bar.py` (structure,
+  géométrie/CSS hôte, debounce/reset, clear/focus, Échap, mode immédiat,
+  lifecycle/dispose) ; `NEX_AGENT_SHARED` mis à jour. Gates ciblées : search
+  bar, session search, web structure, design tokens, chat parity/sessions/
+  pagination/sidebar OK ; `check_status.py` OK.

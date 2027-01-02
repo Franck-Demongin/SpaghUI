@@ -190,7 +190,7 @@ try {
   if (afterActiveDelete.messages.length !== 0) failures.push(`active delete left messages: ${JSON.stringify(afterActiveDelete.messages)}`);
   if (afterActiveDelete.count !== "Showing 48 of 48") failures.push(`active delete counter wrong: ${afterActiveDelete.count}`);
   // Search pagination: 33 remaining Batch sessions; page 30 then sentinel loads 3.
-  const input = page.locator("#mount .nxa-session-search-input");
+  const input = page.locator("#mount .nxa-search-bar-input");
   await input.fill("Batch");
   await page.waitForFunction(() => document.querySelectorAll("#mount .nxa-session-row").length === 30 && document.querySelector("#mount .nxa-session-list-meta")?.textContent === "Showing 30 of 33", null, { timeout: 3000 });
   const batch1 = await page.evaluate(() => window.__inspect());

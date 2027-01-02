@@ -30,6 +30,7 @@ NEX_AGENT_SHARED = {
     "selection-actions.js",
     "session-turn.js",
     "segments.js",
+    "search-bar.js",
     "session-state.js",
     "thinking.js",
 }

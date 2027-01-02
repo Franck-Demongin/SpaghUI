@@ -19,28 +19,28 @@ class ChatSessionSearchUiTests(unittest.TestCase):
         chat = CHAT.read_text(encoding="utf-8")
         template = TEMPLATE.read_text(encoding="utf-8")
         pack_css = (ROOT / "custom_packs" / "nex" / "web" / "assets" / "nex-ui.css").read_text(encoding="utf-8")
+        search_bar = (WEB / "shared" / "search-bar.js").read_text(encoding="utf-8")
         for needle in (
             "const SESSION_PAGE_SIZE = 30;",
             "const SESSION_SEARCH_DEBOUNCE_MS = 200;",
-            'search.className = "nxa-session-search";',
-            'searchInput.placeholder = "Search sessions…";',
-            'searchInput.setAttribute("aria-label", "Search sessions");',
-            'searchClear.className = "nxa-session-search-clear";',
-            'searchClear.title = "Clear search";',
-            "state.sessionsSearchTimer = setTimeout(() => {",
+            "createSearchBar({",
+            'placeholder: "Search sessions…",',
+            'ariaLabel: "Search sessions",',
+            'clearLabel: "Clear search",',
+            'className: "nxa-session-search",',
+            "debounceMs: SESSION_SEARCH_DEBOUNCE_MS,",
             "refreshSessions({ query })",
             "const seq = ++state.sessionsRequestSeq;",
             "if (seq !== state.sessionsRequestSeq) return;",
             'chatApi.sessions({ limit: SESSION_PAGE_SIZE, offset: 0, q: cleanQuery });',
             'state.emptyText',
             "No matching sessions.",
-            'if (event.key !== "Escape") return;',
-            "sessionsSection.content.insertBefore(search, sessionsSection.body);",
-            "if (state.sessionsSearchTimer) { clearTimeout(state.sessionsSearchTimer); state.sessionsSearchTimer = null; }",
+            "sessionsSection.content.insertBefore(searchBar.root, sessionsSection.body);",
+            "state.sessionSearch?.syncClear();",
+            "state.sessionSearch?.dispose();",
             "state.sessionsQuery = cleanQuery;",
             "if (!state.session || state.session.id !== state.sessionId) {",
             "if (state.draft) {",
-            "clearTimeout(state.sessionsSearchTimer);",
         ):
             if needle == "state.emptyText":
                 self.assertIn('empty.textContent = state.sessionsQuery ? "No matching sessions." : "No sessions yet.";', chat)
@@ -48,16 +48,30 @@ class ChatSessionSearchUiTests(unittest.TestCase):
             with self.subTest(needle=needle):
                 self.assertIn(needle, chat)
         for needle in (
-            ".nxa-session-search { position:relative; display:flex; align-items:center; gap:var(--nex-space-5);",
-            ".nxa-session-search-icon { position:absolute; left:16px; top:50%; transform:translateY(-50%); z-index:var(--nex-z-badge);",
+            "export function createSearchBar",
+            'root.className = ["nxa-search-bar", String(className || "").trim()].filter(Boolean).join(" ");',
+            'icon.className = "nxa-search-bar-icon";',
+            'input.className = "nxa-search-bar-input";',
+            'clearButton.className = "nxa-search-bar-clear";',
+            "input.addEventListener(\"input\", onInputEvent);",
+            "input.addEventListener(\"keydown\", onKeydown);",
+            "clearButton.addEventListener(\"click\", onClearClick);",
+            "if (event.key !== \"Escape\") return;",
+            "clearButton.removeEventListener(\"click\", onClearClick);",
+        ):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, search_bar)
+        for needle in (
+            ".nxa-search-bar { position:relative; display:flex; align-items:center; gap:var(--nex-space-5);",
+            ".nxa-search-bar-icon { position:absolute; left:16px; top:50%; transform:translateY(-50%); z-index:var(--nex-z-badge);",
             "width:13px; height:13px; display:inline-flex; align-items:center; justify-content:center;",
-            ".nxa-session-search .nxa-session-search-input { flex:1; min-width:0; box-sizing:border-box;",
+            ".nxa-search-bar .nxa-search-bar-input { flex:1; min-width:0; box-sizing:border-box;",
             "height:28px; min-height:0; padding:var(--nex-space-4) var(--nex-space-32) var(--nex-space-4) var(--nex-space-26); background:var(--nex-color-bg-input); border:1px solid var(--nex-color-border-strong);",
-            ".nxa-session-search-clear { position:absolute; right:10px; top:50%; transform:translateY(-50%); z-index:var(--nex-z-badge);",
+            ".nxa-search-bar-clear { position:absolute; right:10px; top:50%; transform:translateY(-50%); z-index:var(--nex-z-badge);",
             "box-sizing:border-box; width:18px; height:18px; min-height:0; padding:0; display:inline-flex;",
             "align-items:center; justify-content:center; border:0; border-radius:0; background:transparent;",
-            ".nxa-session-search-clear:hover { color:var(--nex-color-text); background:transparent; }",
-            ".nxa-session-search-clear[hidden] { display:none; }",
+            ".nxa-search-bar-clear:hover { color:var(--nex-color-text); background:transparent; }",
+            ".nxa-search-bar-clear[hidden] { display:none; }",
             ".nxa-sidebar-section-content { display:flex; flex-direction:column; flex:1; min-height:0;",
             ".nxa-sidebar-section-content[hidden] { display:none; }",
             ".nxa-atelier-sidebar.collapsed .nxa-sidebar-section-content { display:none; }",
@@ -90,7 +104,7 @@ class ChatSessionSearchUiTests(unittest.TestCase):
         node = shutil.which("node")
         if not node:
             self.skipTest("Node.js is required")
-        for path in (CHAT, TEMPLATE):
+        for path in (CHAT, TEMPLATE, WEB / "shared" / "search-bar.js"):
             with self.subTest(path=path.name):
                 result = subprocess.run([node, "--check", str(path)], capture_output=True, text=True)
                 self.assertEqual(result.returncode, 0, result.stderr)
