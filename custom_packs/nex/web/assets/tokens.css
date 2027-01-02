@@ -38,6 +38,10 @@
   --nex-color-bg-warning-soft: #2a2116;
   --nex-color-bg-danger: #2a1717;
   --nex-color-bg-toast: #2b3a4e;
+  --nex-color-bg-toast-info: #172b3b;
+  --nex-color-bg-toast-success: #17342d;
+  --nex-color-bg-toast-warning: #3a2a16;
+  --nex-color-bg-toast-alert: #3a1d20;
   --nex-color-bg-loader-preview: #19212d;
   --nex-color-bg-loader-preview-active: #223140;
   --nex-color-bg-doc-page: #ffffff;
@@ -251,6 +255,10 @@
   --nex-color-bg-warning-soft: #fff7e6;
   --nex-color-bg-danger: #fdeaea;
   --nex-color-bg-toast: #ffffff;
+  --nex-color-bg-toast-info: #eaf3fb;
+  --nex-color-bg-toast-success: #e7f5ef;
+  --nex-color-bg-toast-warning: #fff4dc;
+  --nex-color-bg-toast-alert: #fdeaea;
   --nex-color-bg-loader-preview: #f7fafc;
   --nex-color-bg-loader-preview-active: #e6f4f1;
   --nex-color-bg-doc-page: #ffffff;

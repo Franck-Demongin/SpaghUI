@@ -257,6 +257,13 @@ Preuves gates complètes T03 : `custom_packs/tests` **556/556**, `spaghui_app/te
 cuda --require-cuda` OK, lint brain 13 notes / 0 erreur,
 `scripts/check_status.py` OK.
 
+Ajustement IRL 2027-01-02 (avant clôture) : les toasts sont ancrés dans
+l'éditeur nexAgent (conteneur `.nxa-pane-host`, `position:relative`), plus en
+fenêtre/app SpaghUI ; fond coloré par statut (`--nex-color-bg-toast-info/
+success/warning/alert` sombre/clair) et texte limité à deux lignes avec
+ellipse ; assertions headless ajoutées (ancrage dans l'éditeur, fonds distincts
+par niveau, clamp 2 lignes).
+
 Validation IRL utilisateur (Toast placement/animations/TTL/close, footer flow
 neutre + prefill, absence de doublons, zones inline conservées, non-régression
 ateliers) : **en attente** avant clôture définitive. Aucun push effectué.

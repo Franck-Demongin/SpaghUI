@@ -89,3 +89,7 @@ Prompt/Code legacy, cœur SpaghUI.
   Node + headless `nex_agent_toast_check.mjs`/`test_nex_agent_toasts.py`
   (ordre/ancrage, niveaux/roles, TTL, croix/quitter, container/position,
   destroy), `NEX_AGENT_SHARED` et `test_nex_agent_ui_chat.py` alignés.
+  Ajustement IRL 2027-01-02 : ancrage par défaut dans l'éditeur nexAgent
+  (`container: state.modal.shell.paneHost`, `.nxa-pane-host` position relative)
+  au lieu de la fenêtre/app, fonds par niveau (`--nex-color-bg-toast-*`
+  sombre/clair), texte clampé 2 lignes + ellipse ; tests headless mis à jour.

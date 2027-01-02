@@ -1156,7 +1156,10 @@ pack. Conventions et provenance : `web/assets/icons/README.md`.
      récent inséré côté ancrage (haut : pousse les précédents vers le bas ;
      bas : pousse vers le haut), animations entrée/sortie/réordonnancement
      FLIP, `prefers-reduced-motion`, placement/conteneur configurables
-     (défaut `top-right`, `TOAST_POSITIONS`).
+     (`TOAST_POSITIONS`) ; **ancrage dans l'éditeur nexAgent** (conteneur
+     `.nxa-pane-host` du panneau, `position:relative`, pas la fenêtre/app
+     SpaghUI) ; fond coloré par niveau (`--nex-color-bg-toast-*`) et texte
+     limité à **deux lignes** avec ellipse.
   2. **Footer flow** (`shared/flow-status.js` branché par
      `atelier-template.js::setFlowStatus`, classe `.nxa-flow-status`) :
      déroulement du tour/atelier uniquement et **jamais** succès/alerte/erreur

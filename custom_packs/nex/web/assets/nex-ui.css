@@ -159,7 +159,7 @@
     .nxa-tab { padding:var(--nex-space-5) var(--nex-space-12); border:1px solid var(--nex-color-border); border-bottom:0; border-radius:var(--nex-radius-tabs);
       background:var(--nex-color-bg-inset); color:var(--nex-color-text-muted); cursor:pointer; font-size:var(--nex-font-size-12); }
     .nxa-tab.active { background:var(--nex-color-bg-assistant); color:var(--nex-color-text); border-color:var(--nex-color-border-strong); }
-    .nxa-pane-host { display:flex; flex-direction:column; flex:1 1 auto; min-height:0; min-width:0; overflow:hidden; }
+    .nxa-pane-host { position:relative; display:flex; flex-direction:column; flex:1 1 auto; min-height:0; min-width:0; overflow:hidden; }
     .nxa-pane { display:flex; flex-direction:column; flex:1; min-height:0; min-width:0; }
     .nxa-pane[hidden] { display:none; }
     .nxa-pane-toolbar { display:flex; gap:var(--nex-space-6); align-items:center; flex-wrap:wrap; padding:var(--nex-space-8) var(--nex-space-12);
@@ -750,10 +750,10 @@ button.nxa-msg-attachment-thumb { cursor:zoom-in; }
 .nxa-toast-stack-bottom-center { bottom:var(--nex-space-16); left:50%; transform:translateX(-50%); align-items:center; }
 .nxa-toast { pointer-events:auto; display:flex; gap:var(--nex-space-8); align-items:flex-start; padding:var(--nex-space-10) var(--nex-space-12); border-radius:var(--nex-radius-8); border:1px solid var(--nex-color-bg-toast); background:var(--nex-color-bg-content); color:var(--nex-color-text-toast); font:var(--nex-font-size-12)/var(--nex-line-height-relaxed) var(--nex-font-sans); box-shadow:var(--nex-shadow-toast); animation:nxa-toast-in var(--nex-duration-base) var(--nex-ease-out); }
 .nxa-toast.nxa-toast-leaving { animation:nxa-toast-out var(--nex-duration-fast) var(--nex-ease-standard) forwards; pointer-events:none; }
-.nxa-toast-info { border-color:var(--nex-color-border-info); }
-.nxa-toast-success { border-color:var(--nex-color-border-success); }
-.nxa-toast-warning { border-color:var(--nex-color-border-warning-strong); }
-.nxa-toast-alert { border-color:var(--nex-color-border-danger-strong); }
+.nxa-toast-info { background:var(--nex-color-bg-toast-info); border-color:var(--nex-color-border-info); }
+.nxa-toast-success { background:var(--nex-color-bg-toast-success); border-color:var(--nex-color-border-success); }
+.nxa-toast-warning { background:var(--nex-color-bg-toast-warning); border-color:var(--nex-color-border-warning-strong); }
+.nxa-toast-alert { background:var(--nex-color-bg-toast-alert); border-color:var(--nex-color-border-danger-strong); }
 .nxa-toast-icon { flex:0 0 auto; width:18px; height:18px; display:inline-flex; align-items:center; justify-content:center; border-radius:var(--nex-radius-pill); background:var(--nex-color-bg-inset); font-size:var(--nex-font-size-11); font-weight:var(--nex-font-weight-bold); line-height:1; }
 .nxa-toast-info .nxa-toast-icon { color:var(--nex-color-text-soft); }
 .nxa-toast-success .nxa-toast-icon { color:var(--nex-color-accent-ok); }
@@ -761,7 +761,7 @@ button.nxa-msg-attachment-thumb { cursor:zoom-in; }
 .nxa-toast-alert .nxa-toast-icon { color:var(--nex-color-danger); }
 .nxa-toast-body { flex:1; min-width:0; display:grid; gap:var(--nex-space-2); }
 .nxa-toast-title { font-size:var(--nex-font-size-11); font-weight:var(--nex-font-weight-semibold); color:var(--nex-color-text-toast); }
-.nxa-toast-text { min-width:0; white-space:pre-wrap; overflow-wrap:anywhere; }
+.nxa-toast-text { min-width:0; white-space:normal; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; text-overflow:ellipsis; }
 .nxa-toast-close { box-sizing:border-box; width:20px; height:20px; min-width:20px; min-height:0; padding:0; display:inline-flex; align-items:center; justify-content:center; border:0; border-radius:var(--nex-radius-4); background:transparent; color:var(--nex-color-text-toast-close); cursor:pointer; font:inherit; font-size:var(--nex-font-size-14); line-height:1; }
 .nxa-toast-close:hover, .nxa-toast-close:focus-visible { color:var(--nex-color-text-pure); background:transparent; }
 @keyframes nxa-toast-in { from { opacity:0; transform:translateY(-6px) scale(.98); } to { opacity:1; transform:translateY(0) scale(1); } }
