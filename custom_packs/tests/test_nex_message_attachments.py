@@ -38,6 +38,17 @@ class MessageAttachmentsTests(unittest.TestCase):
             "window.innerWidth",
             "window.innerHeight",
             "background:#ffffff",
+            "nxa-attachment-zoom-backdrop",
+            "nxa-attachment-zoom-stage.zoomed",
+            "aria-modal",
+            "Actual size",
+            "Fit image",
+            "handleZoomKeydown",
+            "closeZoom",
+            "restoreFocus",
+            "Image unavailable.",
+            "max-height:calc(min(820px,90vh) - 120px)",
+            "prefers-reduced-motion",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, attach)

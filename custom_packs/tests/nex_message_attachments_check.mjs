@@ -29,7 +29,7 @@ const server = http.createServer((req, res) => {
   if (urlPath === "/" || urlPath === "/harness.html") {
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }); res.end(html); return;
   }
-  if (urlPath.includes("/api/assets/") && urlPath.endsWith("/preview")) {
+  if (urlPath.includes("/api/assets/") && (urlPath.endsWith("/preview") || urlPath.endsWith("/image"))) {
     if (urlPath.includes("b1111")) { res.writeHead(404); res.end("not found"); return; }
     res.writeHead(200, { "Content-Type": "image/png" }); res.end(PNG); return;
   }
@@ -142,7 +142,105 @@ try {
     secondExpanded: window.__refs.second.button.getAttribute("aria-expanded"),
   }));
   if (single.count !== 1 || single.firstExpanded !== "false" || single.secondExpanded !== "true") failures.push(`only one popover should be open: ${JSON.stringify(single)}`);
-  // Escape closes and restores focus on the button.
+  // Image thumbnail opens the zoom dialog; toggle zoom, focus trap, Escape restore.
+  await page.evaluate(() => window.__refs.action.button.click());
+  await page.waitForSelector(".nxa-msg-attachments-popover", { timeout: 2000 });
+  await page.locator(".nxa-msg-attachments-popover .nxa-msg-attachment-thumb-image").click();
+  await page.waitForSelector(".nxa-attachment-zoom-backdrop", { timeout: 2000 });
+  const zoomOpened = await page.evaluate(() => {
+    const dialog = document.querySelector(".nxa-attachment-zoom");
+    const img = dialog?.querySelector(".nxa-attachment-zoom-img");
+    const backdrop = document.querySelector(".nxa-attachment-zoom-backdrop");
+    const rect = dialog?.getBoundingClientRect();
+    return {
+      role: dialog?.getAttribute("role") || "",
+      modal: dialog?.getAttribute("aria-modal") || "",
+      ariaLabel: dialog?.getAttribute("aria-label") || "",
+      src: img?.getAttribute("src") || "",
+      alt: img?.getAttribute("alt") || "",
+      popoverStillOpen: Boolean(document.querySelector(".nxa-msg-attachments-popover")),
+      activeClass: document.activeElement?.className || "",
+      dialogRect: rect ? { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom } : null,
+      viewport: { width: window.innerWidth, height: window.innerHeight },
+      backdropInBody: backdrop?.parentElement === document.body,
+    };
+  });
+  if (zoomOpened.role !== "dialog" || zoomOpened.modal !== "true" || zoomOpened.ariaLabel !== "Image preview: photo.png") failures.push(`zoom dialog accessibility wrong: ${JSON.stringify(zoomOpened)}`);
+  if (zoomOpened.src !== "/api/assets/demo/image" || zoomOpened.alt !== "photo.png" || !zoomOpened.backdropInBody) failures.push(`zoom image/backdrop wrong: ${JSON.stringify(zoomOpened)}`);
+  if (!zoomOpened.popoverStillOpen || !zoomOpened.activeClass.includes("nxa-attachment-zoom-close")) failures.push(`zoom focus/popover state wrong: ${JSON.stringify(zoomOpened)}`);
+  if (!zoomOpened.dialogRect || zoomOpened.dialogRect.left < 0 || zoomOpened.dialogRect.top < 0 || zoomOpened.dialogRect.right > zoomOpened.viewport.width + 1 || zoomOpened.dialogRect.bottom > zoomOpened.viewport.height + 1) failures.push(`zoom dialog outside viewport: ${JSON.stringify(zoomOpened)}`);
+  // Zoom toggle + image click toggles fit/actual size.
+  await page.locator(".nxa-attachment-zoom-toggle").click();
+  const zoomed = await page.evaluate(() => {
+    const stage = document.querySelector(".nxa-attachment-zoom-stage");
+    const toggle = document.querySelector(".nxa-attachment-zoom-toggle");
+    return { zoomed: stage.classList.contains("zoomed"), text: toggle.textContent, aria: toggle.getAttribute("aria-label") };
+  });
+  if (!zoomed.zoomed || zoomed.text !== "Fit" || zoomed.aria !== "Fit image") failures.push(`zoom toggle in wrong: ${JSON.stringify(zoomed)}`);
+  await page.evaluate(() => document.querySelector(".nxa-attachment-zoom-img").click());
+  const unzoomed = await page.evaluate(() => ({
+    zoomed: document.querySelector(".nxa-attachment-zoom-stage").classList.contains("zoomed"),
+    text: document.querySelector(".nxa-attachment-zoom-toggle").textContent,
+  }));
+  if (unzoomed.zoomed || unzoomed.text !== "Actual size") failures.push(`zoom image click toggle wrong: ${JSON.stringify(unzoomed)}`);
+  // Focus trap: Tab from close wraps to toggle; Shift+Tab wraps back.
+  await page.locator(".nxa-attachment-zoom-close").focus();
+  await page.keyboard.press("Tab");
+  const trap1 = await page.evaluate(() => document.activeElement?.className || "");
+  await page.keyboard.press("Shift+Tab");
+  const trap2 = await page.evaluate(() => document.activeElement?.className || "");
+  if (!trap1.includes("nxa-attachment-zoom-toggle") || !trap2.includes("nxa-attachment-zoom-close")) failures.push(`zoom focus trap wrong: ${JSON.stringify({ trap1, trap2 })}`);
+  // Escape closes zoom only and restores focus to the thumbnail, popover stays open.
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => !document.querySelector(".nxa-attachment-zoom-backdrop"), null, { timeout: 2000 });
+  const zoomClosed = await page.evaluate(() => ({
+    popoverOpen: Boolean(document.querySelector(".nxa-msg-attachments-popover")),
+    activeClass: document.activeElement?.className || "",
+  }));
+  if (!zoomClosed.popoverOpen || !zoomClosed.activeClass.includes("nxa-msg-attachment-thumb-image")) failures.push(`zoom escape/focus restore wrong: ${JSON.stringify(zoomClosed)}`);
+  // Backdrop click closes zoom and restores focus too.
+  await page.locator(".nxa-msg-attachments-popover .nxa-msg-attachment-thumb-image").click();
+  await page.waitForSelector(".nxa-attachment-zoom-backdrop", { timeout: 2000 });
+  await page.mouse.click(4, 4);
+  await page.waitForFunction(() => !document.querySelector(".nxa-attachment-zoom-backdrop"), null, { timeout: 2000 });
+  const backdropClosed = await page.evaluate(() => ({
+    popoverOpen: Boolean(document.querySelector(".nxa-msg-attachments-popover")),
+    activeClass: document.activeElement?.className || "",
+  }));
+  if (!backdropClosed.popoverOpen || !backdropClosed.activeClass.includes("nxa-msg-attachment-thumb-image")) failures.push(`zoom backdrop close/focus wrong: ${JSON.stringify(backdropClosed)}`);
+  // Narrow viewport keeps popover and zoom within bounds.
+  await page.setViewportSize({ width: 360, height: 560 });
+  await page.waitForTimeout(100);
+  const narrow = await page.evaluate(() => {
+    window.__api.closeAttachmentPopover();
+    window.__refs.second.button.click();
+    const pop2 = document.querySelector(".nxa-msg-attachments-popover");
+    const r2 = pop2?.getBoundingClientRect();
+    return {
+      popover: r2 ? { left: r2.left, top: r2.top, right: r2.right, bottom: r2.bottom } : null,
+      viewport: { width: window.innerWidth, height: window.innerHeight },
+    };
+  });
+  if (!narrow.popover || narrow.popover.left < 0 || narrow.popover.top < 0 || narrow.popover.right > narrow.viewport.width + 1 || narrow.popover.bottom > narrow.viewport.height + 1) failures.push(`narrow popover outside viewport: ${JSON.stringify(narrow)}`);
+  await page.evaluate(() => document.querySelector(".nxa-msg-attachments-popover .nxa-msg-attachment-thumb-image")?.click());
+  await page.waitForSelector(".nxa-attachment-zoom-backdrop", { timeout: 2000 });
+  const narrowZoom = await page.evaluate(() => {
+    const dialog = document.querySelector(".nxa-attachment-zoom");
+    const r = dialog?.getBoundingClientRect();
+    return {
+      rect: r ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom } : null,
+      viewport: { width: window.innerWidth, height: window.innerHeight },
+    };
+  });
+  if (!narrowZoom.rect || narrowZoom.rect.left < 0 || narrowZoom.rect.top < 0 || narrowZoom.rect.right > narrowZoom.viewport.width + 1 || narrowZoom.rect.bottom > narrowZoom.viewport.height + 1) failures.push(`narrow zoom outside viewport: ${JSON.stringify(narrowZoom)}`);
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => !document.querySelector(".nxa-attachment-zoom-backdrop"), null, { timeout: 2000 });
+  await page.evaluate(() => window.__api.closeAttachmentPopover());
+  await page.setViewportSize({ width: 1000, height: 620 });
+  // Reopen for existing Escape/outside/broken tests below.
+  await page.evaluate(() => window.__refs.second.button.click());
+  await page.waitForSelector(".nxa-msg-attachments-popover", { timeout: 2000 });
+  // Escape closes popover and restores focus on the attachment button.
   await page.keyboard.press("Escape");
   await page.waitForFunction(() => !document.querySelector(".nxa-msg-attachments-popover"), null, { timeout: 2000 });
   const closed = await page.evaluate(() => ({

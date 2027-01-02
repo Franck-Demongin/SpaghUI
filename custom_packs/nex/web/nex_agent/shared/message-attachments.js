@@ -44,6 +44,33 @@ button.nxa-msg-attachment-thumb { cursor:zoom-in; }
   text-overflow:ellipsis; white-space:nowrap; }
 .nxa-msg-attachment-sub { min-width:0; font-size:10px; color:#7f90a3; overflow:hidden;
   text-overflow:ellipsis; white-space:nowrap; }
+.nxa-attachment-zoom-backdrop { position:fixed; inset:0; z-index:9600; background:rgba(4,8,14,.82);
+  display:flex; align-items:center; justify-content:center; padding:18px; }
+.nxa-attachment-zoom { width:min(1100px,94vw); height:min(820px,90vh); display:flex;
+  flex-direction:column; background:#141c27; color:#e2e8f2; border:1px solid #3c4d63;
+  border-radius:10px; box-shadow:0 18px 48px rgba(0,0,0,.55); overflow:hidden; }
+.nxa-attachment-zoom-bar { display:flex; align-items:center; gap:8px; padding:8px 10px;
+  border-bottom:1px solid #2a3849; background:#192331; min-width:0; }
+.nxa-attachment-zoom-name { flex:1; min-width:0; font-size:12px; color:#dce6f2;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.nxa-attachment-zoom-toggle, .nxa-attachment-zoom-close { box-sizing:border-box; min-height:0;
+  padding:3px 8px; border:1px solid #3c4d63; border-radius:4px; background:#202b39;
+  color:#dce6f2; cursor:pointer; font-size:11px; line-height:1.2; }
+.nxa-attachment-zoom-toggle:hover, .nxa-attachment-zoom-close:hover {
+  border-color:var(--accent,#84efd5); background:#202b39; }
+.nxa-attachment-zoom-toggle:focus-visible, .nxa-attachment-zoom-close:focus-visible {
+  outline:2px solid #93a4b8; outline-offset:-2px; }
+.nxa-attachment-zoom-close { min-width:24px; height:24px; padding:0; font-size:14px; line-height:1; }
+.nxa-attachment-zoom-stage { flex:1; min-height:0; overflow:auto; display:flex;
+  align-items:center; justify-content:center; padding:12px; background:#0f1620; }
+.nxa-attachment-zoom-img { display:block; max-width:100%; max-height:calc(min(820px,90vh) - 120px);
+  object-fit:contain; cursor:zoom-in; }
+.nxa-attachment-zoom-img[hidden] { display:none; }
+.nxa-attachment-zoom-stage.zoomed { align-items:flex-start; justify-content:flex-start; }
+.nxa-attachment-zoom-stage.zoomed .nxa-attachment-zoom-img { max-width:none; max-height:none;
+  width:auto; height:auto; cursor:zoom-out; }
+.nxa-attachment-zoom-error { font-size:12px; color:#b9c7d6; padding:16px; text-align:center; }
+.nxa-attachment-zoom-error[hidden] { display:none; }
 @media (prefers-reduced-motion:reduce) { .nxa-msg-attachment-thumb { transition:none; } }
 `;
   doc.head.appendChild(style);
@@ -91,7 +118,7 @@ function attachmentMeta(item) {
   return parts.join(" · ") || "Document";
 }
 
-function buildPopoverItem(item) {
+function buildPopoverItem(item, { onImageOpen = null } = {}) {
   const li = document.createElement("li");
   li.className = "nxa-msg-attachment-item";
   const label = attachmentLabel(item);
@@ -115,6 +142,12 @@ function buildPopoverItem(item) {
       thumb.disabled = true;
     });
     thumb.append(img, fallback);
+    if (typeof onImageOpen === "function") {
+      thumb.addEventListener("click", event => {
+        event.stopPropagation();
+        if (!thumb.disabled) onImageOpen(item, thumb, label);
+      });
+    }
     li.appendChild(thumb);
   } else {
     const thumb = document.createElement("div");
@@ -172,6 +205,122 @@ export function createAttachmentAction({ attachments = [], className = "", notif
 
   let popover = null;
   let listeners = null;
+  let zoom = null;
+
+  function closeZoom({ restoreFocus = false } = {}) {
+    if (!zoom) return;
+    const current = zoom;
+    zoom = null;
+    current.backdrop.remove();
+    if (restoreFocus) {
+      const target = current.trigger?.isConnected ? current.trigger
+        : (button.isConnected ? button : null);
+      target?.focus();
+    }
+  }
+
+  function openZoom(item, trigger, label) {
+    closeZoom();
+    const backdrop = document.createElement("div");
+    backdrop.className = "nxa-attachment-zoom-backdrop";
+    const dialog = document.createElement("div");
+    dialog.className = "nxa-attachment-zoom";
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-modal", "true");
+    dialog.setAttribute("aria-label", `Image preview: ${label}`);
+    const bar = document.createElement("div");
+    bar.className = "nxa-attachment-zoom-bar";
+    const nameEl = document.createElement("span");
+    nameEl.className = "nxa-attachment-zoom-name";
+    nameEl.textContent = label;
+    nameEl.title = label;
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "nxa-attachment-zoom-toggle";
+    toggle.textContent = "Actual size";
+    toggle.title = "Actual size";
+    toggle.setAttribute("aria-label", "Actual size");
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "nxa-attachment-zoom-close";
+    closeBtn.textContent = "×";
+    closeBtn.title = "Close image preview";
+    closeBtn.setAttribute("aria-label", "Close image preview");
+    bar.append(nameEl, toggle, closeBtn);
+    const stage = document.createElement("div");
+    stage.className = "nxa-attachment-zoom-stage";
+    const img = document.createElement("img");
+    img.className = "nxa-attachment-zoom-img";
+    img.src = `/api/assets/${encodeURIComponent(item.asset)}/image`;
+    img.alt = label;
+    const error = document.createElement("span");
+    error.className = "nxa-attachment-zoom-error";
+    error.textContent = "Image unavailable.";
+    error.hidden = true;
+    img.addEventListener("error", () => {
+      img.hidden = true;
+      error.hidden = false;
+    });
+    let zoomed = false;
+    function updateZoom() {
+      stage.classList.toggle("zoomed", zoomed);
+      const text = zoomed ? "Fit image" : "Actual size";
+      toggle.textContent = zoomed ? "Fit" : "Actual size";
+      toggle.title = text;
+      toggle.setAttribute("aria-label", text);
+    }
+    function toggleZoom() {
+      zoomed = !zoomed;
+      updateZoom();
+    }
+    img.addEventListener("click", event => {
+      event.stopPropagation();
+      toggleZoom();
+    });
+    toggle.addEventListener("click", event => {
+      event.stopPropagation();
+      toggleZoom();
+    });
+    closeBtn.addEventListener("click", event => {
+      event.stopPropagation();
+      closeZoom({ restoreFocus: true });
+    });
+    stage.append(img, error);
+    dialog.append(bar, stage);
+    backdrop.appendChild(dialog);
+    backdrop.addEventListener("click", event => {
+      if (event.target === backdrop) closeZoom({ restoreFocus: true });
+    });
+    document.body.appendChild(backdrop);
+    zoom = { backdrop, dialog, stage, img, toggle, closeBtn, trigger };
+    updateZoom();
+    closeBtn.focus();
+  }
+
+  function handleZoomKeydown(event) {
+    if (!zoom) return false;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      closeZoom({ restoreFocus: true });
+      return true;
+    }
+    if (event.key === "Tab") {
+      const items = [zoom.toggle, zoom.closeBtn].filter(el => !el.disabled);
+      if (!items.length) { event.preventDefault(); return true; }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !zoom.dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !zoom.dialog.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+      return true;
+    }
+    return false;
+  }
 
   function position() {
     if (!popover) return;
@@ -201,6 +350,7 @@ export function createAttachmentAction({ attachments = [], className = "", notif
 
   function close({ restoreFocus = false } = {}) {
     if (!popover) return;
+    closeZoom();
     removeListeners();
     popover.remove();
     popover = null;
@@ -225,21 +375,30 @@ export function createAttachmentAction({ attachments = [], className = "", notif
     const list = document.createElement("ul");
     list.className = "nxa-msg-attachments-list";
     list.setAttribute("role", "list");
-    for (const item of items) list.appendChild(buildPopoverItem(item));
+    for (const item of items) {
+      list.appendChild(buildPopoverItem(item, {
+        onImageOpen: (entry, trigger, label) => openZoom(entry, trigger, label),
+      }));
+    }
     popover.append(head, list);
     document.body.appendChild(popover);
     button.setAttribute("aria-controls", popover.id);
     button.setAttribute("aria-expanded", "true");
     activePopover = action;
     position();
+    const firstFocusable = popover.querySelector("button:not(:disabled)");
+    (firstFocusable || popover).focus();
     listeners = {
       pointerdown: event => {
         if (!popover) return;
+        if (zoom?.backdrop?.contains(event.target)) return;
         if (popover.contains(event.target) || button.contains(event.target)) return;
         close();
       },
       keydown: event => {
-        if (!popover || event.key !== "Escape") return;
+        if (!popover) return;
+        if (handleZoomKeydown(event)) return;
+        if (event.key !== "Escape") return;
         event.preventDefault();
         event.stopPropagation();
         close({ restoreFocus: true });
@@ -247,6 +406,7 @@ export function createAttachmentAction({ attachments = [], className = "", notif
       resize: () => position(),
       scroll: event => {
         if (!popover) return;
+        if (zoom?.backdrop?.contains(event.target)) return;
         if (event.target instanceof Node && popover.contains(event.target)) return;
         close();
       },
@@ -275,6 +435,7 @@ export function createAttachmentAction({ attachments = [], className = "", notif
     toggle,
     isOpen: () => Boolean(popover),
     dispose() {
+      closeZoom();
       close();
       if (activePopover === action) activePopover = null;
     },
