@@ -23,9 +23,9 @@ class ChatVisualParityTests(unittest.TestCase):
             'class="nxa-msgs nxa-atelier-messages"',
             'class="nxa-jump-bottom"',
             'class="nxa-compose nxa-atelier-composer"',
-            'class="nxa-compose-main"',
+            'class="nxa-compose-main nxa-composer-card"',
             'class="nxa-input nxa-atelier-input"',
-            'class="nxa-atelier-attachments"',
+            'class="nxa-atelier-attachments nxa-composer-attachments"',
             'class="nxa-composer-field"',
             'class="nxa-slot nxa-slot-composer-extra"',
             'class="nxa-code-bar"',
@@ -46,17 +46,18 @@ class ChatVisualParityTests(unittest.TestCase):
             "max-height:calc(7 * (var(--nex-font-size-13) * var(--nex-line-height-relaxed))",
             "overflow-y:auto; overscroll-behavior:contain; }",
             ".nxa-slot-actions:empty { display:none; }",
-            ".nxa-atelier-composer .nxa-compose-main { position:relative; gap:var(--nex-space-6); padding:var(--nex-space-8);",
-            ".nxa-atelier-composer .nxa-atelier-attachments { display:flex; flex-wrap:wrap; align-items:center;",
+            ".nxa-composer-card,",
+            "position:relative; gap:var(--nex-space-6); padding:var(--nex-space-8);",
+            ".nxa-composer-attachments { display:flex; flex-wrap:wrap; align-items:center;",
             "min-height:calc(var(--nex-space-24) + var(--nex-space-6));",
             "padding-left:var(--nex-space-40); }",
-            ".nxa-atelier-composer .nxa-attachment { min-height:calc(var(--nex-space-24) + var(--nex-space-6)); box-sizing:border-box; }",
-            ".nxa-atelier-composer .nxa-composer-field { min-width:0; }",
-            ".nxa-atelier-composer .nxa-composer-field textarea { padding-left:var(--nex-space-40);",
-            ".nxa-atelier-composer .nxa-composer-attach { position:absolute; top:calc(var(--nex-space-8) + var(--nex-space-2)); left:var(--nex-space-14);",
+            ".nxa-composer-attachments .nxa-attachment { min-height:calc(var(--nex-space-24) + var(--nex-space-6)); box-sizing:border-box; }",
+            ".nxa-composer-field { min-width:0; }",
+            ".nxa-composer-field textarea { padding-left:var(--nex-space-40);",
+            ".nxa-composer-attach { position:absolute; top:calc(var(--nex-space-8) + var(--nex-space-2)); left:var(--nex-space-14);",
             "border-radius:var(--nex-radius-round);",
-            ".nxa-atelier-composer .nxa-composer-attach:focus-visible",
-            ".nxa-atelier-composer .nxa-atelier-attachments:empty { display:none; }",
+            ".nxa-composer-attach:focus-visible",
+            ".nxa-composer-attachments:empty { display:none; }",
             ".nxa-atelier-template.sidebar-collapsed .nxa-atelier-sidebar .nxa-code-bar",
             "nxa-sidebar-toggle-icon",
             "elements.sidebarToggle?.classList.toggle(\"collapsed\", collapsed)",
@@ -75,6 +76,14 @@ class ChatVisualParityTests(unittest.TestCase):
 
     def test_chat_uses_composer_badges_sidebar_and_message_attachments(self):
         source = CHAT.read_text(encoding="utf-8")
+        composer = (ROOT / "custom_packs" / "nex" / "web" / "nex_agent" / "shared" / "composer-attachments.js").read_text(encoding="utf-8")
+        shared_needles = {
+            'className = "nxa-attachment"', 'className = "nxa-attachment-open"',
+            'className = "nxa-attachment-name"', 'className = "nxa-attachment-remove"',
+            "openAttachmentViewer", 'className = "nxa-btn nxa-composer-attach"',
+            'className = "nxa-file-input nxa-composer-file-input"',
+            "ATTACHMENT_ACCEPT", "classifyAttachmentFiles",
+        }
         for needle in (
             'className = "nxa-session-row"',
             'className = "nxa-session-open"',
@@ -97,7 +106,7 @@ class ChatVisualParityTests(unittest.TestCase):
             'title: "New session"',
         ):
             with self.subTest(needle=needle):
-                self.assertIn(needle, source)
+                self.assertIn(needle, source + composer if needle in shared_needles else source)
         self.assertNotIn("nxa-atelier-chip", source)
 
     def test_legacy_css_markers_stay_intact(self):

@@ -152,8 +152,8 @@ export function createAtelierTemplate({
       </div>
       <div class="nxa-slot nxa-slot-message-extensions"></div>
       <div class="nxa-compose nxa-atelier-composer">
-        <div class="nxa-compose-main">
-          ${zones.attachments ? '<div class="nxa-atelier-attachments" aria-label="Attachments"></div>' : ""}
+        <div class="nxa-compose-main nxa-composer-card">
+          ${zones.attachments ? '<div class="nxa-atelier-attachments nxa-composer-attachments" aria-label="Attachments"></div>' : ""}
           <div class="nxa-composer-field">
             <div class="nxa-slot nxa-slot-composer-extra"></div>
             <textarea class="nxa-input nxa-atelier-input" rows="3" placeholder="${text.placeholder}"></textarea>

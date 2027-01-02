@@ -20,8 +20,8 @@ class ChatComposerAttachmentsTests(unittest.TestCase):
         template = TEMPLATE.read_text(encoding="utf-8")
         start = template.index('class="nxa-compose nxa-atelier-composer"')
         block = template[start:template.index('class="nxa-slot nxa-slot-notifications"', start)]
-        self.assertIn('class="nxa-compose-main"', block)
-        self.assertIn('class="nxa-atelier-attachments"', block)
+        self.assertIn('class="nxa-compose-main nxa-composer-card"', block)
+        self.assertIn('class="nxa-atelier-attachments nxa-composer-attachments"', block)
         self.assertIn('class="nxa-composer-field"', block)
         self.assertIn('class="nxa-slot nxa-slot-composer-extra"', block)
         self.assertLess(block.index("nxa-atelier-attachments"), block.index("nxa-composer-field"))
@@ -30,19 +30,19 @@ class ChatComposerAttachmentsTests(unittest.TestCase):
     def test_css_is_scoped_to_chat_composer_and_uses_tokens(self):
         css = CSS.read_text(encoding="utf-8")
         for needle in (
-            ".nxa-atelier-composer .nxa-compose-main { position:relative;",
-            ".nxa-atelier-composer .nxa-atelier-attachments { display:flex;",
+            ".nxa-composer-card,",
+            ".nxa-composer-attachments { display:flex;",
             "min-height:calc(var(--nex-space-24) + var(--nex-space-6));",
             "padding-left:var(--nex-space-40); }",
-            ".nxa-atelier-composer .nxa-attachment { min-height:calc(var(--nex-space-24) + var(--nex-space-6)); box-sizing:border-box; }",
-            ".nxa-atelier-composer .nxa-atelier-attachments:empty { display:none; }",
-            ".nxa-atelier-composer .nxa-composer-field { min-width:0; }",
-            ".nxa-atelier-composer .nxa-composer-field textarea { padding-left:var(--nex-space-40);",
-            ".nxa-atelier-composer .nxa-composer-attach { position:absolute; top:calc(var(--nex-space-8) + var(--nex-space-2)); left:var(--nex-space-14);",
-            ".nxa-atelier-composer .nxa-attachment-open { display:inline-flex; align-items:center;",
+            ".nxa-composer-attachments .nxa-attachment { min-height:calc(var(--nex-space-24) + var(--nex-space-6)); box-sizing:border-box; }",
+            ".nxa-composer-attachments:empty { display:none; }",
+            ".nxa-composer-field { min-width:0; }",
+            ".nxa-composer-field textarea { padding-left:var(--nex-space-40);",
+            ".nxa-composer-attach { position:absolute; top:calc(var(--nex-space-8) + var(--nex-space-2)); left:var(--nex-space-14);",
+            ".nxa-composer-attachments .nxa-attachment-open { display:inline-flex; align-items:center;",
             "min-height:0; padding:0; border:0; border-radius:0;",
-            ".nxa-atelier-composer .nxa-attachment-open:hover { background:transparent; }",
-            ".nxa-atelier-composer .nxa-attachment-remove { min-height:0; }",
+            ".nxa-composer-attachments .nxa-attachment-open:hover { background:transparent; }",
+            ".nxa-composer-attachments .nxa-attachment-remove { min-height:0; }",
             "border-radius:var(--nex-radius-round);",
         ):
             with self.subTest(needle=needle):

@@ -14,11 +14,9 @@ import { contextStatsLine } from "../shared/context-stats.js";
 import { compactionMarkerText, parseCompactCommand } from "../shared/compaction.js";
 import { createMessageActions } from "../shared/message-actions.js";
 import {
-  closeAttachmentPopover, createAttachmentAction, openAttachmentViewer,
+  closeAttachmentPopover, createAttachmentAction,
 } from "../shared/message-attachments.js";
-import {
-  ATTACHMENT_ACCEPT, MAX_ATTACHMENTS, TEXT_EXTENSIONS, classifyAttachmentFiles,
-} from "../shared/composer-attachments.js";
+import { createComposerAttachments } from "../shared/composer-attachments.js";
 import { fetchJSON as httpFetchJSON, postJSON as httpPostJSON } from "../shared/http.js";
 import { createSessionApi, turnBusy as sharedTurnBusy } from "../shared/session-turn.js";
 import {
@@ -124,7 +122,7 @@ export function mountChatAtelier(container, {
     sessionsLoading: false, sessionsError: "",
     sessionsTotal: 0, sessionsHasMore: false, sessionsQuery: "",
     sessionsLoadingMore: false, sessionsRequestSeq: 0, sessionsSearchTimer: null,
-    attachButton: null, fileInput: null, composerViewer: null,
+    composer: null,
   };
   let els = null;
   const template = createAtelierTemplate({
@@ -222,27 +220,21 @@ export function mountChatAtelier(container, {
     state.sessionSearchInput = searchInput;
     state.sessionSearchClear = searchClear;
   }
+  state.composer = createComposerAttachments({
+    items: state.attachments,
+    badgesHost: els.attachments,
+    getVision: () => getConfig?.().vision !== false,
+    isBlocked: () => turnBusy(),
+    notify,
+    setStatus,
+    onItemsChange: () => syncControls(),
+    onBusyChange: uploading => {
+      state.uploading = uploading;
+      syncControls();
+    },
+  });
   template.slots.register("composer-extra", host => {
-    const fileInput = document.createElement("input");
-    fileInput.type = "file";
-    fileInput.className = "nxa-file-input nxa-composer-file-input";
-    fileInput.accept = ATTACHMENT_ACCEPT;
-    fileInput.multiple = true;
-    fileInput.hidden = true;
-    const attach = document.createElement("button");
-    attach.type = "button";
-    attach.className = "nxa-btn nxa-composer-attach";
-    attach.title = "Add attachments (images or text files)";
-    attach.setAttribute("aria-label", "Add attachments");
-    attach.appendChild(iconSvg("plus"));
-    attach.addEventListener("click", () => fileInput.click());
-    fileInput.addEventListener("change", () => {
-      uploadFiles(fileInput.files);
-      fileInput.value = "";
-    });
-    host.append(attach, fileInput);
-    state.attachButton = attach;
-    state.fileInput = fileInput;
+    state.composer.mountControls(host);
   });
   template.slots.register("sidebar-extra", host => {
     const icon = document.createElement("span");
@@ -540,14 +532,7 @@ export function mountChatAtelier(container, {
         ".nxa-session-open, .nxa-session-menu-btn, .nxa-session-menu-item",
       ).forEach(button => { button.disabled = busy; });
     }
-    if (state.attachButton) {
-      const quotaReached = state.attachments.length >= MAX_ATTACHMENTS;
-      state.attachButton.disabled = Boolean(busy || quotaReached);
-      state.attachButton.title = quotaReached
-        ? `Maximum ${MAX_ATTACHMENTS} attachments reached`
-        : "Add attachments (images or text files)";
-    }
-    if (state.fileInput) state.fileInput.disabled = Boolean(busy || state.attachments.length >= MAX_ATTACHMENTS);
+    state.composer?.setDisabled(busy);
     syncMessageEditActions();
     if (state.lastBusy !== busy) {
       state.lastBusy = busy;
@@ -926,62 +911,8 @@ export function mountChatAtelier(container, {
     if (state.newBtn) state.newBtn.disabled = actionsDisabled;
     observeSessionSentinel();
   }
-  function openComposerAttachmentViewer(index, trigger) {
-    if (!state.attachments.length) return;
-    closeAttachmentPopover();
-    state.composerViewer = openAttachmentViewer(state.attachments, index, { trigger });
-  }
-
   function renderAttachments() {
-    if (!els.attachments) return;
-    state.composerViewer?.close({ restoreFocus: false });
-    state.composerViewer = null;
-    els.attachments.replaceChildren();
-    state.attachments.forEach((item, index) => {
-      const chip = document.createElement("span");
-      chip.className = "nxa-attachment";
-      const preview = document.createElement("button");
-      preview.type = "button";
-      preview.className = "nxa-attachment-open";
-      const label = item.label || (item.asset ? "image" : "file");
-      preview.title = `Preview ${label}`;
-      preview.setAttribute("aria-label", `Preview ${label}`);
-      if (item.asset) {
-        const img = document.createElement("img");
-        img.src = `/api/assets/${encodeURIComponent(item.asset)}/preview`;
-        img.alt = label;
-        preview.appendChild(img);
-      }
-      const name = document.createElement("span");
-      name.className = "nxa-attachment-name";
-      name.textContent = label;
-      name.title = item.label || item.store_key || "attachment";
-      preview.appendChild(name);
-      preview.addEventListener("click", event => {
-        event.stopPropagation();
-        openComposerAttachmentViewer(index, preview);
-      });
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.className = "nxa-attachment-remove";
-      remove.textContent = "×";
-      remove.title = "Remove attachment";
-      remove.setAttribute("aria-label", `Remove ${item.label || "attachment"}`);
-      remove.addEventListener("click", () => {
-        if (state.uploading || turnBusy()) return;
-        state.attachments.splice(index, 1);
-        renderAttachments();
-        syncControls();
-      });
-      chip.append(preview, remove);
-      els.attachments.appendChild(chip);
-    });
-    if (state.attachments.length) {
-      const count = document.createElement("span");
-      count.className = "nxa-muted nxa-chat-attachments-count";
-      count.textContent = `${state.attachments.length}/${MAX_ATTACHMENTS}`;
-      els.attachments.appendChild(count);
-    }
+    state.composer?.render();
   }
 
   function appendThinking(target, key, text) {
@@ -1358,7 +1289,7 @@ export function mountChatAtelier(container, {
     state.session = null;
     state.turn = null;
     state.draft = true;
-    state.attachments = [];
+    state.attachments.length = 0;
     state.historySig = "";
     state.scrollSession = "";
     setActiveSession(nodeId, "chat", "");
@@ -1385,7 +1316,7 @@ export function mountChatAtelier(container, {
         state.pendingUser = null;
         state.editing = null;
         state.draft = true;
-        state.attachments = [];
+        state.attachments.length = 0;
         state.sessions = state.sessions.filter(item => item.id !== targetId);
         state.sessionsTotal = Math.max(0, state.sessionsTotal - 1);
         setActiveSession(nodeId, "chat", "");
@@ -1430,110 +1361,12 @@ export function mountChatAtelier(container, {
     }
   }
 
-  async function uploadFiles(files) {
-    if (state.uploading || turnBusy()) return;
-    const list = Array.from(files || []);
-    if (!list.length) return;
-    const classified = classifyAttachmentFiles(list);
-    const supported = classified.filter(entry => entry.kind !== "unsupported");
-    const unsupportedNames = classified
-      .filter(entry => entry.kind === "unsupported")
-      .map(entry => entry.file.name || "file");
-    if (!supported.length) {
-      const message = `Unsupported attachment(s): ${unsupportedNames.join(", ")}. Allowed: PNG, JPEG, WebP images and ${TEXT_EXTENSIONS.join(", ")} files.`;
-      setStatus(message, true);
-      notify("warning", message);
-      return;
-    }
-    const remaining = MAX_ATTACHMENTS - state.attachments.length;
-    if (remaining <= 0) {
-      setStatus(`Maximum ${MAX_ATTACHMENTS} attachments per message.`, true);
-      return;
-    }
-    if (supported.length > remaining) {
-      setStatus(`Maximum ${MAX_ATTACHMENTS} attachments per message (${remaining} slot(s) left).`, true);
-      return;
-    }
-    const vision = getConfig?.().vision !== false;
-    const queue = [];
-    const refusedImages = [];
-    for (const entry of supported) {
-      if (entry.kind === "image" && !vision) {
-        refusedImages.push(entry.file.name || "image");
-      } else {
-        queue.push(entry);
-      }
-    }
-    if (!queue.length) {
-      const message = "This model does not support vision; remove image attachments to send.";
-      setStatus(message, true);
-      notify("warning", message);
-      return;
-    }
-    state.uploading = true;
-    syncControls();
-    let added = 0;
-    try {
-      for (const entry of queue) {
-        const file = entry.file;
-        if (entry.kind === "image") {
-          setStatus(`Importing ${file.name || "image"}…`);
-          const data = await fetchJSON("/api/assets", {
-            method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: file,
-          });
-          if (!data.asset) throw new Error("Image import failed.");
-          state.attachments.push({
-            asset: data.asset, label: file.name || "image",
-            width: data.width || 0, height: data.height || 0,
-          });
-        } else {
-          setStatus(`Uploading ${file.name || "text file"}…`);
-          const data = await fetchJSON("/api/files", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/octet-stream",
-              "X-File-Name": encodeURIComponent(file.name || "file.txt"),
-            },
-            body: file,
-          });
-          if (!data.key) throw new Error("File upload failed.");
-          state.attachments.push({
-            kind: "text", store_key: data.key, label: file.name || "file.txt",
-            size: file.size || 0,
-          });
-        }
-        added += 1;
-        renderAttachments();
-        syncControls();
-      }
-      const skipped = [];
-      if (unsupportedNames.length) skipped.push(`unsupported: ${unsupportedNames.join(", ")}`);
-      if (refusedImages.length) {
-        skipped.push(`images refused (model does not support vision): ${refusedImages.join(", ")}`);
-      }
-      if (skipped.length) {
-        const message = `${added} attachment(s) added; refused ${skipped.join("; ")}.`;
-        setStatus(message, true);
-        notify("warning", message);
-      } else {
-        setStatus(`${added} attachment(s) added.`);
-      }
-    } catch (error) {
-      setStatus(error.message || String(error), true);
-      notify("error", error.message || String(error));
-    } finally {
-      state.uploading = false;
-      syncControls();
-    }
+  function uploadFiles(files) {
+    return state.composer?.addFiles(files);
   }
 
   function attachmentPayload() {
-    return state.attachments.map(item => {
-      if (item.kind === "text" || item.store_key) {
-        return { store_key: item.store_key, label: item.label || "" };
-      }
-      return { asset: item.asset, label: item.label || "" };
-    });
+    return state.composer?.payload() || [];
   }
 
   async function pollTurn() {
@@ -1631,7 +1464,7 @@ export function mountChatAtelier(container, {
       }
       input.value = "";
       template.autoGrow();
-      state.attachments = [];
+      state.attachments.length = 0;
       renderAttachments();
       state.starting = false;
       state.turn = {
@@ -1812,8 +1645,8 @@ export function mountChatAtelier(container, {
       if (state.sessionsSearchTimer) { clearTimeout(state.sessionsSearchTimer); state.sessionsSearchTimer = null; }
       if (sessionObserver) { sessionObserver.disconnect(); sessionObserver = null; }
       document.removeEventListener("click", onDocumentClick);
-      state.composerViewer?.close({ restoreFocus: false });
-      state.composerViewer = null;
+      state.composer?.dispose();
+      state.composer = null;
       closeSessionModal();
       template.dispose();
     },

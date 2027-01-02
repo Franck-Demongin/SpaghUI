@@ -90,15 +90,28 @@ changement de comportement ou de libellés du composeur, Prompt/Code legacy.
 ## Critères d'acceptation
 
 - [x] PRD-045 validé par l'utilisateur le 2027-01-02.
-- [ ] Contrôleur de pièces jointes partagé dans
+- [x] Contrôleur de pièces jointes partagé dans
       `shared/composer-attachments.js` ; `chat.js` ne duplique plus upload/rendu.
-- [ ] Styles carte/badges/bouton partagés (classes communes, tokens seulement,
+- [x] Styles carte/badges/bouton partagés (classes communes, tokens seulement,
       `min-height` hôte neutralisé), Prompt/Code legacy intacts.
-- [ ] Composeur Chat PRD-044 strictement inchangé (headless composeur + tests
+- [x] Composeur Chat PRD-044 strictement inchangé (headless composeur + tests
       Chat/parité/tokens/statique au vert).
-- [ ] Notes du ticket et `STATUS.md` à jour.
-- [ ] Commit atomique référencé `[PRD-045/TICKET-01]`.
+- [x] Notes du ticket et `STATUS.md` à jour.
+- [x] Commit atomique référencé `[PRD-045/TICKET-01]`.
 
 ## Notes / décisions
 
-- À compléter à l'exécution.
+- Implémenté le 2027-01-02 : contrôleur réutilisable
+  `createComposerAttachments` dans `shared/composer-attachments.js` (bouton
+  `+`/input unique, rendu badges + compteur, upload `/api/assets`/`/api/files`,
+  quota 4, vision, viewer partagé, payload, disabled/dispose) ; `chat.js`
+  migré sans duplication et conserve les wrappers `renderAttachments()`,
+  `uploadFiles()`, `attachmentPayload()` ; styles communs `.nxa-composer-card`,
+  `.nxa-composer-attachments`, `.nxa-composer-field`, `.nxa-composer-attach`
+  (tokens uniquement, `min-height` hôte neutralisé), gabarit Chat migré avec
+  classes partagées, rendu PRD-044 inchangé ; tests ciblés migrate/au vert
+  (`test_nex_agent_composer_attachments.py`, `test_nex_web_structure.py`,
+  `test_nex_design_tokens.py`, `test_nex_agent_ui_chat.py`,
+  `test_nex_agent_ui_chat_parity.py`,
+  `test_nex_agent_chat_composer_attachments.py`), `node --check` OK,
+  `check_status.py` OK.
