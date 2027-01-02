@@ -34,9 +34,11 @@
   .preview .core svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.7;
     stroke-linecap:round; stroke-linejoin:round; display:block; }
   .preview .core.big svg { width:32px; height:32px; }
-  /* Rendu pack nexAgent : 14×14, fill currentColor */
-  .preview .filled svg { width:14px; height:14px; display:block; }
-  .preview .filled.big svg { width:32px; height:32px; }
+  /* Rendu pack nex : 14×14 ou 32×32 via masque d'asset */
+  .preview .preview-asset-icon { display:inline-block; width:14px; height:14px;
+    color:#b8d1df; background:currentColor;
+    -webkit-mask:var(--icon) center/contain no-repeat; mask:var(--icon) center/contain no-repeat; }
+  .preview .preview-asset-icon.big { width:32px; height:32px; }
   .preview .nxa-btn { display:inline-flex; align-items:center; justify-content:center;
     min-width:34px; min-height:26px; border:1px solid var(--accent); border-radius:4px;
     background:#23424a; color:var(--text); }
@@ -61,8 +63,10 @@
   <code>&lt;svg viewBox="0 0 24 24"&gt;</code>, stylé par
   <code>.node-icon-button svg { width:15px; height:15px; fill:none; stroke:currentColor;
   stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }</code>.
-  Les deux icônes <code>nexAgent</code> (send/stop) sont des SVG pleins
-  (<code>fill="currentColor"</code>, 14×14). Les glyphes Unicode de la barre d'outils
+  Les icônes du pack <code>nex</code> vivent désormais dans
+  <code>custom_packs/nex/web/assets/icons/</code> (un SVG par fichier, servis
+  par le web du node) et sont utilisées via <code>iconSvg()</code> ou les
+  classes CSS <code>.nxi-&lt;name&gt;</code>. Les glyphes Unicode de la barre d'outils
   (▶, Ⅱ, ■, ＋, ×, ↻, ↑, ◉, ▧…) ne sont pas des SVG. Le logo est le fichier
   <code>spaghui_app/web/logonode.svg</code>.
 </div>
@@ -117,22 +121,35 @@ const CORE = [
    "M3 8V5h18v14H3v-3m0-4h10m-4-4 4 4-4 4"],
   ["Pipette (color picker)", "spaghui_app/web/color-picker.js · eyedropper",
    "m16 3 5 5-5 5-2-2-7 7-4 1 1-4 7-7-2-2 2-2m3 7 2 2"],
-  ["Galerie d'images (nexLoader)", "custom_packs/nex/web/nex_loader/index.js · GALLERY_ICON",
-   "M7 3H20A1 1 0 0 1 21 4V17M4 7H17A1 1 0 0 1 18 8V20A1 1 0 0 1 17 21H4A1 1 0 0 1 3 20V8A1 1 0 0 1 4 7ZM6 18L9.5 14.5L11.5 16.5L13.5 14.5L18 19M9 10A1 1 0 1 0 9 12A1 1 0 1 0 9 10Z"],
 ];
 
 const NEX = [
-  ["Envoyer (send)", "custom_packs/nex/web/nex_agent/index.js · nxa-icon-send",
-   '<path d="M3.4 20.4 22 12 3.4 3.6 3.4 10.2 16 12 3.4 13.8Z" fill="currentColor"/>'],
-  ["Arrêter (stop)", "custom_packs/nex/web/nex_agent/index.js · nxa-icon-stop",
-   '<rect x="5" y="5" width="14" height="14" rx="1.5" fill="currentColor"/>'],
+  ["send", "Envoyer (send)"],
+  ["stop", "Arrêter (stop)"],
+  ["search", "Recherche de sessions"],
+  ["chevron-left", "Chevron sidebar repliée"],
+  ["chevron-up", "Premier message utilisateur"],
+  ["chevron-down", "Dernier message"],
+  ["sessions", "Historique Sessions"],
+  ["plus", "Nouvelle session"],
+  ["globe", "Outils web"],
+  ["settings", "Réglages"],
+  ["providers", "En-tête Providers"],
+  ["models", "En-tête Models"],
+  ["tools", "Capacité Tools"],
+  ["vision", "Capacité Vision"],
+  ["thinking", "Capacité Thinking"],
+  ["local", "Capacité Local"],
+  ["upload", "Uploader une image (nexLoader)"],
+  ["gallery", "Galerie d'images (nexLoader)"],
+  ["preview", "Preview workflow (nexLoader)"],
 ];
 
 function snippetCore(d) {
   return `<svg viewBox="0 0 24 24" aria-hidden="true">\n  <path d="${d}"/>\n</svg>`;
 }
-function snippetNex(inner) {
-  return `<svg viewBox="0 0 24 24" aria-hidden="true">\n  ${inner}\n</svg>`;
+function snippetNex(name) {
+  return `// JS : iconSvg("${name}", { className: "…" })\n// CSS : <span class="nxi nxi-${name}" aria-hidden="true"></span>\n// Asset : custom_packs/nex/web/assets/icons/${name}.svg`;
 }
 
 function card(name, source, snippet, previewHtml) {
@@ -186,11 +203,13 @@ for (const [name, source, d] of CORE) {
      <span class="node-icon-button core">${svg}</span>`));
 }
 const nexRoot = document.getElementById("nex");
-for (const [name, source, inner] of NEX) {
-  const svg = snippetNex(inner);
-  nexRoot.append(card(name, source, svg,
-    `<span class="nxa-btn filled big">${svg}</span>
-     <span class="nxa-btn filled">${svg}</span>`));
+for (const [name, label] of NEX) {
+  const source = `custom_packs/nex/web/assets/icons/${name}.svg`;
+  const snippet = snippetNex(name);
+  const icon = `url('../web/assets/icons/${name}.svg')`;
+  nexRoot.append(card(label, source, snippet,
+    `<span class="preview-asset-icon big" style="--icon:${icon}"></span>
+     <span class="preview-asset-icon" style="--icon:${icon}"></span>`));
 }
 </script>
 </body>

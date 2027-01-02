@@ -21,8 +21,8 @@ class ChatWebToolsUiTests(unittest.TestCase):
             'template.slots.register("sidebar-extra"',
             'className = "nxa-web-tools-icon inactive"',
             'setAttribute("role", "img")',
-            'createElementNS(svgNs, "svg")',
-            'createElementNS(svgNs, "circle")',
+            'iconSvg("globe")',
+            'iconSvg(iconName)',
             "Web tools: checking…",
             "function webToolsSummary(payload)",
             "function renderWebTools()",
@@ -45,8 +45,9 @@ class ChatWebToolsUiTests(unittest.TestCase):
             'state.settingsFooterIcon = buildFooterIcon(',
             '"nxa-footer-icon inactive"',
             '"Settings (coming soon)"',
+            '"settings"',
             'footerIcon.setAttribute("aria-disabled", "true")',
-            "const buildFooterIcon = (className, label, draw) => {",
+            "const buildFooterIcon = (className, label, iconName) => {",
         ):
             with self.subTest(needle=needle):
                 self.assertIn(needle, source)

@@ -3,6 +3,8 @@
 // config via update() and handle pair/thinking selections through callbacks.
 // No backend/session knowledge lives here; no secrets are ever rendered.
 
+import { iconSvg } from "../shared/icons.js";
+
 const STYLE_ID = "nxa-selection-bar-style";
 
 function ensureSelectionBarStyle(documentRef = document) {
@@ -103,33 +105,10 @@ function makeElement(tag, className = "", text = "") {
   return node;
 }
 
-function makeSvg(paths = [], circles = []) {
-  const ns = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(ns, "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("fill", "none");
-  svg.setAttribute("stroke", "currentColor");
-  svg.setAttribute("stroke-width", "1.8");
-  svg.setAttribute("stroke-linecap", "round");
-  svg.setAttribute("stroke-linejoin", "round");
-  svg.setAttribute("aria-hidden", "true");
-  for (const d of paths) {
-    const path = document.createElementNS(ns, "path");
-    path.setAttribute("d", d);
-    svg.appendChild(path);
-  }
-  for (const [cx, cy, r] of circles) {
-    const circle = document.createElementNS(ns, "circle");
-    circle.setAttribute("cx", String(cx)); circle.setAttribute("cy", String(cy)); circle.setAttribute("r", String(r));
-    svg.appendChild(circle);
-  }
-  return svg;
-}
-
-function makeHeading(label, iconPaths) {
+function makeHeading(label, iconName) {
   const heading = makeElement("div", "nxa-provider-menu-heading");
   const icon = makeElement("span", "nxa-provider-menu-heading-icon");
-  icon.appendChild(makeSvg(iconPaths));
+  icon.appendChild(iconSvg(iconName));
   const text = makeElement("span", "nxa-provider-menu-heading-label", label);
   heading.append(icon, text);
   return heading;
@@ -179,26 +158,26 @@ function modelCapabilities(model) {
   if (caps.tools !== false) {
     items.push({
       key: "tools", label: "Tools",
-      icon: [makeSvg(["M14.7 6.3a4 4 0 0 0-5 5L3 18l3 3 6.7-6.7a4 4 0 0 0 5-5l-2.3 2.3-2.5-2.5 2.8-2.8z"])],
+      icon: iconSvg("tools"),
     });
   }
   if (caps.vision) {
     items.push({
       key: "vision", label: "Vision",
-      icon: [makeSvg(["M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"], [[12, 12, 2.5]])],
+      icon: iconSvg("vision"),
     });
   }
   const thinking = model?.thinking && typeof model.thinking === "object" ? model.thinking : {};
   if (thinking.supported || (Array.isArray(thinking.values) && thinking.values.length)) {
     items.push({
       key: "thinking", label: "Thinking",
-      icon: [makeSvg(["M12 3a6 6 0 0 0-3.5 10.9V17h7v-3.1A6 6 0 0 0 12 3z", "M9 20h6"])],
+      icon: iconSvg("thinking"),
     });
   }
   if (model?.local) {
     items.push({
       key: "local", label: "Local",
-      icon: [makeSvg(["M4 5h16v6H4z", "M4 13h16v6H4z", "M8 8h.01", "M8 16h.01"])],
+      icon: iconSvg("local"),
     });
   }
   return items;
@@ -319,13 +298,8 @@ export function createSelectionBar({
   providerMenu.setAttribute("aria-label", "Select provider and model");
   const providersCol = makeElement("div", "nxa-provider-menu-col nxa-provider-menu-providers");
   const modelsCol = makeElement("div", "nxa-provider-menu-col nxa-provider-menu-models");
-  const providersHeading = makeHeading("Providers", [
-    "M9 3v3", "M15 3v3", "M9 18v3", "M15 18v3", "M3 9h3", "M3 15h3",
-    "M18 9h3", "M18 15h3", "M7 7h10v10H7z",
-  ]);
-  const modelsHeading = makeHeading("Models", [
-    "M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z", "M4 7.5l8 4.5 8-4.5", "M12 12v9",
-  ]);
+  const providersHeading = makeHeading("Providers", "providers");
+  const modelsHeading = makeHeading("Models", "models");
   const providersList = makeElement("div", "nxa-provider-menu-list");
   const modelsList = makeElement("div", "nxa-provider-menu-list");
   providersCol.append(providersHeading, providersList);
@@ -497,7 +471,7 @@ export function createSelectionBar({
         cap.dataset.capability = capability.key;
         cap.title = capability.label;
         cap.setAttribute("aria-label", capability.label);
-        cap.appendChild(capability.icon[0]);
+        cap.appendChild(capability.icon);
         caps.appendChild(cap);
       }
       top.appendChild(name);

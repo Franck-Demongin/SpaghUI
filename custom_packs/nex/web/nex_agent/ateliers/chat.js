@@ -4,6 +4,7 @@
 import { createAtelierTemplate } from "../atelier-template.js";
 import { registerAtelier } from "./registry.js";
 import { getActiveSession, setActiveSession } from "../../shared/session-state.js";
+import { iconSvg } from "../../shared/icons.js";
 import { renderAssistantMarkdown } from "../../shared/markdown.js";
 import { createThinkingAccordion, updateThinkingAccordion } from "../../shared/thinking.js";
 import {
@@ -188,23 +189,7 @@ export function mountChatAtelier(container, {
     label: "Sessions",
     open: true,
     icon: host => {
-      const ns = "http://www.w3.org/2000/svg";
-      const svg = document.createElementNS(ns, "svg");
-      svg.setAttribute("viewBox", "0 0 24 24");
-      svg.setAttribute("fill", "none");
-      svg.setAttribute("stroke", "currentColor");
-      svg.setAttribute("stroke-width", "1.8");
-      svg.setAttribute("stroke-linecap", "round");
-      svg.setAttribute("stroke-linejoin", "round");
-      svg.setAttribute("aria-hidden", "true");
-      const arc = document.createElementNS(ns, "path");
-      arc.setAttribute("d", "M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3 8.5");
-      const arrow = document.createElementNS(ns, "path");
-      arrow.setAttribute("d", "M3 3.5v5h5");
-      const hand = document.createElementNS(ns, "path");
-      hand.setAttribute("d", "M12 7v5l3 2");
-      svg.append(arc, arrow, hand);
-      host.appendChild(svg);
+      host.appendChild(iconSvg("sessions"));
     },
   });
   els.sidebarList = sessionsSection?.body || null;
@@ -214,20 +199,7 @@ export function mountChatAtelier(container, {
       label: "New session",
       title: "New session",
       icon: host => {
-        const ns = "http://www.w3.org/2000/svg";
-        const svg = document.createElementNS(ns, "svg");
-        svg.setAttribute("viewBox", "0 0 24 24");
-        svg.setAttribute("fill", "none");
-        svg.setAttribute("stroke", "currentColor");
-        svg.setAttribute("stroke-width", "2");
-        svg.setAttribute("stroke-linecap", "round");
-        svg.setAttribute("aria-hidden", "true");
-        const horizontal = document.createElementNS(ns, "path");
-        horizontal.setAttribute("d", "M12 5v14");
-        const vertical = document.createElementNS(ns, "path");
-        vertical.setAttribute("d", "M5 12h14");
-        svg.append(horizontal, vertical);
-        host.appendChild(svg);
+        host.appendChild(iconSvg("plus"));
       },
       onClick: () => newSession(),
     });
@@ -238,20 +210,7 @@ export function mountChatAtelier(container, {
     const searchIcon = document.createElement("span");
     searchIcon.className = "nxa-session-search-icon";
     searchIcon.setAttribute("aria-hidden", "true");
-    const searchSvgNs = "http://www.w3.org/2000/svg";
-    const searchSvg = document.createElementNS(searchSvgNs, "svg");
-    searchSvg.setAttribute("viewBox", "0 0 24 24");
-    searchSvg.setAttribute("fill", "none");
-    searchSvg.setAttribute("stroke", "currentColor");
-    searchSvg.setAttribute("stroke-width", "2");
-    searchSvg.setAttribute("stroke-linecap", "round");
-    searchSvg.setAttribute("stroke-linejoin", "round");
-    const searchCircle = document.createElementNS(searchSvgNs, "circle");
-    searchCircle.setAttribute("cx", "11"); searchCircle.setAttribute("cy", "11"); searchCircle.setAttribute("r", "6.5");
-    const searchLine = document.createElementNS(searchSvgNs, "path");
-    searchLine.setAttribute("d", "M16 16l5 5");
-    searchSvg.append(searchCircle, searchLine);
-    searchIcon.appendChild(searchSvg);
+    searchIcon.appendChild(iconSvg("search"));
     const searchInput = document.createElement("input");
     searchInput.type = "text";
     searchInput.className = "nxa-session-search-input";
@@ -349,62 +308,30 @@ export function mountChatAtelier(container, {
     state.textInput = textInput;
   });
   template.slots.register("sidebar-extra", host => {
-    const svgNs = "http://www.w3.org/2000/svg";
     const icon = document.createElement("span");
     icon.className = "nxa-web-tools-icon inactive";
     icon.setAttribute("role", "img");
     icon.setAttribute("aria-label", "Web tools: checking…");
     icon.title = "Web tools: checking…";
-    const svg = document.createElementNS(svgNs, "svg");
-    svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("fill", "none");
-    svg.setAttribute("stroke", "currentColor");
-    svg.setAttribute("stroke-width", "1.8");
-    svg.setAttribute("stroke-linecap", "round");
-    svg.setAttribute("stroke-linejoin", "round");
-    svg.setAttribute("aria-hidden", "true");
-    const circle = document.createElementNS(svgNs, "circle");
-    circle.setAttribute("cx", "12"); circle.setAttribute("cy", "12"); circle.setAttribute("r", "9");
-    const meridian = document.createElementNS(svgNs, "ellipse");
-    meridian.setAttribute("cx", "12"); meridian.setAttribute("cy", "12");
-    meridian.setAttribute("rx", "4"); meridian.setAttribute("ry", "9");
-    const equator = document.createElementNS(svgNs, "path");
-    equator.setAttribute("d", "M3 12h18");
-    svg.append(circle, meridian, equator);
-    icon.appendChild(svg);
+    icon.appendChild(iconSvg("globe"));
     host.appendChild(icon);
     state.webToolsEl = icon;
 
-    const buildFooterIcon = (className, label, draw) => {
+    const buildFooterIcon = (className, label, iconName) => {
       const footerIcon = document.createElement("span");
       footerIcon.className = className;
       footerIcon.setAttribute("role", "img");
       footerIcon.setAttribute("aria-label", label);
       footerIcon.setAttribute("aria-disabled", "true");
       footerIcon.title = label;
-      const svg = document.createElementNS(svgNs, "svg");
-      svg.setAttribute("viewBox", "0 0 24 24");
-      svg.setAttribute("fill", "none");
-      svg.setAttribute("stroke", "currentColor");
-      svg.setAttribute("stroke-width", "1.8");
-      svg.setAttribute("stroke-linecap", "round");
-      svg.setAttribute("stroke-linejoin", "round");
-      svg.setAttribute("aria-hidden", "true");
-      draw(svg);
-      footerIcon.appendChild(svg);
+      footerIcon.appendChild(iconSvg(iconName));
       host.appendChild(footerIcon);
       return footerIcon;
     };
     state.settingsFooterIcon = buildFooterIcon(
       "nxa-footer-icon inactive",
       "Settings (coming soon)",
-      svg => {
-        const cog = document.createElementNS(svgNs, "path");
-        cog.setAttribute("d", "M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z");
-        const center = document.createElementNS(svgNs, "circle");
-        center.setAttribute("cx", "12"); center.setAttribute("cy", "12"); center.setAttribute("r", "3");
-        svg.append(cog, center);
-      },
+      "settings",
     );
   });
   template.mountSlots(() => ({

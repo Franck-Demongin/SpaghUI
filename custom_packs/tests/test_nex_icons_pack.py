@@ -90,6 +90,29 @@ class IconsPackTests(unittest.TestCase):
         for forbidden in ("<path", "<circle", "<rect", "createElementNS(SVG_NS, \"path\")"):
             self.assertNotIn(forbidden, helper)
 
+    def test_catalog_lists_all_pack_icons(self):
+        catalog = (ROOT / "custom_packs" / "nex" / "examples" / "icons.html").read_text(encoding="utf-8")
+        self.assertIn("custom_packs/nex/web/assets/icons/", catalog)
+        self.assertNotIn("GALLERY_ICON", catalog)
+        self.assertIn("custom_packs/nex/web/assets/icons/${name}.svg", catalog)
+        for path in sorted(ICONS.glob("*.svg")):
+            with self.subTest(icon=path.stem):
+                self.assertIn(f'["{path.stem}",', catalog)
+
+    def test_no_inline_icon_paths_in_pack_consumers(self):
+        helper = HELPER.resolve()
+        consumers = sorted(
+            path for root in (WEB / "nex_agent", WEB / "nex_loader")
+            for path in root.rglob("*.js")
+            if path.resolve() != helper
+        )
+        self.assertTrue(consumers)
+        for path in consumers:
+            source = path.read_text(encoding="utf-8")
+            for needle in ("<path ", "<circle ", "<rect ", "createElementNS", 'setAttribute("d"'):
+                with self.subTest(path=str(path.relative_to(ROOT)), needle=needle):
+                    self.assertNotIn(needle, source)
+
     def test_node_helper_suite(self):
         self._run_node(HELPER_TEST, "icons helper tests OK")
 

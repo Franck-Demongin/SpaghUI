@@ -1,12 +1,12 @@
 import { currentRender, uploadRenderAsset } from "../shared/render-source.js";
 import { collectWorkflowImages } from "../shared/workflow-images.js";
+import { iconSvg } from "../shared/icons.js";
 
 export const replaceFields = true;
 
 const ASSET_ID = /^[a-f0-9]{64}$/;
 const RENDER_POLL_MS = 700;
 const GALLERY_POLL_MS = 700;
-const GALLERY_ICON = "M7 3H20A1 1 0 0 1 21 4V17M4 7H17A1 1 0 0 1 18 8V20A1 1 0 0 1 17 21H4A1 1 0 0 1 3 20V8A1 1 0 0 1 4 7ZM6 18L9.5 14.5L11.5 16.5L13.5 14.5L18 19M9 10A1 1 0 1 0 9 12A1 1 0 1 0 9 10Z";
 
 function ensureGalleryStyle() {
   if (document.getElementById("nex-loader-gallery-style")) return;
@@ -55,6 +55,17 @@ function ensureGalleryStyle() {
     .nex-gallery-status.error { color:#fca5a5; }
   `;
   document.head.appendChild(style);
+}
+
+function iconButton(label, iconName, action, className) {
+  const item = document.createElement("button");
+  item.type = "button";
+  item.className = `node-icon-button ${className}`;
+  item.title = label;
+  item.setAttribute("aria-label", label);
+  item.appendChild(iconSvg(iconName));
+  item.addEventListener("click", action);
+  return item;
 }
 
 function basename(value) {
@@ -118,19 +129,19 @@ export function render(panel, context) {
   renderRow.style.cssText = "display:flex;align-items:center;gap:6px;";
   const uploadButton = iconButton(
     "Choisir une image depuis le navigateur",
-    "M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5",
+    "upload",
     () => { if (!busy && !disposed) fileInput.click(); },
     "nex-loader-upload",
   );
   const galleryButton = iconButton(
     "Voir la galerie d'images",
-    GALLERY_ICON,
+    "gallery",
     openGallery,
     "nex-loader-gallery",
   );
   const renderButton = iconButton(
     "Charger la preview active du workflow actif",
-    "M3 8V5h18v14H3v-3m0-4h10m-4-4 4 4-4 4",
+    "preview",
     importRender,
     "nex-loader-render",
   );

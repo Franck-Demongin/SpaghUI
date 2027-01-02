@@ -7,3 +7,20 @@
   -webkit-mask-size:contain; mask-size:contain; }
 .nxi-send { -webkit-mask-image:url("./send.svg"); mask-image:url("./send.svg"); }
 .nxi-search { -webkit-mask-image:url("./search.svg"); mask-image:url("./search.svg"); }
+.nxi-chevron-down { -webkit-mask-image:url("./chevron-down.svg"); mask-image:url("./chevron-down.svg"); }
+.nxi-chevron-left { -webkit-mask-image:url("./chevron-left.svg"); mask-image:url("./chevron-left.svg"); }
+.nxi-chevron-up { -webkit-mask-image:url("./chevron-up.svg"); mask-image:url("./chevron-up.svg"); }
+.nxi-gallery { -webkit-mask-image:url("./gallery.svg"); mask-image:url("./gallery.svg"); }
+.nxi-globe { -webkit-mask-image:url("./globe.svg"); mask-image:url("./globe.svg"); }
+.nxi-local { -webkit-mask-image:url("./local.svg"); mask-image:url("./local.svg"); }
+.nxi-models { -webkit-mask-image:url("./models.svg"); mask-image:url("./models.svg"); }
+.nxi-plus { -webkit-mask-image:url("./plus.svg"); mask-image:url("./plus.svg"); }
+.nxi-preview { -webkit-mask-image:url("./preview.svg"); mask-image:url("./preview.svg"); }
+.nxi-providers { -webkit-mask-image:url("./providers.svg"); mask-image:url("./providers.svg"); }
+.nxi-sessions { -webkit-mask-image:url("./sessions.svg"); mask-image:url("./sessions.svg"); }
+.nxi-settings { -webkit-mask-image:url("./settings.svg"); mask-image:url("./settings.svg"); }
+.nxi-stop { -webkit-mask-image:url("./stop.svg"); mask-image:url("./stop.svg"); }
+.nxi-thinking { -webkit-mask-image:url("./thinking.svg"); mask-image:url("./thinking.svg"); }
+.nxi-tools { -webkit-mask-image:url("./tools.svg"); mask-image:url("./tools.svg"); }
+.nxi-upload { -webkit-mask-image:url("./upload.svg"); mask-image:url("./upload.svg"); }
+.nxi-vision { -webkit-mask-image:url("./vision.svg"); mask-image:url("./vision.svg"); }

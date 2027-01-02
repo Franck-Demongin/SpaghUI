@@ -37,6 +37,7 @@ import { createAutoScrollController } from "../shared/autoscroll.js";
 import { contextStatsLine } from "../shared/context-stats.js";
 import { compactionMarkerText, parseCompactCommand } from "../shared/compaction.js";
 import { getActiveSession, setActiveSession } from "../shared/session-state.js";
+import { iconSvg } from "../shared/icons.js";
 
 export const replaceFields = true;
 
@@ -2164,14 +2165,16 @@ function createLegacyPromptPane() {
           </div>
         </div>
         <div class="nxa-row">
-          <button type="button" class="nxa-btn primary nxa-action" title="Envoyer (Ctrl+Entrée)" aria-label="Envoyer">
-            <svg class="nxa-icon nxa-icon-send" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 20.4 22 12 3.4 3.6 3.4 10.2 16 12 3.4 13.8Z" fill="currentColor"/></svg>
-            <svg class="nxa-icon nxa-icon-stop" viewBox="0 0 24 24" aria-hidden="true" hidden><rect x="5" y="5" width="14" height="14" rx="1.5" fill="currentColor"/></svg>
-          </button>
+          <button type="button" class="nxa-btn primary nxa-action" title="Envoyer (Ctrl+Entrée)" aria-label="Envoyer"></button>
         </div>
       </div>
         <div class="nxa-status nxa-status" role="status"></div>
 `;
+  const action = pane.querySelector(".nxa-action");
+  const sendIcon = iconSvg("send", { className: "nxa-icon nxa-icon-send" });
+  const stopIcon = iconSvg("stop", { className: "nxa-icon nxa-icon-stop" });
+  stopIcon.setAttribute("hidden", "");
+  action?.append(sendIcon, stopIcon);
   return pane;
 }
 

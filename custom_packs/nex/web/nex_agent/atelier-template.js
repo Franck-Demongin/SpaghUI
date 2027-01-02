@@ -5,6 +5,7 @@
 
 import { createAutoScrollController } from "../shared/autoscroll.js";
 import { createMessageNav } from "../shared/message-nav.js";
+import { iconSvg } from "../shared/icons.js";
 
 export const ATELIER_SLOT_NAMES = [
   "toolbar",
@@ -333,9 +334,7 @@ export function createAtelierTemplate({
     ${zones.sidebar ? `
     <aside class="nxa-atelier-sidebar" aria-label="${text.sessions}">
       <div class="nxa-code-bar">
-        <button type="button" class="nxa-btn nxa-sidebar-toggle" aria-label="${text.toggleSidebar}" aria-expanded="true" title="${text.toggleSidebar}">
-          <svg class="nxa-sidebar-toggle-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
-        </button>
+        <button type="button" class="nxa-btn nxa-sidebar-toggle" aria-label="${text.toggleSidebar}" aria-expanded="true" title="${text.toggleSidebar}"></button>
       </div>
       <div class="nxa-sidebar-sections"></div>
       <div class="nxa-atelier-sidebar-footer">
@@ -348,11 +347,11 @@ export function createAtelierTemplate({
         <div class="nxa-msgs nxa-atelier-messages" role="log" aria-live="polite"></div>
         <button type="button" class="nxa-jump-bottom" aria-label="${text.jumpBottom}" hidden>↓ ${text.jumpBottom}</button>
         <div class="nxa-msg-nav" role="group" aria-label="Message navigation" hidden>
-          <button type="button" class="nxa-msg-nav-btn" data-action="first" aria-label="First user message" title="First user message"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 14l5-5 5 5"/></svg></button>
+          <button type="button" class="nxa-msg-nav-btn" data-action="first" aria-label="First user message" title="First user message"></button>
           <button type="button" class="nxa-msg-nav-btn" data-action="prev" aria-label="Previous user message" title="Previous user message"><span class="nxa-msg-nav-disc" aria-hidden="true"></span></button>
           <span class="nxa-msg-nav-center" aria-hidden="true"><span class="nxa-msg-nav-center-dot"></span></span>
           <button type="button" class="nxa-msg-nav-btn" data-action="next" aria-label="Next user message" title="Next user message"><span class="nxa-msg-nav-disc" aria-hidden="true"></span></button>
-          <button type="button" class="nxa-msg-nav-btn" data-action="last" aria-label="Last message" title="Last message"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg></button>
+          <button type="button" class="nxa-msg-nav-btn" data-action="last" aria-label="Last message" title="Last message"></button>
         </div>
       </div>
       <div class="nxa-slot nxa-slot-message-extensions"></div>
@@ -364,15 +363,23 @@ export function createAtelierTemplate({
             : '<div class="nxa-slot nxa-slot-composer-extra"></div>'}
         </div>
         <div class="nxa-slot nxa-slot-actions"></div>
-        <button type="button" class="nxa-btn primary nxa-action nxa-atelier-action" title="${text.send}" aria-label="${text.send}">
-          <svg class="nxa-icon nxa-icon-send" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 20.4 22 12 3.4 3.6 3.4 10.2 16 12 3.4 13.8Z" fill="currentColor"/></svg>
-          <svg class="nxa-icon nxa-icon-stop" viewBox="0 0 24 24" aria-hidden="true" hidden><rect x="5" y="5" width="14" height="14" rx="1.5" fill="currentColor"/></svg>
-        </button>
+        <button type="button" class="nxa-btn primary nxa-action nxa-atelier-action" title="${text.send}" aria-label="${text.send}"></button>
       </div>
       <div class="nxa-slot nxa-slot-notifications"></div>
       <div class="nxa-status nxa-atelier-status" role="status"></div>
     </div>`;
   container.replaceChildren(root);
+  const sidebarToggle = root.querySelector(".nxa-sidebar-toggle");
+  sidebarToggle?.prepend(iconSvg("chevron-left", { className: "nxa-sidebar-toggle-icon" }));
+  for (const [action, iconName] of [["first", "chevron-up"], ["last", "chevron-down"]]) {
+    const button = root.querySelector(`.nxa-msg-nav-btn[data-action="${action}"]`);
+    if (button) button.appendChild(iconSvg(iconName));
+  }
+  const actionButton = root.querySelector(".nxa-atelier-action");
+  const iconSend = iconSvg("send", { className: "nxa-icon nxa-icon-send" });
+  const iconStop = iconSvg("stop", { className: "nxa-icon nxa-icon-stop" });
+  iconStop.setAttribute("hidden", "");
+  actionButton?.append(iconSend, iconStop);
 
   const elements = {
     root,

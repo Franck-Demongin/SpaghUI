@@ -64,7 +64,7 @@ class MessageNavHelperTests(unittest.TestCase):
             'data-action="prev" aria-label="Previous user message" title="Previous user message"><span class="nxa-msg-nav-disc" aria-hidden="true"></span>',
             '<span class="nxa-msg-nav-center" aria-hidden="true"><span class="nxa-msg-nav-center-dot"></span></span>',
             'data-action="next" aria-label="Next user message" title="Next user message"><span class="nxa-msg-nav-disc" aria-hidden="true"></span>',
-            'data-action="last" aria-label="Last message" title="Last message"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg>',
+            'data-action="last" aria-label="Last message" title="Last message"></button>',
             "prefers-reduced-motion:reduce",
             "template.messageNav?.refresh?.()",
             "template.scroll?.setBadgeEnabled?.(active)",

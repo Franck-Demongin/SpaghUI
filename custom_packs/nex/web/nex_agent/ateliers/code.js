@@ -7,6 +7,7 @@ import { createAutoScrollController } from "../../shared/autoscroll.js";
 import { contextStatsLine } from "../../shared/context-stats.js";
 import { compactionMarkerText, parseCompactCommand } from "../../shared/compaction.js";
 import { getActiveSession, setActiveSession } from "../../shared/session-state.js";
+import { iconSvg } from "../../shared/icons.js";
 // Mounted inside the shared nexAgent modal shell; no core changes.
 const POLL_MS = 220;
 
@@ -155,10 +156,7 @@ export function mountCodeAtelier(container, { nodeId, getConfig, onSessionChange
           <div class="nxa-compose-main">
             <textarea class="nxa-input nxa-code-input" rows="3" placeholder="Demander à l'atelier Code… (Ctrl+Entrée pour envoyer)"></textarea>
           </div>
-          <button type="button" class="nxa-btn primary nxa-action nxa-code-action" title="Envoyer (Ctrl+Entrée)" aria-label="Envoyer">
-            <svg class="nxa-icon nxa-icon-send" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 20.4 22 12 3.4 3.6 3.4 10.2 16 12 3.4 13.8Z" fill="currentColor"/></svg>
-            <svg class="nxa-icon nxa-icon-stop" viewBox="0 0 24 24" aria-hidden="true" hidden><rect x="5" y="5" width="14" height="14" rx="1.5" fill="currentColor"/></svg>
-          </button>
+          <button type="button" class="nxa-btn primary nxa-action nxa-code-action" title="Envoyer (Ctrl+Entrée)" aria-label="Envoyer"></button>
         </div>
         <div class="nxa-status nxa-code-status" role="status"></div>
       </div>
@@ -172,8 +170,8 @@ export function mountCodeAtelier(container, { nodeId, getConfig, onSessionChange
     approval: container.querySelector(".nxa-code-approval"),
     input: container.querySelector(".nxa-code-input"),
     action: container.querySelector(".nxa-code-action"),
-    iconSend: container.querySelector(".nxa-code-action .nxa-icon-send"),
-    iconStop: container.querySelector(".nxa-code-action .nxa-icon-stop"),
+    iconSend: null,
+    iconStop: null,
     status: container.querySelector(".nxa-code-status"),
     hitlControl: container.querySelector(".nxa-hitl-control"),
     hitlBadge: container.querySelector(".nxa-hitl-badge"),
@@ -193,6 +191,10 @@ export function mountCodeAtelier(container, { nodeId, getConfig, onSessionChange
     viewerBody: container.querySelector(".nxa-file-viewer-body"),
     viewerClose: container.querySelector(".nxa-file-viewer-close"),
   };
+  els.iconSend = iconSvg("send", { className: "nxa-icon nxa-icon-send" });
+  els.iconStop = iconSvg("stop", { className: "nxa-icon nxa-icon-stop" });
+  els.iconStop.setAttribute("hidden", "");
+  els.action.append(els.iconSend, els.iconStop);
   const state = {
     nodeId, container, els, getConfig,
     sessions: [], sessionId: getActiveSession(nodeId, "code"), session: null,
