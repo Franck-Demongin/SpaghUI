@@ -32,9 +32,9 @@
 
 ## Prochaine action
 
-- **PRD-044 en cours (mode autonome)** : T01 validé ; prochain ticket T02
-  (carte composeur, bouton intégré, badges au-dessus), puis T03 ; aucun autre
-  PRD/ticket actif.
+- **PRD-044 en cours (mode autonome)** : T01 et T02 validés ; prochain ticket
+  T03 (docs, runtime 0.2.2, gates, validation IRL) ; aucun autre PRD/ticket
+  actif.
 - Sur accord explicite : push `origin/main` (commits locaux depuis `b9a73a2`) ;
   PRD-042 i18n validé mais exécution différée.
 

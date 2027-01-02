@@ -1,7 +1,7 @@
 # TICKET-02 — Carte composeur, bouton intégré et badges au-dessus du champ
 
 - PRD : `PRD-044-chat-composer-attachments-ui`
-- Statut : à faire
+- Statut : validé
 - Dépend de : T01
 - Dernière maj : 2027-01-02
 
@@ -97,4 +97,19 @@ version/IRL (T03), Prompt/Code legacy, nouveau design de badges, backend.
 
 ## Notes / décisions
 
-- À compléter à l'exécution.
+- Implémenté le 2027-01-02 : `atelier-template.js` place
+  `.nxa-atelier-attachments` au-dessus de `.nxa-composer-field` dans
+  `.nxa-compose-main` (carte), le slot `composer-extra` et le textarea vivant
+  dans `.nxa-composer-field` ; CSS scopé `.nxa-atelier-composer` (carte avec
+  bordure/rayon/padding, bouton rond 26×26 en haut à gauche du champ,
+  `padding-left: var(--nex-space-40)` du textarea, rangée de badges masquée
+  vide, compteur `N/4` poussé à droite, focus card/bouton, `prefers` inchangé) ;
+  styles de base Prompt/Code et marqueurs legacy conservés. Tests migrés
+  (`test_nex_agent_ui_chat_parity.py`, `test_nex_agent_ui_chat.py`,
+  `test_nex_agent_ui_atelier_template.py`) + nouveau test Python/headless
+  `test_nex_agent_chat_composer_attachments.py` /
+  `nex_agent_chat_composer_attachments_check.mjs` (structure/carte, géométrie
+  bouton/champ/badges, sélection mixte endpoints/ordre, retrait, limite 4,
+  non supportés, vision off mixte, envoi payload + vidage, étroit/sidebar
+  repliée). Gates : `custom_packs/tests` 536/536 OK, `node --check` OK,
+  `test_nex_design_tokens.py` OK, headless layout/draft OK.

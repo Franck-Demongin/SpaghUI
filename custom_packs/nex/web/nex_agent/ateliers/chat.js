@@ -1480,7 +1480,9 @@ export function mountChatAtelier(container, {
       }
       const skipped = [];
       if (unsupportedNames.length) skipped.push(`unsupported: ${unsupportedNames.join(", ")}`);
-      if (refusedImages.length) skipped.push(`images refused (no vision): ${refusedImages.join(", ")}`);
+      if (refusedImages.length) {
+        skipped.push(`images refused (model does not support vision): ${refusedImages.join(", ")}`);
+      }
       if (skipped.length) {
         const message = `${added} attachment(s) added; refused ${skipped.join("; ")}.`;
         setStatus(message, true);

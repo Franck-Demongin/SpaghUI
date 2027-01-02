@@ -1,0 +1,422 @@
+// Headless check (PRD-044 T02): Chat composer card, integrated circular attach
+// button, badges above the field, single mixed picker and upload rules.
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+let playwright;
+try {
+  playwright = require("playwright");
+} catch {
+  console.log("SKIP: playwright module not available");
+  process.exit(0);
+}
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "nex", "web");
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
+const html = `<!doctype html><html><head><link rel="stylesheet" href="/assets/tokens.css"><link rel="stylesheet" href="/assets/nex-ui.css"><meta charset="utf-8"></head>
+<body style="margin:0;background:#141c27"><div id="mount" style="height:700px;display:flex"></div>
+<script type="module">
+import { mountChatAtelier } from "/nex_agent/ateliers/chat.js";
+window.__calls = { assets: [], files: [], chat: [] };
+window.__notices = [];
+window.__vision = true;
+let session = null;
+const json = (value, status = 200) => new Response(JSON.stringify(value), { status, headers: { "Content-Type": "application/json" } });
+window.fetch = async (url, options = {}) => {
+  const u = String(url);
+  if (u.endsWith("/api/nex_agent/web_tools")) return json({ state: "unconfigured", providers: [] });
+  if (u.includes("/api/nex_agent/chat/sessions")) return json({ sessions: [], total: 0, has_more: false });
+  if (u.endsWith("/api/nex_agent/chat/session/new")) {
+    session = { id: "s1", atelier: "chat", title: "Test", provider: "ollama", model: "m", messages: [], entries: [], compactions: [], resources: [] };
+    return json(session);
+  }
+  if (u.includes("/api/nex_agent/chat/session?id=")) return json(session || { id: "s1", atelier: "chat", messages: [], entries: [], compactions: [], resources: [] });
+  if (u.endsWith("/api/nex_agent/chat/chat")) {
+    window.__calls.chat.push(JSON.parse(options.body || "{}"));
+    return json({ turn_id: "t1", session_id: "s1", atelier: "chat", status: "running" });
+  }
+  if (u.includes("/api/nex_agent/chat/poll")) {
+    if (session) {
+      session.messages = [
+        { role: "user", content: "Question", attachments: [] },
+        { role: "assistant", content: "Réponse", attachments: [] },
+      ];
+    }
+    return json({ turn_id: "t1", session_id: "s1", atelier: "chat", status: "completed", content: "Réponse", segments: [{ type: "content", text: "Réponse" }] });
+  }
+  if (u.endsWith("/api/nex_agent/chat/stop")) return json({ turn_id: "t1", status: "stopping" });
+  if (u.endsWith("/api/assets")) {
+    const n = window.__calls.assets.length + 1;
+    window.__calls.assets.push({ method: options.method, contentType: options.headers?.["Content-Type"] || "", size: options.body?.size || 0 });
+    return json({ asset: String(n).padStart(64, "a"), width: 64, height: 48 }, 201);
+  }
+  if (u.endsWith("/api/files")) {
+    const n = window.__calls.files.length + 1;
+    window.__calls.files.push({
+      method: options.method,
+      contentType: options.headers?.["Content-Type"] || "",
+      name: options.headers?.["X-File-Name"] || "",
+      size: options.body?.size || 0,
+    });
+    return json({ key: String(n).padStart(64, "b") + ".txt" }, 201);
+  }
+  return json({});
+};
+const mount = document.getElementById("mount");
+const chat = mountChatAtelier(mount, {
+  nodeId: "n1",
+  getConfig: () => ({ provider: "ollama", model: "m", thinking: "", local: false, vision: window.__vision }),
+  getProviders: () => ({ ateliers: [{ id: "chat", label: "Chat" }], providers: [] }),
+  notifications: { notify: (level, text) => window.__notices.push({ level, text }) },
+});
+window.__chat = chat;
+window.__resetCalls = () => {
+  window.__calls.assets = [];
+  window.__calls.files = [];
+  window.__calls.chat = [];
+  window.__notices = [];
+};
+window.__setVision = value => { window.__vision = Boolean(value); };
+window.__clearBadges = () => {
+  let guard = 0;
+  while (mount.querySelector(".nxa-attachment-remove") && guard < 10) {
+    mount.querySelector(".nxa-attachment-remove").click();
+    guard += 1;
+  }
+};
+window.__send = text => {
+  const input = mount.querySelector(".nxa-atelier-input");
+  input.value = text;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  mount.querySelector(".nxa-atelier-action").click();
+};
+const rect = el => {
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+};
+window.__metrics = () => {
+  const compose = mount.querySelector(".nxa-compose");
+  const card = mount.querySelector(".nxa-compose-main");
+  const field = mount.querySelector(".nxa-composer-field");
+  const button = mount.querySelector(".nxa-composer-attach");
+  const input = mount.querySelector(".nxa-atelier-input");
+  const badges = mount.querySelector(".nxa-atelier-attachments");
+  const count = mount.querySelector(".nxa-chat-attachments-count");
+  const action = mount.querySelector(".nxa-atelier-action");
+  const chips = [...mount.querySelectorAll(".nxa-attachment")];
+  return {
+    compose: rect(compose),
+    card: rect(card),
+    field: rect(field),
+    button: rect(button),
+    input: rect(input),
+    badges: rect(badges),
+    action: rect(action),
+    buttonCount: mount.querySelectorAll(".nxa-composer-attach").length,
+    oldButtons: mount.querySelectorAll(".nxa-chat-add-image, .nxa-chat-add-text, .nxa-add-image").length,
+    fileInputCount: mount.querySelectorAll('input[type="file"]').length,
+    fileInputClass: mount.querySelector('input[type="file"]')?.className || "",
+    accept: mount.querySelector('input[type="file"]')?.accept || "",
+    multiple: Boolean(mount.querySelector('input[type="file"]')?.multiple),
+    inputPaddingLeft: input ? getComputedStyle(input).paddingLeft : "",
+    buttonRadius: button ? getComputedStyle(button).borderRadius : "",
+    buttonBg: button ? getComputedStyle(button).backgroundColor : "",
+    cardBorderWidth: card ? getComputedStyle(card).borderTopWidth : "",
+    badgesDisplay: badges ? getComputedStyle(badges).display : "",
+    badgeLabels: chips.map(chip => chip.querySelector(".nxa-attachment-name")?.textContent || ""),
+    badgeRects: chips.map(chip => rect(chip)),
+    badgeImages: chips.map(chip => Boolean(chip.querySelector("img"))),
+    countText: count?.textContent || "",
+    status: mount.querySelector(".nxa-atelier-status")?.textContent || "",
+    statusError: mount.querySelector(".nxa-atelier-status")?.classList.contains("error") || false,
+    calls: JSON.parse(JSON.stringify(window.__calls)),
+    notices: JSON.parse(JSON.stringify(window.__notices)),
+    inputDisabled: input?.disabled || false,
+    attachDisabled: button?.disabled || false,
+  };
+};
+window.__ready = true;
+</script></body></html>`;
+const server = http.createServer((req, res) => {
+  const urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
+  if (urlPath === "/" || urlPath === "/harness.html") {
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }); res.end(html); return;
+  }
+  if (urlPath.includes("/api/assets/") && urlPath.endsWith("/preview")) {
+    res.writeHead(200, { "Content-Type": "image/png" }); res.end(PNG); return;
+  }
+  const target = path.resolve(root, "." + urlPath);
+  if (!target.startsWith(root) || !fs.existsSync(target) || !fs.statSync(target).isFile()) {
+    res.writeHead(404); res.end("not found"); return;
+  }
+  const type = target.endsWith(".js") ? "text/javascript; charset=utf-8"
+    : target.endsWith(".css") ? "text/css; charset=utf-8"
+    : target.endsWith(".svg") ? "image/svg+xml" : "text/plain; charset=utf-8";
+  res.writeHead(200, { "Content-Type": type });
+  res.end(fs.readFileSync(target));
+});
+await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+const port = server.address().port;
+let browser;
+try {
+  browser = await playwright.firefox.launch({ headless: true });
+  const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
+  await page.goto(`http://127.0.0.1:${port}/harness.html`);
+  await page.waitForFunction(() => window.__ready === true, null, { timeout: 10000 });
+  const failures = [];
+  const near = (a, b, tol = 1.5) => Math.abs(a - b) <= tol;
+
+  // 1. Initial structure and geometry: single round "+" inside the field, card,
+  // hidden empty badge row above the field.
+  const initial = await page.evaluate(() => window.__metrics());
+  if (initial.buttonCount !== 1 || initial.oldButtons !== 0 || initial.fileInputCount !== 1) {
+    failures.push(`single attach control expected: ${JSON.stringify(initial)}`);
+  }
+  if (!initial.fileInputClass.includes("nxa-composer-file-input") || !initial.multiple) {
+    failures.push(`single file input class/multiple wrong: ${JSON.stringify(initial)}`);
+  }
+  for (const token of ["image/png", "image/jpeg", "image/webp", ".txt", ".md", ".json", ".csv", ".yaml", ".yml", ".xml", ".log"]) {
+    if (!initial.accept.split(",").includes(token)) failures.push(`accept missing ${token}: ${initial.accept}`);
+  }
+  if (!initial.button || !initial.input || !initial.card || !initial.field) failures.push("missing composer elements");
+  else {
+    if (!(initial.button.left >= initial.input.left && initial.button.top >= initial.input.top
+      && initial.button.right <= initial.input.right && initial.button.bottom <= initial.input.bottom)) {
+      failures.push(`attach button not inside input field: ${JSON.stringify({ button: initial.button, input: initial.input })}`);
+    }
+    if (!(initial.button.left < initial.input.left + initial.input.width * 0.25 && initial.button.top < initial.input.top + initial.input.height * 0.5)) {
+      failures.push(`attach button not top-left in field: ${JSON.stringify({ button: initial.button, input: initial.input })}`);
+    }
+    if (near(initial.button.width, initial.button.height) === false) failures.push("attach button not square");
+    if (!/50%|13px/.test(initial.buttonRadius)) failures.push(`attach button not round: ${initial.buttonRadius}`);
+    const padLeft = parseFloat(initial.inputPaddingLeft) || 0;
+    if (padLeft < initial.button.right - initial.input.left + 4) {
+      failures.push(`textarea padding-left too small for button: ${initial.inputPaddingLeft}`);
+    }
+    if (!(initial.card.left <= initial.field.left + 1 && initial.card.right >= initial.field.right - 1
+      && initial.card.top <= initial.field.top && initial.card.bottom >= initial.field.bottom - 1)) {
+      failures.push("field not inside composer card");
+    }
+    if (initial.cardBorderWidth === "0px") failures.push("composer card has no border");
+    if (!(initial.action.left >= initial.card.right - 1)) failures.push("send button overlaps card");
+    if (initial.badgesDisplay !== "none") failures.push(`empty badge row should be hidden: ${initial.badgesDisplay}`);
+  }
+  if (initial.countText !== "") failures.push(`count should be hidden/empty at 0: ${initial.countText}`);
+
+  // 2. Mixed selection through the single picker: image + markdown + text.
+  await page.locator(".nxa-composer-file-input").setInputFiles([
+    { name: "photo.png", mimeType: "image/png", buffer: PNG },
+    { name: "notes.md", mimeType: "text/markdown", buffer: Buffer.from("# Notes\n") },
+    { name: "journal.txt", mimeType: "text/plain", buffer: Buffer.from("hello") },
+  ]);
+  await page.waitForFunction(() => document.querySelector(".nxa-chat-attachments-count")?.textContent === "3/4", null, { timeout: 3000 });
+  const mixed = await page.evaluate(() => window.__metrics());
+  if (mixed.countText !== "3/4") failures.push(`mixed count wrong: ${mixed.countText}`);
+  if (JSON.stringify(mixed.badgeLabels) !== JSON.stringify(["photo.png", "notes.md", "journal.txt"])) {
+    failures.push(`badge order wrong: ${JSON.stringify(mixed.badgeLabels)}`);
+  }
+  if (JSON.stringify(mixed.badgeImages) !== JSON.stringify([true, false, false])) {
+    failures.push(`badge image thumbnails wrong: ${JSON.stringify(mixed.badgeImages)}`);
+  }
+  if (mixed.calls.assets.length !== 1 || mixed.calls.files.length !== 2) {
+    failures.push(`mixed upload endpoints wrong: ${JSON.stringify(mixed.calls)}`);
+  }
+  if (mixed.calls.assets.some(call => call.method !== "POST" || !call.contentType.includes("application/octet-stream"))) {
+    failures.push(`asset upload headers wrong: ${JSON.stringify(mixed.calls.assets)}`);
+  }
+  if (mixed.calls.files.some(call => call.method !== "POST" || !call.contentType.includes("application/octet-stream") || !call.name)) {
+    failures.push(`file upload headers wrong: ${JSON.stringify(mixed.calls.files)}`);
+  }
+  if (!mixed.badgeRects.length || !mixed.card || !mixed.input || !mixed.badges) failures.push("missing mixed geometry");
+  else {
+    if (!(mixed.badges.bottom <= mixed.input.top + 1)) failures.push("badges should be above the textarea");
+    for (const rect of mixed.badgeRects) {
+      if (!(rect.left >= mixed.card.left - 1 && rect.right <= mixed.card.right + 1
+        && rect.top >= mixed.card.top - 1 && rect.bottom <= mixed.card.bottom + 1)) {
+        failures.push(`badge outside composer card: ${JSON.stringify({ rect, card: mixed.card })}`);
+      }
+    }
+    if (mixed.badgesDisplay === "none") failures.push("badge row should be visible with attachments");
+  }
+  if (mixed.status !== "3 attachment(s) added.") failures.push(`mixed status wrong: ${mixed.status}`);
+
+  // 3. Remove one badge updates count and labels.
+  await page.locator(".nxa-attachment-remove").first().click();
+  await page.waitForFunction(() => document.querySelector(".nxa-chat-attachments-count")?.textContent === "2/4", null, { timeout: 2000 });
+  const removed = await page.evaluate(() => window.__metrics());
+  if (JSON.stringify(removed.badgeLabels) !== JSON.stringify(["notes.md", "journal.txt"])) {
+    failures.push(`remove badge order wrong: ${JSON.stringify(removed.badgeLabels)}`);
+  }
+
+  // 4. Limits: remaining slots and max reached (supported files only).
+  await page.evaluate(() => { window.__resetCalls(); window.__clearBadges(); });
+  await page.waitForFunction(() => !document.querySelector(".nxa-chat-attachments-count"), null, { timeout: 2000 });
+  await page.evaluate(() => window.__resetCalls());
+  await page.locator(".nxa-composer-file-input").setInputFiles([
+    { name: "a.txt", mimeType: "text/plain", buffer: Buffer.from("a") },
+    { name: "b.txt", mimeType: "text/plain", buffer: Buffer.from("b") },
+    { name: "c.txt", mimeType: "text/plain", buffer: Buffer.from("c") },
+    { name: "d.txt", mimeType: "text/plain", buffer: Buffer.from("d") },
+    { name: "e.txt", mimeType: "text/plain", buffer: Buffer.from("e") },
+  ]);
+  await page.waitForFunction(() => document.querySelector(".nxa-atelier-status")?.textContent.includes("Maximum 4"), null, { timeout: 2000 });
+  const overLimit = await page.evaluate(() => window.__metrics());
+  if (overLimit.calls.files.length !== 0 || overLimit.calls.assets.length !== 0) {
+    failures.push(`over-limit batch should not upload: ${JSON.stringify(overLimit.calls)}`);
+  }
+  if (!overLimit.status.includes("4 slot(s) left")) failures.push(`over-limit message wrong: ${overLimit.status}`);
+  await page.evaluate(() => window.__resetCalls());
+  await page.locator(".nxa-composer-file-input").setInputFiles([
+    { name: "a.txt", mimeType: "text/plain", buffer: Buffer.from("a") },
+    { name: "b.txt", mimeType: "text/plain", buffer: Buffer.from("b") },
+    { name: "c.txt", mimeType: "text/plain", buffer: Buffer.from("c") },
+    { name: "d.txt", mimeType: "text/plain", buffer: Buffer.from("d") },
+  ]);
+  await page.waitForFunction(() => document.querySelector(".nxa-chat-attachments-count")?.textContent === "4/4", null, { timeout: 3000 });
+  const full = await page.evaluate(() => window.__metrics());
+  if (full.calls.files.length !== 4) failures.push(`limit-4 upload count wrong: ${JSON.stringify(full.calls)}`);
+  await page.evaluate(() => window.__resetCalls());
+  await page.locator(".nxa-composer-file-input").setInputFiles([
+    { name: "e.txt", mimeType: "text/plain", buffer: Buffer.from("e") },
+  ]);
+  await page.waitForFunction(() => document.querySelector(".nxa-atelier-status")?.textContent.endsWith("Maximum 4 attachments per message."), null, { timeout: 2000 });
+  const maxed = await page.evaluate(() => window.__metrics());
+  if (maxed.calls.files.length !== 0) failures.push("max-reached batch should not upload");
+
+  // 5. Unsupported files are refused explicitly without blocking supported files.
+  await page.evaluate(() => { window.__resetCalls(); window.__clearBadges(); });
+  await page.waitForFunction(() => !document.querySelector(".nxa-chat-attachments-count"), null, { timeout: 2000 });
+  await page.evaluate(() => window.__resetCalls());
+  await page.locator(".nxa-composer-file-input").setInputFiles([
+    { name: "doc.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4") },
+    { name: "ok.png", mimeType: "image/png", buffer: PNG },
+  ]);
+  await page.waitForFunction(() => document.querySelector(".nxa-chat-attachments-count")?.textContent === "1/4", null, { timeout: 3000 });
+  const unsupported = await page.evaluate(() => window.__metrics());
+  if (unsupported.calls.assets.length !== 1 || unsupported.calls.files.length !== 0) {
+    failures.push(`unsupported mixed endpoints wrong: ${JSON.stringify(unsupported.calls)}`);
+  }
+  if (!unsupported.status.includes("doc.pdf")
+    || !unsupported.status.includes("refused unsupported")) {
+    failures.push(`unsupported status wrong: ${unsupported.status}`);
+  }
+  if (!unsupported.notices.some(notice => notice.level === "warning" && notice.text.includes("doc.pdf"))) {
+    failures.push(`unsupported warning missing: ${JSON.stringify(unsupported.notices)}`);
+  }
+  await page.evaluate(() => { window.__resetCalls(); window.__clearBadges(); });
+  await page.waitForFunction(() => !document.querySelector(".nxa-chat-attachments-count"), null, { timeout: 2000 });
+  await page.evaluate(() => window.__resetCalls());
+  await page.locator(".nxa-composer-file-input").setInputFiles([
+    { name: "doc.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4") },
+  ]);
+  await page.waitForFunction(() => document.querySelector(".nxa-atelier-status")?.textContent.includes("Unsupported attachment"), null, { timeout: 2000 });
+  const onlyUnsupported = await page.evaluate(() => window.__metrics());
+  if (onlyUnsupported.calls.assets.length || onlyUnsupported.calls.files.length) failures.push("unsupported file was uploaded");
+
+  // 6. Vision off: mixed selection refuses image but accepts text.
+  await page.evaluate(() => { window.__setVision(false); window.__resetCalls(); window.__clearBadges(); });
+  await page.waitForFunction(() => !document.querySelector(".nxa-chat-attachments-count"), null, { timeout: 2000 });
+  await page.evaluate(() => window.__resetCalls());
+  await page.locator(".nxa-composer-file-input").setInputFiles([
+    { name: "photo.png", mimeType: "image/png", buffer: PNG },
+    { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("hello") },
+  ]);
+  await page.waitForFunction(() => document.querySelector(".nxa-chat-attachments-count")?.textContent === "1/4", null, { timeout: 3000 });
+  const noVision = await page.evaluate(() => window.__metrics());
+  if (JSON.stringify(noVision.badgeLabels) !== JSON.stringify(["notes.txt"])) {
+    failures.push(`vision-off mixed labels wrong: ${JSON.stringify(noVision.badgeLabels)}`);
+  }
+  if (noVision.calls.assets.length !== 0 || noVision.calls.files.length !== 1) {
+    failures.push(`vision-off mixed endpoints wrong: ${JSON.stringify(noVision.calls)}`);
+  }
+  if (!noVision.status.includes("does not support vision") || !noVision.status.includes("photo.png")) {
+    failures.push(`vision-off mixed status wrong: ${noVision.status}`);
+  }
+  await page.evaluate(() => { window.__resetCalls(); window.__clearBadges(); });
+  await page.waitForFunction(() => !document.querySelector(".nxa-chat-attachments-count"), null, { timeout: 2000 });
+  await page.evaluate(() => window.__resetCalls());
+  await page.locator(".nxa-composer-file-input").setInputFiles([
+    { name: "photo.png", mimeType: "image/png", buffer: PNG },
+  ]);
+  await page.waitForFunction(() => document.querySelector(".nxa-atelier-status")?.textContent.includes("remove image attachments to send"), null, { timeout: 2000 });
+  const noVisionOnly = await page.evaluate(() => window.__metrics());
+  if (noVisionOnly.calls.assets.length !== 0) failures.push("vision-off image was uploaded");
+  if (!noVisionOnly.status.includes("This model does not support vision")) failures.push(`vision-off image status wrong: ${noVisionOnly.status}`);
+
+  // 7. Send with mixed attachments forwards payload and clears composer.
+  await page.evaluate(() => { window.__setVision(true); window.__resetCalls(); window.__clearBadges(); });
+  await page.waitForFunction(() => !document.querySelector(".nxa-chat-attachments-count"), null, { timeout: 2000 });
+  await page.evaluate(() => window.__resetCalls());
+  await page.locator(".nxa-composer-file-input").setInputFiles([
+    { name: "photo.png", mimeType: "image/png", buffer: PNG },
+    { name: "note.txt", mimeType: "text/plain", buffer: Buffer.from("hello") },
+  ]);
+  await page.waitForFunction(() => document.querySelector(".nxa-chat-attachments-count")?.textContent === "2/4", null, { timeout: 3000 });
+  await page.evaluate(() => window.__send("Avec pieces jointes"));
+  await page.waitForFunction(() => window.__calls.chat.length >= 1, null, { timeout: 3000 });
+  const sent = await page.evaluate(() => window.__metrics());
+  const payload = sent.calls.chat[0] || {};
+  const attachments = payload.attachments || [];
+  if (attachments.length !== 2) failures.push(`send attachments count wrong: ${JSON.stringify(payload)}`);
+  if (!/^a{63}1$/.test(attachments[0]?.asset || "") || attachments[0]?.label !== "photo.png") {
+    failures.push(`send image payload wrong: ${JSON.stringify(attachments)}`);
+  }
+  if (!attachments[1]?.store_key || attachments[1]?.label !== "note.txt") {
+    failures.push(`send text payload wrong: ${JSON.stringify(attachments)}`);
+  }
+  if (sent.badgeLabels.length !== 0 || sent.countText !== "") failures.push(`composer not cleared after send: ${JSON.stringify(sent.badgeLabels)}`);
+  await page.waitForFunction(() => !window.__chat.isBusy(), null, { timeout: 3000 });
+
+  // 8. Narrow viewport + collapsed sidebar: geometry stays inside composer card.
+  await page.setViewportSize({ width: 680, height: 760 });
+  await page.evaluate(() => window.__clearBadges());
+  await page.locator(".nxa-composer-file-input").setInputFiles([
+    { name: "photo.png", mimeType: "image/png", buffer: PNG },
+    { name: "long-document-name-for-wrap.md", mimeType: "text/markdown", buffer: Buffer.from("# doc") },
+  ]);
+  await page.waitForFunction(() => document.querySelector(".nxa-chat-attachments-count")?.textContent === "2/4", null, { timeout: 3000 });
+  await page.locator(".nxa-sidebar-toggle").click();
+  await page.waitForTimeout(250);
+  const narrow = await page.evaluate(() => window.__metrics());
+  if (!narrow.card || !narrow.button || !narrow.input || !narrow.compose) failures.push("missing narrow measurements");
+  else {
+    if (narrow.card.left < narrow.compose.left - 1 || narrow.card.right > narrow.compose.right + 1) {
+      failures.push(`card overflows composer narrow: ${JSON.stringify({ card: narrow.card, compose: narrow.compose })}`);
+    }
+    if (!(narrow.button.left >= narrow.input.left && narrow.button.top >= narrow.input.top
+      && narrow.button.right <= narrow.input.right && narrow.button.bottom <= narrow.input.bottom)) {
+      failures.push("narrow attach button outside input field");
+    }
+    for (const rect of narrow.badgeRects) {
+      if (!(rect.left >= narrow.card.left - 1 && rect.right <= narrow.card.right + 1
+        && rect.top >= narrow.card.top - 1 && rect.bottom <= narrow.card.bottom + 1)) {
+        failures.push(`narrow badge outside card: ${JSON.stringify({ rect, card: narrow.card })}`);
+      }
+    }
+    if (!(narrow.action.left >= narrow.card.right - 1)) failures.push("narrow send button overlaps card");
+  }
+
+  if (failures.length) {
+    console.error("COMPOSER ATTACHMENTS FAILURES:\n- " + failures.join("\n- "));
+    process.exitCode = 1;
+  } else {
+    console.log("Chat composer attachments check OK", JSON.stringify({
+      mixedCount: mixed.countText, badgeLabels: mixed.badgeLabels,
+      button: initial.button, inputPaddingLeft: initial.inputPaddingLeft,
+    }));
+  }
+} catch (error) {
+  if (String(error).includes("Executable doesn't exist") || String(error).includes("No such file")) {
+    console.log("SKIP: Playwright browser not installed");
+  } else {
+    console.error(error);
+    process.exitCode = 2;
+  }
+} finally {
+  if (browser) await browser.close().catch(() => {});
+  server.close();
+}
